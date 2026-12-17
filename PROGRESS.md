@@ -45,6 +45,10 @@ World, roads, buildings with interiors, horde 160-200k at view 6, active zombies
   late joiners get all cars), saved in world.json. Sounds qubodup engine loop CC-BY, looneybits start/doors CC0.
   tests: SHOT_DRIVE=s SHOT_STEER SHOT_LEAVE in shot.gd, DRIVE_AT=30 tests/net_test.sh (client saw host car)
 
+- window openings + glass in houses/brick blocks, daylight fill indoors, empty spawn house, How to play screen, README
+- v0.2 packages in build/dist (linux tar.gz + launcher, windows, windows32 zips). Win11 VM: game + car OK on WARP
+  (Potato 14 fps). Launch GUI tests via schtasks /it (ssh session 0 has no window station: ANGLE window fails, hangs).
+
 ## Next
 - house windows / lit windows at night, fuel?, car on remote avatars hidden (done flag 32)
 - ask user before creating public GitHub/GitLab repos

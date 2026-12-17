@@ -23,6 +23,7 @@ func _run() -> void:
 	main.day_len = 1e9
 	if _env("SHOT_WEAPON", "") != "":
 		main.weapons.give_weapon(_env("SHOT_WEAPON", ""))
+	main.day = int(_env("SHOT_DAY", "1"))
 	if _env("SHOT_RAIN", "0") == "1":
 		main.rain = 1.0
 		main.rain_target = 1.0

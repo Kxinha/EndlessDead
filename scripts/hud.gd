@@ -31,6 +31,29 @@ func _t(p: Vector2, txt: String, al: int, w: float, fs: int, col: Color) -> void
 	draw_string_outline(font, p, txt, al, w, fs, max(4, fs / 5), Color(0, 0, 0, 0.85 * col.a))
 	draw_string(font, p, txt, al, w, fs, col)
 
+## compass strip with N/E/S/W and the other survivors
+func _compass(sz: Vector2) -> void:
+	var w := 640.0
+	var x0 := (sz.x - w) * 0.5
+	draw_rect(Rect2(x0, 14, w, 30), Color(0, 0, 0, 0.35))
+	var yaw: float = game.player.yaw
+	var marks := {"N": 0.0, "E": -PI * 0.5, "S": PI, "W": PI * 0.5}
+	for m in marks:
+		var a: float = wrapf(marks[m] - yaw, -PI, PI)
+		if abs(a) < PI * 0.5:
+			var x := x0 + w * 0.5 - a / (PI * 0.5) * w * 0.5
+			_t(Vector2(x - 10, 36), m, HORIZONTAL_ALIGNMENT_CENTER, 20, 20, Color(0.95, 0.9, 0.8))
+	var me: Vector3 = game.player.global_position
+	for i in game.remote:
+		var r: Node3D = game.remote[i]
+		var d := r.position - me
+		var a2: float = wrapf(atan2(-d.x, -d.z) - yaw, -PI, PI)
+		if abs(a2) < PI * 0.5:
+			var x := x0 + w * 0.5 - a2 / (PI * 0.5) * w * 0.5
+			draw_circle(Vector2(x, 29), 6, Color(0.3, 0.9, 0.4))
+			_t(Vector2(x - 60, 62), "%s %dm" % [r.label.text if r.label else "?", d.length()], HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.6, 1, 0.6))
+	draw_line(Vector2(sz.x * 0.5, 14), Vector2(sz.x * 0.5, 44), Color(1, 1, 1, 0.5), 2)
+
 func _bar(p: Vector2, w: float, v: float, col: Color, label: String) -> void:
 	draw_rect(Rect2(p, Vector2(w, 12)), Color(0, 0, 0, 0.55))
 	draw_rect(Rect2(p + Vector2(2, 2), Vector2((w - 4) * clamp(v, 0.0, 1.0), 8)), col)
@@ -71,6 +94,7 @@ func _draw() -> void:
 	_t(Vector2(sz.x - 300, 40), game.clock_text(), HORIZONTAL_ALIGNMENT_RIGHT, 270, 22, Color(0.9, 0.9, 0.85))
 	_t(Vector2(sz.x - 300, 64), game.place_text(), HORIZONTAL_ALIGNMENT_RIGHT, 270, 15, Color(0.7, 0.7, 0.65))
 	_t(Vector2(sz.x - 300, 86), "Kills %d   Day %d" % [game.kills, game.day], HORIZONTAL_ALIGNMENT_RIGHT, 270, 15, Color(0.7, 0.7, 0.65))
+	_compass(sz)
 	if prompt != "":
 		_t(c + Vector2(-300, 70), prompt, HORIZONTAL_ALIGNMENT_CENTER, 600, 20, Color(1, 1, 0.9))
 	if msg_t > 0.0:

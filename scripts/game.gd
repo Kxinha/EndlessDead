@@ -529,6 +529,30 @@ func _make_rain() -> void:
 	rain_fx.emitting = false
 	add_child(rain_fx)
 
+# every third night the moon turns red and the horde walks towards the living
+var horde_night := false
+var pull_t := 0.0
+
+func _horde_night(dt: float) -> void:
+	var hour := tod * 24.0
+	var want := day % 3 == 0 and (hour > 22.0 or hour < 4.5)
+	if want != horde_night:
+		horde_night = want
+		if want:
+			hud.say("BLOOD MOON. The horde is coming for you.", 6.0)
+			sfx.play2d("scream", 0.0, 0.6)
+		else:
+			hud.say("The blood moon is over.", 4.0)
+	if not horde_night or (net and not net.is_host()):
+		return
+	pull_t -= dt
+	if pull_t <= 0.0:
+		pull_t = 15.0
+		for i in zombies.players.size():
+			var p = zombies.players[i]
+			if p.alive:
+				zombies.noise(p.pos, 110.0, i)
+
 func _rain_visual() -> void:
 	if rain_fx == null:
 		_make_rain()
@@ -564,6 +588,7 @@ func _ambience(dt: float) -> void:
 	rain = move_toward(rain, rain_target, dt * 0.02)
 	sfx.ambience(dt, place, night, tension, rain, player.hp, player.cam.global_position)
 	_rain_visual()
+	_horde_night(dt)
 
 func _update_sky(dt: float) -> void:
 	var ang := (tod - 0.25) * TAU
@@ -597,6 +622,15 @@ func _update_sky(dt: float) -> void:
 		env.fog_depth_begin = 14.0
 		moon.visible = moon.visible and place == 1
 	world.horde.mat.set_shader_parameter("night", night)
+	if horde_night:
+		moon.light_color = Color(0.9, 0.25, 0.2)
+		moon.light_energy = 0.12
+		sky.sky_top_color = sky.sky_top_color.lerp(Color(0.12, 0.0, 0.0), 0.4)
+		sky.sky_horizon_color = sky.sky_horizon_color.lerp(Color(0.22, 0.03, 0.02), 0.35)
+		env.fog_light_color = sky.sky_horizon_color
+	else:
+		moon.light_color = Color(0.5, 0.6, 0.9)
+		moon.light_energy = 0.07
 
 # ------------------------------------------------------------ other players
 func add_remote(i: int, nm: String, look: Array) -> void:

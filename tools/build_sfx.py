@@ -41,6 +41,8 @@ CATS = {
     'car_door_open': ([C + '/door_opening.wav'], False, 3),
     'car_door_close': ([C + '/door_closing.wav'], False, 3),
     'car_engine': ([C + '/engine-loop/engine-loop-1-normalized.wav'], True, 0),
+    # qubodup, bamboo stick waved in front of the mic (CC0)
+    'swish': ([C[:-4] + '/swish/swosh-[0-1]*.flac'], False, 1),
     # stereo beds
     'amb_birds': ([S + '/ambient-bird-sounds/birds-isaiah658_0.ogg', S + '/park-ambiences/park_ambience_birds.wav'], True, 90),
     'amb_crickets': ([S + '/crickets-ambient-noise-loopable/crickets_1.mp3'], True, 0),

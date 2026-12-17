@@ -128,6 +128,34 @@ func _run() -> void:
 		while Time.get_ticks_msec() - t0 < 6000 and not g.world.doors[dk].broken:
 			await process_frame
 		ok("zombie breaks a closed door", g.world.doors[dk].broken)
+	# --- a zombie sees you through a window, smashes it and climbs in
+	var Lw: Dictionary = g.world.level(0, 0, 0)
+	var came_in := false
+	_clear(g)
+	for wr in Lw.windows:
+		var wc := Vector2(wr.position) * 32.0 + Vector2(16, 16)
+		var pair := []
+		for dvec in [Vector2(0, 56), Vector2(56, 0)]:
+			var a: Vector2 = wc + dvec
+			var b2: Vector2 = wc - dvec
+			var ba = g.world.building_at(a, 0)
+			var bb = g.world.building_at(b2, 0)
+			if (ba == null) != (bb == null) and not g.world._box_hit(a, 13.0, 0) and not g.world._box_hit(b2, 13.0, 0):
+				pair = [a, b2] if ba != null else [b2, a]
+				break
+		if pair.is_empty():
+			continue
+		g.player.position = pair[0]
+		var wz = g.zombies.spawn(pair[1], 0, 0, "t:6")
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 8000 and g.world.building_at(wz.pos, 0) == null and g.zombies.zs.has(wz):
+			g.player.hp = 100.0
+			await process_frame
+		came_in = g.world.building_at(wz.pos, 0) != null
+		break
+	ok("zombie smashes a window and climbs in", came_in)
+	_clear(g)
+	g.world.broken_windows.clear()
 	# --- climb out through a window of the start house
 	var L0: Dictionary = g.world.level(0, 0, 0)
 	var climbed := false

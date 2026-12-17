@@ -9,7 +9,9 @@ var hurt := 0.0
 var progress := -1.0
 var show_debug := false
 var show_inv := false
-var pops: Array = []       # [text, t]
+var pops: Array = []
+var show_map := false
+var map_tex := {}         # Vector3i(cx, cz, z) -> ImageTexture (1 px per cell)       # [text, t]
 var font: Font
 var title_font: Font
 
@@ -102,6 +104,10 @@ func _draw() -> void:
 		draw_rect(Rect2(W * 0.5 - 98, H * 0.5 + 112, 196 * progress, 8), Color(0.9, 0.8, 0.4))
 	if msg_t > 0.0:
 		_t(Vector2(0, H * 0.22), msg, HORIZONTAL_ALIGNMENT_CENTER, W, 30, Color(1, 0.95, 0.85, clampf(msg_t, 0.0, 1.0)))
+	if show_map:
+		_map(Rect2(W * 0.5 - 480, H * 0.5 - 480, 960, 960), 2.0, 7)
+	else:
+		_map(Rect2(W - 250, 130, 220, 220), 1.0, 2)
 	if show_inv:
 		_inventory(W, H)
 	if show_debug:
@@ -138,3 +144,66 @@ func _inventory(W: float, H: float) -> void:
 		_t(Vector2(r.position.x + 24, y), "x%d" % game.inv[k], HORIZONTAL_ALIGNMENT_RIGHT, 550, 20, Color(0.88, 0.86, 0.8))
 		y += 30
 	_t(Vector2(r.position.x + 24, r.end.y - 20), "Tab closes. Right click throws what you hold.", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.58, 0.55))
+
+## map from the level grids: 1 px per cell (2 in the big map)
+const MAPCOL := {1: Color(0.27, 0.36, 0.22), 2: Color(0.2, 0.2, 0.22), 3: Color(0.45, 0.42, 0.38), 4: Color(0.5, 0.38, 0.26),
+	5: Color(0.6, 0.6, 0.62), 6: Color(0.5, 0.3, 0.3), 7: Color(0.45, 0.45, 0.45), 8: Color(0.3, 0.3, 0.32), 9: Color(0.42, 0.34, 0.24),
+	10: Color(0.38, 0.38, 0.36), 11: Color(0.2, 0.28, 0.18), 12: Color(0.48, 0.4, 0.3), 13: Color(0.4, 0.4, 0.42), 14: Color(0.35, 0.4, 0.22), 15: Color(0.6, 0.5, 0.3)}
+
+var made := 0
+func _chunk_tex(cx: int, cz: int, lz: int):
+	var key := Vector3i(cx, cz, lz)
+	if map_tex.has(key):
+		return map_tex[key]
+	if made >= 4:
+		return null      # a few new chunks per frame, the big map fills in quickly
+	made += 1
+	var L: Dictionary = game.world.level(cx, cz, lz)
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	var fl: PackedByteArray = L.floor
+	var bk: PackedByteArray = L.block
+	for i in 4096:
+		var c: Color = MAPCOL.get(fl[i], Color(0, 0, 0, 0))
+		if bk[i] == 1:
+			c = Color(0.08, 0.07, 0.07)
+		elif bk[i] == 2:
+			c = Color(0.5, 0.65, 0.75)
+		elif bk[i] == 3:
+			c = c.darkened(0.3)
+		img.set_pixel(i % 64, i / 64, c)
+	var t := ImageTexture.create_from_image(img)
+	map_tex[key] = t
+	if map_tex.size() > 300:
+		map_tex.erase(map_tex.keys()[0])
+	return t
+
+func _map(r: Rect2, sc: float, rad: int) -> void:
+	made = 0
+	var pl = game.player
+	draw_rect(r.grow(4), Color(0, 0, 0, 0.75))
+	var cell: Vector2 = pl.position / 32.0
+	var k: Vector2i = game.world.chunk_of(pl.position)
+	var center := r.get_center()
+	for dy in range(-rad, rad + 1):
+		for dx in range(-rad, rad + 1):
+			var cc := k + Vector2i(dx, dy)
+			var p := center + (Vector2(cc) * 64.0 - cell) * sc
+			var cr := Rect2(p, Vector2(64, 64) * sc)
+			if not cr.intersects(r):
+				continue
+			var vis := cr.intersection(r)
+			var src := Rect2((vis.position - p) / sc, vis.size / sc)
+			var tx = _chunk_tex(cc.x, cc.y, pl.lz)
+			if tx:
+				draw_texture_rect_region(tx, vis, src)
+	for i in game.remote:
+		var o = game.remote[i]
+		if o.lz == pl.lz:
+			var op: Vector2 = center + (o.position / 32.0 - cell) * sc
+			if r.has_point(op):
+				draw_circle(op, 4, Color(0.4, 1, 0.4))
+	var a := Vector2.from_angle(pl.aim)
+	draw_colored_polygon(PackedVector2Array([center + a * 8, center + a.rotated(2.5) * 5, center + a.rotated(-2.5) * 5]), Color(1, 0.9, 0.3))
+	draw_rect(r, Color(0.5, 0.1, 0.07), false, 2)
+	if sc > 1.5:
+		_t(r.position + Vector2(16, 34), "Map  (M closes)", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.9, 0.85), title_font)

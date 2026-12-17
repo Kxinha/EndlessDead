@@ -40,6 +40,7 @@ class Z:
 	var scream := 0.0
 	var push := Vector2.ZERO
 	var snd := 0.0
+	var win := 0
 
 var world
 var game
@@ -379,6 +380,30 @@ func _move(z: Z, dt: float, grid: Dictionary) -> void:
 				if d.hp <= 0.0:
 					world.set_door(dk, d.a, true)
 					game.door_broken(dk)
+		elif z.state == S.CHASE:
+			# a window between it and you: smash the glass, then climb through
+			var wc: Vector2i = world.cell_of(z.pos + want * 28.0)
+			if world.cell(wc.x, wc.y, z.lz) == 2:
+				z.bash = 0.7
+				var wk := Vector3i(wc.x, wc.y, z.lz)
+				if not world.broken_windows.has(wk):
+					z.win += 1
+					sound.emit("door_bang", z.pos, z.lz)
+					if z.win >= 3:
+						world.broken_windows[wk] = true
+						world.redraw_at(Vector2(wc) * C, z.lz)
+						sound.emit("glass", z.pos, z.lz)
+						noise(z.pos, 400.0, z.lz)
+						if game.net:
+							game.net.send_window(wc.x, wc.y, z.lz)
+				else:
+					var horiz: bool = world.cell(wc.x - 1, wc.y, z.lz) in [1, 2] or world.cell(wc.x + 1, wc.y, z.lz) in [1, 2]
+					var cc := (Vector2(wc) + Vector2(0.5, 0.5)) * C
+					var side := Vector2(0, signf(cc.y - z.pos.y)) if horiz else Vector2(signf(cc.x - z.pos.x), 0)
+					var land := cc + side * C * 1.3
+					if not world._box_hit(land, 12.0, z.lz):
+						np = land
+						z.down = 0.0
 	z.pos = np
 
 ## ------------------------------------------------------------------ fields (BFS on the grid around each chasing target)

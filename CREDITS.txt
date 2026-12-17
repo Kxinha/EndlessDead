@@ -21,6 +21,7 @@ isaiah658 - Ambient bird sounds (CC0); Thimras - Park ambiences (CC0)
 Wolfgang_ - Crickets ambient noise (CC0); Ylmir - Rain loopable (CC0)
 Independent.nu - 4 atmospheric ghostly loops (CC0); Ogrebane - Dark ambiences (CC0)
 bart - Heartbeat sounds (CC0)
+qubodup - Swish, bamboo stick weapon swooshes (CC0)
 qubodup - Car Engine Loop 96kHz, 4s (CC-BY 3.0) opengameart.org/content/car-engine-loop-96khz-4s
 looneybits - Car Engine Start 01 and Car door SFX (CC0)
 All found on OpenGameArt.org.

@@ -39,6 +39,44 @@ func _run() -> void:
 		await process_frame
 		if i > 60 and main.world.jobs.is_empty() and i > 120:
 			break
+	var drive := float(_env("SHOT_DRIVE", "0"))
+	if drive > 0.0:
+		var best = null
+		var bd := 1e9
+		for ck in main.world.chunks:
+			var n = main.world.chunks[ck].get("node")
+			if n and n.has_meta("cars"):
+				var refs: Dictionary = n.get_meta("cars")
+				for k in refs:
+					var v: Vector4 = refs[k][3]
+					var d := Vector2(v.x - pos.x, v.y - pos.z).length()
+					if d < bd and int(v.w) != 6:
+						bd = d
+						best = [k, v]
+		print("DRIVE car ", best, " dist ", bd)
+		main._enter_car(best)
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Input.action_press("move_fwd")
+		var t0 := Time.get_ticks_msec()
+		var steer_at := float(_env("SHOT_STEER", "-1"))
+		var start = main.driving.global_position
+		var kills0: int = main.kills
+		while Time.get_ticks_msec() - t0 < drive * 1000.0:
+			main.player.hp = 100.0
+			var el := (Time.get_ticks_msec() - t0) / 1000.0
+			if steer_at >= 0.0 and el > steer_at and el < steer_at + 1.0:
+				Input.action_press("move_left")
+			else:
+				Input.action_release("move_left")
+			await process_frame
+		Input.action_release("move_fwd")
+		var c = main.driving
+		print("DRIVE end speed=%.1f km/h moved=%.1f m hp=%.0f kills=%d crashed_pos=%s" % [c.speed * 3.6, c.global_position.distance_to(start), c.hp, main.kills - kills0, c.global_position])
+		if _env("SHOT_LEAVE", "0") == "1":
+			main._leave_car()
+			for i in 30:
+				await process_frame
+			print("LEFT player at ", main.player.global_position, " car parked ", c.global_position, " driver ", c.driver)
 	for i in 10:
 		await process_frame
 	main.hud.show_debug = true

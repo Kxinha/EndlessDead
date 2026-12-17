@@ -183,11 +183,16 @@ func _process(dt: float) -> void:
 		_shot_t -= dt
 		if game and not game.attract and OS.get_environment("ED_GOD") == "1":
 			game.god = true
+		if game and not game.attract and OS.get_environment("ED_DRIVE_AT") != "" and _shot_t < float(OS.get_environment("ED_DRIVE_AT")) and game.driving == null and game.test_thr == 0.0:
+			game.test_drive()
 		if _shot_t <= 0.0:
 			var st := "remote=%d zs=%d fps=%d horde=%d proc_ms=%.2f" % [game.remote.size() if game else -1, game.zombies.zs.size() if game else -1,
 				Engine.get_frames_per_second(), game.world.horde.total if game else 0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0]
 			if game:
 				st += " all=%dus sky=%dus phys_ms=%.1f objs=%d nodes=%d" % [game.prof.get("all", 0), game.prof.get("sky", 0), Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)]
+				st += " cars=%d driving=%s" % [game.cars.size(), str(game.driving != null)]
+				for ck in game.cars:
+					st += " car[%s]=%s drv=%d" % [ck, game.cars[ck].global_position.snapped(Vector3.ONE * 0.1), game.cars[ck].driver]
 				st += " prof z=%dus rest=%dus fin=%dus sch=%dus jobs=%d chunks=%d" % [game.prof.z, game.prof.rest, game.world.prof.fin, game.world.prof.sch, game.world.jobs.size(), game.world.chunks.size()]
 			print("SHOT ", st, " idx ", net.my_idx, " host ", net.is_host())
 			get_viewport().get_texture().get_image().save_png(OS.get_environment("ED_SHOT_OUT"))

@@ -12,6 +12,7 @@ const W := {
 	"smg": {"name": "SMG", "melee": false, "model": "SubmachineGun_2", "ammo": "9mm", "dmg": 24.0, "rate": 0.07, "mag": 30, "auto": true, "spread": 0.03, "noise": 80.0, "snd": "smg", "reload": 1.9, "len": 0.45, "kick": 0.02},
 	"shotgun": {"name": "Shotgun", "melee": false, "model": "Shotgun_1", "ammo": "12ga", "dmg": 19.0, "pellets": 9, "rate": 0.85, "mag": 6, "auto": false, "spread": 0.075, "noise": 115.0, "snd": "shotgun", "reload": 3.0, "len": 0.85, "kick": 0.11},
 	"rifle": {"name": "Assault Rifle", "melee": false, "model": "AssaultRifle_1", "ammo": "5.56", "dmg": 42.0, "rate": 0.1, "mag": 30, "auto": true, "spread": 0.016, "noise": 125.0, "snd": "rifle", "reload": 2.2, "len": 0.8, "kick": 0.03},
+	"car": {"name": "Car", "melee": true, "model": "", "dmg": 150.0, "rate": 0.2, "range": 3.4, "len": 0.0, "noise": 30.0, "push": 6.0},
 	"sniper": {"name": "Hunting Rifle", "melee": false, "model": "SniperRifle_1", "ammo": ".308", "dmg": 220.0, "pierce": 4, "rate": 1.25, "mag": 5, "auto": false, "spread": 0.002, "noise": 160.0, "snd": "sniper", "reload": 2.8, "len": 1.0, "kick": 0.14},
 }
 const SLOT := {"knife": 0, "bat": 0, "machete": 0, "axe": 0, "crowbar": 0, "pistol": 1, "revolver": 1, "smg": 2, "shotgun": 2, "rifle": 2, "sniper": 2}

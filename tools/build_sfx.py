@@ -6,6 +6,7 @@ H = os.path.expanduser('~/.cache/mrpg-audio/x3')
 HL = H + '/Horror Sound Library/Horror Sound Library/Wav'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'sfx')
 os.makedirs(OUT, exist_ok=True)
+C = S[:-2] + '/dl/car'
 FW = S + '/the-free-firearm-sound-library'
 FL = S + '/firearms/Prepared SFX Library'
 # category -> (glob list, stereo loop?, max seconds or 0)
@@ -35,6 +36,11 @@ CATS = {
     'drip': ([HL + '/Bloop Drip/Blood_Drip_0*.wav'], False, 3),
     'breath': ([HL + '/Breath Scared/*.wav'], False, 6),
     'distant': ([HL + '/Monster_0[0-3].wav', HL + '/Laugh_Evil_0*.wav'], False, 8),
+    # cars: qubodup engine loop (CC-BY 3.0), looneybits start + doors (CC0), all recorded
+    'car_start': ([C + '/generic_car_startengine*.wav'], False, 4),
+    'car_door_open': ([C + '/door_opening.wav'], False, 3),
+    'car_door_close': ([C + '/door_closing.wav'], False, 3),
+    'car_engine': ([C + '/engine-loop/engine-loop-1-normalized.wav'], True, 0),
     # stereo beds
     'amb_birds': ([S + '/ambient-bird-sounds/birds-isaiah658_0.ogg', S + '/park-ambiences/park_ambience_birds.wav'], True, 90),
     'amb_crickets': ([S + '/crickets-ambient-noise-loopable/crickets_1.mp3'], True, 0),

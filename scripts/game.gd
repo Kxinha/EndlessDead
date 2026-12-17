@@ -591,8 +591,8 @@ func _update_sky(dt: float) -> void:
 	env.fog_depth_begin = lerp(4.0, 80.0, dayl) * (1.0 - rain * 0.5)
 	# indoors gets darker than the street, basements are pitch black
 	if place >= 1:
-		env.ambient_light_energy *= 0.3 if place == 1 else 0.03
-		sun.light_energy *= 0.2 if place == 1 else 0.0
+		env.ambient_light_energy *= 0.6 if place == 1 else 0.03
+		sun.light_energy *= 0.3 if place == 1 else 0.0
 		env.fog_light_color = env.fog_light_color.darkened(0.85 if place == 1 else 0.97)
 		env.fog_depth_begin = 14.0
 		moon.visible = moon.visible and place == 1

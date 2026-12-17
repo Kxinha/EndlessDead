@@ -1,0 +1,29 @@
+ENDLESS DEAD - credits
+
+Made with Godot Engine (MIT). All third party assets are CC0 or CC-BY, recorded or drawn by real people.
+
+TEXTURES (CC0)  ambientCG.com: Road007, Asphalt031, PavingStones130, Concrete031/034, Bricks059/075A, Facade006/013/018A/020A/024A,
+Grass004, Ground037/054, Gravel022, Snow015, WoodFloor043, Tiles074, Planks021, RoofingTiles013A, Metal032, CorrugatedSteel007A, Rust009,
+Wallpaper001A/002A, Plaster001, PaintedPlaster017, WoodSiding005/008, Bark012, Carpet016, ScatteredLeaves009
+
+3D MODELS
+Kenney (kenney.nl, CC0): Animated Characters 1, Retro and Protagonists (survivors, zombies, skins), Nature Kit (trees)
+Quaternius (quaternius.com, CC0): Ultimate Gun Pack, Car Pack, Street Pack
+Pichuliru (CC0): Flat Shaded Melee Weapons
+Quaternius / OpenGameArt (CC0): Low Poly Cars
+
+SOUND (recorded)
+artisticdude - Zombies Sound Pack (CC0)
+ArcadeParty - Voice Effects Zombie / Skeleton / Monster (CC0)
+Little Robot Sound Factory - Horror Sound Effects Library (CC-BY 3.0) littlerobotsoundfactory.com
+Michel Baradari, apollo-music.de - Chaingun, pistol, rifle, shotgun shots; 11 male human pain/death sounds (CC-BY 3.0)
+congusbongus - Footsteps on different surfaces (CC-BY 3.0), derived from freesound recordings (swuing and others)
+Fantozzi - Footsteps grass/sand/stone (CC0)
+qubodup - Door open / door close set (CC0)
+isaiah658 - Ambient bird sounds (CC0); Thimras - Park ambiences (CC0)
+Wolfgang_ - Crickets ambient noise (CC0); Ylmir - Rain loopable (CC0)
+Independent.nu - 4 atmospheric ghostly loops (CC0); Ogrebane - Dark ambiences (CC0)
+bart - Heartbeat sounds (CC0)
+All found on OpenGameArt.org.
+
+FONTS  Special Elite by Astigmatic (Apache 2.0), Oswald by The Oswald Project Authors (SIL OFL 1.1)

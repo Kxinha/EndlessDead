@@ -197,7 +197,7 @@ func _draw_roofs() -> void:
 		var k: float = tx.get_width() / (float(d[1]) * 64.0)
 		var tint = [Color(0.75, 0.5, 0.42), Color(0.5, 0.52, 0.58), Color(0.62, 0.55, 0.45), Color(0.45, 0.42, 0.4)][b.style % 4]
 		if b.kind in ["apart", "tower"]:
-			tint = Color(0.55, 0.55, 0.56)
+			tint = Color(0.36, 0.36, 0.37)
 		roofs.draw_texture_rect_region(tx, rr, Rect2((position + rr.position) * k, rr.size * k), tint)
 		roofs.draw_rect(rr, Color(0.08, 0.07, 0.07), false, 6.0)
 		if b.kind in ["house", "cabin"]:

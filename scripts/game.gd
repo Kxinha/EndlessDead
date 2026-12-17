@@ -155,7 +155,8 @@ func _spawn_point() -> void:
 		for dy in range(-rad, rad + 1):
 			for dx in range(-rad, rad + 1):
 				var q := c + Vector2(dx, dy) * C
-				if not world._box_hit(q, 16.0, 0):
+				if not world._box_hit(q, 16.0, 0) and world.stair_at(q, 0) == null and world.stair_at(q + Vector2(24, 0), 0) == null \
+						and world.stair_at(q - Vector2(24, 0), 0) == null and world.stair_at(q + Vector2(0, 24), 0) == null and world.stair_at(q - Vector2(0, 24), 0) == null:
 					p = q
 					found = true
 					break
@@ -164,6 +165,7 @@ func _spawn_point() -> void:
 		if found:
 			break
 	spawn_pos = p
+	world.safe_center = (Vector2(b.x, b.y) + Vector2(b.w, b.h) * 0.5) * C
 	player.position = p
 	player.lz = 0
 	world.z = 0

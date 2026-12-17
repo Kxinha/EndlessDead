@@ -51,7 +51,7 @@ func make_buffer(k: Vector2i) -> PackedFloat32Array:
 			if Rect2(Vector2(bb.x - 3, bb.y - 3) * C, Vector2(bb.w + 6, bb.h + 6) * C).has_point(Vector2(hx, hy)):
 				bad = true
 				break
-		if bad:
+		if bad or (Vector2(k) * CPX + Vector2(hx, hy)).distance_to(world.safe_center) < 1300.0:
 			continue
 		var r: float = g.rf(k.x + i * 7, k.y, 903)
 		var kind := 0

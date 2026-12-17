@@ -15,6 +15,14 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var g = app.game
+	if _env("SHOT_HVIEW", "") != "":
+		Lib.opt.hview = int(_env("SHOT_HVIEW", "6"))
+		Lib.opt.density = float(_env("SHOT_DENSITY", "1.0"))
+		for k in g.world.horde.chunks.keys():
+			g.world.horde.total -= g.world.horde.chunks[k].multimesh.instance_count
+			g.world.horde.chunks[k].queue_free()
+		g.world.horde.chunks.clear()
+		g.world.horde.data.clear()
 	g.god = _env("SHOT_GOD", "1") == "1"
 	var pos: String = _env("SHOT_POS", "spawn")
 	if pos == "stairs":
@@ -68,5 +76,6 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	img.save_png(_env("SHOT_OUT", "/tmp/ed2.png"))
+	print("ZPROF ", g.zombies.prof)
 	print("SHOT fps=%d zs=%d horde=%d all=%dus pos=%s z=%d" % [Engine.get_frames_per_second(), g.zombies.zs.size(), g.world.horde.total, g.prof.get("all", 0), str(g.player.position.round()), g.player.lz])
 	quit()

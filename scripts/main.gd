@@ -12,6 +12,7 @@ var ui_layer: CanvasLayer
 
 func _ready() -> void:
 	Lib.init()
+	_first_run_preset()
 	# test hook: ED_PRESET=0..4 forces a graphics preset without saving it
 	if OS.get_environment("ED_PRESET") != "":
 		var pr: Dictionary = preload("res://scripts/menu.gd").PRESETS[int(OS.get_environment("ED_PRESET"))]
@@ -35,6 +36,27 @@ func _ready() -> void:
 		_join(auto.substr(5))
 	else:
 		_title()
+
+## first launch: pick a preset that fits the GPU (software renderers get Potato)
+func _first_run_preset() -> void:
+	if Lib.cfg.has_section_key("opt", "preset") or OS.get_environment("ED_PRESET") != "":
+		return
+	var gpu := RenderingServer.get_video_adapter_name().to_lower()
+	var pr := 2
+	for soft in ["llvmpipe", "softpipe", "basic render", "swiftshader", "warp"]:
+		if soft in gpu:
+			pr = 0
+	if "intel" in gpu and not ("arc" in gpu or "iris xe" in gpu):
+		pr = 1
+	var p: Dictionary = preload("res://scripts/menu.gd").PRESETS[pr]
+	for k in p:
+		if k != "name":
+			Lib.opt[k] = p[k]
+	Lib.opt.preset = pr
+	Lib.save_cfg()
+	for k in Lib.MATS:
+		Lib._make(k)
+	print("first run: GPU '%s' -> preset %s" % [gpu, p.name])
 
 func apply_display() -> void:
 	var o: Dictionary = Lib.opt

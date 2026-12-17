@@ -29,7 +29,7 @@ set -e
 dnf -y -q install --setopt=install_weak_deps=False bzip2 findutils python3-pip wayland-devel which file patch pkgconfig make >/dev/null
 pip install -q --root-user-action=ignore scons==4.10.1 zstandard
 export PATH=/b/sdk/bin:\$PATH
-/b/sdk/bin/python3 -m pip install -q --root-user-action=ignore --target=/tmp/pyz zstandard; export PYTHONPATH=/tmp/pyz
+pip install -q --root-user-action=ignore --target=/tmp/pyz --python-version 3.11 --only-binary=:all: --platform manylinux2014_x86_64 zstandard; export PYTHONPATH=/tmp/pyz
 cd /b/src && nice -n 19 scons -j${JOBS:-8} warnings=no progress=no platform=linuxbsd arch=x86_64 production=yes accesskit=no target=template_release"
 mkdir -p out && cp src/bin/godot.linuxbsd.template_release.x86_64 out/linux_release.x86_64
 n="$(objdump -d --no-show-raw-insn out/linux_release.x86_64 | awk '{print $2}' | grep -cE '^(popcnt|pcmpestri|pcmpistri|crc32[bwlq]?|pminsd|pmaxsd|pmulld|ptest|pblendvb|pextrd|pinsrd|roundss|roundsd|insertps|extractps)$' || true)"

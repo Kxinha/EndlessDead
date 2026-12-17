@@ -27,6 +27,8 @@ static func load_furniture() -> void:
 		furn_aabb.append(AABB(ab.position * sc, ab.size * sc))
 
 var car_meshes := []
+var car_clean := []      # brighter copies for cars that were driven
+var taken := {}          # car key -> true once it left its parking spot
 var car_sizes := []
 var trunk: Mesh
 var crown: Mesh
@@ -50,6 +52,12 @@ func _init() -> void:
 		for s in mm.get_surface_count():
 			mm.surface_set_material(s, mat)
 		car_meshes.append(mm)
+		var cm := m.duplicate() as Mesh
+		var mat2 := mat.duplicate()
+		mat2.albedo_color = Color(0.85, 0.83, 0.8)
+		for s2 in cm.get_surface_count():
+			cm.surface_set_material(s2, mat2)
+		car_clean.append(cm)
 		car_sizes.append(mm.get_aabb())
 	var t := CylinderMesh.new()
 	t.top_radius = 0.12; t.bottom_radius = 0.2; t.height = 3.0; t.radial_segments = 6; t.rings = 1
@@ -114,28 +122,35 @@ func populate(node: Node3D, desc: Dictionary, near: bool) -> void:
 				body.add_child(cs)
 			node.add_child(body)
 	# cars, grouped by model
+	# a car somebody drove away is gone from the street (it lives as a Car node in game)
 	var by := {}
-	for c in desc.cars:
-		by.get_or_add(int(c.w), []).append(c)
+	for ci in desc.cars.size():
+		var k := car_key(desc.cx, desc.cz, ci)
+		if not taken.has(k):
+			by.get_or_add(int(desc.cars[ci].w), []).append([desc.cars[ci], k])
 	var cbody: StaticBody3D = null
+	var refs := {}
 	for m in by:
 		var list: Array = by[m]
 		var mi := _mm(car_meshes[m], list.size())
 		var ab: AABB = car_sizes[m]
 		for i in list.size():
-			var c: Vector4 = list[i]
+			var c: Vector4 = list[i][0]
 			var tr := Transform3D(Basis(Vector3.UP, c.z).scaled(Vector3.ONE * CAR_SCALE), Vector3(c.x, -ab.position.y * CAR_SCALE, c.y))
 			mi.multimesh.set_instance_transform(i, tr)
+			var cs: CollisionShape3D = null
 			if near:
 				if cbody == null:
 					cbody = StaticBody3D.new()
-				var cs := CollisionShape3D.new()
+				cs = CollisionShape3D.new()
 				var sh := BoxShape3D.new()
 				sh.size = ab.size * CAR_SCALE
 				cs.shape = sh
 				cs.transform = tr * Transform3D(Basis(), ab.get_center())
 				cbody.add_child(cs)
+			refs[list[i][1]] = [mi, i, cs, c]
 		node.add_child(mi)
+	node.set_meta("cars", refs)
 	if cbody:
 		node.add_child(cbody)
 	# street lamps at the block corners (not in the wild)
@@ -147,6 +162,24 @@ func populate(node: Node3D, desc: Dictionary, near: bool) -> void:
 		for i in pts.size():
 			ml.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * PI * 0.5), pts[i]))
 		node.add_child(ml)
+
+static func car_key(cx: int, cz: int, i: int) -> String:
+	return "%d:%d:%d" % [cx, cz, i]
+
+## Removes a parked car from its chunk (hidden instance, collider off). Returns its Vector4 or null.
+func take_car(node: Node3D, k: String):
+	if node == null or not node.has_meta("cars"):
+		return null
+	var refs: Dictionary = node.get_meta("cars")
+	if not refs.has(k):
+		return null
+	var r: Array = refs[k]
+	r[0].multimesh.set_instance_transform(r[1], Transform3D(Basis().scaled(Vector3.ZERO), Vector3(0, -50, 0)))
+	if r[2]:
+		r[2].disabled = true
+	refs.erase(k)
+	taken[k] = true
+	return r[3]
 
 func furnish(node: Node3D, list: Array) -> void:
 	if list.is_empty():

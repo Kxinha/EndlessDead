@@ -34,9 +34,17 @@ World, roads, buildings with interiors, horde 160-200k at view 6, active zombies
 - test hooks: ED_AUTOSTART=solo|host|join:IP, ED_SHOT_AT, ED_SHOT_OUT, ED_GOD, ED_PRESET, ED_WINDOWED, ED_NETDBG
 - git repo (local only, no remote yet)
 
+## Done (run 2, 2026-12-17)
+- real firearm recordings, 8 zombie kinds (screamer calls the horde, lurker, burnt, crawler), save/load world.json, rain
+- blood moon horde night every 3rd day, compass, first run preset by GPU, launcher with software GL fallback
+- win10-32 VM tested (Win32 WARP 9 fps Potato), shut down after
+- custom Linux template (tools/build-linux-template.sh): buildroot SDK glibc 2.28, no SSE4 (0 SSE4 instrs). Export uses it.
+  tests/distros.sh: all 11 PASS (debian11/12/13, ubuntu22/24, alma8/9, fedora43/45, tumbleweed, arch)
+- drivable cars (car.gd): E near a street car, W/S/A/D, Space brake, F headlights, chase cam, runs zombies down
+  (host side via melee "car"), crashes damage car hp, engine noise pulls zombies, LAN sync (car_drive/car_park rpc,
+  late joiners get all cars), saved in world.json. Sounds qubodup engine loop CC-BY, looneybits start/doors CC0.
+  tests: SHOT_DRIVE=s SHOT_STEER SHOT_LEAVE in shot.gd, DRIVE_AT=30 tests/net_test.sh (client saw host car)
+
 ## Next
-- CPU: llvmpipe proc_ms is high (232 ms at Ultra) but instrumented parts are <1 ms: find the real cost (AnimationPlayers? hud?)
-- house windows / night lit windows, more zombie variety (Male City Zombie realistic model, crawler), mutant behaviour
-- real firearm recordings (the-free-firearm-sound-library download stalled, retry) + reload sounds
-- save/load solo progress, cars drivable?, weather visuals (rain particles), test win10-32 VM + podman distros
+- house windows / lit windows at night, fuel?, car on remote avatars hidden (done flag 32)
 - ask user before creating public GitHub/GitLab repos

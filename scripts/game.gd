@@ -10,6 +10,7 @@ const Loot := preload("res://scripts/loot.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Items := preload("res://scripts/items.gd")
 const Avatar := preload("res://scripts/avatar.gd")
+const Car := preload("res://scripts/car.gd")
 
 var world: Node3D
 var player: CharacterBody3D
@@ -47,6 +48,12 @@ var orbit := 0.0
 var third := false
 var me_avatar: Node3D
 var spawned_near_host := false
+var cars := {}            # car key -> Car node (cars that left their parking spot)
+var driving: CharacterBody3D = null
+var car_send_t := 0.0
+var ram_t := 0.0
+var test_thr := 0.0      # test rigs: throttle without a keyboard
+var car_noise_t := 0.0
 var prof := {"z": 0.0, "rest": 0.0}
 signal want_menu
 
@@ -234,6 +241,7 @@ func _process(dt: float) -> void:
 		plist[k] = {"pos": r.position, "crouch": r.get_meta("crouch", false), "run": false, "flash": r.get_meta("flash", false),
 			"alive": not r.get_meta("dead", false), "trail": r.get_meta("trail")}
 	_remote_step(dt)
+	_cars_step(dt)
 	_third_person()
 	zombies.players = plist
 	zombies.night = night
@@ -257,7 +265,12 @@ func _process(dt: float) -> void:
 
 func _controls(dt: float) -> void:
 	var cap := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not dead
-	player.input_enabled = cap
+	player.input_enabled = cap and driving == null
+	if driving:
+		hud.prompt = "[E] Get out"
+		if cap and Input.is_action_just_pressed("use"):
+			_leave_car()
+		return
 	weapons.process(dt, cap and Input.is_action_just_pressed("fire"), cap and Input.is_action_pressed("fire"), cap and Input.is_action_just_pressed("reload"))
 	player.cam.rotation.x = weapons.kick * 0.6
 	if not cap:
@@ -289,6 +302,13 @@ func _controls(dt: float) -> void:
 	var fwd = -player.cam.global_transform.basis.z
 	var lk: Node3D = loot.looked(player.cam.global_position, fwd)
 	hud.prompt = ""
+	if lk == null:
+		var near_car = _car_near(player.global_position)
+		if near_car != null:
+			hud.prompt = "[E] Drive"
+			if Input.is_action_just_pressed("use"):
+				_enter_car(near_car)
+			return
 	if lk:
 		var item: String = lk.get_meta("item")
 		hud.prompt = "[E] Take %s" % Items.label(item)
@@ -367,6 +387,9 @@ var god := false   # test rigs only
 func apply_hurt(dmg: float, from: Vector3) -> void:
 	if dead or god:
 		return
+	if driving:
+		driving.hp = max(0.0, driving.hp - dmg * 0.5)
+		dmg *= 0.5
 	player.hp -= dmg
 	hud.flash_hurt(dmg / 30.0)
 	sfx.play2d("pain", -2.0)
@@ -674,6 +697,7 @@ func remote_state(i: int, pos: Vector3, yaw: float, pitch: float, flags: int, wi
 	a.set_meta("dead", flags & 4 != 0)
 	a.set_meta("run", flags & 8 != 0)
 	a.set_meta("move", flags & 16 != 0)
+	a.visible = flags & 32 == 0
 	if a.get_meta("fresh"):
 		a.position = pos
 		a.set_meta("fresh", false)
@@ -708,6 +732,10 @@ func remote_shot_fx(_i: int, origin: Vector3, wid: String) -> void:
 	sfx.play3d(d.snd, origin, 2.0, float(d.get("pitch", 1.0)), 0.05, 300.0)
 
 func _third_person() -> void:
+	if driving:
+		me_avatar.visible = false
+		weapons.vm.visible = false
+		return
 	if Input.is_action_just_pressed("view") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		third = not third
 	me_avatar.visible = third
@@ -765,7 +793,7 @@ func save_game() -> void:
 	var d := {"v": 1, "seed": seed_i, "clock": zombies.clock, "tod": tod, "day": day, "kills": kills,
 		"pos": [p.x, p.y, p.z], "yaw": player.yaw, "hp": player.hp, "food": food, "water": water,
 		"slots": weapons.slots, "cur": weapons.cur, "mags": weapons.mags, "ammo": weapons.ammo, "items": weapons.items,
-		"killed": kl, "bkilled": zombies.bkilled.keys(), "taken": loot.taken.keys()}
+		"killed": kl, "bkilled": zombies.bkilled.keys(), "taken": loot.taken.keys(), "cars": _cars_save()}
 	var tmp := SAVE + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
@@ -810,6 +838,9 @@ func load_game() -> bool:
 		zombies.bkilled[k] = true
 	for k in d.taken:
 		loot.taken[k] = true
+	for c in d.get("cars", []):
+		var car := _spawn_car(str(c[0]), int(c[1]), Vector3(c[2], c[3], c[4]), float(c[5]))
+		car.hp = float(c[6])
 	spawn_clear = Vector2(INF, INF)
 	weapons._show()
 	world.focus = player.global_position
@@ -845,3 +876,211 @@ func debug_text() -> String:
 	var p := player.global_position
 	return "FPS %d  pos %.1f %.1f %.1f\nhorde %d  active %d  chasing %d  chunks %d  jobs %d" % [Engine.get_frames_per_second(), p.x, p.y, p.z,
 		world.horde.total, zombies.zs.size(), zombies.count_chasing(), world.chunks.size(), world.jobs.size()]
+
+# ---------------------------------------------------------------- cars
+func _cars_save() -> Array:
+	var out := []
+	for k in cars:
+		var c: CharacterBody3D = cars[k]
+		var p := c.global_position
+		out.append([k, c.model, p.x, p.y, p.z, c.rotation.y, c.hp])
+	return out
+
+func _spawn_car(k: String, m: int, pos: Vector3, yaw: float) -> CharacterBody3D:
+	if cars.has(k):
+		return cars[k]
+	var pr = world.props
+	var parts := k.split(":")
+	if parts.size() == 3:
+		var ck := Vector2i(int(parts[0]), int(parts[1]))
+		if world.chunks.has(ck) and world.chunks[ck].get("node"):
+			pr.take_car(world.chunks[ck].node, k)
+	pr.taken[k] = true
+	var c := Car.new()
+	c.setup(pr.car_clean[m], pr.car_sizes[m], k, m)
+	add_child(c)
+	c.global_position = pos
+	c.rotation.y = yaw
+	c.goal = pos
+	c.goal_yaw = yaw
+	var eng := AudioStreamPlayer3D.new()
+	eng.name = "Engine"
+	eng.bus = "SFX"
+	eng.max_distance = 120.0
+	eng.unit_size = 6.0
+	var st = sfx.stream("car_engine")
+	if st is AudioStreamOggVorbis:
+		st = st.duplicate()
+		st.loop = true
+	eng.stream = st
+	eng.position.y = 0.8
+	c.add_child(eng)
+	c.crashed.connect(func(f): sfx.play3d("hit", c.global_position, -2.0 + min(f, 10.0), 0.6))
+	cars[k] = c
+	return c
+
+## nearest parked car within reach: a Car node or a [chunk node, key, Vector4] from the street
+func _car_near(p: Vector3):
+	var best = null
+	var bd := 3.4
+	for k in cars:
+		var c: CharacterBody3D = cars[k]
+		if c.driver >= 0:
+			continue
+		var d = Vector2(c.global_position.x - p.x, c.global_position.z - p.z).length() - c.half_len * 0.5
+		if d < bd and abs(c.global_position.y - p.y) < 2.0:
+			bd = d
+			best = c
+	if abs(p.y) > 1.5:
+		return best
+	var kc: Vector2i = world.key_of(p)
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			var ch = world.chunks.get(kc + Vector2i(dx, dz))
+			if ch == null or ch.get("node") == null or not ch.node.has_meta("cars"):
+				continue
+			var refs: Dictionary = ch.node.get_meta("cars")
+			for k in refs:
+				var v: Vector4 = refs[k][3]
+				var d := Vector2(v.x - p.x, v.y - p.z).length() - 1.0
+				if d < bd:
+					bd = d
+					best = [k, v]
+	return best
+
+## test rigs: get in the nearest street car and floor it
+func test_drive() -> void:
+	var best = null
+	var bd := 1e9
+	var p := player.global_position
+	for ck in world.chunks:
+		var n = world.chunks[ck].get("node")
+		if n and n.has_meta("cars"):
+			var refs: Dictionary = n.get_meta("cars")
+			for k in refs:
+				var v: Vector4 = refs[k][3]
+				var d := Vector2(v.x - p.x, v.y - p.z).length()
+				if d < bd and int(v.w) != 6:
+					bd = d
+					best = [k, v]
+	if best:
+		_enter_car(best)
+		test_thr = 0.6
+
+func _enter_car(which) -> void:
+	var c: CharacterBody3D
+	if which is Array:
+		var v: Vector4 = which[1]
+		c = _spawn_car(which[0], int(v.w), Vector3(v.x, 0.0, v.y), v.z)
+	else:
+		c = which
+	driving = c
+	c.driver = my_index
+	c.speed = 0.0
+	player.set_physics_process(false)
+	player.get_child(0).disabled = true
+	player.velocity = Vector3.ZERO
+	sfx.play3d("car_door_open", c.global_position, -4.0)
+	sfx.play3d("car_start", c.global_position, -2.0, 1.0, 0.04)
+	var eng: AudioStreamPlayer3D = c.get_node("Engine")
+	eng.volume_db = -60.0
+	eng.play()
+	create_tween().tween_property(eng, "volume_db", -6.0, 1.2).set_delay(0.6)
+	c.lights.visible = night > 0.3
+	zombies.noise(c.global_position, 45.0, my_index)
+	hud.say("W/S drive   A/D steer   Space brake   E get out", 4.0)
+	_send_car(c, true)
+
+func _leave_car() -> void:
+	var c := driving
+	driving = null
+	c.driver = -1
+	c.speed = 0.0
+	c.get_node("Engine").stop()
+	c.lights.visible = false
+	sfx.play3d("car_door_close", c.global_position, -4.0)
+	# step out on the driver side, or the other side if a wall is there
+	var side := c.global_transform.basis * Vector3(1, 0, 0) if c.fwd_axis.z != 0.0 else c.global_transform.basis * Vector3(0, 0, -1)
+	var out := c.global_position + side.normalized() * 2.0 + Vector3.UP * 0.3
+	var q := PhysicsRayQueryParameters3D.create(c.global_position + Vector3.UP, out + Vector3.UP * 0.7)
+	q.exclude = [c.get_rid(), player.get_rid()]
+	if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		out = c.global_position - side.normalized() * 2.0 + Vector3.UP * 0.3
+	player.global_position = out
+	player.yaw = c.rotation.y + (0.0 if c.fwd_axis.z != 0.0 else -PI * 0.5) + PI
+	player.get_child(0).disabled = false
+	player.set_physics_process(true)
+	player.cam.transform = Transform3D.IDENTITY
+	_send_car(c, true)
+
+func _cars_step(dt: float) -> void:
+	for k in cars:
+		var c: CharacterBody3D = cars[k]
+		if c != driving and c.driver >= 0:
+			c.glide(dt)
+			var eng: AudioStreamPlayer3D = c.get_node("Engine")
+			if not eng.playing:
+				eng.play()
+			eng.pitch_scale = 0.8 + clamp(c.global_position.distance_to(c.goal) * 0.3, 0.0, 1.0)
+		elif c != driving and c.get_node("Engine").playing:
+			c.get_node("Engine").stop()
+	if driving == null:
+		return
+	var c := driving
+	var cap := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not dead
+	var thr := Input.get_axis("move_back", "move_fwd") if cap else test_thr
+	var st := Input.get_axis("move_right", "move_left") if cap else 0.0
+	c.drive(dt, thr, st, cap and Input.is_action_pressed("jump"))
+	var eng: AudioStreamPlayer3D = c.get_node("Engine")
+	eng.pitch_scale = 0.75 + abs(c.speed) / c.MAX_FWD * 1.1 + max(thr, 0.0) * 0.12
+	if Input.is_action_just_pressed("flashlight") and cap:
+		c.lights.visible = not c.lights.visible
+	# the survivor rides along: zombies chase and attack the car
+	player.global_position = c.global_position + Vector3.UP * 0.3
+	var f: Vector3 = c.forward()
+	var want = c.global_position - f * (c.half_len + 5.0) + Vector3.UP * 2.6
+	var look := c.global_position + f * 6.0 + Vector3.UP * 1.0
+	var cam = player.cam
+	var t = cam.global_transform
+	t.origin = t.origin.lerp(want, min(1.0, dt * 6.0)) if t.origin.distance_to(want) < 12.0 else want
+	cam.global_transform = t.looking_at(look, Vector3.UP)
+	# running zombies down (host decides, guests ask the host like a melee swing)
+	ram_t -= dt
+	if abs(c.speed) > 4.0 and ram_t <= 0.0:
+		var front = c.global_position + f * signf(c.speed) * c.half_len
+		for z in zombies.zs:
+			if z.state != zombies.S.DEAD and Vector2(z.pos.x - front.x, z.pos.z - front.z).length() < 1.8 and abs(z.pos.y - c.global_position.y) < 1.5:
+				ram_t = 0.15
+				_on_melee(c.global_position + Vector3.UP * 1.1, f * signf(c.speed), "car")
+				sfx.play3d("hit", z.pos, 0.0, 0.8)
+				_blood(z.pos + Vector3.UP * 1.0)
+				c.speed *= 0.88
+				c.hp = max(0.0, c.hp - 1.5)
+				break
+	car_noise_t -= dt
+	if car_noise_t <= 0.0:
+		car_noise_t = 1.0
+		zombies.noise(c.global_position, 25.0 + abs(c.speed) * 2.0, my_index)
+	car_send_t -= dt
+	if car_send_t <= 0.0:
+		car_send_t = 0.1
+		_send_car(c, false)
+
+func _send_car(c: CharacterBody3D, reliable: bool) -> void:
+	if net:
+		net.send_car(c.key, c.model, c.global_position, c.rotation.y, c.driver, c.hp, reliable)
+
+## a car state from the LAN (someone else drives it, parked it or the host told a late joiner)
+func remote_car(k: String, m: int, pos: Vector3, yaw: float, drv: int, hp: float) -> void:
+	var fresh := not cars.has(k)
+	var c := _spawn_car(k, m, pos, yaw)
+	if c == driving:
+		return
+	c.driver = drv
+	c.hp = hp
+	c.goal = pos
+	c.goal_yaw = yaw
+	if fresh or drv < 0:
+		c.global_position = pos
+		c.rotation.y = yaw
+	c.lights.visible = drv >= 0 and night > 0.3

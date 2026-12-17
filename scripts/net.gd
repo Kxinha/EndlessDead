@@ -151,6 +151,9 @@ func hello(nm: String, look: Array, ver: int) -> void:
 			killed.append(Vector3i(k.x, k.y, j))
 	rpc_id(id, "welcome", i, game.seed_i, z.clock, game.tod, game.day, killed, z.bkilled.keys(), game.loot.taken.keys(), names)
 	rpc("player_joined", i, nm, look)
+	for ck in game.cars:
+		var c = game.cars[ck]
+		rpc_id(id, "car_park", ck, c.model, c.global_position, c.rotation.y, c.driver, c.hp)
 	game.hud.say("%s joined" % nm, 3.0)
 
 @rpc("any_peer", "unreliable_ordered")
@@ -212,6 +215,7 @@ func welcome(i: int, seed_i: int, clock: float, tod: float, day: int, killed: Ar
 	joined.emit(seed_i)
 
 var pending := []
+var pending_cars := []   # car states that arrived before the guest game existed
 
 ## called by main once the client game exists with the host's seed
 func apply_pending() -> void:
@@ -236,6 +240,9 @@ func apply_pending() -> void:
 		game.zombies.bkilled[k] = true
 	for k in taken_l:
 		game.loot.taken[k] = true
+	for c in pending_cars:
+		game.remote_car(c[0], c[1], c[2], c[3], c[4], c[5])
+	pending_cars = []
 	for j in all:
 		if j != i:
 			game.add_remote(j, all[j][0], all[j][1])
@@ -316,11 +323,42 @@ func time_sync(clock: float, tod: float, day: int) -> void:
 	game.tod = tod
 	game.day = day
 
+@rpc("any_peer", "unreliable_ordered")
+func car_drive(k: String, m: int, pos: Vector3, yaw: float, drv: int, hp: float) -> void:
+	_car_in(k, m, pos, yaw, drv, hp, false)
+
+@rpc("any_peer", "reliable")
+func car_park(k: String, m: int, pos: Vector3, yaw: float, drv: int, hp: float) -> void:
+	_car_in(k, m, pos, yaw, drv, hp, true)
+
+func _car_in(k: String, m: int, pos: Vector3, yaw: float, drv: int, hp: float, reliable: bool) -> void:
+	if m < 0 or m > 7:
+		return
+	if game == null or not is_instance_valid(game) or game.attract or not pending.is_empty():
+		if reliable and not is_host():
+			pending_cars.append([k, m, pos, yaw, drv, hp])
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if is_host() and id != 1:
+		if drv >= 0 and idx_of.get(id, -1) != drv:
+			return
+		for other in multiplayer.get_peers():
+			if other != id:
+				rpc_id(other, "car_park" if reliable else "car_drive", k, m, pos, yaw, drv, hp)
+	game.remote_car(k, m, pos, yaw, drv, hp)
+
 # ---------------------------------------------------------------- senders used by game
+func send_car(k: String, m: int, pos: Vector3, yaw: float, drv: int, hp: float, reliable: bool) -> void:
+	var fn := "car_park" if reliable else "car_drive"
+	if is_host():
+		rpc(fn, k, m, pos, yaw, drv, hp)
+	else:
+		rpc_id(1, fn, k, m, pos, yaw, drv, hp)
+
 func _send_state() -> void:
 	if OS.get_environment("ED_NETDBG") == "1" and Engine.get_process_frames() % 120 == 0: print("send state idx ", my_idx, " host ", is_host(), " peers ", multiplayer.get_peers())
 	var p = game.player
-	var flags := (1 if p.crouch else 0) | (2 if p.flash.visible else 0) | (4 if game.dead else 0) | (8 if p.velocity.length() > 5.0 else 0) | (16 if p.velocity.length() > 0.5 else 0)
+	var flags := (1 if p.crouch else 0) | (2 if p.flash.visible else 0) | (4 if game.dead else 0) | (8 if p.velocity.length() > 5.0 else 0) | (16 if p.velocity.length() > 0.5 else 0) | (32 if game.driving else 0)
 	var w: String = game.weapons.wid()
 	if is_host():
 		rpc("pstate", my_idx, p.global_position, p.yaw, p.pitch, flags, w)

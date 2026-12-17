@@ -87,6 +87,8 @@ func _draw() -> void:
 	_bar(Vector2(30, y + 60), 240, game.water / 100.0, Color(0.25, 0.5, 0.85), "Water")
 	# weapon
 	var ws: String = game.weapons.status()
+	if game.driving:
+		ws = "%d km/h   Car %d%%" % [absf(game.driving.speed) * 3.6, game.driving.hp]
 	_t(Vector2(sz.x - 420, sz.y - 70), ws, HORIZONTAL_ALIGNMENT_RIGHT, 390, 26, Color(0.95, 0.92, 0.85))
 	var it = game.weapons.items
 	_t(Vector2(sz.x - 420, sz.y - 40), "[4] Bandage %d   [5] Food %d   [6] Water %d   [7] Medkit %d" % [it.bandage, it.food, it.water, it.medkit], HORIZONTAL_ALIGNMENT_RIGHT, 390, 14, Color(0.75, 0.75, 0.7))

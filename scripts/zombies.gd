@@ -14,6 +14,9 @@ const KINDS := [
 	[80.0, 1.2, 5.2, 9.0, 1.0, "Runner"],
 	[260.0, 0.8, 2.0, 22.0, 1.12, "Brute"],
 	[650.0, 1.3, 5.8, 34.0, 1.38, "Mutant"],
+	[70.0, 1.0, 3.2, 8.0, 0.97, "Screamer"],
+	[55.0, 1.4, 5.6, 9.0, 0.74, "Lurker"],
+	[150.0, 1.0, 3.4, 16.0, 1.0, "Burnt"],
 ]
 const MAX_ACTIVE := 450
 const MAX_MODELS := 40
@@ -390,7 +393,12 @@ func _think(z: Z) -> void:
 	z.groan_t -= THINK
 	if z.groan_t <= 0.0:
 		z.groan_t = randf_range(2.5, 7.0)
-		sound.emit("scream" if z.kind == 4 else "chase", z.pos)
+		if z.kind == 5:
+			z.groan_t = randf_range(6.0, 9.0)
+			sound.emit("shriek", z.pos)
+			noise(z.pos, 75.0, ti)
+		else:
+			sound.emit("scream" if z.kind == 4 else "chase", z.pos)
 
 func _closest_trail(z: Z, tr: Array) -> int:
 	var best := 1e9

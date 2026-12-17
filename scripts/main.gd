@@ -63,7 +63,13 @@ func _show_menu(in_game: bool) -> void:
 	menu.app = self
 	menu.in_game = in_game
 	ui_layer.add_child(menu)
-	menu.play_solo.connect(func(): start_game(false))
+	menu.play_solo.connect(func(): start_game(false, Game.save_seed(), true))
+	menu.new_world.connect(func():
+		var sd := randi() % 1000000
+		Lib.cfg.set_value("world", "seed", sd)
+		Lib.save_cfg()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.SAVE))
+		start_game(false, sd))
 	menu.host_lan.connect(_host)
 	menu.join_lan.connect(_join)
 	menu.resume.connect(_resume)
@@ -78,7 +84,7 @@ func _free_game() -> void:
 		game.queue_free()
 		game = null
 
-func start_game(online: bool, seed_i: int = -1) -> void:
+func start_game(online: bool, seed_i: int = -1, cont: bool = false) -> void:
 	_free_game()
 	if menu:
 		menu.queue_free()
@@ -88,6 +94,8 @@ func start_game(online: bool, seed_i: int = -1) -> void:
 	game.seed_i = seed_i if seed_i >= 0 else int(Lib.cfg.get_value("world", "seed", 1337))
 	add_child(game)
 	game.want_menu.connect(_pause)
+	if cont or (online and net.is_host()):
+		game.load_game()
 	if online:
 		game.attach_net(net)
 	else:
@@ -96,7 +104,7 @@ func start_game(online: bool, seed_i: int = -1) -> void:
 
 func _host() -> void:
 	if net.host():
-		start_game(true)
+		start_game(true, Game.save_seed() if Game.has_save() else -1)
 		game.hud.say("Hosting on LAN, UDP port %d. Friends: Join LAN game." % net.PORT, 6.0)
 
 func _join(addr: String) -> void:
@@ -113,6 +121,10 @@ func _net_failed(msg: String) -> void:
 	net.leave()
 	_title()
 	menu.show_message(msg)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and game and not game.attract:
+		game.save_game()
 
 func _pause() -> void:
 	if menu:
@@ -131,6 +143,8 @@ func _resume() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _leave() -> void:
+	if game and not game.attract:
+		game.save_game()
 	net.leave()
 	_title()
 
@@ -146,11 +160,12 @@ func _process(dt: float) -> void:
 	if _shot_t > 0.0:
 		_shot_t -= dt
 		if game and not game.attract and OS.get_environment("ED_GOD") == "1":
-			game.player.hp = 100.0
+			game.god = true
 		if _shot_t <= 0.0:
 			var st := "remote=%d zs=%d fps=%d horde=%d proc_ms=%.2f" % [game.remote.size() if game else -1, game.zombies.zs.size() if game else -1,
 				Engine.get_frames_per_second(), game.world.horde.total if game else 0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0]
 			if game:
+				st += " all=%dus sky=%dus phys_ms=%.1f objs=%d nodes=%d" % [game.prof.get("all", 0), game.prof.get("sky", 0), Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)]
 				st += " prof z=%dus rest=%dus fin=%dus sch=%dus jobs=%d chunks=%d" % [game.prof.z, game.prof.rest, game.world.prof.fin, game.world.prof.sch, game.world.jobs.size(), game.world.chunks.size()]
 			print("SHOT ", st, " idx ", net.my_idx, " host ", net.is_host())
 			get_viewport().get_texture().get_image().save_png(OS.get_environment("ED_SHOT_OUT"))

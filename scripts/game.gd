@@ -300,7 +300,7 @@ func attack() -> void:
 		player.cool = w.rate
 		player.swing = w.rate
 		player.swing_side = -player.swing_side
-		sfx.play_at("st_gravel", origin, -10.0, 1.8)
+		sfx.play_at("swish", origin, -6.0, 1.0 if player.weapon != "fists" else 1.3)
 		var hits := 0
 		var maxh := 1 if player.weapon in ["knife", "fists"] else 2
 		var list: Array = zombies.zs.duplicate()
@@ -420,7 +420,7 @@ func throw_or_pick() -> void:
 		return
 	flying.append({"id": player.weapon, "pos": player.position + Vector2.from_angle(player.aim) * 20.0,
 		"vel": Vector2.from_angle(player.aim) * 1150.0, "rot": 0.0, "z": player.lz, "mag": player.mag, "by": my_index, "t": 0.8})
-	sfx.play_at("st_gravel", player.position, -8.0, 2.2)
+	sfx.play_at("swish", player.position, -3.0, 0.8)
 	player.weapon = "fists"
 	player.mag = 0
 
@@ -736,6 +736,7 @@ func _on_zsound(kind: String, pos: Vector2, lz: int) -> void:
 		return
 	match kind:
 		"door_bang": sfx.play_at("door_close", pos, 0.0, randf_range(0.5, 0.7))
+		"glass": sfx.play_at("hit", pos, 2.0, 1.7)
 		"scream": sfx.play_at("scream", pos, 3.0)
 		"chase": sfx.play_at("chase", pos, -3.0)
 		"bite": sfx.play_at("bite", pos, -1.0)
@@ -797,6 +798,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		hud.show_debug = not hud.show_debug
 	if e.is_action_pressed("inventory"):
 		hud.show_inv = not hud.show_inv
+	if e.is_action_pressed("map"):
+		hud.show_map = not hud.show_map
 	if player.dead and dead_t > 1.5 and (e.is_action_pressed("reload") or (e is InputEventMouseButton and e.pressed)):
 		respawn()
 

@@ -143,7 +143,7 @@ func show_options() -> void:
 const HELP_KEYS := [["W A S D / arrows", "move"], ["Mouse", "aim"], ["Left click", "attack / shoot"],
 	["Right click", "throw what you hold / pick up a weapon"], ["Space", "finish a zombie on the floor"], ["E", "take, search furniture (hold), open or close doors"],
 	["R", "reload from your ammo"], ["Shift", "run (noisy)"], ["Ctrl", "sneak (quiet, harder to see)"], ["F", "flashlight"],
-	["1 2 3 4", "eat, drink, bandage, first aid kit"], ["Tab", "backpack"], ["Mouse wheel", "zoom"], ["Esc", "menu"], ["F3", "debug info"]]
+	["1 2 3 4", "eat, drink, bandage, first aid kit"], ["Tab", "backpack"], ["M", "map"], ["Mouse wheel", "zoom"], ["Esc", "menu"], ["F3", "debug info"]]
 
 func _tab(tabs: TabContainer, name: String) -> VBoxContainer:
 	var sc := ScrollContainer.new()

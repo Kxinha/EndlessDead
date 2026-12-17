@@ -54,6 +54,8 @@ var save_t := 60.0
 var god := false
 var msg_queue := []
 var prof := {}
+var blocked := false        # a menu is open over a LAN game
+var block_t := 0.0          # the click that closed the menu is not an attack
 signal want_menu
 
 func _ready() -> void:
@@ -110,6 +112,7 @@ func _ready() -> void:
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		say("You wake up in your house. Find supplies. Stay quiet.", 6.0)
+		block_t = 0.3
 
 func _input_map() -> void:
 	var m := {"up": KEY_W, "down": KEY_S, "left": KEY_A, "right": KEY_D, "sprint": KEY_SHIFT, "sneak": KEY_CTRL,
@@ -206,6 +209,7 @@ func _process(dt: float) -> void:
 			hp.append(p.pos)
 	world.horde.clock = clock
 	world.horde.set_players(hp)
+	world.horde.visible = player.lz == 0
 	zombies.step(dt)
 	_fly(dt)
 	_light(dt)
@@ -226,6 +230,10 @@ func _player_list() -> Array:
 	return out
 
 func _local(dt: float) -> void:
+	if blocked or block_t > 0.0:
+		block_t -= dt
+		player.vel = Vector2.ZERO
+		return
 	combo_t -= dt
 	if combo_t <= 0.0:
 		combo = 0
@@ -595,6 +603,13 @@ func _interact(dt: float) -> void:
 			search = {"ob": c[0], "t": 1.3}
 			sfx.play_at("door_open", player.position, -16.0, 2.0)
 		return
+	# windows: climb through (the glass breaks the first time, loud)
+	var wn = _window_ahead()
+	if wn != null:
+		hud.prompt = "[E] Climb through the window"
+		if Input.is_action_just_pressed("use"):
+			_climb(wn)
+		return
 	var dk: String = world.door_near(player.position + Vector2.from_angle(player.aim) * 20.0, player.lz, 60.0)
 	if dk != "" and not world.doors[dk].broken:
 		var closed: bool = world.door_closed(dk)
@@ -607,6 +622,43 @@ func _interact(dt: float) -> void:
 				if not world.door_px(dk).grow(10).has_point(player.position):
 					world.close_door(dk)
 					sfx.play_at("door_close", world.door_px(dk).get_center(), -4.0)
+
+## window cell in front of the survivor and where to land: [cell, landing pos] or null
+func _window_ahead():
+	var dir := Vector2.from_angle(player.aim)
+	for dist in [20.0, 36.0]:
+		var c: Vector2i = world.cell_of(player.position + dir * dist)
+		if world.cell(c.x, c.y, player.lz) != 2:
+			continue
+		# wall runs along x if the neighbours left/right are wall or window too
+		var horiz: bool = world.cell(c.x - 1, c.y, player.lz) in [1, 2] or world.cell(c.x + 1, c.y, player.lz) in [1, 2]
+		var cc := (Vector2(c) + Vector2(0.5, 0.5)) * C
+		var side := Vector2(0, signf(cc.y - player.position.y)) if horiz else Vector2(signf(cc.x - player.position.x), 0)
+		var land := cc + side * C * 1.3
+		if not world._box_hit(land, 13.0, player.lz):
+			return [c, land]
+	return null
+
+func _climb(wn: Array) -> void:
+	var c: Vector2i = wn[0]
+	if not world.broken_windows.has(Vector3i(c.x, c.y, player.lz)):
+		world.broken_windows[Vector3i(c.x, c.y, player.lz)] = true
+		sfx.play_at("hit", player.position, 2.0, 1.7)
+		sfx.play_at("st_tile", player.position, 0.0, 0.7)
+		zombies.noise(player.position, 520.0, player.lz)
+		world.redraw_at(Vector2(c) * C, player.lz)
+		if net:
+			net.send_window(c.x, c.y, player.lz)
+	exec_t = 0.5
+	var tw := create_tween()
+	tw.tween_property(player, "position", wn[1], 0.45)
+	say("You climb through the window", 1.2)
+
+func _windows_out() -> Array:
+	var out := []
+	for k in world.broken_windows:
+		out.append([k.x, k.y, k.z])
+	return out
 
 func _loot(ob: Array) -> void:
 	var key: String = ob[5]
@@ -734,7 +786,7 @@ func _camera(dt: float) -> void:
 	cam.zoom = cam.zoom.lerp(Vector2(z, z), min(1.0, dt * 8.0))
 
 func _unhandled_input(e: InputEvent) -> void:
-	if attract:
+	if attract or blocked:
 		return
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -874,7 +926,7 @@ func save_game() -> void:
 	var s := {"v": 2, "seed": seed_i, "day": day, "tod": tod, "clock": clock, "kills": kills,
 		"pos": [player.position.x, player.position.y], "z": player.lz, "hp": player.hp, "hunger": hunger, "thirst": thirst,
 		"weapon": player.weapon, "mag": player.mag, "inv": inv, "hkilled": hk, "bkilled": zombies.bkilled.keys(),
-		"looted": world.looted.keys(), "doors": dd, "drops": dr}
+		"looted": world.looted.keys(), "doors": dd, "drops": dr, "windows": _windows_out()}
 	var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)
 	if f == null:
 		return
@@ -916,6 +968,8 @@ func load_game() -> bool:
 	for k in s.doors:
 		var d: Array = s.doors[k]
 		world.doors[k] = {"a": float(d[0]), "hp": float(d[1]), "broken": bool(d[2])}
+	for w in s.get("windows", []):
+		world.broken_windows[Vector3i(int(w[0]), int(w[1]), int(w[2]))] = true
 	drops = []
 	for d in s.drops:
 		drops.append({"id": d[0], "pos": Vector2(d[1], d[2]), "z": int(d[3]), "mag": int(d[4]), "rot": randf() * TAU})

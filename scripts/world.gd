@@ -23,6 +23,7 @@ var radius := 2
 var lv := {}               # Vector3i(cx,cz,z) -> level dict with its doors registered
 var lv_order: Array = []
 var roof_tint := Color.WHITE
+var broken_windows := {}   # Vector3i(gx, gy, z) -> true
 var safe_center := Vector2(INF, INF)   # the start house: nobody spawns around it
 signal door_moved(key: String)
 
@@ -337,3 +338,9 @@ func container_near(p: Vector2, lz: int, r: float):
 					bd = d
 					best = [ob, rc]
 	return best
+
+func redraw_at(p: Vector2, lz: int) -> void:
+	var k := chunk_of(p)
+	var v = views.get(Vector3i(k.x, k.y, lz))
+	if v:
+		v.walls_changed()

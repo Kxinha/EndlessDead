@@ -113,6 +113,9 @@ func _resume() -> void:
 		menu.queue_free()
 		menu = null
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	if game:
+		game.blocked = false
+		game.block_t = 0.2
 	_apply_settings()
 
 func _pause() -> void:
@@ -120,6 +123,8 @@ func _pause() -> void:
 	if not net.online():
 		get_tree().paused = true
 	Engine.time_scale = 1.0
+	if game:
+		game.blocked = true
 	_menu(true)
 
 func _quit_to_title() -> void:
@@ -157,6 +162,10 @@ func _test_hooks(dt: float) -> void:
 		_shot_t -= dt
 		if game and not game.attract and OS.get_environment("ED_GOD") == "1":
 			game.god = true
+		if game and not game.attract and OS.get_environment("ED_TP") != "" and not _drv.has("tp"):
+			_drv["tp"] = true
+			var tp := OS.get_environment("ED_TP").split(",")
+			game.player.position = Vector2(float(tp[0]), float(tp[1]))
 		if _shot_t <= 0.0:
 			var st := "fps=%d zs=%d horde=%d all=%dus remote=%d" % [Engine.get_frames_per_second(), game.zombies.zs.size() if game else -1,
 				game.world.horde.total if game else 0, game.prof.get("all", 0) if game else 0, game.remote.size() if game else -1]

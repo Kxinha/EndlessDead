@@ -11,6 +11,7 @@ var occ := []              # LightOccluder2D nodes
 var roofs: Node2D
 var decal_node: Node2D
 var objs_node: Node2D
+var wall_node: Node2D
 
 func build() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -22,7 +23,7 @@ func build() -> void:
 	objs_node.draw.connect(_draw_objs)
 	objs_node.z_index = 2
 	add_child(objs_node)
-	var wall_node := Node2D.new()
+	wall_node = Node2D.new()
 	wall_node.draw.connect(_draw_walls.bind(wall_node))
 	wall_node.z_index = 4
 	add_child(wall_node)
@@ -70,6 +71,9 @@ func set_active(on: bool) -> void:
 	if roofs:
 		roofs.visible = on or world.z > 0
 		roofs.queue_redraw()
+
+func walls_changed() -> void:
+	wall_node.queue_redraw()
 
 func decals_changed() -> void:
 	decal_node.queue_redraw()
@@ -144,12 +148,20 @@ func _draw_walls(node: Node2D) -> void:
 		var k: int = L.wall_kind.get(r.position.y * N + r.position.x, 1)
 		node.draw_rect(rr, dark)
 		node.draw_rect(rr.grow(-4), inner if k == 2 else top)
+	var org := Vector2i(L.cx * N, L.cz * N)
 	for r in L.windows:
 		var rr := Rect2(Vector2(r.position) * C, Vector2(r.size) * C)
 		node.draw_rect(rr, dark)
 		var glass := rr.grow(-5)
-		node.draw_rect(glass, Color(0.55, 0.72, 0.8, 0.85))
-		node.draw_line(glass.position, glass.end, Color(1, 1, 1, 0.35), 2)
+		var broken: bool = world.broken_windows.has(Vector3i(org.x + r.position.x, org.y + r.position.y, L.z)) or \
+			world.broken_windows.has(Vector3i(org.x + r.end.x - 1, org.y + r.end.y - 1, L.z))
+		if broken:
+			node.draw_rect(glass, Color(0.05, 0.05, 0.06, 0.9))
+			node.draw_line(glass.position, glass.position + glass.size * Vector2(0.4, 0.7), Color(0.6, 0.75, 0.8, 0.8), 2)
+			node.draw_line(glass.end, glass.end - glass.size * Vector2(0.3, 0.5), Color(0.6, 0.75, 0.8, 0.8), 2)
+		else:
+			node.draw_rect(glass, Color(0.55, 0.72, 0.8, 0.85))
+			node.draw_line(glass.position, glass.end, Color(1, 1, 1, 0.35), 2)
 
 func _draw_objs() -> void:
 	for ob in L.objs:

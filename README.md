@@ -1,16 +1,19 @@
 # Endless Dead
 
-Co-op zombie survival in an infinite procedural city. Made with Godot 4.8 (Compatibility renderer), runs on old PCs.
+Top down co-op zombie survival in an infinite procedural town. Hotline style fights, Zomboid style survival.
+Made with Godot 4.8 (Compatibility renderer), runs on old PCs.
 
-- Infinite world: downtown towers up to 30 floors, apartment blocks, suburbs, industrial zones, forest and farmland.
-  Every building can be entered: stairs on every floor, rooms, furniture, loot, houses with basements and windows.
-- Up to about 1,000,000 zombies on screen (Ultra preset). The far horde is drawn by the GPU only, the zombies near you
-  hear noise, follow you through doors and up stairs. Walkers, runners, brutes, giant mutants, screamers that call
-  the horde, small fast lurkers and burnt ones.
-- Drivable cars, 5 melee weapons, 6 guns, hunger, thirst, stamina, day and night, rain, a blood moon every third night.
-- LAN co-op for up to 10 players, the host shares their world. Save and continue your world.
-- Survivor creator: 4 bodies, 9 faces, 9 tops, 9 trousers.
-- Only real recorded sounds (guns, zombies, footsteps per surface, doors, cars, rain, birds, crickets, dark ambiences).
+- You wake up inside your house, doors shut, nobody around. Then you have to go out.
+- Infinite town: suburbs with houses and basements, apartment blocks, downtown towers up to 30 floors,
+  warehouses, farms and forest. Every building can be entered, every floor has rooms, furniture and loot.
+- Fast and deadly fights: mouse aim, one or two hits kill, punches and doors knock zombies down, Space finishes them,
+  right click throws what you hold. Guns are loud and the street hears them.
+- You only see what your survivor sees: walls block sight, night is dark, the flashlight is a cone.
+- Hordes roam the streets (up to about 1,000,000 with the Huge horde option). Walkers, runners, brutes,
+  giant mutants, screamers that call the horde, small fast lurkers in basements and burnt ones.
+- Search kitchens, beds, crates and tables. Eat, drink, bandage. Climb through windows, zombies break doors.
+- LAN co-op up to 10 players. Save and continue your world.
+- Only real recorded sounds.
 
 ## Play
 
@@ -18,24 +21,24 @@ Co-op zombie survival in an infinite procedural city. Made with Godot 4.8 (Compa
 |---|---|
 | Linux | run `EndlessDead.sh` (falls back to software OpenGL if the GPU driver is broken) |
 | Windows 64 bit | run `EndlessDead.exe` from the `windows` folder |
-| Windows 32 bit / very old PC | run `EndlessDead.exe` from the `windows32` folder and pick the Potato preset |
-| LAN game | one player presses *Host LAN game*, the others press *Join LAN game* (UDP 47900 and 47901) |
+| Windows 32 bit / very old PC | run `EndlessDead.exe` from the `windows32` folder, Options > Video > Horde size Small |
+| LAN game | one player presses *Host LAN game*, the others press *Join LAN game* or type the host IP (UDP 47900 and 47901) |
 
-Controls are in the menu under *How to play*.
+Esc opens the menu at any time (resume, options with audio sliders, how to play, save and quit).
 
-## Tested
+## Controls
 
-- Linux, 11 distros in containers on software rendering: Debian 11, 12, 13, Ubuntu 22.04, 24.04, AlmaLinux 8, 9,
-  Fedora 43, 45, openSUSE Tumbleweed, Arch. The Linux build needs glibc 2.28 or newer and only SSE2.
-- Windows 11 x64 and Windows 10 32 bit virtual machines without a GPU (WARP).
-- Two players over LAN (host and guest see each other, the zombies and the cars in sync).
+WASD move, mouse aim, left click attack or shoot, right click throw or pick up, Space finish a downed zombie,
+E take / search (hold) / doors / windows, R reload, Shift run, Ctrl sneak, F flashlight, 1 eat, 2 drink,
+3 bandage, 4 first aid kit, Tab backpack, mouse wheel zoom, F3 debug.
 
-## Build
+## Build and test
 
 ```
 tools/export.sh                 # Linux, Windows x64 and Windows x86_32 into build/
-tools/build-linux-template.sh   # rebuild the old-PC Linux template (podman)
-tests/shot.sh                   # isolated screenshot test, tests/net_test.sh LAN test, tests/distros.sh distro matrix
+tools/build-linux-template.sh   # old-PC Linux template (glibc 2.28, SSE2), podman
+tests/shot.sh                   # isolated scenario screenshot (env SHOT_POS, SHOT_Z, SHOT_TOD, SHOT_FIGHT ...)
+tests/mechanics.gd              # 20 gameplay checks, tests/net_test.sh LAN, tests/distros.sh distro matrix
 ```
 
-Art, sound and font credits are in CREDITS.txt (all CC0, CC-BY, OFL or Apache).
+Art, sound and font credits are in CREDITS.txt (CC0, CC-BY, OFL, Apache).

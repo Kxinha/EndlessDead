@@ -83,6 +83,21 @@ static func init() -> void:
 	load_cfg()
 	for k in MATS:
 		_make(k)
+	# window glass: no texture needed, a dark see-through pane (near) and an opaque one (far boxes)
+	var gl := StandardMaterial3D.new()
+	gl.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gl.albedo_color = Color(0.32, 0.38, 0.4, 0.38)
+	gl.roughness = 0.08
+	gl.metallic = 0.4
+	gl.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mats["glass"] = gl
+	scale["glass"] = Vector2.ONE
+	var wf := StandardMaterial3D.new()
+	wf.albedo_color = Color(0.07, 0.08, 0.09)
+	wf.roughness = 0.12
+	wf.metallic = 0.5
+	mats["winfar"] = wf
+	scale["winfar"] = Vector2.ONE
 
 static func load_cfg() -> void:
 	if cfg.load(CFG_PATH) == OK:

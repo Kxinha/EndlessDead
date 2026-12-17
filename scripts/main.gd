@@ -15,6 +15,7 @@ var _drv := {}
 
 func _ready() -> void:
 	Lib.init()
+	_first_run()
 	Lib.apply_audio()
 	Lib.apply_display(get_window())
 	get_window().min_size = Vector2i(960, 540)
@@ -34,6 +35,22 @@ func _ready() -> void:
 		start_host()
 	elif auto.begins_with("join:"):
 		start_join(auto.substr(5))
+
+## first launch: software GPUs and old Intel graphics start with a small horde
+func _first_run() -> void:
+	if int(Lib.opt.preset) != -1:
+		return
+	var gpu := RenderingServer.get_video_adapter_name().to_lower()
+	var weak := false
+	for soft in ["llvmpipe", "softpipe", "basic render", "swiftshader", "warp"]:
+		if soft in gpu:
+			weak = true
+	if "intel" in gpu and not ("arc" in gpu or "iris xe" in gpu):
+		weak = true
+	Lib.opt.hview = 3 if weak else 6
+	Lib.opt.preset = 0 if weak else 1
+	print("first run: GPU '%s' -> horde %s" % [gpu, "small" if weak else "normal"])
+	Lib.save_cfg()
 
 func _title() -> void:
 	playing = false

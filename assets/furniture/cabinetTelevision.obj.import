@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bvelqcxj5d75e"
+path="res://.godot/imported/cabinetTelevision.obj-846eb9d0c5e8de1dd56c9f35d52b556e.mesh"
+
+[deps]
+
+files=["res://.godot/imported/cabinetTelevision.obj-846eb9d0c5e8de1dd56c9f35d52b556e.mesh"]
+
+source_file="res://assets/furniture/cabinetTelevision.obj"
+dest_files=["res://.godot/imported/cabinetTelevision.obj-846eb9d0c5e8de1dd56c9f35d52b556e.mesh", "res://.godot/imported/cabinetTelevision.obj-846eb9d0c5e8de1dd56c9f35d52b556e.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

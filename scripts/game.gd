@@ -1,787 +1,845 @@
-## Gameplay root: world, player, zombies, sound, HUD, day/night, survival.
-extends Node3D
+## Gameplay root: world, survivors, zombies, combat, loot, day and night, sound, HUD.
+extends Node2D
 
 const World := preload("res://scripts/world.gd")
-const Player := preload("res://scripts/player.gd")
 const Zombies := preload("res://scripts/zombies.gd")
+const Player := preload("res://scripts/player.gd")
 const Sfx := preload("res://scripts/sfx.gd")
-const Weapons := preload("res://scripts/weapons.gd")
-const Loot := preload("res://scripts/loot.gd")
 const Hud := preload("res://scripts/hud.gd")
-const Items := preload("res://scripts/items.gd")
-const Avatar := preload("res://scripts/avatar.gd")
-const Car := preload("res://scripts/car.gd")
+const C := 32
+const N := 64
+const SAVE := "user://world.json"
 
-var world: Node3D
-var player: CharacterBody3D
-var zombies: Node3D
-var sfx: Node3D
-var weapons: Node3D
-var loot: Node3D
-var hud: Control
-var sun: DirectionalLight3D
-var moon: DirectionalLight3D
-var env: Environment
-var sky: ProceduralSkyMaterial
+var world
+var zombies
+var player
+var sfx
+var hud
+var cam: Camera2D
+var dark: CanvasModulate
+var drops_node: Node2D
+var fx_node: Node2D
+var seed_i := 1337
+var attract := false
+var net = null
+var my_index := 0
+var remote := {}               # index -> Player puppet
+var safe_bid = null
+var spawn_pos := Vector2.ZERO
 var clock := 0.0
-var day_len := 1440.0      # 24 real minutes per day
-var tod := 0.30
+var day_len := 1200.0          # 20 real minutes per day
+var tod := 0.32
 var day := 1
 var night := 0.0
-var rain := 0.0
-var rain_target := 0.0
-var rain_t := 300.0
-var food := 100.0
-var water := 100.0
+var hunger := 100.0
+var thirst := 100.0
+var inv := {"food": 1, "water": 1, "bandage": 1}
+var stock := {}                # ammo type -> rounds
+var drops: Array = []          # {id, pos, z, mag, rot}
+var flying: Array = []         # thrown weapons {id, pos, vel, rot, z, mag, by}
+var tracers: Array = []        # [a, b, t]
+var gibs: Array = []           # flying blood drops [pos, vel, t, z]
 var kills := 0
-var dead := false
-var respawn_t := 0.0
-var seed_i := 1337
-var paused := false
-var net = null            # set by main when multiplayer
-var my_index := 0
-var remote := {}          # peer -> Node3D (other players)
-var tension := 0.0
+var combo := 0
+var combo_t := 0.0
+var shake := 0.0
+var hitstop := 0.0
+var zoom := 1.0
+var search: Dictionary = {}    # {"ob", "rect", "t"}
+var exec_t := 0.0
+var dead_t := 0.0
 var place := 0
-var attract := false
-var orbit := 0.0
-var third := false
-var me_avatar: Node3D
-var spawned_near_host := false
-var cars := {}            # car key -> Car node (cars that left their parking spot)
-var driving: CharacterBody3D = null
-var car_send_t := 0.0
-var ram_t := 0.0
-var test_thr := 0.0      # test rigs: throttle without a keyboard
-var car_noise_t := 0.0
-var prof := {"z": 0.0, "rest": 0.0}
+var tension := 0.0
+var save_t := 60.0
+var god := false
+var msg_queue := []
+var prof := {}
 signal want_menu
 
 func _ready() -> void:
 	Lib.init()
 	_input_map()
-	_make_env()
 	world = World.new()
 	world.name = "World"
 	add_child(world)
 	world.setup(seed_i)
+	world.add_child(world.horde)
+	world.door_moved.connect(_on_door_moved)
+	drops_node = Node2D.new()
+	drops_node.z_index = 6
+	drops_node.draw.connect(_draw_drops)
+	add_child(drops_node)
 	zombies = Zombies.new()
 	zombies.name = "Zombies"
+	zombies.world = world
+	zombies.game = self
 	add_child(zombies)
-	zombies.setup(world, world.horde)
-	world.horde.loaded.connect(zombies.on_chunk_loaded)
-	world.horde.loaded.connect(_on_horde_loaded)
-	sfx = Sfx.new()
-	sfx.name = "Sfx"
-	add_child(sfx)
-	loot = Loot.new()
-	add_child(loot)
-	loot.setup(world)
-	player = Player.new()
-	player.name = "Player"
-	add_child(player)
-	_spawn_point()
-	weapons = Weapons.new()
-	add_child(weapons)
-	weapons.setup(player.cam)
-	weapons.shoot.connect(_on_shoot)
-	weapons.melee.connect(_on_melee)
-	weapons.sfx.connect(func(c, db, p): sfx.play2d(c, db, p))
-	player.footstep.connect(_on_step)
 	zombies.hurt.connect(_on_hurt)
 	zombies.sound.connect(_on_zsound)
-	zombies.died.connect(func(_p, _k, by): if by == my_index: kills += 1)
-	world.focus = player.global_position
+	zombies.died.connect(_on_zdied)
+	player = Player.new()
+	player.world = world
+	player.skin = int(Lib.opt.skin)
+	player.nick = str(Lib.opt.name)
+	add_child(player)
+	player.footstep.connect(_on_step)
+	fx_node = Node2D.new()
+	fx_node.z_index = 30
+	fx_node.draw.connect(_draw_fx)
+	add_child(fx_node)
+	cam = Camera2D.new()
+	cam.position_smoothing_enabled = true
+	cam.position_smoothing_speed = 9.0
+	add_child(cam)
+	cam.make_current()
+	dark = CanvasModulate.new()
+	add_child(dark)
+	sfx = Sfx.new()
+	add_child(sfx)
 	var cl := CanvasLayer.new()
+	cl.layer = 5
 	add_child(cl)
 	hud = Hud.new()
 	hud.game = self
 	cl.add_child(hud)
-	me_avatar = Avatar.new()
-	add_child(me_avatar)
-	me_avatar.build(int(Lib.opt.body), int(Lib.opt.face), int(Lib.opt.top), int(Lib.opt.legs))
-	me_avatar.visible = false
+	_spawn_point()
 	if attract:
 		hud.visible = false
-		player.set_physics_process(false)
-		player.input_enabled = false
-		weapons.visible = false
-		weapons.vm.visible = false
-		tod = 0.72
-		return
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	hud.say("Find shelter. Find supplies. Stay quiet.", 6.0)
-
-## start inside the nearest house of the spawn block, the street cleared around it
-func _spawn_point() -> void:
-	var d: Dictionary = world.g.chunk(0, 0)
-	var p := Vector3(48.0, 0.3, 2.5)
-	for b in d.buildings:
-		if b.kind == "house":
-			p = Vector3(b.x + b.w * 0.5, 0.3, b.z + b.d * 0.5)
-			var s: Dictionary = preload("res://scripts/building.gd").stair(b)
-			# keep away from the stair hole
-			if s.rect.grow(1.0).has_point(Vector2(p.x, p.z)):
-				p.x = b.x + b.w - 1.2 if s.fx == false else b.x + 1.2
-			# the rooms you wake up in are empty (the basement is not)
-			var id: Vector3i = b.id
-			for k in 2:
-				for j in 6:
-					zombies.bkilled["b%d,%d,%d,%d,%d" % [id.x, id.y, id.z, k, j]] = true
-			break
-	player.global_position = p
-	player.yaw = -PI * 0.5
-	spawn_clear = Vector2(p.x, p.z)
-
-var spawn_clear := Vector2(INF, INF)
-
-func _on_horde_loaded(k: Vector2i) -> void:
-	# nobody waits right outside the door on the first visit
-	if spawn_clear.x == INF or net and not net.is_host():
-		return
-	var buf: PackedFloat32Array = world.horde.data[k]
-	for i in buf.size() / 16:
-		var h := Vector2(buf[i * 16 + 3], buf[i * 16 + 11])
-		if h.distance_to(spawn_clear) < 34.0:
-			zombies.killed.get_or_add(k, {})[i] = true
-			world.horde.set_alive(k, i, false)
-
-func attach_net(n) -> void:
-	net = n
-	n.game = self
-	if not n.is_host():
-		zombies.puppet = true
+		player.visible = false
+		tod = 0.55
 	else:
-		zombies.horde_removed.connect(func(k, i): net.send_hkill(k, i))
-		zombies.building_cleared.connect(func(key): net.send_bkill(key))
-		zombies.sound.connect(func(kind, pos): net.send_zsound(kind, pos))
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		say("You wake up in your house. Find supplies. Stay quiet.", 6.0)
 
 func _input_map() -> void:
-	var m := {"move_fwd": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D,
-		"sprint": KEY_SHIFT, "crouch": KEY_CTRL, "jump": KEY_SPACE, "use": KEY_E, "reload": KEY_R,
-		"slot1": KEY_1, "slot2": KEY_2, "slot3": KEY_3, "bandage": KEY_4, "eat": KEY_5, "drink": KEY_6, "medkit": KEY_7,
-		"flashlight": KEY_F, "debug": KEY_F3, "view": KEY_V}
+	var m := {"up": KEY_W, "down": KEY_S, "left": KEY_A, "right": KEY_D, "sprint": KEY_SHIFT, "sneak": KEY_CTRL,
+		"use": KEY_E, "reload": KEY_R, "execute": KEY_SPACE, "flash": KEY_F, "eat": KEY_1, "drink": KEY_2,
+		"bandage": KEY_3, "medkit": KEY_4, "inventory": KEY_TAB, "debug": KEY_F3, "map": KEY_M}
 	for a in m:
 		if not InputMap.has_action(a):
 			InputMap.add_action(a)
 			var ev := InputEventKey.new()
 			ev.physical_keycode = m[a]
 			InputMap.action_add_event(a, ev)
-	if not InputMap.has_action("fire"):
-		InputMap.add_action("fire")
-		var mb := InputEventMouseButton.new()
-		mb.button_index = MOUSE_BUTTON_LEFT
-		InputMap.action_add_event("fire", mb)
+	for a in [["fire", MOUSE_BUTTON_LEFT], ["throw", MOUSE_BUTTON_RIGHT]]:
+		if not InputMap.has_action(a[0]):
+			InputMap.add_action(a[0])
+			var mb := InputEventMouseButton.new()
+			mb.button_index = a[1]
+			InputMap.action_add_event(a[0], mb)
+	# arrows move too
+	for a in [["up", KEY_UP], ["down", KEY_DOWN], ["left", KEY_LEFT], ["right", KEY_RIGHT]]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = a[1]
+		InputMap.action_add_event(a[0], ev)
 
-func _make_env() -> void:
-	var we := WorldEnvironment.new()
-	env = Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var s := Sky.new()
-	sky = ProceduralSkyMaterial.new()
-	s.sky_material = sky
-	env.sky = s
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.9
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 60.0
-	env.fog_depth_end = 900.0
-	we.environment = env
-	add_child(we)
-	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = int(Lib.opt.shadows) == 1
-	sun.directional_shadow_max_distance = 70.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	add_child(sun)
-	moon = DirectionalLight3D.new()
-	moon.light_color = Color(0.5, 0.6, 0.9)
-	moon.light_energy = 0.07
-	add_child(moon)
+## the first house of the start block, inside its biggest room, doors shut, nobody inside
+func _spawn_point() -> void:
+	var bl: Array = world.g.buildings(0, 0)
+	var b: Dictionary = bl[0]
+	for bb in bl:
+		if bb.kind == "house":
+			b = bb
+			break
+	safe_bid = b.id
+	var L: Dictionary = world.level(0, 0, 0)
+	var best = null
+	for r in L.rooms:
+		if r.bid == b.id and (best == null or r.r.get_area() > best.r.get_area()):
+			best = r
+	var c: Vector2 = (Vector2(best.r.position) + Vector2(best.r.size) * 0.5) * C
+	# nearest free cell to the room centre
+	var p := c
+	for rad in range(0, 8):
+		var found := false
+		for dy in range(-rad, rad + 1):
+			for dx in range(-rad, rad + 1):
+				var q := c + Vector2(dx, dy) * C
+				if not world._box_hit(q, 16.0, 0):
+					p = q
+					found = true
+					break
+			if found:
+				break
+		if found:
+			break
+	spawn_pos = p
+	player.position = p
+	player.lz = 0
+	world.z = 0
+	world.focus = p
+	cam.position = p
+	cam.reset_smoothing()
+	# shut every door of the safe house
+	for d in L.doors:
+		if d.bid == b.id:
+			world.level(0, 0, 0)
+			world.doors[d.key] = {"a": 0.0, "hp": 160.0, "broken": false}
 
-func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_cancel"):
-		want_menu.emit()
-	if e.is_action_pressed("debug"):
-		hud.show_debug = not hud.show_debug
-	if e is InputEventMouseButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_cycle(-1)
-		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_cycle(1)
-
-func _cycle(d: int) -> void:
-	var i: int = weapons.cur
-	for n in 3:
-		i = (i + d + 3) % 3
-		if weapons.slots[i] != "":
-			weapons.switch(i)
-			return
-
+## ------------------------------------------------------------------ frame
 func _process(dt: float) -> void:
-	if paused:
-		return
-	if attract:
-		_attract(dt)
-		return
-	var tA := Time.get_ticks_usec()
+	var t0 := Time.get_ticks_usec()
+	if hitstop > 0.0:
+		hitstop -= dt / max(Engine.time_scale, 0.01)
+		if hitstop <= 0.0:
+			Engine.time_scale = 1.0
 	clock += dt
 	var old := tod
 	tod = fmod(tod + dt / day_len, 1.0)
 	if tod < old:
 		day += 1
-		hud.say("Day %d" % day, 4.0)
-	_update_sky(dt)
-	prof.sky = lerp(float(prof.get("sky", 0.0)), float(Time.get_ticks_usec() - tA), 0.05)
-	var ppos := player.global_position
-	world.focus = ppos
-	var plist := []
-	for i in 10:
-		plist.append({"pos": Vector3.ZERO, "crouch": false, "run": false, "flash": false, "alive": false, "trail": []})
-	plist[my_index] = {"pos": ppos, "crouch": player.crouch, "run": player.stamina < 0.98 and Input.is_action_pressed("sprint"),
-		"flash": player.flash.visible, "alive": not dead, "trail": player.trail}
-	for k in remote:
-		var r: Node3D = remote[k]
-		plist[k] = {"pos": r.position, "crouch": r.get_meta("crouch", false), "run": false, "flash": r.get_meta("flash", false),
-			"alive": not r.get_meta("dead", false), "trail": r.get_meta("trail")}
-	_remote_step(dt)
-	_cars_step(dt)
-	_third_person()
-	zombies.players = plist
-	zombies.night = night
-	var ppos_list := []
-	for p in plist:
-		if p.alive:
-			ppos_list.append(p.pos)
-	var t0 := Time.get_ticks_usec()
-	world.horde.set_players(ppos_list, zombies.clock, zombies.hide_r)
-	zombies.step(dt, player.cam.global_position)
-	var t1 := Time.get_ticks_usec()
-	loot.step(dt, ppos)
-	_survival(dt)
-	_autosave(dt)
-	_controls(dt)
-	_ambience(dt)
-	var t2 := Time.get_ticks_usec()
-	prof.z = lerp(float(prof.z), float(t1 - t0), 0.05)
-	prof.rest = lerp(float(prof.rest), float(t2 - t1), 0.05)
-	prof.all = lerp(float(prof.get("all", 0.0)), float(Time.get_ticks_usec() - tA), 0.05)
-
-func _controls(dt: float) -> void:
-	var cap := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not dead
-	player.input_enabled = cap and driving == null
-	if driving:
-		hud.prompt = "[E] Get out"
-		if cap and Input.is_action_just_pressed("use"):
-			_leave_car()
-		return
-	weapons.process(dt, cap and Input.is_action_just_pressed("fire"), cap and Input.is_action_pressed("fire"), cap and Input.is_action_just_pressed("reload"))
-	player.cam.rotation.x = weapons.kick * 0.6
-	if not cap:
-		return
-	for i in 3:
-		if Input.is_action_just_pressed("slot%d" % (i + 1)):
-			weapons.switch(i)
-	if Input.is_action_just_pressed("flashlight"):
-		player.flash.visible = not player.flash.visible
-		sfx.play2d("st_tile", -10.0, 2.8)
-	var it: Dictionary = weapons.items
-	if Input.is_action_just_pressed("bandage") and it.bandage > 0 and player.hp < 100:
-		it.bandage -= 1
-		player.hp = min(100.0, player.hp + 25.0)
-		hud.say("Bandaged (+25)", 2.0)
-	if Input.is_action_just_pressed("medkit") and it.medkit > 0 and player.hp < 100:
-		it.medkit -= 1
-		player.hp = 100.0
-		hud.say("First aid (full health)", 2.0)
-	if Input.is_action_just_pressed("eat") and it.food > 0:
-		it.food -= 1
-		food = min(100.0, food + 40.0)
-		hud.say("Ate canned food", 2.0)
-	if Input.is_action_just_pressed("drink") and it.water > 0:
-		it.water -= 1
-		water = min(100.0, water + 45.0)
-		hud.say("Drank water", 2.0)
-	# pickups
-	var fwd = -player.cam.global_transform.basis.z
-	var lk: Node3D = loot.looked(player.cam.global_position, fwd)
-	hud.prompt = ""
-	if lk == null:
-		var near_car = _car_near(player.global_position)
-		if near_car != null:
-			hud.prompt = "[E] Drive"
-			if Input.is_action_just_pressed("use"):
-				_enter_car(near_car)
-			return
-	if lk:
-		var item: String = lk.get_meta("item")
-		hud.prompt = "[E] Take %s" % Items.label(item)
-		if Input.is_action_just_pressed("use"):
-			_take(item)
-			if net:
-				net.send_take(lk.get_meta("key"))
-			loot.take(lk)
-
-func _take(item: String) -> void:
-	sfx.play2d("door_open", -14.0, 1.8)
-	if item.begins_with("W:"):
-		var id := item.substr(2)
-		weapons.give_weapon(id)
-		hud.say("Picked up %s" % Items.W[id].name, 2.5)
-		return
-	var r := randi_range(Items.LOOT[item].n[0], Items.LOOT[item].n[1])
-	if weapons.ammo.has(item):
-		weapons.ammo[item] += r
+		say("Day %d" % day, 4.0)
+	if attract:
+		_attract(dt)
 	else:
-		weapons.items[item] = int(weapons.items.get(item, 0)) + r
-	hud.say("+%d %s" % [r, Items.LOOT[item].name], 2.0)
+		_local(dt)
+	world.focus = player.position
+	world.z = player.lz
+	var ps := _player_list()
+	zombies.players = ps
+	zombies.night = night
+	var hp := []
+	for p in ps:
+		if p.alive and p.z == 0:
+			hp.append(p.pos)
+	world.horde.clock = clock
+	world.horde.set_players(hp)
+	zombies.step(dt)
+	_fly(dt)
+	_light(dt)
+	_camera(dt)
+	_ambience(dt)
+	_remote_step(dt)
+	fx_node.queue_redraw()
+	prof["all"] = lerp(float(prof.get("all", 0.0)), float(Time.get_ticks_usec() - t0), 0.05)
 
-func _survival(dt: float) -> void:
-	if dead:
-		respawn_t -= dt
-		if respawn_t <= 0.0:
-			_respawn()
+func _player_list() -> Array:
+	var out := []
+	for i in 10:
+		out.append({"pos": Vector2(1e9, 1e9), "z": 0, "alive": false, "sneak": false, "flash": false})
+	out[my_index] = {"pos": player.position, "z": player.lz, "alive": not player.dead and not attract, "sneak": player.sneak, "flash": player.flash_on}
+	for i in remote:
+		var r = remote[i]
+		out[i] = {"pos": r.position, "z": r.lz, "alive": not r.dead, "sneak": r.sneak, "flash": r.flash_on}
+	return out
+
+func _local(dt: float) -> void:
+	combo_t -= dt
+	if combo_t <= 0.0:
+		combo = 0
+	exec_t = max(0.0, exec_t - dt)
+	if player.dead:
+		dead_t += dt
 		return
-	food = max(0.0, food - dt * 100.0 / (day_len * 1.6))
-	water = max(0.0, water - dt * 100.0 / (day_len * 1.1))
-	if food <= 0.0 or water <= 0.0:
-		player.hp -= dt * 0.5
-	elif food > 60 and water > 60 and player.hp < 100:
-		player.hp = min(100.0, player.hp + dt * 0.15)
-	if player.hp <= 0.0:
-		_die()
+	var dir := Input.get_vector("left", "right", "up", "down")
+	player.sneak = Input.is_action_pressed("sneak")
+	if exec_t > 0.0 or not search.is_empty():
+		dir = Vector2.ZERO
+	player.move(dt, dir)
+	player.aim = (get_global_mouse_position() - player.position).angle()
+	_stairs()
+	_survival(dt)
+	if Input.is_action_just_pressed("flash"):
+		if inv.get("battery", 0) > 0 or player.flash_on or true:
+			player.flash_on = not player.flash_on
+			sfx.play2d("st_tile", -12.0, 2.6)
+	var w: Dictionary = player.wdata()
+	if exec_t <= 0.0 and search.is_empty():
+		if w.get("auto", false):
+			if Input.is_action_pressed("fire"):
+				attack()
+		elif Input.is_action_just_pressed("fire"):
+			attack()
+		if Input.is_action_just_pressed("throw"):
+			throw_or_pick()
+		if Input.is_action_just_pressed("execute"):
+			execute()
+		if Input.is_action_just_pressed("reload"):
+			reload()
+	_interact(dt)
+	_use_items()
+	world.inside_bid = _inside_id()
+	_autosave(dt)
 
-func _die() -> void:
-	if OS.get_environment("ED_NETDBG") == "1": print("DIE hp=", player.hp, " food=", food, " water=", water, " ", get_stack())
-	dead = true
-	respawn_t = 8.0
-	player.hp = 0.0
-	sfx.play2d("pdie", 0.0)
-	player.input_enabled = false
+func _inside_id():
+	var b = world.building_at(player.position, player.lz)
+	return b.id if b != null else null
 
-func _respawn() -> void:
-	dead = false
-	player.hp = 100.0
-	food = 80.0
-	water = 80.0
-	weapons.slots = ["knife", "pistol", ""]
-	weapons.cur = 1
-	weapons.mags = {"pistol": 15}
-	weapons.ammo = {"9mm": 15, ".357": 0, "12ga": 0, "5.56": 0, ".308": 0}
-	weapons._show()
-	# somewhere on a road a bit away
-	var a := randf() * TAU
-	var p := player.global_position + Vector3(cos(a), 0, sin(a)) * 300.0
-	p.x = floor(p.x / 96.0) * 96.0 + 48.0
-	p.z = floor(p.z / 96.0) * 96.0 + 2.5
-	player.global_position = Vector3(p.x, 0.5, p.z)
-	player.velocity = Vector3.ZERO
-	player.trail.clear()
-	hud.say("You wake up somewhere else...", 4.0)
+## ------------------------------------------------------------------ stairs
+func _stairs() -> void:
+	var s = world.stair_at(player.position, player.lz)
+	if s == null:
+		player.stair_armed = true
+		return
+	if not player.stair_armed:
+		return
+	player.stair_armed = false
+	player.lz += int(s.dir)
+	sfx.play2d("st_wood", -4.0, 0.9)
+	var lvl: int = player.lz
+	say("Basement" if lvl < 0 else ("Street level" if lvl == 0 else "Floor %d" % (lvl + 1)), 2.0)
 
-func _on_hurt(pi: int, dmg: float, from: Vector3) -> void:
+## ------------------------------------------------------------------ combat
+func attack() -> void:
+	if player.cool > 0.0:
+		return
+	var w: Dictionary = player.wdata()
+	var origin: Vector2 = player.position
+	var aim: float = player.aim
+	if w.melee:
+		player.cool = w.rate
+		player.swing = w.rate
+		player.swing_side = -player.swing_side
+		sfx.play_at("st_gravel", origin, -10.0, 1.8)
+		var hits := 0
+		var maxh := 1 if player.weapon in ["knife", "fists"] else 2
+		var list: Array = zombies.zs.duplicate()
+		list.sort_custom(func(a, b): return a.pos.distance_to(origin) < b.pos.distance_to(origin))
+		for z in list:
+			if z.lz != player.lz:
+				continue
+			var to: Vector2 = z.pos - origin
+			var reach: float = w.range + 12.0 * zombies.KINDS[z.kind][4]
+			if to.length() > reach:
+				continue
+			if abs(angle_difference(aim, to.angle())) > float(w.arc) * 0.75 and to.length() > 30.0:
+				continue
+			if not world.clear_line(origin, z.pos, player.lz, false):
+				continue
+			_hit(z, float(w.dmg), Vector2.from_angle(aim) * (260.0 if w.get("knock", false) else 120.0), w.get("knock", false) or w.dmg <= 0.0)
+			hits += 1
+			if hits >= maxh:
+				break
+		if hits > 0:
+			sfx.play_at("hit", origin, -2.0, 1.0 if player.weapon != "fists" else 1.4)
+			shake = max(shake, 5.0)
+		zombies.noise(origin, float(w.noise), player.lz)
+		return
+	# guns
+	if player.mag <= 0:
+		player.cool = 0.25
+		sfx.play2d("st_tile", -6.0, 3.0)
+		say("Empty. R to reload", 1.2)
+		return
+	player.mag -= 1
+	player.cool = w.rate
+	player.muzzle = 0.06
+	player.kick = 6.0
+	shake = max(shake, 7.0 if player.weapon in ["shotgun", "hunting"] else 3.5)
+	sfx.play_at(w.snd, origin, -1.0 if not w.get("quiet", false) else -14.0, 1.0 if not w.get("quiet", false) else 1.6)
+	var pellets: int = w.get("pellets", 1)
+	for i in pellets:
+		var a: float = aim + randf_range(-w.spread, w.spread)
+		_shot(origin + Vector2.from_angle(aim) * 30.0, a, float(w.dmg), int(w.get("pierce", 1)), float(w.get("range", 1800.0)))
+	zombies.noise(origin, float(w.noise), player.lz)
+	if net:
+		net.send_shot_fx(origin, aim, player.weapon)
+
+func _shot(a: Vector2, ang: float, dmg: float, pierce: int, rng_px: float) -> void:
+	var dir := Vector2.from_angle(ang)
+	var far: float = world.ray(a, a + dir * rng_px, player.lz, false)
+	var hit := []
+	for z in zombies.zs:
+		if z.lz != player.lz:
+			continue
+		var t: float = (z.pos - a).dot(dir)
+		if t < 0.0 or t > far:
+			continue
+		var perp: float = abs((z.pos - a).cross(dir))
+		if perp < 16.0 * zombies.KINDS[z.kind][4]:
+			hit.append([t, z])
+	hit.sort_custom(func(p, q): return p[0] < q[0])
+	var end := a + dir * far
+	for i in min(pierce, hit.size()):
+		_hit(hit[i][1], dmg, dir * 220.0, false)
+		if i == min(pierce, hit.size()) - 1 and pierce <= hit.size():
+			end = a + dir * hit[i][0]
+	tracers.append([a, end, 0.07])
+
+func _hit(z, dmg: float, push: Vector2, knock: bool) -> void:
+	var p: Vector2 = z.pos
+	var lz: int = z.lz
+	if net and not net.is_host():
+		net.send_hit(z.key, dmg, push, knock)
+		_blood(p, lz, push, 1)
+		return
+	var died: bool = zombies.damage(z, dmg, my_index, push, knock)
+	_blood(p, lz, push, 2 if died else 1)
+
+func _blood(p: Vector2, lz: int, push: Vector2, amount: int) -> void:
+	if int(Lib.opt.blood) == 0:
+		return
+	for i in amount:
+		var off := push.normalized() * randf_range(10, 60) + Vector2(randf_range(-14, 14), randf_range(-14, 14))
+		world.add_decal(p + off, lz, randi() % 6, randf() * TAU, randf_range(0.5, 1.1), Color(1, 1, 1, randf_range(0.75, 1.0)))
+	for i in 8 * amount:
+		gibs.append([p, push.normalized().rotated(randf_range(-0.7, 0.7)) * randf_range(120, 420), randf_range(0.15, 0.4), lz])
+
+func _on_zdied(z, by: int) -> void:
+	world.add_decal(z.pos, z.lz, 10 + z.kind, z.rot + PI * 0.5 + randf_range(-0.4, 0.4), zombies.KINDS[z.kind][4], zombies.KINDS[z.kind][6].darkened(0.45))
+	sfx.play_at("zdie", z.pos, -4.0)
+	if net:
+		net.send_zdied(z.key, z.pos, z.lz, z.kind, by)
+	if by == my_index:
+		kills += 1
+		combo += 1
+		combo_t = 2.6
+		if combo >= 2:
+			hud.pop("COMBO x%d" % combo)
+		hitstop = 0.045
+		Engine.time_scale = 0.08
+
+func execute() -> void:
+	var z = zombies.downed_near(player.position, player.lz, 54.0)
+	if z == null:
+		return
+	exec_t = 0.35
+	player.swing = 0.3
+	player.position = player.position.lerp(z.pos, 0.4)
+	player.aim = (z.pos - player.position).angle()
+	sfx.play_at("hit", z.pos, 0.0, 0.8)
+	sfx.play_at("hit", z.pos, -2.0, 0.65)
+	shake = max(shake, 9.0)
+	_hit(z, 99.0, Vector2.ZERO, false)
+	_blood(z.pos, player.lz, Vector2.from_angle(randf() * TAU) * 100.0, 3)
+	zombies.noise(player.position, 90.0, player.lz)
+
+func throw_or_pick() -> void:
+	if player.weapon == "fists":
+		pick_up()
+		return
+	flying.append({"id": player.weapon, "pos": player.position + Vector2.from_angle(player.aim) * 20.0,
+		"vel": Vector2.from_angle(player.aim) * 1150.0, "rot": 0.0, "z": player.lz, "mag": player.mag, "by": my_index, "t": 0.8})
+	sfx.play_at("st_gravel", player.position, -8.0, 2.2)
+	player.weapon = "fists"
+	player.mag = 0
+
+func pick_up() -> bool:
+	var best := -1
+	var bd := 56.0
+	for i in drops.size():
+		var d: Dictionary = drops[i]
+		if d.z != player.lz:
+			continue
+		var dd: float = d.pos.distance_to(player.position)
+		if dd < bd:
+			bd = dd
+			best = i
+	if best < 0:
+		return false
+	var d: Dictionary = drops[best]
+	drops.remove_at(best)
+	if Items.W.has(d.id):
+		if player.weapon != "fists":
+			drops.append({"id": player.weapon, "pos": player.position, "z": player.lz, "mag": player.mag, "rot": randf() * TAU})
+		player.weapon = d.id
+		player.mag = d.mag
+		say("Picked up %s" % Items.label(d.id), 1.6)
+	else:
+		inv[d.id] = inv.get(d.id, 0) + int(d.mag)
+		say("Picked up %s" % Items.label(d.id), 1.6)
+	sfx.play2d("st_tile", -8.0, 1.6)
+	drops_changed()
+	return true
+
+func drops_changed() -> void:
+	drops_node.queue_redraw()
+	if net:
+		net.send_drops()
+
+func reload() -> void:
+	var w: Dictionary = player.wdata()
+	if w.melee:
+		return
+	var need: int = int(w.mag) - player.mag
+	var have: int = inv.get(w.ammo, 0)
+	if need <= 0:
+		return
+	if have <= 0:
+		say("No %s" % Items.label(w.ammo), 1.5)
+		return
+	var n: int = min(need, have)
+	inv[w.ammo] = have - n
+	player.mag += n
+	player.cool = 1.0
+	sfx.play2d("door_close", -14.0, 2.4)
+	say("Reloaded (%d left)" % inv[w.ammo], 1.2)
+
+func _fly(dt: float) -> void:
+	for f in flying.duplicate():
+		f.t -= dt
+		f.rot += dt * 18.0
+		var np: Vector2 = f.pos + f.vel * dt
+		var stop := false
+		if world.solid(np, f.z) or f.t <= 0.0:
+			stop = true
+			np = f.pos
+		for z in zombies.zs:
+			if z.lz == f.z and z.pos.distance_to(np) < 22.0 * zombies.KINDS[z.kind][4]:
+				var w: Dictionary = Items.W[f.id]
+				var blade: bool = f.id in ["knife", "machete", "axe"]
+				_hit(z, 1.0 if blade else 0.0, f.vel.normalized() * 260.0, not blade)
+				sfx.play_at("hit", z.pos, -4.0, 1.2)
+				stop = true
+				break
+		f.pos = np
+		if stop:
+			flying.erase(f)
+			drops.append({"id": f.id, "pos": f.pos, "z": f.z, "mag": f.mag, "rot": f.rot})
+			drops_changed()
+	for g in gibs.duplicate():
+		g[2] -= dt
+		g[0] += g[1] * dt
+		g[1] *= 0.86
+		if g[2] <= 0.0:
+			gibs.erase(g)
+			if randf() < 0.3:
+				world.add_decal(g[0], g[3], 4 + randi() % 2, randf() * TAU, randf_range(0.2, 0.45), Color(1, 1, 1, 0.9))
+	for t in tracers.duplicate():
+		t[2] -= dt
+		if t[2] <= 0.0:
+			tracers.erase(t)
+
+func _on_hurt(pi: int, dmg: float, from: Vector2) -> void:
 	if pi != my_index:
 		if net:
 			net.send_hurt(pi, dmg, from)
 		return
 	apply_hurt(dmg, from)
 
-var god := false   # test rigs only
-
-func apply_hurt(dmg: float, from: Vector3) -> void:
-	if dead or god:
+func apply_hurt(dmg: float, from: Vector2) -> void:
+	if player.dead or god or attract:
 		return
-	if driving:
-		driving.hp = max(0.0, driving.hp - dmg * 0.5)
-		dmg *= 0.5
+	match int(Lib.opt.difficulty):
+		0: dmg *= 0.55
+		2: dmg = 999.0
 	player.hp -= dmg
-	hud.flash_hurt(dmg / 30.0)
-	sfx.play2d("pain", -2.0)
-	player.velocity += (player.global_position - from).normalized() * 2.0
+	hud.flash_hurt(dmg / 40.0)
+	shake = max(shake, 10.0)
+	sfx.play2d("pain", -3.0)
+	player.vel += (player.position - from).normalized() * 260.0
+	_blood(player.position, player.lz, player.position - from, 1)
 	if player.hp <= 0.0:
 		_die()
 
-func _on_shoot(origin: Vector3, dir: Vector3, wid: String, pellets: int, s: int) -> void:
-	var d: Dictionary = Items.W[wid]
-	sfx.play2d(d.snd, 0.0, float(d.get("pitch", 1.0)))
-	if net and not net.is_host():
-		net.send_shot(origin, dir, wid, s)
-		return
-	fire_hits(my_index, origin, dir, wid, s)
+func _die() -> void:
+	player.dead = true
+	player.hp = 0.0
+	dead_t = 0.0
+	sfx.play2d("pdie", 0.0)
+	world.add_decal(player.position, player.lz, 0, randf() * TAU, 1.3, Color.WHITE)
+	# what you held stays on the floor
+	if player.weapon != "fists":
+		drops.append({"id": player.weapon, "pos": player.position, "z": player.lz, "mag": player.mag, "rot": randf() * TAU})
+		drops_changed()
 
-## authoritative hit test (host / solo)
-func fire_hits(by: int, origin: Vector3, dir: Vector3, wid: String, s: int) -> void:
-	var d: Dictionary = Items.W[wid]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = s
-	var space := get_world_3d().direct_space_state
-	for k in int(d.get("pellets", 1)):
-		var sp: float = d.spread
-		var dd := (dir + Vector3(rng.randf_range(-sp, sp), rng.randf_range(-sp, sp), rng.randf_range(-sp, sp))).normalized()
-		var q := PhysicsRayQueryParameters3D.create(origin, origin + dd * 300.0)
-		q.exclude = [player.get_rid()]
-		var r := space.intersect_ray(q)
-		var wall := 300.0
-		if not r.is_empty():
-			wall = origin.distance_to(r.position)
-		var pierce := int(d.get("pierce", 1))
-		var from := origin
-		var left := wall
-		while pierce > 0:
-			var h: Dictionary = zombies.ray_hit(from, dd, left)
-			if h.is_empty():
-				if not r.is_empty() and k == 0:
-					sfx.play3d("hit", r.position, -18.0, 2.0)
-				break
-			var dmg: float = d.dmg * (2.6 if h.head else 1.0)
-			zombies.damage(h.z, dmg, by, dd)
-			_blood(from + dd * h.dist)
-			from = from + dd * (h.dist + 0.5)
-			left -= h.dist + 0.5
-			pierce -= 1
-	zombies.noise(origin, float(d.noise), by)
+func respawn() -> void:
+	player.dead = false
+	player.hp = 100.0
+	player.stamina = 1.0
+	player.weapon = "fists"
+	player.mag = 0
+	hunger = 80.0
+	thirst = 80.0
+	inv = {"food": 1, "water": 1, "bandage": 1}
+	player.position = spawn_pos
+	player.lz = 0
+	cam.position = spawn_pos
+	cam.reset_smoothing()
+	say("Back in your house. Day %d." % day, 4.0)
 
-func _on_melee(origin: Vector3, dir: Vector3, wid: String) -> void:
-	if net and not net.is_host():
-		net.send_melee(origin, dir, wid)
-		return
-	melee_hits(my_index, origin, dir, wid)
-
-func melee_hits(by: int, origin: Vector3, dir: Vector3, wid: String) -> void:
-	var d: Dictionary = Items.W[wid]
-	var hits := 0
+## ------------------------------------------------------------------ doors: swinging open knocks zombies down
+func _on_door_moved(dk: String) -> void:
+	var r: Rect2 = world.door_px(dk)
+	var i: Dictionary = world.door_info[dk]
+	sfx.play_at("door_open", r.get_center(), -6.0, 1.15)
+	var sweep := r.grow(46.0)
 	for z in zombies.zs:
-		if z.state == zombies.S.DEAD:
-			continue
-		var to: Vector3 = z.pos + Vector3.UP * 1.1 - origin
-		if to.length() > d.range:
-			continue
-		if to.normalized().dot(dir) < 0.55:
-			continue
-		zombies.damage(z, d.dmg, by, dir * float(d.get("push", 1.0)))
-		_blood(z.pos + Vector3.UP * 1.3)
-		sfx.play3d("hit", z.pos, -4.0)
-		hits += 1
-		if hits >= 2:
-			break
-	zombies.noise(origin, float(d.noise), by)
+		if z.lz == i.z and sweep.has_point(z.pos) and abs(world.doors[dk].a) > 0.3:
+			_hit(z, 0.0, (z.pos - r.get_center()).normalized() * 300.0, true)
+	if net:
+		net.send_door(dk, world.doors[dk].a, world.doors[dk].broken)
 
-func _blood(p: Vector3) -> void:
-	var b := CPUParticles3D.new()
-	b.one_shot = true
-	b.emitting = true
-	b.amount = 14
-	b.lifetime = 0.6
-	b.explosiveness = 1.0
-	b.direction = Vector3.UP
-	b.spread = 70.0
-	b.initial_velocity_min = 1.5
-	b.initial_velocity_max = 3.5
-	b.gravity = Vector3(0, -9.8, 0)
-	b.scale_amount_min = 0.04
-	b.scale_amount_max = 0.09
-	var m := SphereMesh.new()
-	m.radius = 0.5; m.height = 1.0; m.radial_segments = 4; m.rings = 2
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.35, 0.02, 0.02)
-	m.material = mat
-	b.mesh = m
-	add_child(b)
-	b.global_position = p
-	get_tree().create_timer(1.2).timeout.connect(b.queue_free)
+func door_broken(dk: String) -> void:
+	var r: Rect2 = world.door_px(dk)
+	sfx.play_at("door_close", r.get_center(), 2.0, 0.55)
+	if net:
+		net.send_door(dk, world.doors[dk].a, true)
 
-func _surface() -> String:
-	var p := player.global_position
-	if place == 2:
-		return "concrete"
-	if place == 1:
-		return "wood" if p.y > 0.5 or randf() < 0.5 else "tile"
-	var b: int = world.g.biome(floori(p.x / 96.0), floori(p.z / 96.0))
-	var lx := fposmod(p.x, 96.0)
-	var lz := fposmod(p.z, 96.0)
-	var inner := lx > 7.0 and lx < 89.0 and lz > 7.0 and lz < 89.0
-	if inner and b in [2, 4, 5]:
-		return "grass"
-	if inner and b == 3:
-		return "gravel"
-	return "concrete"
+## ------------------------------------------------------------------ E: pick up, search, doors
+func _interact(dt: float) -> void:
+	hud.prompt = ""
+	if not search.is_empty():
+		search.t -= dt
+		hud.progress = 1.0 - search.t / 1.3
+		if search.t <= 0.0 or not Input.is_action_pressed("use"):
+			if search.t <= 0.0:
+				_loot(search.ob)
+			search = {}
+			hud.progress = -1.0
+		return
+	hud.progress = -1.0
+	# weapon on the floor
+	for d in drops:
+		if d.z == player.lz and d.pos.distance_to(player.position) < 56.0:
+			hud.prompt = "[E] Take %s" % Items.label(d.id)
+			if Input.is_action_just_pressed("use"):
+				pick_up()
+			return
+	var c = world.container_near(player.position, player.lz, 40.0)
+	if c != null:
+		hud.prompt = "[E hold] Search %s" % str(c[0][0]).replace("_", " ")
+		if Input.is_action_just_pressed("use"):
+			search = {"ob": c[0], "t": 1.3}
+			sfx.play_at("door_open", player.position, -16.0, 2.0)
+		return
+	var dk: String = world.door_near(player.position + Vector2.from_angle(player.aim) * 20.0, player.lz, 60.0)
+	if dk != "" and not world.doors[dk].broken:
+		var closed: bool = world.door_closed(dk)
+		hud.prompt = "[E] %s door" % ("Open" if closed else "Close")
+		if Input.is_action_just_pressed("use"):
+			if closed:
+				world.push_door(dk, player.position)
+			else:
+				# never close a door on yourself
+				if not world.door_px(dk).grow(10).has_point(player.position):
+					world.close_door(dk)
+					sfx.play_at("door_close", world.door_px(dk).get_center(), -4.0)
 
-func _on_step(_surf: String, run: bool) -> void:
-	var c := "st_concrete"
-	match _surface():
-		"grass": c = "st_grass"
-		"wood": c = "st_wood"
-		"tile": c = "st_tile"
-		"gravel": c = "st_gravel"
-	sfx.play2d(c, -8.0 if run else -13.0)
-	if run:
-		zombies.noise(player.global_position, 9.0, my_index)
-
-func _on_zsound(kind: String, pos: Vector3) -> void:
-	match kind:
-		"groan": sfx.play3d("groan", pos, -6.0, 1.0, 0.12, 45.0)
-		"chase": sfx.play3d("chase", pos, -2.0, 1.0, 0.12, 70.0)
-		"scream": sfx.play3d("scream", pos, 4.0, 0.85, 0.08, 160.0)
-		"shriek":
-			sfx.play3d("scream", pos, 6.0, 1.35, 0.1, 200.0)
-			if pos.distance_to(player.global_position) < 60.0:
-				hud.say("A screamer is calling the horde!", 2.5)
-		"bite": sfx.play3d("bite", pos, -4.0)
-		"hit": sfx.play3d("hit", pos, -8.0)
-		"die": sfx.play3d("zdie", pos, -4.0, 1.0, 0.12, 60.0)
-
-var rain_fx: CPUParticles3D
-
-func _make_rain() -> void:
-	rain_fx = CPUParticles3D.new()
-	rain_fx.amount = 900
-	rain_fx.lifetime = 0.9
-	rain_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	rain_fx.emission_box_extents = Vector3(18, 0.5, 18)
-	rain_fx.direction = Vector3(0.08, -1, 0.03)
-	rain_fx.spread = 2.0
-	rain_fx.gravity = Vector3(0, -12, 0)
-	rain_fx.initial_velocity_min = 16.0
-	rain_fx.initial_velocity_max = 20.0
-	rain_fx.local_coords = false
-	var q := QuadMesh.new()
-	q.size = Vector2(0.015, 0.55)
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.75, 0.8, 0.9, 0.35)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	q.material = m
-	rain_fx.mesh = q
-	rain_fx.emitting = false
-	add_child(rain_fx)
-
-# every third night the moon turns red and the horde walks towards the living
-var horde_night := false
-var pull_t := 0.0
-
-func _horde_night(dt: float) -> void:
-	var hour := tod * 24.0
-	var want := day % 3 == 0 and (hour > 22.0 or hour < 4.5)
-	if want != horde_night:
-		horde_night = want
-		if want:
-			hud.say("BLOOD MOON. The horde is coming for you.", 6.0)
-			sfx.play2d("scream", 0.0, 0.6)
+func _loot(ob: Array) -> void:
+	var key: String = ob[5]
+	if world.looted.has(key):
+		return
+	world.looted[key] = true
+	var got := Items.roll(ob[0], key)
+	if got.is_empty():
+		say("Nothing useful.", 1.5)
+	var names := []
+	for e in got:
+		if Items.W.has(e[0]):
+			var w: Dictionary = Items.W[e[0]]
+			drops.append({"id": e[0], "pos": player.position + Vector2(randf_range(-20, 20), randf_range(-20, 20)), "z": player.lz,
+				"mag": int(w.get("mag", 0)) / 2 + 1 if not w.melee else 0, "rot": randf() * TAU})
 		else:
-			hud.say("The blood moon is over.", 4.0)
-	if not horde_night or (net and not net.is_host()):
+			inv[e[0]] = inv.get(e[0], 0) + int(e[1])
+		names.append(("%s x%d" % [Items.label(e[0]), e[1]]) if e[1] > 1 else Items.label(e[0]))
+	if not names.is_empty():
+		say("Found: " + ", ".join(names), 3.0)
+	drops_changed()
+	var v = world.views.get(Vector3i(world.chunk_of(player.position).x, world.chunk_of(player.position).y, player.lz))
+	if v:
+		v.objs_changed()
+	if net:
+		net.send_looted(key)
+
+func _use_items() -> void:
+	if Input.is_action_just_pressed("eat"):
+		for k in ["food", "chips"]:
+			if inv.get(k, 0) > 0:
+				inv[k] -= 1
+				hunger = min(100.0, hunger + (40.0 if k == "food" else 15.0))
+				say("Ate %s" % Items.label(k), 1.5)
+				return
+	if Input.is_action_just_pressed("drink"):
+		for k in ["water", "soda"]:
+			if inv.get(k, 0) > 0:
+				inv[k] -= 1
+				thirst = min(100.0, thirst + (45.0 if k == "water" else 25.0))
+				say("Drank %s" % Items.label(k), 1.5)
+				return
+	if Input.is_action_just_pressed("bandage") and inv.get("bandage", 0) > 0 and player.hp < 100.0:
+		inv.bandage -= 1
+		player.hp = min(100.0, player.hp + 30.0)
+		say("Bandaged (+30)", 1.5)
+	if Input.is_action_just_pressed("medkit") and inv.get("medkit", 0) > 0 and player.hp < 100.0:
+		inv.medkit -= 1
+		player.hp = 100.0
+		say("First aid kit (full health)", 1.5)
+
+func _survival(dt: float) -> void:
+	hunger = max(0.0, hunger - dt * 100.0 / 1500.0)
+	thirst = max(0.0, thirst - dt * 100.0 / 1000.0)
+	if (hunger <= 0.0 or thirst <= 0.0) and not god:
+		player.hp -= dt * 0.8
+		if player.hp <= 0.0:
+			_die()
+	elif hunger > 60.0 and thirst > 60.0 and player.hp < 100.0:
+		player.hp = min(100.0, player.hp + dt * 0.25)
+
+func _on_step(run: bool) -> void:
+	var f: int = world.floor_at(player.position, player.lz)
+	var s := "st_concrete"
+	match f:
+		1, 9, 11, 14: s = "st_grass"
+		4, 12, 15, 6: s = "st_wood"
+		5: s = "st_tile"
+		10: s = "st_gravel"
+	sfx.play_at(s, player.position, -6.0 if run else -11.0)
+	zombies.noise(player.position, 300.0 if run else 120.0, player.lz)
+
+func _on_zsound(kind: String, pos: Vector2, lz: int) -> void:
+	if lz != player.lz:
 		return
-	pull_t -= dt
-	if pull_t <= 0.0:
-		pull_t = 15.0
-		for i in zombies.players.size():
-			var p = zombies.players[i]
-			if p.alive:
-				zombies.noise(p.pos, 110.0, i)
+	match kind:
+		"door_bang": sfx.play_at("door_close", pos, 0.0, randf_range(0.5, 0.7))
+		"scream": sfx.play_at("scream", pos, 3.0)
+		"chase": sfx.play_at("chase", pos, -3.0)
+		"bite": sfx.play_at("bite", pos, -1.0)
+		_: sfx.play_at("groan", pos, -9.0, randf_range(0.85, 1.1))
 
-func _rain_visual() -> void:
-	if rain_fx == null:
-		_make_rain()
-	var on := rain > 0.15 and place == 0
-	rain_fx.emitting = on
-	if on:
-		rain_fx.global_position = player.global_position + Vector3(0, 12, 0) + player.velocity * 0.5
-	# wet streets shine
-	for k in ["road", "asphalt", "walk", "concrete"]:
-		Lib.mats[k].roughness = lerp(float(Lib.MATS[k][3]), 0.25, rain)
-
-func _ambience(dt: float) -> void:
-	var p := player.global_position
-	place = 0
-	var d = world.desc_at(p)
-	if d != null:
-		for b in d.buildings:
-			if p.x > b.x and p.x < b.x + b.w and p.z > b.z and p.z < b.z + b.d:
-				place = 2 if p.y < -0.5 else 1
-	if p.y < -0.5:
-		place = 2
-	var chasing: int = zombies.count_chasing()
-	var near := 0
-	for z in zombies.zs:
-		if z.state != zombies.S.DEAD and z.pos.distance_to(p) < 12.0:
-			near += 1
-	var t: float = clamp(chasing * 0.12 + near * 0.15, 0.0, 1.0)
-	tension = move_toward(tension, t, dt * 0.3)
-	rain_t -= dt
-	if rain_t <= 0.0:
-		rain_t = randf_range(240.0, 700.0)
-		rain_target = 1.0 if randf() < 0.3 else 0.0
-	rain = move_toward(rain, rain_target, dt * 0.02)
-	sfx.ambience(dt, place, night, tension, rain, player.hp, player.cam.global_position)
-	_rain_visual()
-	_horde_night(dt)
-
-func _update_sky(dt: float) -> void:
+## ------------------------------------------------------------------ light, camera, sound
+func _light(dt: float) -> void:
 	var ang := (tod - 0.25) * TAU
 	var el := sin(ang)
-	sun.rotation = Vector3(-ang, deg_to_rad(35), 0)
-	var dayl := clampf(el * 3.0 + 0.15, 0.0, 1.0)
+	var dayl := clampf(el * 3.0 + 0.2, 0.0, 1.0)
 	night = 1.0 - dayl
-	sun.light_energy = 0.95 * dayl * (1.0 - rain * 0.55)
-	sun.visible = dayl > 0.01
+	place = 0
+	if player.lz < 0:
+		place = 2
+	elif world.building_at(player.position, player.lz) != null:
+		place = 1
 	var dusk := clampf(1.0 - abs(el) * 4.0, 0.0, 1.0)
-	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.55, 0.3), dusk)
-	moon.rotation = Vector3(-(ang + PI), deg_to_rad(-20), 0)
-	moon.visible = dayl < 0.5
-	var grey := rain * 0.6
-	var top := Color(0.25, 0.4, 0.62).lerp(Color(0.4, 0.42, 0.45), grey).lerp(Color(0.006, 0.008, 0.016), night)
-	var hor := Color(0.6, 0.63, 0.65).lerp(Color(0.5, 0.5, 0.52), grey).lerp(Color(0.02, 0.022, 0.03), night).lerp(Color(0.72, 0.42, 0.28), dusk * 0.5)
-	sky.sky_top_color = top
-	sky.sky_horizon_color = hor
-	sky.ground_horizon_color = hor
-	sky.ground_bottom_color = hor * 0.5
-	sky.sun_angle_max = 20.0
-	env.fog_light_color = hor
-	env.ambient_light_energy = lerp(0.05, 0.5, dayl)
-	env.fog_depth_end = lerp(110.0, 1100.0, dayl) * (1.0 - rain * 0.6)
-	env.fog_depth_begin = lerp(4.0, 80.0, dayl) * (1.0 - rain * 0.5)
-	# indoors gets darker than the street, basements are pitch black
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	if place >= 1:
-		# daylight through the windows: a flat warm fill (sky ambient alone left rooms pitch black)
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.62, 0.6, 0.56).lerp(Color(0.5, 0.52, 0.56), rain)
-		env.ambient_light_energy = lerp(0.04, 0.6 * (1.0 - rain * 0.35), dayl) if place == 1 else 0.012
-		sun.light_energy *= 0.3 if place == 1 else 0.0
-		env.fog_light_color = env.fog_light_color.darkened(0.85 if place == 1 else 0.97)
-		env.fog_depth_begin = 14.0
-		moon.visible = moon.visible and place == 1
-	world.horde.mat.set_shader_parameter("night", night)
-	if horde_night:
-		moon.light_color = Color(0.9, 0.25, 0.2)
-		moon.light_energy = 0.12
-		sky.sky_top_color = sky.sky_top_color.lerp(Color(0.12, 0.0, 0.0), 0.4)
-		sky.sky_horizon_color = sky.sky_horizon_color.lerp(Color(0.22, 0.03, 0.02), 0.35)
-		env.fog_light_color = sky.sky_horizon_color
-	else:
-		moon.light_color = Color(0.5, 0.6, 0.9)
-		moon.light_energy = 0.07
+	var out := Color(0.5, 0.5, 0.54).lerp(Color(0.05, 0.055, 0.09), night).lerp(Color(0.5, 0.33, 0.25), dusk * 0.4)
+	var want := out
+	if place == 1:
+		want = out * Color(0.55, 0.55, 0.55)
+	elif place == 2:
+		want = Color(0.012, 0.012, 0.016)
+	dark.color = dark.color.lerp(want, min(1.0, dt * 3.0))
+	# roofs are not lit by sight: undo the darkness of the canvas so they read as daylight
+	var rt := Color(2.0, 2.0, 1.95).lerp(Color(0.5, 0.55, 0.8), night).lerp(Color(2.0, 1.5, 1.2), dusk * 0.3)
+	world.roof_tint = rt
+	if player.light_vision:
+		var e = lerp(0.62, 0.42, night)
+		var sc = lerp(9.0, 4.2, night)
+		if place == 2:
+			e = 0.22
+			sc = 2.4
+		player.light_vision.energy = lerp(player.light_vision.energy, e, min(1.0, dt * 3.0))
+		player.light_vision.texture_scale = lerp(player.light_vision.texture_scale, sc, min(1.0, dt * 3.0))
+		player.light_flash.energy = 1.5 if night > 0.4 or place != 0 else 0.6
 
-# ------------------------------------------------------------ other players
-func add_remote(i: int, nm: String, look: Array) -> void:
+func _camera(dt: float) -> void:
+	if attract:
+		return
+	var vp := get_viewport_rect().size
+	var mouse := get_viewport().get_mouse_position() - vp * 0.5
+	var look = mouse * 0.28 / max(cam.zoom.x, 0.1)
+	cam.position = player.position + look
+	shake = max(0.0, shake - dt * 40.0)
+	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * float(Lib.opt.shake)
+	var z := float(Lib.opt.zoom) * zoom
+	cam.zoom = cam.zoom.lerp(Vector2(z, z), min(1.0, dt * 8.0))
+
+func _unhandled_input(e: InputEvent) -> void:
+	if attract:
+		return
+	if e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom = clampf(zoom * 1.1, 0.45, 1.8)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom = clampf(zoom / 1.1, 0.45, 1.8)
+	if e.is_action_pressed("debug"):
+		hud.show_debug = not hud.show_debug
+	if e.is_action_pressed("inventory"):
+		hud.show_inv = not hud.show_inv
+	if player.dead and dead_t > 1.5 and (e.is_action_pressed("reload") or (e is InputEventMouseButton and e.pressed)):
+		respawn()
+
+func _ambience(dt: float) -> void:
+	tension = 0.0
+	for z in zombies.zs:
+		if z.state == zombies.S.CHASE and z.target == my_index:
+			tension = max(tension, clampf(1.0 - z.pos.distance_to(player.position) / 700.0, 0.0, 1.0))
+	sfx.ambience(dt, place, night, tension, 0.0, player.hp, player.position)
+
+func _attract(dt: float) -> void:
+	# slow drift over the start streets for the title screen
+	var t := clock * 0.02
+	player.position = spawn_pos + Vector2(cos(t), sin(t * 0.7)) * 900.0
+	cam.position = player.position
+	cam.zoom = Vector2(0.7, 0.7)
+	player.lz = 0
+
+## ------------------------------------------------------------------ remote survivors (LAN)
+func add_remote(i: int, nm: String, skin: int) -> void:
 	if remote.has(i):
 		return
-	var a := Avatar.new()
-	add_child(a)
-	a.build(int(look[0]), int(look[1]), int(look[2]), int(look[3]), nm)
-	a.set_meta("trail", [])
-	a.set_meta("goal", Vector3.ZERO)
-	a.set_meta("yaw", 0.0)
-	a.set_meta("fresh", true)
-	var fl := SpotLight3D.new()
-	fl.spot_range = 24.0
-	fl.spot_angle = 26.0
-	fl.light_energy = 2.5
-	fl.position = Vector3(0.2, 1.5, -0.3)
-	fl.rotation.y = PI
-	fl.visible = false
-	fl.name = "Flash"
-	a.add_child(fl)
-	remote[i] = a
+	var p := Player.new()
+	p.local = false
+	p.world = world
+	p.nick = nm
+	p.skin = skin
+	add_child(p)
+	p.set_meta("goal", p.position)
+	remote[i] = p
 
 func remove_remote(i: int) -> void:
 	if remote.has(i):
 		remote[i].queue_free()
 		remote.erase(i)
 
-func remote_state(i: int, pos: Vector3, yaw: float, pitch: float, flags: int, wid: String) -> void:
-	if OS.get_environment("ED_NETDBG") == "1" and Engine.get_process_frames() % 60 == 0: print("remote_state ", i, " has ", remote.has(i), " names ", net.names.keys() if net else "nonet")
-	if not remote.has(i):
-		if net and net.names.has(i):
-			add_remote(i, net.names[i][0], net.names[i][1])
-		else:
-			return
-	var a: Node3D = remote[i]
-	a.set_meta("goal", pos)
-	a.set_meta("yaw", yaw)
-	a.set_meta("crouch", flags & 1 != 0)
-	a.set_meta("flash", flags & 2 != 0)
-	a.set_meta("dead", flags & 4 != 0)
-	a.set_meta("run", flags & 8 != 0)
-	a.set_meta("move", flags & 16 != 0)
-	a.visible = flags & 32 == 0
-	if a.get_meta("fresh"):
-		a.position = pos
-		a.set_meta("fresh", false)
-		# a guest arrives next to the host
-		if i == 0 and net and not net.is_host() and not spawned_near_host:
-			spawned_near_host = true
-			player.global_position = pos + Vector3(1.2, 0.4, 1.2)
-			player.velocity = Vector3.ZERO
-	var tr: Array = a.get_meta("trail")
-	if tr.is_empty() or tr[-1].distance_to(pos) > 1.2:
-		tr.append(pos)
-		if tr.size() > 400:
-			tr.pop_front()
+func remote_state(i: int, pos: Vector2, lz: int, aim: float, weapon: String, flags: int) -> void:
+	var p = remote.get(i)
+	if p == null:
+		return
+	if p.get_meta("goal") == Vector2.ZERO or p.position.distance_to(pos) > 600.0:
+		p.position = pos
+	p.set_meta("goal", pos)
+	p.lz = lz
+	p.aim = aim
+	p.weapon = weapon
+	p.dead = flags & 1 != 0
+	p.flash_on = flags & 2 != 0
+	p.sneak = flags & 4 != 0
+	if flags & 8 != 0 and p.swing <= 0.0:
+		p.swing = Items.W[weapon].rate if Items.W.has(weapon) else 0.3
 
 func _remote_step(dt: float) -> void:
 	for i in remote:
-		var a: Node3D = remote[i]
-		a.position = a.position.lerp(a.get_meta("goal"), min(1.0, dt * 12.0))
-		a.rotation.y = lerp_angle(a.rotation.y, a.get_meta("yaw") + PI, min(1.0, dt * 12.0))
-		a.get_node("Flash").visible = a.get_meta("flash", false)
-		if a.get_meta("dead", false):
-			a.play("death")
-		elif a.get_meta("run", false):
-			a.play("run")
-		elif a.get_meta("move", false):
-			a.play("crouch" if a.get_meta("crouch", false) else "walk")
-		else:
-			a.play("crouch" if a.get_meta("crouch", false) else "idle")
+		var p = remote[i]
+		p.position = p.position.lerp(p.get_meta("goal"), min(1.0, dt * 14.0))
+		p.visible = p.lz == player.lz
 
-func remote_shot_fx(_i: int, origin: Vector3, wid: String) -> void:
-	var d: Dictionary = Items.W[wid]
-	sfx.play3d(d.snd, origin, 2.0, float(d.get("pitch", 1.0)), 0.05, 300.0)
+## ------------------------------------------------------------------ drawing of drops and effects
+func _draw_drops() -> void:
+	for d in drops:
+		if d.z != player.lz:
+			continue
+		var spr: String = Items.W[d.id].spr if Items.W.has(d.id) else ""
+		if spr == "":
+			drops_node.draw_circle(d.pos, 8, Color(0.9, 0.85, 0.3))
+			continue
+		var tx: Texture2D = Lib.sprite(spr)
+		var w: Dictionary = Items.W[d.id]
+		var sc: float = float(w.get("scale", 1.0)) * (float(w.get("len", 40.0)) / max(tx.get_width(), tx.get_height())) * 1.3 if w.melee else 1.0
+		drops_node.draw_set_transform(d.pos, d.rot, Vector2(sc, sc))
+		drops_node.draw_texture(tx, -tx.get_size() * 0.5, w.get("tint", Color.WHITE))
+	drops_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-func _third_person() -> void:
-	if driving:
-		me_avatar.visible = false
-		weapons.vm.visible = false
-		return
-	if Input.is_action_just_pressed("view") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		third = not third
-	me_avatar.visible = third
-	weapons.vm.visible = not third
-	if third:
-		me_avatar.position = player.global_position
-		me_avatar.rotation.y = player.yaw + PI
-		var mv := Vector2(player.velocity.x, player.velocity.z).length()
-		me_avatar.play("death" if dead else ("run" if mv > 5.0 else ("walk" if mv > 0.5 else "idle")))
-		var back = player.head.global_transform.basis.z
-		var want := Vector3(0.6, 0.2, 2.8)
-		var q := PhysicsRayQueryParameters3D.create(player.head.global_position, player.head.global_position + player.head.global_transform.basis * want)
-		q.exclude = [player.get_rid()]
-		var r := get_world_3d().direct_space_state.intersect_ray(q)
-		var dist := 1.0
-		if not r.is_empty():
-			dist = clamp(player.head.global_position.distance_to(r.position) / want.length() - 0.1, 0.1, 1.0)
-		player.cam.position = want * dist
-	else:
-		player.cam.position = Vector3(player.cam.position.x, player.cam.position.y, 0.0) if player.cam.position.z < 0.5 else Vector3.ZERO
+func _draw_fx() -> void:
+	for f in flying:
+		if f.z != player.lz:
+			continue
+		var w: Dictionary = Items.W[f.id]
+		var tx: Texture2D = Lib.sprite(w.spr) if w.spr != "" else null
+		if tx:
+			var sc: float = float(w.get("scale", 1.0)) * (float(w.get("len", 40.0)) / max(tx.get_width(), tx.get_height())) * 1.3 if w.melee else 1.0
+			fx_node.draw_set_transform(f.pos, f.rot, Vector2(sc, sc))
+			fx_node.draw_texture(tx, -tx.get_size() * 0.5, w.get("tint", Color.WHITE))
+	fx_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for t in tracers:
+		fx_node.draw_line(t[0], t[1], Color(1, 0.9, 0.5, clampf(t[2] / 0.07, 0.0, 1.0) * 0.8), 2.0)
+	for g in gibs:
+		if g[3] == player.lz:
+			fx_node.draw_circle(g[0], 3.0, Color(0.5, 0.02, 0.02))
 
-func _attract(dt: float) -> void:
-	orbit += dt * 0.03
-	var c := Vector3(48.0, 0, 48.0)
-	var p := c + Vector3(cos(orbit), 0, sin(orbit)) * 90.0 + Vector3(0, 24.0, 0)
-	world.focus = p
-	_update_sky(dt)
-	world.horde.set_players([], zombies.clock, 0.0)
-	zombies.clock += dt
-	player.cam.global_position = p
-	player.cam.look_at(c + Vector3(0, 6, 0))
-	sfx.ambience(dt, 0, night, 0.0, 0.0, 100.0, p)
+## ------------------------------------------------------------------ messages
+func say(t: String, d: float = 3.0) -> void:
+	if hud:
+		hud.say(t, d)
 
-# ------------------------------------------------------------ save / load
-const SAVE := "user://world.json"
-var save_t := 60.0
-
+## ------------------------------------------------------------------ save / load (host or solo)
 static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE)
 
@@ -792,304 +850,76 @@ static func save_seed() -> int:
 	var d = JSON.parse_string(f.get_as_text())
 	return int(d.get("seed", -1)) if d is Dictionary else -1
 
+func _autosave(dt: float) -> void:
+	save_t -= dt
+	if save_t <= 0.0:
+		save_t = 45.0
+		save_game()
+
 func save_game() -> void:
-	if attract or (net and not net.is_host()):
+	if attract or (net and not net.is_host()) or player.dead:
 		return
-	var kl := {}
-	for k in zombies.killed:
-		kl["%d,%d" % [k.x, k.y]] = zombies.killed[k].keys()
-	var p := player.global_position
-	var d := {"v": 1, "seed": seed_i, "clock": zombies.clock, "tod": tod, "day": day, "kills": kills,
-		"pos": [p.x, p.y, p.z], "yaw": player.yaw, "hp": player.hp, "food": food, "water": water,
-		"slots": weapons.slots, "cur": weapons.cur, "mags": weapons.mags, "ammo": weapons.ammo, "items": weapons.items,
-		"killed": kl, "bkilled": zombies.bkilled.keys(), "taken": loot.taken.keys(), "cars": _cars_save()}
-	var tmp := SAVE + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	var hk := {}
+	for k in world.horde.killed:
+		hk["%d,%d" % [k.x, k.y]] = world.horde.killed[k].keys()
+	var dd := {}
+	for k in world.doors:
+		var d: Dictionary = world.doors[k]
+		dd[k] = [d.a, d.hp, d.broken]
+	var dr := []
+	for d in drops:
+		dr.append([d.id, d.pos.x, d.pos.y, d.z, d.mag])
+	var s := {"v": 2, "seed": seed_i, "day": day, "tod": tod, "clock": clock, "kills": kills,
+		"pos": [player.position.x, player.position.y], "z": player.lz, "hp": player.hp, "hunger": hunger, "thirst": thirst,
+		"weapon": player.weapon, "mag": player.mag, "inv": inv, "hkilled": hk, "bkilled": zombies.bkilled.keys(),
+		"looted": world.looted.keys(), "doors": dd, "drops": dr}
+	var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify(d))
+	f.store_string(JSON.stringify(s))
 	f.close()
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(SAVE))
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE + ".tmp"), ProjectSettings.globalize_path(SAVE))
 
 func load_game() -> bool:
 	var f := FileAccess.open(SAVE, FileAccess.READ)
 	if f == null:
 		return false
-	var d = JSON.parse_string(f.get_as_text())
-	if not d is Dictionary or int(d.get("seed", -1)) != seed_i:
+	var s = JSON.parse_string(f.get_as_text())
+	if not s is Dictionary or int(s.get("seed", -1)) != seed_i or int(s.get("v", 0)) != 2:
 		return false
-	zombies.clock = float(d.clock)
-	tod = float(d.tod)
-	day = int(d.day)
-	kills = int(d.kills)
-	player.global_position = Vector3(d.pos[0], d.pos[1] + 0.2, d.pos[2])
-	player.yaw = float(d.yaw)
-	player.hp = float(d.hp)
-	food = float(d.food)
-	water = float(d.water)
-	weapons.slots = Array(d.slots)
-	weapons.cur = int(d.cur)
-	weapons.mags = d.mags
-	for k in d.ammo:
-		weapons.ammo[k] = int(d.ammo[k])
-	for k in d.items:
-		weapons.items[k] = int(d.items[k])
-	for key in d.mags:
-		weapons.mags[key] = int(d.mags[key])
-	for ks in d.killed:
-		var parts: PackedStringArray = ks.split(",")
-		var k := Vector2i(int(parts[0]), int(parts[1]))
-		var dd := {}
-		for i in d.killed[ks]:
-			dd[int(i)] = true
-		zombies.killed[k] = dd
-	for k in d.bkilled:
+	day = int(s.day)
+	tod = float(s.tod)
+	clock = float(s.clock)
+	kills = int(s.kills)
+	player.position = Vector2(s.pos[0], s.pos[1])
+	player.lz = int(s.z)
+	player.hp = float(s.hp)
+	hunger = float(s.hunger)
+	thirst = float(s.thirst)
+	player.weapon = str(s.weapon)
+	player.mag = int(s.mag)
+	inv = {}
+	for k in s.inv:
+		inv[k] = int(s.inv[k])
+	for ks in s.hkilled:
+		var p: PackedStringArray = ks.split(",")
+		var dct := {}
+		for i in s.hkilled[ks]:
+			dct[int(i)] = true
+		world.horde.killed[Vector2i(int(p[0]), int(p[1]))] = dct
+	for k in s.bkilled:
 		zombies.bkilled[k] = true
-	for k in d.taken:
-		loot.taken[k] = true
-	for c in d.get("cars", []):
-		var car := _spawn_car(str(c[0]), int(c[1]), Vector3(c[2], c[3], c[4]), float(c[5]))
-		car.hp = float(c[6])
-	spawn_clear = Vector2(INF, INF)
-	weapons._show()
-	world.focus = player.global_position
-	hud.say("Day %d. You are still alive." % day, 4.0)
+	for k in s.looted:
+		world.looted[k] = true
+	for k in s.doors:
+		var d: Array = s.doors[k]
+		world.doors[k] = {"a": float(d[0]), "hp": float(d[1]), "broken": bool(d[2])}
+	drops = []
+	for d in s.drops:
+		drops.append({"id": d[0], "pos": Vector2(d[1], d[2]), "z": int(d[3]), "mag": int(d[4]), "rot": randf() * TAU})
+	cam.position = player.position
+	cam.reset_smoothing()
+	world.focus = player.position
+	world.z = player.lz
+	say("Day %d. Still alive." % day, 4.0)
 	return true
-
-func _autosave(dt: float) -> void:
-	save_t -= dt
-	if save_t <= 0.0:
-		save_t = 60.0
-		save_game()
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
-		if not attract and is_inside_tree():
-			save_game()
-
-func clock_text() -> String:
-	var mins := int(tod * 1440.0)
-	return "%02d:%02d" % [mins / 60, mins % 60]
-
-func place_text() -> String:
-	var p := player.global_position
-	var b: int = world.g.biome(floori(p.x / 96.0), floori(p.z / 96.0))
-	var s: String = world.g.BIOME_NAMES[b]
-	if place == 1:
-		s += " - indoors, floor %d" % (floori(p.y / 3.2 + 0.3))
-	elif place == 2:
-		s += " - basement"
-	return s
-
-func debug_text() -> String:
-	var p := player.global_position
-	return "FPS %d  pos %.1f %.1f %.1f\nhorde %d  active %d  chasing %d  chunks %d  jobs %d" % [Engine.get_frames_per_second(), p.x, p.y, p.z,
-		world.horde.total, zombies.zs.size(), zombies.count_chasing(), world.chunks.size(), world.jobs.size()]
-
-# ---------------------------------------------------------------- cars
-func _cars_save() -> Array:
-	var out := []
-	for k in cars:
-		var c: CharacterBody3D = cars[k]
-		var p := c.global_position
-		out.append([k, c.model, p.x, p.y, p.z, c.rotation.y, c.hp])
-	return out
-
-func _spawn_car(k: String, m: int, pos: Vector3, yaw: float) -> CharacterBody3D:
-	if cars.has(k):
-		return cars[k]
-	var pr = world.props
-	var parts := k.split(":")
-	if parts.size() == 3:
-		var ck := Vector2i(int(parts[0]), int(parts[1]))
-		if world.chunks.has(ck) and world.chunks[ck].get("node"):
-			pr.take_car(world.chunks[ck].node, k)
-	pr.taken[k] = true
-	var c := Car.new()
-	c.setup(pr.car_clean[m], pr.car_sizes[m], k, m)
-	add_child(c)
-	c.global_position = pos
-	c.rotation.y = yaw
-	c.goal = pos
-	c.goal_yaw = yaw
-	var eng := AudioStreamPlayer3D.new()
-	eng.name = "Engine"
-	eng.bus = "SFX"
-	eng.max_distance = 120.0
-	eng.unit_size = 6.0
-	var st = sfx.stream("car_engine")
-	if st is AudioStreamOggVorbis:
-		st = st.duplicate()
-		st.loop = true
-	eng.stream = st
-	eng.position.y = 0.8
-	c.add_child(eng)
-	c.crashed.connect(func(f): sfx.play3d("hit", c.global_position, -2.0 + min(f, 10.0), 0.6))
-	cars[k] = c
-	return c
-
-## nearest parked car within reach: a Car node or a [chunk node, key, Vector4] from the street
-func _car_near(p: Vector3):
-	var best = null
-	var bd := 3.4
-	for k in cars:
-		var c: CharacterBody3D = cars[k]
-		if c.driver >= 0:
-			continue
-		var d = Vector2(c.global_position.x - p.x, c.global_position.z - p.z).length() - c.half_len * 0.5
-		if d < bd and abs(c.global_position.y - p.y) < 2.0:
-			bd = d
-			best = c
-	if abs(p.y) > 1.5:
-		return best
-	var kc: Vector2i = world.key_of(p)
-	for dx in [-1, 0, 1]:
-		for dz in [-1, 0, 1]:
-			var ch = world.chunks.get(kc + Vector2i(dx, dz))
-			if ch == null or ch.get("node") == null or not ch.node.has_meta("cars"):
-				continue
-			var refs: Dictionary = ch.node.get_meta("cars")
-			for k in refs:
-				var v: Vector4 = refs[k][3]
-				var d := Vector2(v.x - p.x, v.y - p.z).length() - 1.0
-				if d < bd:
-					bd = d
-					best = [k, v]
-	return best
-
-## test rigs: get in the nearest street car and floor it
-func test_drive() -> void:
-	var best = null
-	var bd := 1e9
-	var p := player.global_position
-	for ck in world.chunks:
-		var n = world.chunks[ck].get("node")
-		if n and n.has_meta("cars"):
-			var refs: Dictionary = n.get_meta("cars")
-			for k in refs:
-				var v: Vector4 = refs[k][3]
-				var d := Vector2(v.x - p.x, v.y - p.z).length()
-				if d < bd and int(v.w) != 6:
-					bd = d
-					best = [k, v]
-	if best:
-		_enter_car(best)
-		test_thr = 0.6
-
-func _enter_car(which) -> void:
-	var c: CharacterBody3D
-	if which is Array:
-		var v: Vector4 = which[1]
-		c = _spawn_car(which[0], int(v.w), Vector3(v.x, 0.0, v.y), v.z)
-	else:
-		c = which
-	driving = c
-	c.driver = my_index
-	c.speed = 0.0
-	player.set_physics_process(false)
-	player.get_child(0).disabled = true
-	player.velocity = Vector3.ZERO
-	sfx.play3d("car_door_open", c.global_position, -4.0)
-	sfx.play3d("car_start", c.global_position, -2.0, 1.0, 0.04)
-	var eng: AudioStreamPlayer3D = c.get_node("Engine")
-	eng.volume_db = -60.0
-	eng.play()
-	create_tween().tween_property(eng, "volume_db", -6.0, 1.2).set_delay(0.6)
-	c.lights.visible = night > 0.3
-	zombies.noise(c.global_position, 45.0, my_index)
-	hud.say("W/S drive   A/D steer   Space brake   E get out", 4.0)
-	_send_car(c, true)
-
-func _leave_car() -> void:
-	var c := driving
-	driving = null
-	c.driver = -1
-	c.speed = 0.0
-	c.get_node("Engine").stop()
-	c.lights.visible = false
-	sfx.play3d("car_door_close", c.global_position, -4.0)
-	# step out on the driver side, or the other side if a wall is there
-	var side := c.global_transform.basis * Vector3(1, 0, 0) if c.fwd_axis.z != 0.0 else c.global_transform.basis * Vector3(0, 0, -1)
-	var out := c.global_position + side.normalized() * 2.0 + Vector3.UP * 0.3
-	var q := PhysicsRayQueryParameters3D.create(c.global_position + Vector3.UP, out + Vector3.UP * 0.7)
-	q.exclude = [c.get_rid(), player.get_rid()]
-	if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
-		out = c.global_position - side.normalized() * 2.0 + Vector3.UP * 0.3
-	player.global_position = out
-	player.yaw = c.rotation.y + (0.0 if c.fwd_axis.z != 0.0 else -PI * 0.5) + PI
-	player.get_child(0).disabled = false
-	player.set_physics_process(true)
-	player.cam.transform = Transform3D.IDENTITY
-	_send_car(c, true)
-
-func _cars_step(dt: float) -> void:
-	for k in cars:
-		var c: CharacterBody3D = cars[k]
-		if c != driving and c.driver >= 0:
-			c.glide(dt)
-			var eng: AudioStreamPlayer3D = c.get_node("Engine")
-			if not eng.playing:
-				eng.play()
-			eng.pitch_scale = 0.8 + clamp(c.global_position.distance_to(c.goal) * 0.3, 0.0, 1.0)
-		elif c != driving and c.get_node("Engine").playing:
-			c.get_node("Engine").stop()
-	if driving == null:
-		return
-	var c := driving
-	var cap := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not dead
-	var thr := test_thr if test_thr != 0.0 else (Input.get_axis("move_back", "move_fwd") if cap else 0.0)
-	var st := Input.get_axis("move_right", "move_left") if cap else 0.0
-	c.drive(dt, thr, st, cap and Input.is_action_pressed("jump"))
-	var eng: AudioStreamPlayer3D = c.get_node("Engine")
-	eng.pitch_scale = 0.75 + abs(c.speed) / c.MAX_FWD * 1.1 + max(thr, 0.0) * 0.12
-	if Input.is_action_just_pressed("flashlight") and cap:
-		c.lights.visible = not c.lights.visible
-	# the survivor rides along: zombies chase and attack the car
-	player.global_position = c.global_position + Vector3.UP * 0.3
-	var f: Vector3 = c.forward()
-	var want = c.global_position - f * (c.half_len + 5.0) + Vector3.UP * 2.6
-	var look := c.global_position + f * 6.0 + Vector3.UP * 1.0
-	var cam = player.cam
-	var t = cam.global_transform
-	t.origin = t.origin.lerp(want, min(1.0, dt * 6.0)) if t.origin.distance_to(want) < 12.0 else want
-	cam.global_transform = t.looking_at(look, Vector3.UP)
-	# running zombies down (host decides, guests ask the host like a melee swing)
-	ram_t -= dt
-	if abs(c.speed) > 4.0 and ram_t <= 0.0:
-		var front = c.global_position + f * signf(c.speed) * c.half_len
-		for z in zombies.zs:
-			if z.state != zombies.S.DEAD and Vector2(z.pos.x - front.x, z.pos.z - front.z).length() < 1.8 and abs(z.pos.y - c.global_position.y) < 1.5:
-				ram_t = 0.15
-				_on_melee(c.global_position + Vector3.UP * 1.1, f * signf(c.speed), "car")
-				sfx.play3d("hit", z.pos, 0.0, 0.8)
-				_blood(z.pos + Vector3.UP * 1.0)
-				c.speed *= 0.88
-				c.hp = max(0.0, c.hp - 1.5)
-				break
-	car_noise_t -= dt
-	if car_noise_t <= 0.0:
-		car_noise_t = 1.0
-		zombies.noise(c.global_position, 25.0 + abs(c.speed) * 2.0, my_index)
-	car_send_t -= dt
-	if car_send_t <= 0.0:
-		car_send_t = 0.1
-		_send_car(c, false)
-
-func _send_car(c: CharacterBody3D, reliable: bool) -> void:
-	if net:
-		net.send_car(c.key, c.model, c.global_position, c.rotation.y, c.driver, c.hp, reliable)
-
-## a car state from the LAN (someone else drives it, parked it or the host told a late joiner)
-func remote_car(k: String, m: int, pos: Vector3, yaw: float, drv: int, hp: float) -> void:
-	var fresh := not cars.has(k)
-	var c := _spawn_car(k, m, pos, yaw)
-	if c == driving:
-		return
-	c.driver = drv
-	c.hp = hp
-	c.goal = pos
-	c.goal_yaw = yaw
-	if fresh or drv < 0:
-		c.global_position = pos
-		c.rotation.y = yaw
-	c.lights.visible = drv >= 0 and night > 0.3

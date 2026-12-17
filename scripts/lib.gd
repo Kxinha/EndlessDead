@@ -1,103 +1,54 @@
-## Lib: shared materials and settings (static, works in tools and threads).
+## Shared settings (user://settings.cfg) and texture cache. Static, used everywhere.
 class_name Lib
 extends RefCounted
 
 const TEX := "res://assets/tex/"
-# name -> [texture, metres per tile u, metres per tile v, roughness]
-const MATS := {
-	"road": ["Road007", 10.0, 10.0, 0.9],
-	"asphalt": ["Asphalt031", 6.0, 6.0, 0.9],
-	"walk": ["PavingStones130", 3.0, 3.0, 0.9],
-	"concrete": ["Concrete034", 4.0, 4.0, 0.9],
-	"basement": ["Concrete031", 4.0, 4.0, 0.95],
-	"grass": ["Grass004", 4.0, 4.0, 1.0],
-	"forest": ["Ground037", 5.0, 5.0, 1.0],
-	"dirt": ["Ground054", 5.0, 5.0, 1.0],
-	"gravel": ["Gravel022", 3.0, 3.0, 1.0],
-	"snow": ["Snow015", 5.0, 5.0, 0.8],
-	"leaves": ["ScatteredLeaves009", 4.0, 4.0, 1.0],
-	"facade0": ["Facade018A", 16.0, 16.0, 0.6],
-	"facade1": ["Facade020A", 16.0, 16.0, 0.6],
-	"facade2": ["Facade024A", 16.0, 16.0, 0.5],
-	"facade3": ["Facade006", 14.0, 16.0, 0.3],
-	"facade4": ["Facade013", 16.0, 16.0, 0.7],
-	"brick": ["Bricks059", 2.5, 2.5, 0.9],
-	"stone": ["Bricks075A", 3.0, 3.0, 0.9],
-	"siding0": ["WoodSiding008", 3.0, 3.0, 0.9],
-	"siding1": ["WoodSiding005", 3.0, 3.0, 0.9],
-	"roof": ["RoofingTiles013A", 3.0, 3.0, 0.9],
-	"plaster": ["Plaster001", 3.0, 3.0, 0.95],
-	"paint": ["PaintedPlaster017", 3.0, 3.0, 0.9],
-	"wallpaper0": ["Wallpaper001A", 2.0, 2.0, 0.9],
-	"wallpaper1": ["Wallpaper002A", 2.0, 2.0, 0.9],
-	"woodfloor": ["WoodFloor043", 3.0, 3.0, 0.7],
-	"planks": ["Planks021", 3.0, 3.0, 0.8],
-	"tiles": ["Tiles074", 2.0, 2.0, 0.4],
-	"carpet": ["Carpet016", 3.0, 3.0, 1.0],
-	"metal": ["Metal032", 2.0, 2.0, 0.5],
-	"corrugated": ["CorrugatedSteel007A", 3.0, 3.0, 0.6],
-	"rust": ["Rust009", 2.0, 2.0, 0.8],
-	"bark": ["Bark012", 1.5, 3.0, 1.0],
+const CFG_PATH := "user://settings2d.cfg"
+# floor material -> [ambientCG texture, metres per texture tile, tint]
+const FLOORS := {
+	1: ["Grass004", 3.0, Color(0.75, 0.82, 0.68)], 2: ["Asphalt031", 4.0, Color(0.62, 0.62, 0.64)],
+	3: ["PavingStones130", 2.0, Color(0.8, 0.78, 0.76)], 4: ["WoodFloor043", 2.0, Color(0.95, 0.9, 0.85)],
+	5: ["Tiles074", 1.5, Color(0.92, 0.92, 0.95)], 6: ["Carpet016", 2.0, Color(0.85, 0.72, 0.7)],
+	7: ["Concrete034", 3.0, Color(0.8, 0.8, 0.8)], 8: ["Concrete031", 3.0, Color(0.6, 0.6, 0.62)],
+	9: ["Ground054", 3.0, Color(0.85, 0.8, 0.72)], 10: ["Gravel022", 2.0, Color(0.8, 0.8, 0.8)],
+	11: ["Ground037", 3.0, Color(0.75, 0.8, 0.7)], 12: ["Planks021", 2.0, Color(0.9, 0.85, 0.8)],
+	13: ["Metal032", 2.0, Color(0.7, 0.7, 0.72)], 14: ["ScatteredLeaves009", 2.0, Color(0.8, 0.85, 0.7)],
+	15: ["Planks021", 1.0, Color(0.7, 0.6, 0.5)],
 }
+const ROOF := ["RoofingTiles013A", 2.5]
+const ROOF_FLAT := ["Concrete034", 3.0]
+const ROOF_METAL := ["CorrugatedSteel007A", 2.0]
 
-const TINT := {"grass": Color(0.62, 0.66, 0.55), "walk": Color(0.62, 0.6, 0.58), "forest": Color(0.75, 0.75, 0.7),
-	"concrete": Color(0.7, 0.7, 0.7), "plaster": Color(0.8, 0.79, 0.76), "wallpaper0": Color(0.78, 0.74, 0.66), "wallpaper1": Color(0.7, 0.72, 0.75)}
-
-static var mats := {}           # name -> Material
-static var scale := {}          # name -> Vector2 (1/metres)
+static var tex := {}
 static var cfg := ConfigFile.new()
-const CFG_PATH := "user://settings.cfg"
+static var ready := false
 
-# options with defaults
 static var opt := {
-	"view": 5,            # chunk radius with buildings
-	"hview": 10,          # chunk radius with horde (zombie count)
-	"preset": 2,
+	"vol_master": 0.9,
+	"vol_sfx": 1.0,
+	"vol_amb": 0.75,
+	"mute": false,
+	"fullscreen": 1,
 	"vsync": 1,
 	"maxfps": 0,
-	"ssao": 0,
-	"density": 1.0,       # horde multiplier
-	"shadows": 1,
-	"normalmaps": 1,
-	"render_scale": 1.0,
-	"fov": 80.0,
-	"sens": 0.25,
-	"vol_master": 0.9,
-	"vol_music": 0.6,
-	"vol_sfx": 1.0,
-	"fullscreen": 1,
+	"scale": 1.0,          # 3D-less render scale is not needed in 2D, this is UI scale
+	"shadows": 1,          # vision shadows (walls block sight)
+	"zoom": 1.35,
+	"density": 1.0,        # horde multiplier
+	"hview": 6,            # chunks of horde kept around you (Ultra = 1M)
+	"difficulty": 1,       # 0 easy, 1 normal, 2 hotline (one bite kills)
+	"shake": 1,
+	"blood": 1,
 	"name": "Survivor",
-	"skin": 0,
-	"top": 0,
-	"legs": 0,
-	"body": 0,
-	"face": 0,
+	"skin": 6,
+	"preset": -1,
 }
-
-static var ready := false
 
 static func init() -> void:
 	if ready:
 		return
 	ready = true
 	load_cfg()
-	for k in MATS:
-		_make(k)
-	# window glass: no texture needed, a dark see-through pane (near) and an opaque one (far boxes)
-	var gl := StandardMaterial3D.new()
-	gl.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gl.albedo_color = Color(0.32, 0.38, 0.4, 0.38)
-	gl.roughness = 0.08
-	gl.metallic = 0.4
-	gl.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mats["glass"] = gl
-	scale["glass"] = Vector2.ONE
-	var wf := StandardMaterial3D.new()
-	wf.albedo_color = Color(0.07, 0.08, 0.09)
-	wf.roughness = 0.12
-	wf.metallic = 0.5
-	mats["winfar"] = wf
-	scale["winfar"] = Vector2.ONE
 
 static func load_cfg() -> void:
 	if cfg.load(CFG_PATH) == OK:
@@ -109,20 +60,42 @@ static func save_cfg() -> void:
 		cfg.set_value("opt", k, opt[k])
 	cfg.save(CFG_PATH)
 
-static func _make(k: String) -> void:
-	var d: Array = MATS[k]
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(TEX + d[0] + "_c.jpg")
-	if int(opt.normalmaps) == 1 and ResourceLoader.exists(TEX + d[0] + "_n.jpg"):
-		m.normal_enabled = true
-		m.normal_texture = load(TEX + d[0] + "_n.jpg")
-		m.normal_scale = 0.8
-	m.roughness = d[3]
-	if TINT.has(k):
-		m.albedo_color = TINT[k]
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	mats[k] = m
-	scale[k] = Vector2(1.0 / d[1], 1.0 / d[2])
+static func t(name: String) -> Texture2D:
+	if not tex.has(name):
+		tex[name] = load(TEX + name + "_c.jpg")
+	return tex[name]
 
-static func mat(k: String) -> Material:
-	return mats[k]
+static func sprite(path: String) -> Texture2D:
+	if not tex.has(path):
+		tex[path] = load("res://assets/tds/" + path + ".png")
+	return tex[path]
+
+## audio buses (Master, SFX, Ambience) with the saved volumes
+static func apply_audio() -> void:
+	for n in ["SFX", "Ambience"]:
+		if AudioServer.get_bus_index(n) == -1:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, n)
+			AudioServer.set_bus_send(i, "Master")
+	var sfx := AudioServer.get_bus_index("SFX")
+	if AudioServer.get_bus_effect_count(sfx) == 0:
+		var rv := AudioEffectReverb.new()
+		rv.room_size = 0.5
+		rv.wet = 0.0
+		rv.dry = 1.0
+		AudioServer.add_bus_effect(sfx, rv)
+	AudioServer.set_bus_volume_db(0, linear_to_db(max(0.0001, float(opt.vol_master))))
+	AudioServer.set_bus_mute(0, bool(opt.mute))
+	AudioServer.set_bus_volume_db(sfx, linear_to_db(max(0.0001, float(opt.vol_sfx))))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambience"), linear_to_db(max(0.0001, float(opt.vol_amb))))
+
+static func apply_display(win: Window) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if OS.get_environment("ED_WINDOWED") == "1":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if int(opt.fullscreen) == 1 else DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if int(opt.vsync) == 1 else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = int(opt.maxfps)

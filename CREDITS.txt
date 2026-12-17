@@ -2,15 +2,11 @@ ENDLESS DEAD - credits
 
 Made with Godot Engine (MIT). All third party assets are CC0 or CC-BY, recorded or drawn by real people.
 
-TEXTURES (CC0)  ambientCG.com: Road007, Asphalt031, PavingStones130, Concrete031/034, Bricks059/075A, Facade006/013/018A/020A/024A,
-Grass004, Ground037/054, Gravel022, Snow015, WoodFloor043, Tiles074, Planks021, RoofingTiles013A, Metal032, CorrugatedSteel007A, Rust009,
-Wallpaper001A/002A, Plaster001, PaintedPlaster017, WoodSiding005/008, Bark012, Carpet016, ScatteredLeaves009
+TEXTURES (CC0)  ambientCG.com: Asphalt031, PavingStones130, Concrete031/034, Grass004, Ground037/054, Gravel022,
+WoodFloor043, Tiles074, Planks021, Carpet016, RoofingTiles013A, CorrugatedSteel007A, Metal032, Rust009, ScatteredLeaves009
 
-3D MODELS
-Kenney (kenney.nl, CC0): Animated Characters 1, Retro and Protagonists (survivors, zombies, skins), Nature Kit (trees)
-Quaternius (quaternius.com, CC0): Ultimate Gun Pack, Car Pack, Street Pack
-Pichuliru (CC0): Flat Shaded Melee Weapons
-Quaternius / OpenGameArt (CC0): Low Poly Cars
+SPRITES (CC0)
+Kenney - Top-down Shooter (survivors, zombie, furniture, props, weapons) kenney.nl/assets/top-down-shooter
 
 SOUND (recorded)
 artisticdude - Zombies Sound Pack (CC0)

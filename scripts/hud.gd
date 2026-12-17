@@ -1,109 +1,140 @@
-## In game HUD drawn by hand (cheap on old GPUs).
+## In-game HUD, drawn for a 1920x1080 reference and scaled to the window.
 extends Control
 
 var game
-var font: Font
-var hurt_a := 0.0
+var prompt := ""
 var msg := ""
 var msg_t := 0.0
-var prompt := ""
+var hurt := 0.0
+var progress := -1.0
 var show_debug := false
+var show_inv := false
+var pops: Array = []       # [text, t]
+var font: Font
+var title_font: Font
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	font = ThemeDB.fallback_font
+	font = UI.body()
+	title_font = UI.title()
+
+func say(t: String, d: float = 3.0) -> void:
+	msg = t
+	msg_t = d
+
+func pop(t: String) -> void:
+	pops.append([t, 1.2])
 
 func flash_hurt(a: float) -> void:
-	hurt_a = min(0.7, hurt_a + a)
-
-func say(t: String, secs: float = 3.0) -> void:
-	msg = t
-	msg_t = secs
+	hurt = clampf(hurt + a, 0.0, 1.0)
 
 func _process(dt: float) -> void:
 	size = get_viewport_rect().size
-	hurt_a = max(0.0, hurt_a - dt * 0.6)
 	msg_t -= dt
+	hurt = max(0.0, hurt - dt * 1.5)
+	for p in pops.duplicate():
+		p[1] -= dt
+		if p[1] <= 0.0:
+			pops.erase(p)
 	queue_redraw()
 
-func _t(p: Vector2, txt: String, al: int, w: float, fs: int, col: Color) -> void:
-	draw_string_outline(font, p, txt, al, w, fs, max(4, fs / 5), Color(0, 0, 0, 0.85 * col.a))
-	draw_string(font, p, txt, al, w, fs, col)
-
-## compass strip with N/E/S/W and the other survivors
-func _compass(sz: Vector2) -> void:
-	var w := 640.0
-	var x0 := (sz.x - w) * 0.5
-	draw_rect(Rect2(x0, 14, w, 30), Color(0, 0, 0, 0.35))
-	var yaw: float = game.player.yaw
-	var marks := {"N": 0.0, "E": -PI * 0.5, "S": PI, "W": PI * 0.5}
-	for m in marks:
-		var a: float = wrapf(marks[m] - yaw, -PI, PI)
-		if abs(a) < PI * 0.5:
-			var x := x0 + w * 0.5 - a / (PI * 0.5) * w * 0.5
-			_t(Vector2(x - 10, 36), m, HORIZONTAL_ALIGNMENT_CENTER, 20, 20, Color(0.95, 0.9, 0.8))
-	var me: Vector3 = game.player.global_position
-	for i in game.remote:
-		var r: Node3D = game.remote[i]
-		var d := r.position - me
-		var a2: float = wrapf(atan2(-d.x, -d.z) - yaw, -PI, PI)
-		if abs(a2) < PI * 0.5:
-			var x := x0 + w * 0.5 - a2 / (PI * 0.5) * w * 0.5
-			draw_circle(Vector2(x, 29), 6, Color(0.3, 0.9, 0.4))
-			_t(Vector2(x - 60, 62), "%s %dm" % [r.label.text if r.label else "?", d.length()], HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.6, 1, 0.6))
-	draw_line(Vector2(sz.x * 0.5, 14), Vector2(sz.x * 0.5, 44), Color(1, 1, 1, 0.5), 2)
+func _t(p: Vector2, txt: String, al: int, w: float, fs: int, col: Color, f: Font = null) -> void:
+	var ff := f if f else font
+	for o in [Vector2(2, 2), Vector2(-1, -1), Vector2(2, -1), Vector2(-1, 2)]:
+		draw_string(ff, p + o, txt, al, w, fs, Color(0, 0, 0, col.a * 0.85))
+	draw_string(ff, p, txt, al, w, fs, col)
 
 func _bar(p: Vector2, w: float, v: float, col: Color, label: String) -> void:
-	draw_rect(Rect2(p, Vector2(w, 12)), Color(0, 0, 0, 0.55))
-	draw_rect(Rect2(p + Vector2(2, 2), Vector2((w - 4) * clamp(v, 0.0, 1.0), 8)), col)
-	_t(p + Vector2(w + 8, 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.85, 0.85, 0.8))
+	draw_rect(Rect2(p, Vector2(w, 14)), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(p + Vector2(2, 2), Vector2((w - 4) * clampf(v, 0.0, 1.0), 10)), col)
+	_t(p + Vector2(w + 10, 13), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.9, 0.88, 0.82))
 
 func _draw() -> void:
-	if game == null or game.player == null:
+	if game == null or game.attract:
 		return
-	# everything is laid out for 1080p and scaled to the real height
-	var k: float = size.y / 1080.0
+	var sz := size
+	var k := sz.y / 1080.0
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
-	var sz := size / k
+	var W := sz.x / k
+	var H := 1080.0
 	var pl = game.player
-	if hurt_a > 0.01:
-		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.5, 0.0, 0.0, hurt_a * 0.5))
-	# crosshair
-	var c := sz * 0.5
-	var g = 6.0 + game.weapons.kick * 120.0
-	var cc := Color(0.9, 0.9, 0.85, 0.8)
-	draw_line(c + Vector2(-g - 8, 0), c + Vector2(-g, 0), cc, 2)
-	draw_line(c + Vector2(g, 0), c + Vector2(g + 8, 0), cc, 2)
-	draw_line(c + Vector2(0, -g - 8), c + Vector2(0, -g), cc, 2)
-	draw_line(c + Vector2(0, g), c + Vector2(0, g + 8), cc, 2)
+	if hurt > 0.0:
+		draw_rect(Rect2(0, 0, W, H), Color(0.6, 0, 0, hurt * 0.35))
 	# vitals
-	var y := sz.y - 110
-	draw_rect(Rect2(Vector2(18, y - 14), Vector2(360, 104)), Color(0, 0, 0, 0.35))
-	draw_rect(Rect2(Vector2(sz.x - 440, sz.y - 108), Vector2(422, 90)), Color(0, 0, 0, 0.35))
-	_bar(Vector2(30, y), 240, pl.hp / 100.0, Color(0.75, 0.12, 0.1), "Health %d" % pl.hp)
-	_bar(Vector2(30, y + 20), 240, pl.stamina, Color(0.85, 0.75, 0.3), "Stamina")
-	_bar(Vector2(30, y + 40), 240, game.food / 100.0, Color(0.55, 0.4, 0.2), "Food")
-	_bar(Vector2(30, y + 60), 240, game.water / 100.0, Color(0.25, 0.5, 0.85), "Water")
+	var y := H - 130.0
+	draw_rect(Rect2(20, y - 14, 330, 118), Color(0, 0, 0, 0.45))
+	_bar(Vector2(32, y), 200, pl.hp / 100.0, Color(0.78, 0.12, 0.1), "Health")
+	_bar(Vector2(32, y + 24), 200, pl.stamina, Color(0.85, 0.75, 0.3), "Stamina")
+	_bar(Vector2(32, y + 48), 200, game.hunger / 100.0, Color(0.6, 0.42, 0.2), "Hunger" if game.hunger < 30 else "Food")
+	_bar(Vector2(32, y + 72), 200, game.thirst / 100.0, Color(0.25, 0.5, 0.9), "Thirst" if game.thirst < 30 else "Water")
 	# weapon
-	var ws: String = game.weapons.status()
-	if game.driving:
-		ws = "%d km/h   Car %d%%" % [absf(game.driving.speed) * 3.6, game.driving.hp]
-	_t(Vector2(sz.x - 420, sz.y - 70), ws, HORIZONTAL_ALIGNMENT_RIGHT, 390, 26, Color(0.95, 0.92, 0.85))
-	var it = game.weapons.items
-	_t(Vector2(sz.x - 420, sz.y - 40), "[4] Bandage %d   [5] Food %d   [6] Water %d   [7] Medkit %d" % [it.bandage, it.food, it.water, it.medkit], HORIZONTAL_ALIGNMENT_RIGHT, 390, 14, Color(0.75, 0.75, 0.7))
-	# clock and place
-	_t(Vector2(sz.x - 300, 40), game.clock_text(), HORIZONTAL_ALIGNMENT_RIGHT, 270, 22, Color(0.9, 0.9, 0.85))
-	_t(Vector2(sz.x - 300, 64), game.place_text(), HORIZONTAL_ALIGNMENT_RIGHT, 270, 15, Color(0.7, 0.7, 0.65))
-	_t(Vector2(sz.x - 300, 86), "Kills %d   Day %d" % [game.kills, game.day], HORIZONTAL_ALIGNMENT_RIGHT, 270, 15, Color(0.7, 0.7, 0.65))
-	_compass(sz)
+	var w: Dictionary = pl.wdata()
+	var ws: String = w.name
+	if not w.melee:
+		ws += "   %d / %d" % [pl.mag, game.inv.get(w.ammo, 0)]
+	_t(Vector2(W - 520, H - 70), ws, HORIZONTAL_ALIGNMENT_RIGHT, 490, 34, Color(1, 0.95, 0.88), title_font)
+	_t(Vector2(W - 620, H - 32), "[1] Eat %d  [2] Drink %d  [3] Bandage %d  [4] First aid %d" % [game.inv.get("food", 0) + game.inv.get("chips", 0),
+		game.inv.get("water", 0) + game.inv.get("soda", 0), game.inv.get("bandage", 0), game.inv.get("medkit", 0)], HORIZONTAL_ALIGNMENT_RIGHT, 590, 17, Color(0.78, 0.76, 0.7))
+	# time and place
+	var hrs := int(game.tod * 24.0)
+	var mins := int(fmod(game.tod * 24.0 * 60.0, 60.0))
+	_t(Vector2(W - 330, 46), "Day %d   %02d:%02d" % [game.day, hrs, mins], HORIZONTAL_ALIGNMENT_RIGHT, 300, 30, Color(0.95, 0.92, 0.85), title_font)
+	var lvl: int = pl.lz
+	var where: String = ["Downtown", "City", "Suburbs", "Industrial", "Forest", "Farmland"][game.world.g.biome(game.world.chunk_of(pl.position).x, game.world.chunk_of(pl.position).y)]
+	if lvl < 0:
+		where += "  -  basement"
+	elif lvl > 0:
+		where += "  -  floor %d" % (lvl + 1)
+	elif game.place == 1:
+		where += "  -  indoors"
+	_t(Vector2(W - 330, 76), where, HORIZONTAL_ALIGNMENT_RIGHT, 300, 18, Color(0.75, 0.72, 0.66))
+	_t(Vector2(W - 330, 100), "Kills %d" % game.kills, HORIZONTAL_ALIGNMENT_RIGHT, 300, 18, Color(0.75, 0.72, 0.66))
+	# combo pops (Hotline style)
+	var py := 300.0
+	for p in pops:
+		var a: float = clampf(p[1] / 0.4, 0.0, 1.0)
+		_t(Vector2(0, py - (1.2 - p[1]) * 60.0), p[0], HORIZONTAL_ALIGNMENT_CENTER, W, 56, Color(1.0, 0.2 + 0.6 * sin(p[1] * 20.0) * 0.5, 0.5, a), title_font)
+		py += 60
 	if prompt != "":
-		_t(c + Vector2(-300, 70), prompt, HORIZONTAL_ALIGNMENT_CENTER, 600, 20, Color(1, 1, 0.9))
+		_t(Vector2(0, H * 0.5 + 90), prompt, HORIZONTAL_ALIGNMENT_CENTER, W, 24, Color(1, 1, 0.9))
+	if progress >= 0.0:
+		draw_rect(Rect2(W * 0.5 - 100, H * 0.5 + 110, 200, 12), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(W * 0.5 - 98, H * 0.5 + 112, 196 * progress, 8), Color(0.9, 0.8, 0.4))
 	if msg_t > 0.0:
-		_t(Vector2(0, sz.y * 0.3), msg, HORIZONTAL_ALIGNMENT_CENTER, sz.x, 28, Color(1, 0.95, 0.85, clamp(msg_t, 0.0, 1.0)))
+		_t(Vector2(0, H * 0.22), msg, HORIZONTAL_ALIGNMENT_CENTER, W, 30, Color(1, 0.95, 0.85, clampf(msg_t, 0.0, 1.0)))
+	if show_inv:
+		_inventory(W, H)
 	if show_debug:
-		_t(Vector2(14, 24), game.debug_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 1, 0.6))
-	if game.dead:
-		draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, 0.6))
-		_t(Vector2(0, sz.y * 0.45), "YOU DIED", HORIZONTAL_ALIGNMENT_CENTER, sz.x, 64, Color(0.8, 0.1, 0.1))
-		_t(Vector2(0, sz.y * 0.45 + 50), "Survived %d days, %d kills.  Respawn in %d" % [game.day, game.kills, ceil(game.respawn_t)], HORIZONTAL_ALIGNMENT_CENTER, sz.x, 22, Color(0.9, 0.9, 0.85))
+		_t(Vector2(16, 30), "FPS %d  zombies %d  horde %d  frame %d us  pos %s  z %d" % [Engine.get_frames_per_second(), game.zombies.zs.size(),
+			game.world.horde.total, game.prof.get("all", 0), str(pl.position.round()), pl.lz], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 1, 0.6))
+	if pl.dead:
+		draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.55))
+		_t(Vector2(0, H * 0.45), "YOU DIED", HORIZONTAL_ALIGNMENT_CENTER, W, 96, Color(0.85, 0.1, 0.1), title_font)
+		_t(Vector2(0, H * 0.45 + 60), "Day %d   %d kills.   Click or press R to wake up again." % [game.day, game.kills], HORIZONTAL_ALIGNMENT_CENTER, W, 26, Color(0.9, 0.88, 0.82))
+	# crosshair at the mouse
+	var m := get_viewport().get_mouse_position() / k
+	var cc := Color(1, 0.25, 0.25) if not w.melee else Color(1, 0.9, 0.8)
+	var ring := PackedVector2Array()
+	for i in 21:
+		ring.append(m + Vector2.from_angle(i * TAU / 20.0) * 11.0)
+	draw_polyline(ring, Color(0, 0, 0, 0.7), 4.0)
+	draw_polyline(ring, cc, 2.0)
+	draw_circle(m, 2, cc)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _inventory(W: float, H: float) -> void:
+	var r := Rect2(W * 0.5 - 300, H * 0.5 - 230, 600, 460)
+	draw_rect(r, Color(0.03, 0.03, 0.03, 0.92))
+	draw_rect(r, Color(0.5, 0.1, 0.07), false, 2)
+	_t(r.position + Vector2(24, 48), "Backpack", HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(1, 0.9, 0.85), title_font)
+	var y := r.position.y + 90
+	var pl = game.player
+	_t(Vector2(r.position.x + 24, y), "In hands: %s" % pl.wdata().name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.95, 0.85, 0.6))
+	y += 36
+	for k in game.inv:
+		if game.inv[k] <= 0:
+			continue
+		_t(Vector2(r.position.x + 24, y), "%s" % Items.label(k), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.88, 0.86, 0.8))
+		_t(Vector2(r.position.x + 24, y), "x%d" % game.inv[k], HORIZONTAL_ALIGNMENT_RIGHT, 550, 20, Color(0.88, 0.86, 0.8))
+		y += 30
+	_t(Vector2(r.position.x + 24, r.end.y - 20), "Tab closes. Right click throws what you hold.", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.58, 0.55))

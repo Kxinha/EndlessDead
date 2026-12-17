@@ -17,7 +17,7 @@ const KINDS := [
 	[1.0, 30.0, 250.0, 30.0, 0.75, "Lurker", Color(0.7, 0.65, 0.8)],
 	[2.0, 38.0, 100.0, 40.0, 1.0, "Burnt", Color(0.45, 0.32, 0.28)],
 ]
-const MAX_ACTIVE := 300
+var MAX_ACTIVE := 220
 
 class Z:
 	var id := 0
@@ -54,6 +54,10 @@ var puppet := false            # LAN guests only draw the host's zombies
 var bkilled := {}              # building spawn key -> true
 var visited := {}              # building/level keys already populated this session
 var rng := RandomNumberGenerator.new()
+var frame := 0
+var prof := {"think": 0.0, "move": 0.0, "all": 0.0}
+var pt := 0
+var pm := 0
 var tex: Texture2D
 var night := 0.0
 signal hurt(pi: int, dmg: float, from: Vector2)
@@ -61,6 +65,7 @@ signal sound(kind: String, pos: Vector2, z: int)
 signal died(z: Z, by: int)
 
 func _ready() -> void:
+	MAX_ACTIVE = 130 if int(Lib.opt.hview) <= 3 else 220
 	tex = Lib.sprite("chars/zombie1_hold")
 	var m := CanvasItemMaterial.new()
 	m.light_mode = CanvasItemMaterial.LIGHT_MODE_LIGHT_ONLY
@@ -126,6 +131,8 @@ func _populate(pos: Vector2, lz: int) -> void:
 				visited[vk] = true
 				if game.safe_bid != null and rm.bid == game.safe_bid and lz == 0:
 					continue
+				if lz == 0 and rr.get_center().distance_to(world.safe_center) < 900.0:
+					continue    # the neighbours of the start house are empty too
 				var g = world.g
 				var n := 0
 				var r: float = g.rf(kk.x * 7 + ri, kk.y * 3 + lz, 990)
@@ -183,15 +190,36 @@ func step(dt: float) -> void:
 	if field_t <= 0.0:
 		field_t = 0.4
 		_fields()
+	var t0 := Time.get_ticks_usec()
 	# separation grid
 	var grid := {}
 	for z in zs:
 		var c := Vector2i(floori(z.pos.x / 48.0), floori(z.pos.y / 48.0))
 		grid.get_or_add(c, []).append(z)
+	frame += 1
 	for z in zs:
-		_think(z, dt)
-		_move(z, dt, grid)
+		# idle zombies far from everyone think and walk at half rate
+		if z.state == S.IDLE and (z.id + frame) % 2 == 0 and _far(z):
+			continue
+		var d2 := dt * (2.0 if z.state == S.IDLE and _far(z) else 1.0)
+		var ta := Time.get_ticks_usec()
+		_think(z, d2)
+		var tb := Time.get_ticks_usec()
+		_move(z, d2, grid)
+		pt += tb - ta
+		pm += Time.get_ticks_usec() - tb
+	prof.think = lerp(float(prof.think), float(pt), 0.1)
+	prof.move = lerp(float(prof.move), float(pm), 0.1)
+	prof.all = lerp(float(prof.all), float(Time.get_ticks_usec() - t0), 0.1)
+	pt = 0
+	pm = 0
 	queue_redraw()
+
+func _far(z: Z) -> bool:
+	for p in players:
+		if p.alive and p.pos.distance_squared_to(z.pos) < 810000.0:
+			return false
+	return true
 
 func _think(z: Z, dt: float) -> void:
 	z.cool = max(0.0, z.cool - dt)
@@ -314,14 +342,22 @@ func _move(z: Z, dt: float, grid: Dictionary) -> void:
 	# separation
 	var sep := Vector2.ZERO
 	var c := Vector2i(floori(z.pos.x / 48.0), floori(z.pos.y / 48.0))
+	var seen := 0
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
-			for o in grid.get(c + Vector2i(dx, dy), []):
+			var cellz = grid.get(c + Vector2i(dx, dy))
+			if cellz == null:
+				continue
+			for o in cellz:
 				if o == z or o.lz != z.lz:
 					continue
+				seen += 1
+				if seen > 10:
+					break    # in a crowd a few neighbours are enough
 				var dv: Vector2 = z.pos - o.pos
-				var dl := dv.length()
-				if dl < 26.0 and dl > 0.01:
+				var dl2 := dv.length_squared()
+				if dl2 < 676.0 and dl2 > 0.0001:
+					var dl := sqrt(dl2)
 					sep += dv / dl * (26.0 - dl)
 	var vel := want * spd + sep * 4.0 + z.push
 	z.push = z.push.lerp(Vector2.ZERO, dt * 5.0)
@@ -329,11 +365,12 @@ func _move(z: Z, dt: float, grid: Dictionary) -> void:
 		z.rot = lerp_angle(z.rot, want.angle(), min(1.0, dt * 8.0))
 	var np: Vector2 = world.slide(z.pos, z.pos + vel * dt, 12.0, z.lz)
 	# blocked by a closed door: bash it
-	if want != Vector2.ZERO and np.distance_to(z.pos) < spd * dt * 0.3:
+	z.bash -= dt
+	if want != Vector2.ZERO and z.bash <= 0.0 and np.distance_to(z.pos) < spd * dt * 0.3:
 		var dk: String = world.door_near(z.pos + want * 30.0, z.lz, 44.0)
+		z.bash = 0.4
 		if dk != "" and world.door_closed(dk):
-			z.bash -= dt
-			if z.bash <= 0.0:
+			if true:
 				z.bash = 0.9
 				var d: Dictionary = world.doors[dk]
 				d.hp -= 9.0 if z.kind != 4 else 40.0

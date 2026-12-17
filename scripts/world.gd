@@ -20,8 +20,10 @@ var looted := {}           # container key -> true
 var decals := {}           # Vector3i(cx, cz, z) -> Array of [kind, pos, rot, scale, color]
 var horde: Node2D
 var radius := 2
-var levels_known := {}
-var roof_tint := Color.WHITE     # Vector3i(cx,cz,z) -> true once doors were registered
+var lv := {}               # Vector3i(cx,cz,z) -> level dict with its doors registered
+var lv_order: Array = []
+var roof_tint := Color.WHITE
+var safe_center := Vector2(INF, INF)   # the start house: nobody spawns around it
 signal door_moved(key: String)
 
 func setup(seed_i: int) -> void:
@@ -84,22 +86,31 @@ func ready_at(p: Vector2) -> bool:
 
 ## level data, registering its doors once
 func level(cx: int, cz: int, lz: int) -> Dictionary:
-	var L: Dictionary = g.level(cx, cz, lz)
 	var key := Vector3i(cx, cz, lz)
-	if not levels_known.has(key):
-		levels_known[key] = true
-		for d in L.doors:
-			var dk: String = d.key
-			var gx: int = cx * N + d.x
-			var gy: int = cz * N + d.y
-			door_info[dk] = {"gx": gx, "gy": gy, "horiz": d.horiz, "len": d.len, "z": lz, "front": d.front}
-			if not doors.has(dk):
-				# front doors start closed, inside doors are half the time open
-				var open := 0.0 if d.front or g.ri(gx, gy, 77, 2) == 0 else (PI * 0.5 if g.ri(gx, gy, 78, 2) == 0 else -PI * 0.5)
-				doors[dk] = {"a": open, "hp": 100.0, "broken": false}
-			for i in d.len:
-				var c := Vector3i(gx + (i if d.horiz else 0), gy + (0 if d.horiz else i), lz)
-				door_cells[c] = dk
+	var L = lv.get(key)
+	if L != null:
+		return L
+	L = g.level(cx, cz, lz)
+	lv[key] = L
+	lv_order.append(key)
+	if lv_order.size() > 1500:
+		lv.erase(lv_order.pop_front())
+	var dm := PackedByteArray()
+	dm.resize(N * N)
+	for d in L.doors:
+		var dk: String = d.key
+		var gx: int = cx * N + d.x
+		var gy: int = cz * N + d.y
+		door_info[dk] = {"gx": gx, "gy": gy, "horiz": d.horiz, "len": d.len, "z": lz, "front": d.front}
+		if not doors.has(dk):
+			# front doors start closed, inside doors are half the time open
+			var open := 0.0 if d.front or g.ri(gx, gy, 77, 2) == 0 else (PI * 0.5 if g.ri(gx, gy, 78, 2) == 0 else -PI * 0.5)
+			doors[dk] = {"a": open, "hp": 100.0, "broken": false}
+		for i in d.len:
+			var c := Vector3i(gx + (i if d.horiz else 0), gy + (0 if d.horiz else i), lz)
+			door_cells[c] = dk
+			dm[(d.y + (0 if d.horiz else i)) * N + d.x + (i if d.horiz else 0)] = 1
+	L["dmask"] = dm
 	return L
 
 func door_closed(dk: String) -> bool:
@@ -108,17 +119,20 @@ func door_closed(dk: String) -> bool:
 
 ## cell test used by players, zombies, bullets. kind: 0 free, 1 wall, 2 window, 3 object, 4 closed door
 func cell(gx: int, gy: int, lz: int) -> int:
-	var cx := floori(float(gx) / N)
-	var cz := floori(float(gy) / N)
-	var L := level(cx, cz, lz)
-	var lx := gx - cx * N
-	var ly := gy - cz * N
-	var k: int = L.block[ly * N + lx]
+	var cx := gx >> 6
+	var cz := gy >> 6
+	var key := Vector3i(cx, cz, lz)
+	var L = lv.get(key)
+	if L == null:
+		L = level(cx, cz, lz)
+	var i := (gy & 63) * N + (gx & 63)
+	var k: int = L.block[i]
 	if k == 0:
-		var dk = door_cells.get(Vector3i(gx, gy, lz))
-		if dk != null and door_closed(dk):
-			return 4
-		if lz != 0 and L.floor[ly * N + lx] == 0:
+		if L.dmask[i] == 1:
+			var dk = door_cells.get(Vector3i(gx, gy, lz))
+			if dk != null and door_closed(dk):
+				return 4
+		if lz != 0 and L.floor[i] == 0:
 			return 1     # no floor up here: outside the building
 	return k
 

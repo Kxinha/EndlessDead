@@ -128,6 +128,29 @@ func _run() -> void:
 		while Time.get_ticks_msec() - t0 < 6000 and not g.world.doors[dk].broken:
 			await process_frame
 		ok("zombie breaks a closed door", g.world.doors[dk].broken)
+	# --- climb out through a window of the start house
+	var L0: Dictionary = g.world.level(0, 0, 0)
+	var climbed := false
+	for wr in L0.windows:
+		var wc := Vector2(wr.position) * 32.0 + Vector2(16, 16)
+		for dvec in [Vector2(0, 40), Vector2(0, -40), Vector2(40, 0), Vector2(-40, 0)]:
+			var inside: Vector2 = wc + dvec
+			var b = g.world.building_at(inside, 0)
+			if b == null or b.id != g.safe_bid or g.world._box_hit(inside, 13.0, 0):
+				continue
+			g.player.position = inside
+			g.player.aim = (wc - inside).angle()
+			var wn = g._window_ahead()
+			if wn == null:
+				continue
+			g._climb(wn)
+			await frames(40)
+			climbed = g.world.building_at(g.player.position, 0) == null
+			break
+		if climbed:
+			break
+	ok("climb out of a window", climbed, str(g.player.position))
+	ok("window glass broke", g.world.broken_windows.size() > 0)
 	# --- save and load
 	g.player.position = home
 	g.save_game()

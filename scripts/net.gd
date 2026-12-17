@@ -166,16 +166,16 @@ func hello(nm: String, skin: int, ver: int) -> void:
 		var d: Dictionary = game.world.doors[k]
 		dd[k] = [d.a, d.broken]
 	rpc_id(id, "welcome", i, game.seed_i, game.clock, game.tod, game.day, hk, game.zombies.bkilled.keys(),
-		game.world.looted.keys(), dd, _drops_out(), names)
+		game.world.looted.keys(), dd, _drops_out(), names, game._windows_out())
 	rpc("player_joined", i, nm, skin)
 	game.add_remote(i, nm, skin)
 	game.say("%s joined" % nm, 3.0)
 
 @rpc("authority", "reliable")
-func welcome(i: int, s: int, clock: float, tod: float, day: int, hk: Array, bk: Array, looted: Array, dd: Dictionary, drops: Array, all: Dictionary) -> void:
+func welcome(i: int, s: int, clock: float, tod: float, day: int, hk: Array, bk: Array, looted: Array, dd: Dictionary, drops: Array, all: Dictionary, wins: Array) -> void:
 	my_idx = i
 	seed_i = s
-	pending = {"clock": clock, "tod": tod, "day": day, "hk": hk, "bk": bk, "looted": looted, "doors": dd, "drops": drops, "names": all}
+	pending = {"clock": clock, "tod": tod, "day": day, "hk": hk, "bk": bk, "looted": looted, "doors": dd, "drops": drops, "names": all, "wins": wins}
 	welcomed.emit(true)
 
 ## main calls this once the guest game exists
@@ -197,6 +197,8 @@ func apply_pending() -> void:
 	for k in p.doors:
 		game.world.doors[k] = {"a": float(p.doors[k][0]), "hp": 100.0, "broken": bool(p.doors[k][1])}
 	_drops_in(p.drops)
+	for w in p.wins:
+		game.world.broken_windows[Vector3i(int(w[0]), int(w[1]), int(w[2]))] = true
 	for j in p.names:
 		if int(j) != my_idx:
 			game.add_remote(int(j), p.names[j][0], int(p.names[j][1]))
@@ -346,6 +348,23 @@ func door(dk: String, a: float, broken: bool) -> void:
 				rpc_id(other, "door", dk, a, broken)
 	game.world.level_for_key(dk)
 	game.world.set_door(dk, a, broken)
+
+func send_window(x: int, y: int, lz: int) -> void:
+	if is_host():
+		rpc("window", x, y, lz)
+	else:
+		rpc_id(1, "window", x, y, lz)
+
+@rpc("any_peer", "reliable")
+func window(x: int, y: int, lz: int) -> void:
+	if game == null:
+		return
+	if is_host() and multiplayer.get_remote_sender_id() != 0:
+		for other in multiplayer.get_peers():
+			if other != multiplayer.get_remote_sender_id():
+				rpc_id(other, "window", x, y, lz)
+	game.world.broken_windows[Vector3i(x, y, lz)] = true
+	game.world.redraw_at(Vector2(x, y) * 32.0, lz)
 
 func send_looted(key: String) -> void:
 	if is_host():

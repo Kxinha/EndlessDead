@@ -1,4 +1,5 @@
 ## Small UI kit: dark horror theme, built in code.
+class_name UI
 extends RefCounted
 
 static var theme: Theme
@@ -42,6 +43,14 @@ static func make_theme() -> Theme:
 	theme.set_stylebox("slider", "HSlider", flat.call(Color(0.15, 0.15, 0.15), Color(0.3, 0.3, 0.3)))
 	theme.set_stylebox("grabber_area", "HSlider", flat.call(Color(0.6, 0.1, 0.06), Color(0.6, 0.1, 0.06)))
 	theme.set_stylebox("grabber_area_highlight", "HSlider", flat.call(Color(0.85, 0.15, 0.08), Color(0.85, 0.15, 0.08)))
+	theme.set_stylebox("panel", "TabContainer", flat.call(Color(0.03, 0.03, 0.03, 0.9), Color(0.3, 0.07, 0.05)))
+	theme.set_stylebox("tab_selected", "TabContainer", flat.call(Color(0.35, 0.05, 0.03, 0.95), Color(0.85, 0.2, 0.12)))
+	theme.set_stylebox("tab_unselected", "TabContainer", flat.call(Color(0.06, 0.06, 0.06, 0.9), Color(0.25, 0.08, 0.06)))
+	theme.set_stylebox("tab_hovered", "TabContainer", flat.call(Color(0.2, 0.05, 0.04, 0.95), Color(0.6, 0.15, 0.1)))
+	theme.set_color("font_selected_color", "TabContainer", Color(1, 0.95, 0.9))
+	theme.set_color("font_unselected_color", "TabContainer", Color(0.75, 0.72, 0.68))
+	theme.set_font_size("font_size", "TabContainer", 22)
+	theme.set_color("font_color", "CheckBox", Color(0.88, 0.85, 0.8))
 	return theme
 
 static func label(t: String, size: int = 22, col: Color = Color(0.85, 0.82, 0.76), font: Font = null) -> Label:
@@ -60,3 +69,11 @@ static func button(t: String, cb: Callable, w: float = 320) -> Button:
 	b.add_theme_font_size_override("font_size", 24)
 	b.pressed.connect(cb)
 	return b
+
+static func body() -> Font:
+	make_theme()
+	return body_font
+
+static func title() -> Font:
+	make_theme()
+	return title_font

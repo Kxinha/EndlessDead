@@ -1,4 +1,5 @@
-## Screenshot rig: SHOT_POS="x,y,z" SHOT_YAW=deg SHOT_PITCH=deg SHOT_TOD=0.4 SHOT_OUT=/tmp/ed.png SHOT_WAIT=frames
+## Scenario screenshots + bot fight. Env: SHOT_POS="x,y"|spawn|street  SHOT_Z  SHOT_TOD  SHOT_WEAPON
+## SHOT_FLASH=1  SHOT_WAIT=s  SHOT_FIGHT=s (bot aims and attacks the nearest zombie)  SHOT_ZOOM  SHOT_OUT
 extends SceneTree
 
 func _init() -> void:
@@ -12,77 +13,60 @@ func _run() -> void:
 	var app = load("res://scenes/main.tscn").instantiate()
 	root.add_child(app)
 	await process_frame
-	var main = app.game
-	main.god = true
-	var pp := _env("SHOT_POS", "48,1,2.5").split(",")
-	var pos: Vector3 = Vector3(float(pp[0]), float(pp[1]), float(pp[2])) if pp.size() == 3 else main.player.global_position
-	print("POS ", pos)
-	main.player.global_position = pos
-	main.player.yaw = deg_to_rad(float(_env("SHOT_YAW", "0")))
-	main.player.pitch = deg_to_rad(float(_env("SHOT_PITCH", "0")))
-	main.tod = float(_env("SHOT_TOD", "0.4"))
-	main.day_len = 1e9
+	await process_frame
+	var g = app.game
+	g.god = _env("SHOT_GOD", "1") == "1"
+	var pos: String = _env("SHOT_POS", "spawn")
+	if pos == "stairs":
+		var L: Dictionary = g.world.level(0, 0, 0)
+		for st in L.stairs:
+			if st.bid == g.safe_bid:
+				g.player.position = (Vector2(st.r.position) + Vector2(st.r.size) * 0.5) * 32.0
+	elif pos == "street":
+		g.player.position = Vector2(20 * 32, 6 * 32)
+	elif pos != "spawn":
+		var p := pos.split(",")
+		g.player.position = Vector2(float(p[0]), float(p[1]))
+	g.player.lz = int(_env("SHOT_Z", "0"))
+	g.tod = float(_env("SHOT_TOD", "0.42"))
+	g.day_len = 1e9
+	g.zoom = float(_env("SHOT_ZOOM", "1.0"))
 	if _env("SHOT_WEAPON", "") != "":
-		main.weapons.give_weapon(_env("SHOT_WEAPON", ""))
-	main.day = int(_env("SHOT_DAY", "1"))
-	if _env("SHOT_RAIN", "0") == "1":
-		main.rain = 1.0
-		main.rain_target = 1.0
-		main.rain_t = 1e9
-	if _env("SHOT_FLASH", "0") == "1":
-		main.player.flash.visible = true
-	var wait := int(_env("SHOT_WAIT", "400"))
-	for i in wait:
-		main.player.global_position = pos
-		main.player.velocity = Vector3.ZERO
-		main.player.hp = 100.0
-		main.dead = false
+		g.player.weapon = _env("SHOT_WEAPON", "")
+		g.player.mag = int(Items.W[g.player.weapon].get("mag", 0))
+		g.inv["9mm"] = 60
+	g.player.flash_on = _env("SHOT_FLASH", "0") == "1"
+	g.cam.position = g.player.position
+	g.cam.reset_smoothing()
+	var t0 := Time.get_ticks_msec()
+	var wait := float(_env("SHOT_WAIT", "6"))
+	while Time.get_ticks_msec() - t0 < wait * 1000.0:
 		await process_frame
-		if i > 60 and main.world.jobs.is_empty() and i > 120:
-			break
-	var drive := float(_env("SHOT_DRIVE", "0"))
-	if drive > 0.0:
-		var best = null
-		var bd := 1e9
-		for ck in main.world.chunks:
-			var n = main.world.chunks[ck].get("node")
-			if n and n.has_meta("cars"):
-				var refs: Dictionary = n.get_meta("cars")
-				for k in refs:
-					var v: Vector4 = refs[k][3]
-					var d := Vector2(v.x - pos.x, v.y - pos.z).length()
-					if d < bd and int(v.w) != 6:
-						bd = d
-						best = [k, v]
-		print("DRIVE car ", best, " dist ", bd)
-		main._enter_car(best)
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		Input.action_press("move_fwd")
-		var t0 := Time.get_ticks_msec()
-		var steer_at := float(_env("SHOT_STEER", "-1"))
-		var start = main.driving.global_position
-		var kills0: int = main.kills
-		while Time.get_ticks_msec() - t0 < drive * 1000.0:
-			main.player.hp = 100.0
-			var el := (Time.get_ticks_msec() - t0) / 1000.0
-			if steer_at >= 0.0 and el > steer_at and el < steer_at + 1.0:
-				Input.action_press("move_left")
-			else:
-				Input.action_release("move_left")
+	var fight := float(_env("SHOT_FIGHT", "0"))
+	if fight > 0.0:
+		var k0: int = g.kills
+		var t1 := Time.get_ticks_msec()
+		var lowest := 100.0
+		g.god = false
+		while Time.get_ticks_msec() - t1 < fight * 1000.0:
+			g.player.hp = max(g.player.hp, 1.0)
+			var best = null
+			var bd := 1e9
+			for z in g.zombies.zs:
+				if z.lz == g.player.lz and z.pos.distance_to(g.player.position) < bd:
+					bd = z.pos.distance_to(g.player.position)
+					best = z
+			if best:
+				g.player.aim = (best.pos - g.player.position).angle()
+				if bd < 80.0 or not g.player.wdata().melee:
+					g.attack()
+				if best.state == g.zombies.S.DOWN:
+					g.execute()
+			lowest = min(lowest, g.player.hp)
 			await process_frame
-		Input.action_release("move_fwd")
-		var c = main.driving
-		print("DRIVE end speed=%.1f km/h moved=%.1f m hp=%.0f kills=%d crashed_pos=%s" % [c.speed * 3.6, c.global_position.distance_to(start), c.hp, main.kills - kills0, c.global_position])
-		if _env("SHOT_LEAVE", "0") == "1":
-			main._leave_car()
-			for i in 30:
-				await process_frame
-			print("LEFT player at ", main.player.global_position, " car parked ", c.global_position, " driver ", c.driver)
-	for i in 10:
-		await process_frame
-	main.hud.show_debug = true
+		print("FIGHT kills=%d zs=%d lowest_hp=%.0f" % [g.kills - k0, g.zombies.zs.size(), lowest])
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	img.save_png(_env("SHOT_OUT", "/tmp/ed.png"))
-	print("shot ", img.get_size(), " chunks ", main.world.chunks.size(), " horde ", main.world.horde.total)
+	img.save_png(_env("SHOT_OUT", "/tmp/ed2.png"))
+	print("SHOT fps=%d zs=%d horde=%d all=%dus pos=%s z=%d" % [Engine.get_frames_per_second(), g.zombies.zs.size(), g.world.horde.total, g.prof.get("all", 0), str(g.player.position.round()), g.player.lz])
 	quit()

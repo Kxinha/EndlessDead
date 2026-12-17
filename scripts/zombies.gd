@@ -1,748 +1,551 @@
-## Active zombies: the ones close to players. They come out of the horde
-## (horde.gd) or spawn inside buildings, think at ~10 Hz and move every frame.
-extends Node3D
+## Active zombies near players: sight, hearing, chase with a flow field (doors, rooms),
+## door bashing, lunge + bite, knockdowns. Drawn in one pass, only where sight reaches.
+extends Node2D
 
-const Gen := preload("res://scripts/gen.gd")
+const C := 32
+const N := 64
 const Horde := preload("res://scripts/horde.gd")
-const ZModel := preload("res://scripts/zmodel.gd")
-
-enum S { FOLLOW, CHASE, ROAM, DEAD }
-# kind: [hp, walk speed, chase speed, damage, scale, name]
+enum S { IDLE, ALERT, CHASE, DOWN }
+# hp, speed px/s, chase speed, bite dmg, scale, name, tint
 const KINDS := [
-	[100.0, 1.0, 2.6, 12.0, 1.0, "Walker"],
-	[90.0, 1.0, 2.8, 10.0, 0.95, "Walker"],
-	[80.0, 1.2, 5.2, 9.0, 1.0, "Runner"],
-	[260.0, 0.8, 2.0, 22.0, 1.12, "Brute"],
-	[650.0, 1.3, 5.8, 34.0, 1.38, "Mutant"],
-	[70.0, 1.0, 3.2, 8.0, 0.97, "Screamer"],
-	[55.0, 1.4, 5.6, 9.0, 0.74, "Lurker"],
-	[150.0, 1.0, 3.4, 16.0, 1.0, "Burnt"],
+	[1.0, 40.0, 95.0, 34.0, 1.0, "Walker", Color(1, 1, 1)],
+	[1.0, 36.0, 85.0, 34.0, 1.0, "Walker", Color(0.9, 0.95, 0.9)],
+	[1.0, 55.0, 230.0, 30.0, 0.95, "Runner", Color(1.0, 0.92, 0.85)],
+	[3.0, 30.0, 80.0, 50.0, 1.3, "Brute", Color(0.75, 0.8, 0.7)],
+	[10.0, 35.0, 150.0, 75.0, 1.75, "Mutant", Color(1.0, 0.55, 0.5)],
+	[1.0, 40.0, 110.0, 25.0, 0.97, "Screamer", Color(1.3, 1.25, 1.25)],
+	[1.0, 30.0, 250.0, 30.0, 0.75, "Lurker", Color(0.7, 0.65, 0.8)],
+	[2.0, 38.0, 100.0, 40.0, 1.0, "Burnt", Color(0.45, 0.32, 0.28)],
 ]
-const MAX_ACTIVE := 450
-const MAX_MODELS := 40
-const THINK := 0.1
+const MAX_ACTIVE := 300
 
 class Z:
 	var id := 0
-	var pos := Vector3.ZERO
-	var yaw := 0.0
+	var pos := Vector2.ZERO
+	var lz := 0
+	var rot := 0.0
 	var kind := 0
-	var hp := 100.0
+	var hp := 1.0
 	var state := 0
-	var src_k := Vector2i.ZERO
-	var src_i := -1
-	var bkey := ""
-	var home := Vector2.ZERO
-	var ph := 0.0
-	var sp := 0.0
-	var scl := 1.0
 	var target := -1
-	var think_t := 0.0
-	var dir := Vector3.ZERO
-	var speed := 0.0
-	var atk_t := 0.0
-	var atk_hit := -1.0
-	var model: Node3D = null
-	var anim := ""
-	var trail_i := -1
-	var goal := Vector3.ZERO
-	var has_goal := false
-	var gy := 0.0
-	var dead_t := 0.0
-	var lost_t := 0.0
-	var groan_t := 0.0
-	var visible := true
+	var goal := Vector2.ZERO
+	var think := 0.0
+	var wind := 0.0
+	var cool := 0.0
+	var down := 0.0
+	var key := ""          # "h:kx:ky:i" horde, "b:..." building
+	var anim := 0.0
+	var bash := 0.0
+	var see := false
+	var scream := 0.0
+	var push := Vector2.ZERO
+	var snd := 0.0
 
 var world
-var horde
-var zs: Array[Z] = []
-var by_src := {}            # "kx,ky,i" -> Z
+var game
+var zs: Array = []
+var by_key := {}
 var next_id := 1
-var clock := 0.0
-var hide_r := 32.0
-var scan_q: Array[Vector2i] = []
-var players: Array = []     # [{pos, crouch, run, flash, alive, trail: Array[Vector3]}]
-var killed := {}            # Vector2i -> Dictionary(i -> true) horde deaths per chunk
-var bkilled := {}           # building spawn key -> true
-var model_pool: Array[Node3D] = []
-var card_mm: MultiMeshInstance3D
-var card_mat: ShaderMaterial
-var think_acc := 0.0
-var reassign_t := 0.0
-var space: PhysicsDirectSpaceState3D
-var bscan_t := 0.0
+var players: Array = []        # [{pos, z, alive, noise, flash, aim}]
+var fields := {}               # player index -> [origin cell, PackedInt32Array, z]
+var field_t := 0.0
+var scan_t := 0.0
+var puppet := false            # LAN guests only draw the host's zombies
+var bkilled := {}              # building spawn key -> true
+var visited := {}              # building/level keys already populated this session
+var rng := RandomNumberGenerator.new()
+var tex: Texture2D
 var night := 0.0
-signal hurt(player_i: int, dmg: float, from: Vector3)
-signal sound(kind: String, pos: Vector3)
-signal died(z_pos: Vector3, kind: int, by: int)
-signal horde_removed(k: Vector2i, i: int)
-signal building_cleared(key: String)
-var puppet := false         # LAN client: zombies come from the host snapshot
-var by_id := {}
+signal hurt(pi: int, dmg: float, from: Vector2)
+signal sound(kind: String, pos: Vector2, z: int)
+signal died(z: Z, by: int)
 
-func setup(w, h) -> void:
-	world = w
-	horde = h
-	ZModel._prep()
-	card_mat = ShaderMaterial.new()
-	card_mat.shader = load("res://shaders/cards.gdshader")
-	card_mat.set_shader_parameter("atlas", load("res://assets/horde_atlas.png"))
-	var q := QuadMesh.new()
-	q.size = Vector2(1, 2)
-	q.material = card_mat
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = q
-	mm.instance_count = MAX_ACTIVE
-	mm.visible_instance_count = 0
-	card_mm = MultiMeshInstance3D.new()
-	card_mm.multimesh = mm
-	card_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	card_mm.extra_cull_margin = 16384.0
-	add_child(card_mm)
+func _ready() -> void:
+	tex = Lib.sprite("chars/zombie1_hold")
+	var m := CanvasItemMaterial.new()
+	m.light_mode = CanvasItemMaterial.LIGHT_MODE_LIGHT_ONLY
+	material = m
+	z_index = 9
 
-func _skey(k: Vector2i, i: int) -> String:
-	return "%d,%d,%d" % [k.x, k.y, i]
+func spawn(pos: Vector2, lz: int, kind: int, key: String) -> Z:
+	var z := Z.new()
+	z.id = next_id
+	next_id += 1
+	z.pos = pos
+	z.lz = lz
+	z.kind = kind
+	z.hp = KINDS[kind][0]
+	z.key = key
+	z.rot = rng.randf() * TAU
+	z.goal = pos
+	z.think = rng.randf() * 0.3
+	zs.append(z)
+	by_key[key] = z
+	return z
 
-func is_killed(k: Vector2i, i: int) -> bool:
-	return killed.has(k) and killed[k].has(i)
+func remove(z: Z) -> void:
+	zs.erase(z)
+	by_key.erase(z.key)
 
-## horde chunk was (re)loaded: hide the ones we killed or took
-func on_chunk_loaded(k: Vector2i) -> void:
-	if killed.has(k):
-		for i in killed[k]:
-			horde.set_alive(k, i, false)
+## ------------------------------------------------------------------ activation
+func _activate() -> void:
+	var h = world.horde
+	for pi in players.size():
+		var p = players[pi]
+		if not p.alive or p.z != 0:
+			continue
+		for e in h.near(p.pos, h.hide_r):
+			var key := "h:%d:%d:%d" % [e[0].x, e[0].y, e[1]]
+			if by_key.has(key) or zs.size() >= MAX_ACTIVE:
+				continue
+			if world.solid(e[2], 0):
+				continue
+			h.set_alive(e[0], e[1], false, false)
+			spawn(e[2], 0, e[3], key)
+	# zombies waiting inside buildings
+	for pi in players.size():
+		var p = players[pi]
+		if not p.alive:
+			continue
+		_populate(p.pos, p.z)
 
-func step(dt: float, cam_pos: Vector3) -> void:
-	clock += dt
-	space = get_world_3d().direct_space_state
+func _populate(pos: Vector2, lz: int) -> void:
+	var k: Vector2i = world.chunk_of(pos)
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var kk := k + Vector2i(dx, dy)
+			var L: Dictionary = world.level(kk.x, kk.y, lz)
+			for ri in L.rooms.size():
+				var rm: Dictionary = L.rooms[ri]
+				var vk := "%d,%d,%d,%d" % [kk.x, kk.y, lz, ri]
+				if visited.has(vk):
+					continue
+				var rr := Rect2(Vector2(kk) * (C * N) + Vector2(rm.r.position) * C, Vector2(rm.r.size) * C)
+				if rr.grow(C * 18).has_point(pos) == false:
+					continue
+				visited[vk] = true
+				if game.safe_bid != null and rm.bid == game.safe_bid and lz == 0:
+					continue
+				var g = world.g
+				var n := 0
+				var r: float = g.rf(kk.x * 7 + ri, kk.y * 3 + lz, 990)
+				match rm.type:
+					"basement": n = 1 + int(r * 3.0)
+					"corridor", "hall": n = 0 if r < 0.5 else 1 + int(r * 2.0)
+					"warehouse": n = 2 + int(r * 4.0)
+					_: n = 1 if r < 0.45 else 0
+				for j in n:
+					var key := "b:%s:%d" % [vk, j]
+					if bkilled.has(key) or by_key.has(key) or zs.size() >= MAX_ACTIVE:
+						continue
+					var cpos := Vector2i(rm.r.position.x + 1 + g.ri(kk.x + j, kk.y + ri, 991 + lz, max(1, rm.r.size.x - 2)),
+						rm.r.position.y + 1 + g.ri(kk.x, kk.y + j + ri, 992 + lz, max(1, rm.r.size.y - 2)))
+					var wp := Vector2(kk) * (C * N) + (Vector2(cpos) + Vector2(0.5, 0.5)) * C
+					if world.solid(wp, lz):
+						continue
+					var kr: float = g.rf(kk.x + j, kk.y + ri * 3, 993 + lz)
+					var kind := 0
+					if rm.type == "basement":
+						kind = 6 if kr < 0.45 else (3 if kr < 0.6 else 0)
+					else:
+						kind = 0 if kr < 0.55 else (1 if kr < 0.75 else (2 if kr < 0.88 else (7 if kr < 0.95 else 3)))
+					var z := spawn(wp, lz, kind, key)
+					z.state = S.IDLE
+
+func _deactivate() -> void:
+	for z in zs.duplicate():
+		if z.state == S.CHASE:
+			continue
+		var near := false
+		for p in players:
+			if p.alive and p.z == z.lz and p.pos.distance_to(z.pos) < world.horde.hide_r + 260.0:
+				near = true
+				break
+		if near:
+			continue
+		if z.key.begins_with("h:"):
+			var parts: PackedStringArray = z.key.split(":")
+			world.horde.set_alive(Vector2i(int(parts[1]), int(parts[2])), int(parts[3]), true, false)
+		remove(z)
+
+## ------------------------------------------------------------------ main loop
+func step(dt: float) -> void:
 	if puppet:
-		for z in zs:
-			z.pos = z.pos.lerp(z.goal, min(1.0, dt * 10.0))
-			if z.state == S.DEAD:
-				z.dead_t += dt
-		reassign_t -= dt
-		if reassign_t <= 0.0:
-			reassign_t = 0.25
-			_assign_models(cam_pos)
-		_draw(dt)
+		_puppet_step(dt)
+		queue_redraw()
 		return
-	_scan(dt)
-	think_acc += dt
-	var batch := think_acc >= THINK
-	if batch:
-		think_acc = 0.0
-	var i := 0
-	while i < zs.size():
-		var z := zs[i]
-		if z.state == S.DEAD:
-			z.dead_t += dt
-			if z.dead_t > 25.0 or (z.dead_t > 3.0 and _near_player(z.pos) > 90.0):
-				_remove(i)
-				continue
-			i += 1
-			continue
-		if batch:
-			_think(z)
-		_move(z, dt)
-		if z.state == S.FOLLOW and _near_player(z.pos) > hide_r + 1.0:
-			_remove(i)
-			continue
-		if z.state == S.ROAM and _near_player(z.pos) > hide_r + 40.0:
-			_remove(i)
-			continue
-		i += 1
-	reassign_t -= dt
-	if reassign_t <= 0.0:
-		reassign_t = 0.25
-		_assign_models(cam_pos)
-	_draw(dt)
+	scan_t -= dt
+	if scan_t <= 0.0:
+		scan_t = 0.25
+		_activate()
+		_deactivate()
+	field_t -= dt
+	if field_t <= 0.0:
+		field_t = 0.4
+		_fields()
+	# separation grid
+	var grid := {}
+	for z in zs:
+		var c := Vector2i(floori(z.pos.x / 48.0), floori(z.pos.y / 48.0))
+		grid.get_or_add(c, []).append(z)
+	for z in zs:
+		_think(z, dt)
+		_move(z, dt, grid)
+	queue_redraw()
 
-func _near_player(p: Vector3) -> float:
-	var best := 1e9
-	for pl in players:
-		if pl.alive:
-			best = min(best, Vector2(pl.pos.x - p.x, pl.pos.z - p.z).length())
-	return best
-
-func _nearest_player(p: Vector3) -> int:
-	var best := 1e9
-	var bi := -1
-	for j in players.size():
-		var pl = players[j]
-		if not pl.alive:
-			continue
-		var d: float = pl.pos.distance_to(p)
-		if d < best:
-			best = d
-			bi = j
-	return bi
-
-# ------------------------------------------------------------ activation
-func _scan(dt: float) -> void:
-	if scan_q.is_empty():
-		var seen := {}
-		for pl in players:
-			if not pl.alive:
-				continue
-			var c: Vector2i = world.key_of(pl.pos)
-			for dz in range(-1, 2):
-				for dx in range(-1, 2):
-					var k := c + Vector2i(dx, dz)
-					if not seen.has(k):
-						seen[k] = true
-						scan_q.append(k)
-	# two chunks per frame
-	for n in 2:
-		if scan_q.is_empty():
-			break
-		_scan_chunk(scan_q.pop_back())
-	bscan_t -= dt
-	if bscan_t <= 0.0:
-		bscan_t = 0.5
-		_scan_buildings()
-
-func _scan_chunk(k: Vector2i) -> void:
-	if not horde.data.has(k) or zs.size() >= MAX_ACTIVE:
+func _think(z: Z, dt: float) -> void:
+	z.cool = max(0.0, z.cool - dt)
+	z.anim += dt
+	if z.state == S.DOWN:
+		z.down -= dt
+		if z.down <= 0.0:
+			z.state = S.CHASE if z.target >= 0 else S.IDLE
 		return
-	var buf: PackedFloat32Array = horde.data[k]
-	var n := buf.size() / Horde.STRIDE
-	var reach := hide_r + 5.0
-	var pls := []
-	for pl in players:
-		if pl.alive:
-			pls.append(Vector2(pl.pos.x, pl.pos.z))
-	if pls.is_empty():
+	z.think -= dt
+	if z.think > 0.0:
 		return
-	for i in n:
-		var o := i * Horde.STRIDE
-		if buf[o + 15] < 0.5:
+	z.think = 0.18 + rng.randf() * 0.1
+	# sight
+	var best := -1
+	var bd := 1e9
+	for pi in players.size():
+		var p = players[pi]
+		if not p.alive or p.z != z.lz:
 			continue
-		var h := Vector2(buf[o + 3], buf[o + 11])
-		var close := false
-		for pp in pls:
-			if h.distance_squared_to(pp) < reach * reach:
-				close = true
-				break
-		if not close:
+		var d: float = p.pos.distance_to(z.pos)
+		var sight = lerp(560.0, 260.0, night) * (0.55 if p.sneak else 1.0)
+		if p.flash:
+			sight = max(sight, 520.0)
+		if d > sight and not (z.state == S.CHASE and z.target == pi and d < 900.0):
 			continue
-		var key := _skey(k, i)
-		if by_src.has(key):
-			continue
-		var p := Horde.wander(h, buf[o + 12], buf[o + 13], clock)
-		var inr := false
-		for pp in pls:
-			if p.distance_squared_to(pp) < hide_r * hide_r:
-				inr = true
-				break
-		if not inr:
-			continue
-		var z := Z.new()
-		z.id = next_id
-		next_id += 1
-		z.kind = int(buf[o + 14])
-		z.scl = buf[o]
-		z.hp = KINDS[z.kind][0]
-		z.state = S.FOLLOW
-		z.src_k = k
-		z.src_i = i
-		z.home = h
-		z.ph = buf[o + 12]
-		z.sp = buf[o + 13]
-		z.pos = Vector3(p.x, 0.05, p.y)
-		z.gy = 0.05
-		zs.append(z)
-		by_src[key] = z
-		if zs.size() >= MAX_ACTIVE:
-			return
-
-## zombies waiting inside buildings (rooms, basements, upper floors)
-func _scan_buildings() -> void:
-	for pl in players:
-		if not pl.alive:
-			continue
-		var d = world.desc_at(pl.pos)
-		if d == null:
-			continue
-		for b in d.buildings:
-			var c := Vector2(b.x + b.w * 0.5, b.z + b.d * 0.5)
-			if c.distance_to(Vector2(pl.pos.x, pl.pos.z)) > max(b.w, b.d) * 0.5 + 18.0:
-				continue
-			var fl := floori(pl.pos.y / b.fh + 0.3)
-			for k in range(max(-b.base, fl - 1), min(b.floors, fl + 2)):
-				_spawn_floor(b, k)
-
-func _spawn_floor(b: Dictionary, k: int) -> void:
-	var id: Vector3i = b.id
-	var g = world.g
-	var n = 1 + g.ri(id.x * 31 + id.z, id.y * 17 + k, 77, 3)
-	if k < 0:
-		n += 1   # basements are worse
-	if b.kind == "tower" and k > 0:
-		n += g.ri(id.x, id.y + k, 78, 3)
-	for j in n:
-		var key := "b%d,%d,%d,%d,%d" % [id.x, id.y, id.z, k, j]
-		if bkilled.has(key) or by_src.has(key) or zs.size() >= MAX_ACTIVE:
-			continue
-		var p := Vector2(b.x + 1.0 + g.rf(id.x, id.y * 7 + k, 900 + j * 2 + id.z * 50) * (b.w - 2.0),
-			b.z + 1.0 + g.rf(id.x, id.y * 7 + k, 901 + j * 2 + id.z * 50) * (b.d - 2.0))
-		var y: float = k * b.fh + 0.05
-		var z := Z.new()
-		z.id = next_id
-		next_id += 1
-		var r: float = g.rf(id.x, id.y + k * 3, 950 + j + id.z * 13)
-		z.kind = 4 if (k < 0 and r < 0.08) else (3 if r < 0.18 else g.ri(id.x, id.y + k, 960 + j, 3))
-		z.scl = KINDS[z.kind][4]
-		z.hp = KINDS[z.kind][0]
-		z.state = S.ROAM
-		z.bkey = key
-		z.pos = Vector3(p.x, y, p.y)
-		z.gy = y
-		z.yaw = g.rf(id.x, k, 970 + j) * TAU
-		zs.append(z)
-		by_src[key] = z
-
-func _remove(i: int) -> void:
-	var z := zs[i]
-	if z.model:
-		_free_model(z)
-	if z.src_i >= 0:
-		by_src.erase(_skey(z.src_k, z.src_i))
-	elif z.bkey != "":
-		by_src.erase(z.bkey)
-	zs.remove_at(i)
-
-# ------------------------------------------------------------ brain
-func _think(z: Z) -> void:
-	var ti := _nearest_player(z.pos)
-	if ti < 0:
-		if z.state == S.CHASE:
-			z.state = S.ROAM
-		return
-	var pl = players[ti]
-	var to: Vector3 = pl.pos - z.pos
-	var d := to.length()
-	if z.state == S.FOLLOW or z.state == S.ROAM:
-		var sight = lerp(17.0, 8.0, night)
-		if pl.flash:
-			sight = max(sight, 24.0)
-		if pl.crouch:
-			sight *= 0.55
-		if pl.run:
-			sight *= 1.35
-		if abs(to.y) > 2.5:
-			sight *= 0.4
-		if d < 2.2 or (d < sight and _los(z.pos, pl.pos)):
-			_aggro(z, ti)
-		elif z.state == S.ROAM:
-			# shuffle around
-			if randf() < 0.03:
-				z.yaw += randf_range(-1.5, 1.5)
-			z.dir = Vector3(sin(z.yaw), 0, cos(z.yaw)) * (1.0 if randf() < 0.7 else 0.0)
-			z.speed = KINDS[z.kind][1] * 0.6
-			z.dir = _avoid(z, z.dir)
-		z.groan_t -= THINK
-		if z.groan_t <= 0.0:
-			z.groan_t = randf_range(6.0, 20.0)
-			if d < 25.0:
-				sound.emit("groan", z.pos)
-		return
-	if z.state != S.CHASE:
-		return
-	z.target = ti
-	var see := d < 40.0 and _los(z.pos, pl.pos)
-	var speed: float = KINDS[z.kind][2] * (1.0 + 0.3 * night)
-	if see:
-		z.lost_t = 0.0
-		z.goal = pl.pos
-		z.has_goal = true
-		z.trail_i = pl.trail.size() - 1
-	else:
-		z.lost_t += THINK
-		# follow the player's breadcrumbs (works through doors and stairs)
-		var tr: Array = pl.trail
-		if z.has_goal and Vector2(z.goal.x - z.pos.x, z.goal.z - z.pos.z).length() < 0.9 and abs(z.goal.y - z.pos.y) < 1.5:
-			z.has_goal = false
-		if not z.has_goal and tr.size() > 0:
-			if z.trail_i < 0 or z.trail_i >= tr.size():
-				z.trail_i = _closest_trail(z, tr)
+		if d < bd and world.clear_line(z.pos, p.pos, z.lz, true):
+			bd = d
+			best = pi
+	z.see = best >= 0
+	if best >= 0:
+		if z.state != S.CHASE:
+			z.snd = 0.0
+			if z.kind == 5 and z.scream <= 0.0:
+				z.scream = 12.0
+				sound.emit("scream", z.pos, z.lz)
+				noise(z.pos, 900.0, z.lz)
 			else:
-				z.trail_i = min(z.trail_i + 1, tr.size() - 1)
-			z.goal = tr[z.trail_i]
-			z.has_goal = true
-		if z.lost_t > 25.0:
-			z.state = S.ROAM
-			return
-	var gdir := Vector3.ZERO
-	if z.has_goal:
-		gdir = z.goal - z.pos
-		gdir.y = 0
-		if gdir.length() > 0.01:
-			gdir = gdir.normalized()
-	if d < 1.25 and abs(to.y) < 1.6:
-		z.speed = 0.0
-		z.dir = Vector3(to.x, 0, to.z).normalized()
-		if z.atk_t <= 0.0:
-			z.atk_t = 1.3
-			z.atk_hit = 0.45
-			_play(z, "attack")
-	else:
-		z.speed = speed
-		z.dir = _avoid(z, gdir)
-	z.groan_t -= THINK
-	if z.groan_t <= 0.0:
-		z.groan_t = randf_range(2.5, 7.0)
-		if z.kind == 5:
-			z.groan_t = randf_range(6.0, 9.0)
-			sound.emit("shriek", z.pos)
-			noise(z.pos, 75.0, ti)
+				sound.emit("chase", z.pos, z.lz)
+		z.state = S.CHASE
+		z.target = best
+		z.goal = players[best].pos
+	elif z.state == S.CHASE:
+		# lost sight: follow the flow field of the target for a while
+		if z.target < 0 or z.target >= players.size() or not players[z.target].alive or players[z.target].z != z.lz:
+			z.state = S.ALERT
+		elif players[z.target].pos.distance_to(z.pos) > 1400.0:
+			z.state = S.ALERT
+	z.scream = max(0.0, z.scream - 0.2)
+	if z.state == S.IDLE and rng.randf() < 0.04:
+		z.goal = z.pos + Vector2(rng.randf_range(-120, 120), rng.randf_range(-120, 120))
+	z.snd -= 0.2
+	if z.snd <= 0.0:
+		z.snd = rng.randf_range(4.0, 11.0)
+		sound.emit("groan", z.pos, z.lz)
+
+func _dir_field(z: Z) -> Vector2:
+	var f = fields.get(z.target)
+	if f == null or f[2] != z.lz:
+		return Vector2.ZERO
+	var org: Vector2i = f[0]
+	var arr: PackedInt32Array = f[1]
+	var W: int = f[3]
+	var c: Vector2i = world.cell_of(z.pos) - org
+	if c.x < 1 or c.y < 1 or c.x >= W - 1 or c.y >= W - 1:
+		return Vector2.ZERO
+	var here: int = arr[c.y * W + c.x]
+	var best := here
+	var bv := Vector2.ZERO
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+		var n = c + d
+		var v: int = arr[n.y * W + n.x]
+		if v >= 0 and (best < 0 or v < best):
+			# no corner cutting through walls
+			if d.x != 0 and d.y != 0 and (arr[c.y * W + n.x] < 0 or arr[n.y * W + c.x] < 0):
+				continue
+			best = v
+			bv = Vector2(d)
+	return bv.normalized()
+
+func _move(z: Z, dt: float, grid: Dictionary) -> void:
+	var k: Array = KINDS[z.kind]
+	var want := Vector2.ZERO
+	var spd: float = k[1]
+	if z.state == S.DOWN:
+		z.push = z.push.lerp(Vector2.ZERO, dt * 6.0)
+		z.pos = world.slide(z.pos, z.pos + z.push * dt, 12.0, z.lz)
+		return
+	if z.state == S.CHASE and z.target >= 0 and z.target < players.size():
+		var p = players[z.target]
+		spd = k[2] * (1.15 if night > 0.5 else 1.0)
+		var d: float = p.pos.distance_to(z.pos)
+		if z.see:
+			want = (p.pos - z.pos).normalized()
+			z.goal = p.pos
 		else:
-			sound.emit("scream" if z.kind == 4 else "chase", z.pos)
+			want = _dir_field(z)
+			if want == Vector2.ZERO:
+				want = (z.goal - z.pos).normalized() if z.goal.distance_to(z.pos) > 20.0 else Vector2.ZERO
+		# bite
+		if d < 44.0 and z.wind <= 0.0 and z.cool <= 0.0 and p.alive:
+			z.wind = 0.38 if z.kind != 4 else 0.55
+		if z.wind > 0.0:
+			z.wind -= dt
+			spd *= 0.35
+			if z.wind <= 0.0:
+				z.cool = 0.9
+				if p.pos.distance_to(z.pos) < 58.0 and p.alive:
+					hurt.emit(z.target, k[3], z.pos)
+					sound.emit("bite", z.pos, z.lz)
+	elif z.state == S.ALERT:
+		spd = k[1] * 1.6
+		if z.goal.distance_to(z.pos) > 24.0:
+			want = (z.goal - z.pos).normalized()
+		else:
+			z.state = S.IDLE
+	else:
+		if z.goal.distance_to(z.pos) > 16.0:
+			want = (z.goal - z.pos).normalized()
+	# separation
+	var sep := Vector2.ZERO
+	var c := Vector2i(floori(z.pos.x / 48.0), floori(z.pos.y / 48.0))
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			for o in grid.get(c + Vector2i(dx, dy), []):
+				if o == z or o.lz != z.lz:
+					continue
+				var dv: Vector2 = z.pos - o.pos
+				var dl := dv.length()
+				if dl < 26.0 and dl > 0.01:
+					sep += dv / dl * (26.0 - dl)
+	var vel := want * spd + sep * 4.0 + z.push
+	z.push = z.push.lerp(Vector2.ZERO, dt * 5.0)
+	if want != Vector2.ZERO:
+		z.rot = lerp_angle(z.rot, want.angle(), min(1.0, dt * 8.0))
+	var np: Vector2 = world.slide(z.pos, z.pos + vel * dt, 12.0, z.lz)
+	# blocked by a closed door: bash it
+	if want != Vector2.ZERO and np.distance_to(z.pos) < spd * dt * 0.3:
+		var dk: String = world.door_near(z.pos + want * 30.0, z.lz, 44.0)
+		if dk != "" and world.door_closed(dk):
+			z.bash -= dt
+			if z.bash <= 0.0:
+				z.bash = 0.9
+				var d: Dictionary = world.doors[dk]
+				d.hp -= 9.0 if z.kind != 4 else 40.0
+				sound.emit("door_bang", z.pos, z.lz)
+				noise(z.pos, 260.0, z.lz)
+				if d.hp <= 0.0:
+					world.set_door(dk, d.a, true)
+					game.door_broken(dk)
+	z.pos = np
 
-func _closest_trail(z: Z, tr: Array) -> int:
-	var best := 1e9
-	var bi := tr.size() - 1
-	var i := tr.size() - 1
-	var n := 0
-	while i >= 0 and n < 60:
-		var d: float = tr[i].distance_to(z.pos)
-		if d < best and abs(tr[i].y - z.pos.y) < 2.0:
-			best = d
-			bi = i
-		i -= 1
-		n += 1
-	return bi
-
-func _aggro(z: Z, ti: int) -> void:
-	if z.state == S.CHASE:
-		return
-	if z.state == S.FOLLOW and z.src_i >= 0:
-		# leaves the horde for good
-		horde.set_alive(z.src_k, z.src_i, false)
-		killed.get_or_add(z.src_k, {})[z.src_i] = true
-		horde_removed.emit(z.src_k, z.src_i)
-	z.state = S.CHASE
-	z.target = ti
-	z.lost_t = 0.0
-	z.groan_t = randf_range(0.0, 1.0)
-	if z.kind == 4:
-		sound.emit("scream", z.pos)
-
-func _los(a: Vector3, b: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a + Vector3.UP * 1.5, b + Vector3.UP * 1.4)
-	q.collision_mask = 1
-	q.collide_with_bodies = true
-	var r := space.intersect_ray(q)
-	if r.is_empty():
-		return true
-	# hit the player body itself counts as visible
-	return r.collider is CharacterBody3D
-
-func _avoid(z: Z, d: Vector3) -> Vector3:
-	if d.length() < 0.01:
-		return d
-	var tries := [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]
-	for a in tries:
-		var dd := d.rotated(Vector3.UP, a)
-		var q := PhysicsRayQueryParameters3D.create(z.pos + Vector3.UP * 0.7, z.pos + Vector3.UP * 0.7 + dd * 1.1)
-		var r := space.intersect_ray(q)
-		if r.is_empty() or r.collider is CharacterBody3D:
-			return dd
-	return Vector3.ZERO
-
-func _ground(z: Z) -> void:
-	var q := PhysicsRayQueryParameters3D.create(z.pos + Vector3.UP * 1.0, z.pos + Vector3.DOWN * 4.0)
-	var r := space.intersect_ray(q)
-	if not r.is_empty() and not (r.collider is CharacterBody3D):
-		z.gy = r.position.y
-
-# ------------------------------------------------------------ motion
-func _move(z: Z, dt: float) -> void:
-	if z.state == S.FOLLOW:
-		var o := Horde.wander(z.home, z.ph, z.sp, clock)
-		var o2 := Horde.wander(z.home, z.ph, z.sp, clock + 0.25)
-		var v := o2 - o
-		z.pos = Vector3(o.x, z.pos.y, o.y)
-		z.speed = v.length() * 4.0
-		if v.length() > 0.001:
-			z.yaw = atan2(v.x, v.y)
-		return
-	if z.atk_t > 0.0:
-		z.atk_t -= dt
-		if z.atk_hit > 0.0:
-			z.atk_hit -= dt
-			if z.atk_hit <= 0.0 and z.target >= 0 and z.target < players.size():
-				var pl = players[z.target]
-				if pl.alive and pl.pos.distance_to(z.pos) < 1.9:
-					hurt.emit(z.target, KINDS[z.kind][3], z.pos)
-					sound.emit("bite", z.pos)
-	if z.dir.length() > 0.01:
-		var want := atan2(z.dir.x, z.dir.z)
-		z.yaw = lerp_angle(z.yaw, want, min(1.0, dt * 8.0))
-	if z.speed > 0.0 and z.atk_t <= 0.6:
-		z.pos += z.dir * z.speed * dt
-	# separation is cheap enough at this count when done per think on neighbours
-	if Engine.get_process_frames() % 3 == z.id % 3:
-		_ground(z)
-	z.pos.y = move_toward(z.pos.y, z.gy, dt * 6.0)
-
-# ------------------------------------------------------------ combat
-## ray against active zombies: returns {z, dist, head} or {}
-func ray_hit(from: Vector3, dir: Vector3, maxd: float) -> Dictionary:
-	var best := {}
-	var bd := maxd
+## ------------------------------------------------------------------ fields (BFS on the grid around each chasing target)
+func _fields() -> void:
+	var need := {}
 	for z in zs:
-		if z.state == S.DEAD:
+		if z.state == S.CHASE and not z.see and z.target >= 0:
+			need[z.target] = true
+	fields.clear()
+	for pi in need:
+		if pi >= players.size():
 			continue
-		var c := z.pos + Vector3.UP * 1.0 * z.scl
-		var t := (c - from).dot(dir)
-		if t < 0.0 or t > bd:
+		var p = players[pi]
+		fields[pi] = _bfs(p.pos, p.z, 36)
+
+func _bfs(pos: Vector2, lz: int, rad: int) -> Array:
+	var W := rad * 2 + 1
+	var org: Vector2i = world.cell_of(pos) - Vector2i(rad, rad)
+	var blk := PackedByteArray()
+	blk.resize(W * W)
+	# copy block arrays of the touched chunks
+	var k0: Vector2i = Vector2i(floori(float(org.x) / N), floori(float(org.y) / N))
+	var k1: Vector2i = Vector2i(floori(float(org.x + W - 1) / N), floori(float(org.y + W - 1) / N))
+	for cy in range(k0.y, k1.y + 1):
+		for cx in range(k0.x, k1.x + 1):
+			var L: Dictionary = world.level(cx, cy, lz)
+			var bk: PackedByteArray = L.block
+			var fl: PackedByteArray = L.floor
+			for ly in N:
+				var wy := cy * N + ly - org.y
+				if wy < 0 or wy >= W:
+					continue
+				for lx in N:
+					var wx := cx * N + lx - org.x
+					if wx < 0 or wx >= W:
+						continue
+					var v := bk[ly * N + lx]
+					if v == 2:
+						v = 1
+					if lz != 0 and fl[ly * N + lx] == 0:
+						v = 1
+					blk[wy * W + wx] = v
+			for d in L.doors:
+				if world.door_closed(d.key):
+					for i in d.len:
+						var wx: int = cx * N + d.x + (i if d.horiz else 0) - org.x
+						var wy: int = cy * N + d.y + (0 if d.horiz else i) - org.y
+						if wx >= 0 and wy >= 0 and wx < W and wy < W:
+							blk[wy * W + wx] = 5   # door: passable for the field (they bash it)
+	var dist := PackedInt32Array()
+	dist.resize(W * W)
+	dist.fill(-1)
+	var q := PackedInt32Array()
+	var s := rad * W + rad
+	dist[s] = 0
+	q.append(s)
+	var h := 0
+	while h < q.size():
+		var c := q[h]
+		h += 1
+		var cx := c % W
+		var cy := c / W
+		var dv := dist[c] + 1
+		for o in [-1, 1, -W, W]:
+			var n = c + o
+			if n < 0 or n >= W * W:
+				continue
+			if (o == -1 and cx == 0) or (o == 1 and cx == W - 1):
+				continue
+			if dist[n] >= 0:
+				continue
+			var b := blk[n]
+			if b != 0 and b != 5:
+				continue
+			dist[n] = dv
+			q.append(n)
+	return [org, dist, lz, W]
+
+## ------------------------------------------------------------------ events
+func noise(pos: Vector2, radius: float, lz: int) -> void:
+	if puppet:
+		if game.net:
+			game.net.send_noise(pos, radius, lz)
+		return
+	for z in zs:
+		if z.lz != lz or z.state == S.CHASE or z.state == S.DOWN:
 			continue
-		var closest := from + dir * t
-		var off := closest - z.pos
-		var r := 0.36 * z.scl
-		var hor := Vector2(off.x, off.z).length()
-		if hor < r and off.y > 0.0 and off.y < 1.85 * z.scl:
-			bd = t
-			best = {"z": z, "dist": t, "head": off.y > 1.45 * z.scl}
+		var d = z.pos.distance_to(pos)
+		if d < radius:
+			# walls muffle: half range through walls
+			if d > radius * 0.5 and not world.clear_line(z.pos, pos, lz, true):
+				continue
+			z.state = S.ALERT
+			z.goal = pos + Vector2(rng.randf_range(-40, 40), rng.randf_range(-40, 40))
+	# far horde instances drift toward big noises: wake them into active zombies
+	if radius > 700.0 and lz == 0:
+		var h = world.horde
+		var added := 0
+		for e in h.near(pos, min(radius, h.hide_r + 500.0)):
+			if added > 40 or zs.size() >= MAX_ACTIVE:
+				break
+			var key := "h:%d:%d:%d" % [e[0].x, e[0].y, e[1]]
+			if by_key.has(key) or world.solid(e[2], 0):
+				continue
+			h.set_alive(e[0], e[1], false, false)
+			var z := spawn(e[2], 0, e[3], key)
+			z.state = S.ALERT
+			z.goal = pos
+			added += 1
+
+## dmg in "walker hits"; knock: fall down; returns true if it died
+func damage(z: Z, dmg: float, by: int, push: Vector2, knock: bool) -> bool:
+	z.hp -= dmg
+	z.push = push
+	if z.hp <= 0.0:
+		kill(z, by, push)
+		return true
+	if knock and z.kind != 4 and z.kind != 3:
+		z.state = S.DOWN
+		z.down = 2.2
+	elif knock:
+		z.wind = 0.0
+	z.target = by if by >= 0 else z.target
+	if z.state != S.DOWN:
+		z.state = S.CHASE
+	return false
+
+func kill(z: Z, by: int, push: Vector2) -> void:
+	if z.key.begins_with("h:"):
+		var parts: PackedStringArray = z.key.split(":")
+		world.horde.set_alive(Vector2i(int(parts[1]), int(parts[2])), int(parts[3]), false, true)
+	elif z.key.begins_with("b:"):
+		bkilled[z.key] = true
+	remove(z)
+	died.emit(z, by)
+
+func downed_near(p: Vector2, lz: int, r: float) -> Z:
+	var best: Z = null
+	var bd := r
+	for z in zs:
+		if z.lz == lz and z.state == S.DOWN:
+			var d = z.pos.distance_to(p)
+			if d < bd:
+				bd = d
+				best = z
 	return best
 
-func damage(z: Z, amount: float, by: int, push: Vector3 = Vector3.ZERO) -> void:
-	if z.state == S.DEAD:
-		return
-	z.hp -= amount
-	if z.state != S.CHASE and by >= 0:
-		_aggro(z, by)
-	z.pos += push * 0.15
-	if z.hp <= 0.0:
-		_kill(z, by)
-	else:
-		sound.emit("hit", z.pos)
-
-func _kill(z: Z, by: int) -> void:
-	z.state = S.DEAD
-	z.dead_t = 0.0
-	z.speed = 0.0
-	if z.src_i >= 0:
-		horde.set_alive(z.src_k, z.src_i, false)
-		killed.get_or_add(z.src_k, {})[z.src_i] = true
-		horde_removed.emit(z.src_k, z.src_i)
-	elif z.bkey != "":
-		bkilled[z.bkey] = true
-		building_cleared.emit(z.bkey)
-	_play(z, "death")
-	died.emit(z.pos, z.kind, by)
-	sound.emit("die", z.pos)
-
-## gunshots and screams pull zombies, including the horde far away
-func noise(pos: Vector3, radius: float, who: int) -> void:
+## ------------------------------------------------------------------ LAN snapshot (host -> guests)
+func snapshot(lz_filter: int = 999) -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
 	for z in zs:
-		if z.state == S.DEAD or z.state == S.CHASE:
-			continue
-		if z.pos.distance_to(pos) < radius:
-			_aggro(z, who)
-	# pull horde members inside the radius in as chasers
-	var budget: int = MAX_ACTIVE - zs.size()
-	if budget <= 0:
-		return
-	var c: Vector2i = world.key_of(pos)
-	var rc := int(ceil(radius / Gen.CS))
-	var p2 := Vector2(pos.x, pos.z)
-	for dz in range(-rc, rc + 1):
-		for dx in range(-rc, rc + 1):
-			var k := c + Vector2i(dx, dz)
-			if not horde.data.has(k):
-				continue
-			var buf: PackedFloat32Array = horde.data[k]
-			var n := buf.size() / Horde.STRIDE
-			var i := 0
-			while i < n and budget > 0:
-				var o := i * Horde.STRIDE
-				if buf[o + 15] > 0.5:
-					var h := Vector2(buf[o + 3], buf[o + 11])
-					if h.distance_squared_to(p2) < radius * radius and not by_src.has(_skey(k, i)) and randf() < 0.5:
-						var p := Horde.wander(h, buf[o + 12], buf[o + 13], clock)
-						var z := Z.new()
-						z.id = next_id
-						next_id += 1
-						z.kind = int(buf[o + 14])
-						z.scl = buf[o]
-						z.hp = KINDS[z.kind][0]
-						z.state = S.FOLLOW
-						z.src_k = k
-						z.src_i = i
-						z.home = h
-						z.ph = buf[o + 12]
-						z.sp = buf[o + 13]
-						z.pos = Vector3(p.x, 0.05, p.y)
-						z.gy = 0.05
-						zs.append(z)
-						by_src[_skey(k, i)] = z
-						_aggro(z, who)
-						z.goal = pos
-						z.has_goal = true
-						budget -= 1
-				i += 1
+		b.put_32(z.id)
+		b.put_float(z.pos.x)
+		b.put_float(z.pos.y)
+		b.put_8(z.lz)
+		b.put_8(z.kind)
+		b.put_8(z.state)
+		b.put_8(int(fposmod(z.rot, TAU) / TAU * 255.0))
+	return b.data_array
 
-# ------------------------------------------------------------ visuals
-func _assign_models(cam: Vector3) -> void:
-	var order := []
-	for z in zs:
-		var d := z.pos.distance_squared_to(cam)
-		if d < 45.0 * 45.0:
-			order.append([d, z])
-	order.sort_custom(func(a, b): return a[0] < b[0])
-	var keep := {}
-	for i in min(order.size(), MAX_MODELS):
-		keep[order[i][1]] = true
-	for z in zs:
-		if z.model and not keep.has(z):
-			_free_model(z)
-	for z in keep:
-		if z.model == null:
-			_give_model(z)
-
-func _give_model(z: Z) -> void:
-	var m: Node3D
-	if model_pool.is_empty():
-		m = ZModel.make(ZModel.skin_mats[0])
-		add_child(m)
-	else:
-		m = model_pool.pop_back()
-		m.visible = true
-	var mesh: MeshInstance3D = m.find_children("*", "MeshInstance3D", true, false)[0]
-	mesh.material_override = ZModel.skin_mats[z.kind]
-	m.scale = Vector3.ONE * z.scl
-	z.model = m
-	z.anim = ""
-	if z.state == S.DEAD:
-		_play(z, "death")
-		var ap: AnimationPlayer = m.get_meta("ap")
-		ap.seek(ap.current_animation_length, true)
-
-func _free_model(z: Z) -> void:
-	z.model.visible = false
-	model_pool.append(z.model)
-	z.model = null
-
-func _ap(z: Z) -> AnimationPlayer:
-	return z.model.get_meta("ap")
-
-func _play(z: Z, a: String) -> void:
-	if z.model == null:
-		z.anim = a
-		return
-	var ap := _ap(z)
-	if z.anim == a and a != "attack":
-		return
-	z.anim = a
-	ap.play(a, 0.15)
-
-func _draw(dt: float) -> void:
-	card_mat.set_shader_parameter("clock", clock)
-	var mm := card_mm.multimesh
-	var n := 0
-	for z in zs:
-		var show := z.state != S.FOLLOW or _near_player(z.pos) <= hide_r
-		if z.model:
-			z.model.visible = show
-			z.model.position = z.pos
-			z.model.rotation.y = z.yaw
-			if z.state != S.DEAD and z.atk_t <= 0.6:
-				var a := "idle"
-				if z.speed > 2.4:
-					a = "run"
-				elif z.speed > 0.15:
-					a = "walk"
-				_play(z, a)
-				var ap := _ap(z)
-				if a == "walk":
-					ap.speed_scale = clamp(z.speed / 1.1, 0.4, 1.6)
-				elif a == "run":
-					ap.speed_scale = clamp(z.speed / 4.5, 0.6, 1.5)
-				else:
-					ap.speed_scale = 1.0
-			continue
-		if not show or z.state == S.DEAD:
-			continue
-		mm.set_instance_transform(n, Transform3D(Basis().scaled(Vector3.ONE * z.scl), z.pos))
-		var rate := 0.0
-		if z.speed > 0.15:
-			rate = 1.6 * z.speed / 1.2
-		mm.set_instance_custom_data(n, Color(z.yaw, rate, float(z.kind), float(z.id % 7) / 7.0))
-		n += 1
-	mm.visible_instance_count = n
-
-## ---------------------------------------------------------- LAN sync
-func snapshot() -> PackedByteArray:
-	var b := PackedByteArray()
-	b.resize(zs.size() * 18 + 4)
-	b.encode_u32(0, zs.size())
-	var o := 4
-	for z in zs:
-		b.encode_u32(o, z.id)
-		b.encode_float(o + 4, z.pos.x)
-		b.encode_half(o + 8, z.pos.y)
-		b.encode_float(o + 10, z.pos.z)
-		b[o + 14] = int(fposmod(z.yaw, TAU) / TAU * 255.0)
-		b[o + 15] = z.kind
-		b[o + 16] = z.state | (16 if z.atk_t > 0.6 else 0)
-		b[o + 17] = int(clamp(z.speed * 30.0, 0.0, 255.0))
-		o += 18
-	return b
-
-func apply_snapshot(b: PackedByteArray) -> void:
-	if b.size() < 4:
-		return
-	var n := b.decode_u32(0)
+func apply_snapshot(data: PackedByteArray) -> void:
+	var b := StreamPeerBuffer.new()
+	b.data_array = data
 	var seen := {}
-	var o := 4
-	for j in n:
-		if o + 18 > b.size():
-			break
-		var id := b.decode_u32(o)
-		var p := Vector3(b.decode_float(o + 4), b.decode_half(o + 8), b.decode_float(o + 10))
-		var z: Z = by_id.get(id)
-		if z == null:
-			z = Z.new()
-			z.id = id
-			z.pos = p
-			zs.append(z)
-			by_id[id] = z
-		z.goal = p
-		z.yaw = b[o + 14] / 255.0 * TAU
-		z.kind = b[o + 15]
-		z.scl = KINDS[z.kind][4]
-		var st: int = b[o + 16]
-		var was_dead := z.state == S.DEAD
-		z.state = st & 15
-		if st & 16 and z.atk_t <= 0.0:
-			z.atk_t = 1.3
-			_play(z, "attack")
-		z.atk_t = max(0.0, z.atk_t - 0.08)
-		if z.state == S.DEAD and not was_dead:
-			_play(z, "death")
-		z.speed = b[o + 17] / 30.0
+	while b.get_position() + 16 <= data.size():
+		var id := b.get_32()
+		var x := b.get_float()
+		var y := b.get_float()
+		var lz := b.get_8()
+		var kind := b.get_u8()
+		var st := b.get_u8()
+		var rot := b.get_u8() / 255.0 * TAU
 		seen[id] = true
-		o += 18
-	var i := 0
-	while i < zs.size():
-		if not seen.has(zs[i].id):
-			by_id.erase(zs[i].id)
-			if zs[i].model:
-				_free_model(zs[i])
-			zs.remove_at(i)
-		else:
-			i += 1
+		var z: Z = by_key.get("n:%d" % id)
+		if z == null:
+			z = spawn(Vector2(x, y), lz, kind, "n:%d" % id)
+		z.goal = Vector2(x, y)
+		z.lz = lz
+		z.state = st
+		z.rot = rot
+	for z in zs.duplicate():
+		if not seen.has(int(z.key.substr(2))):
+			remove(z)
 
-func horde_gone(k: Vector2i, i: int) -> void:
-	killed.get_or_add(k, {})[i] = true
-	horde.set_alive(k, i, false)
-
-func count_chasing() -> int:
-	var c := 0
+func _puppet_step(dt: float) -> void:
 	for z in zs:
-		if z.state == S.CHASE:
-			c += 1
-	return c
+		z.anim += dt
+		z.pos = z.pos.lerp(z.goal, min(1.0, dt * 12.0))
+
+## ------------------------------------------------------------------ drawing
+func _draw() -> void:
+	var lz: int = world.z
+	for z in zs:
+		if z.lz != lz:
+			continue
+		var k: Array = KINDS[z.kind]
+		var sc: float = k[4]
+		var col: Color = k[6]
+		if z.state == S.DOWN:
+			draw_set_transform(z.pos, z.rot + PI * 0.5, Vector2(sc, sc) * 0.95)
+			draw_texture(tex, -tex.get_size() * 0.5, col.darkened(0.35))
+		else:
+			var bob := sin(z.anim * (14.0 if z.state == S.CHASE else 6.0)) * 0.08
+			var lunge := 10.0 if z.wind > 0.0 else 0.0
+			draw_set_transform(z.pos + Vector2.from_angle(z.rot) * lunge, z.rot + bob, Vector2(sc, sc))
+			draw_texture(tex, -tex.get_size() * 0.5, col)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -1,144 +1,181 @@
-## Owns one MultiMesh of horde cards per chunk.
-extends Node3D
+## The roaming horde: per chunk a MultiMesh of zombie sprites moved by the GPU only.
+## A zombie position is a pure function of (home, phase, pack, clock): the CPU knows it too
+## (wander()), so nothing is sent over LAN and nothing costs CPU per frame.
+## Zombies near a player are hidden here and become active ones (zombies.gd).
+extends Node2D
 
-const Gen := preload("res://scripts/gen.gd")
-const STRIDE := 16   # 12 transform + 4 custom floats per instance
-const KINDS := 8
-# spawn weights per kind: walker m/f, runner, brute, mutant, screamer, lurker, burnt
-const WEIGHTS := [30.0, 28.0, 12.0, 7.0, 2.0, 7.0, 8.0, 6.0]
-
-var g
+const C := 32
+const N := 64
+const CPX := C * N
+const STRIDE := 12        # 8 floats 2D transform + 4 custom
+const R := 90.0           # wander radius px
+var world
+var chunks := {}          # Vector2i -> MultiMeshInstance2D
+var data := {}            # Vector2i -> PackedFloat32Array (instance buffer, owned copy)
+var killed := {}          # Vector2i -> {idx: true}
 var mat: ShaderMaterial
-var quad: QuadMesh
-var mms := {}           # Vector2i -> MultiMeshInstance3D
-var data := {}          # Vector2i -> PackedFloat32Array (shared with the multimesh)
+var mesh: QuadMesh
+var clock := 0.0
+var hide_r := 640.0
 var total := 0
+var queue: Array = []
 signal loaded(k: Vector2i)
 
-func setup(gen) -> void:
-	g = gen
+func _ready() -> void:
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://shaders/horde.gdshader")
-	if ResourceLoader.exists("res://assets/horde_atlas.png"):
-		mat.set_shader_parameter("atlas", load("res://assets/horde_atlas.png"))
-	mat.set_shader_parameter("kinds", float(KINDS))
-	quad = QuadMesh.new()
-	quad.size = Vector2(1, 2)
-	quad.material = mat
+	mesh = QuadMesh.new()
+	mesh.size = Vector2(40, 40)
 
-static func count_for(desc: Dictionary) -> int:
-	# calmer near the first spawn so a new player can breathe
-	var c := Vector2((desc.cx + 0.5) * Gen.CS, (desc.cz + 0.5) * Gen.CS)
-	var calm := clampf(c.length() / 500.0, 0.12, 1.0)
-	return int(Gen.HORDE[desc.biome] * float(Lib.opt.density) * calm)
+static func density(biome: int) -> int:
+	var base: Array = [700, 420, 120, 260, 30, 50]
+	return int(base[biome] * float(Lib.opt.density))
 
-## builds the instance buffer on a worker thread
-static func make_buffer(g, desc: Dictionary) -> PackedFloat32Array:
-	var n := count_for(desc)
+## home points avoid buildings; spawn area is calm
+func make_buffer(k: Vector2i) -> PackedFloat32Array:
+	var g = world.g
+	var b: int = g.biome(k.x, k.y)
+	var n := density(b)
+	var dist := Vector2(k).length()
+	if dist < 2.0:
+		n = int(n * (0.15 if dist < 1.0 else 0.45))
+	var bl: Array = g.buildings(k.x, k.y)
 	var buf := PackedFloat32Array()
 	buf.resize(n * STRIDE)
-	var opens: Array = desc.open
-	var areas := []
-	var tot := 0.0
-	for r in opens:
-		tot += r.get_area()
-		areas.append(tot)
-	var cx: int = desc.cx
-	var cz: int = desc.cz
-	var i := 0
-	var tries := 0
-	while i < n and tries < n * 4:
-		tries += 1
-		var a: float = g.rf(cx, cz, 100000 + tries) * tot
-		var ri := 0
-		while ri < areas.size() - 1 and a > areas[ri]:
-			ri += 1
-		var r: Rect2 = opens[ri]
-		var p: Vector2 = r.position + Vector2(g.rf(cx, cz, 200000 + tries), g.rf(cx, cz, 300000 + tries)) * r.size
-		if g.inside_building(desc, p, 3.2):
+	var cnt := 0
+	for i in n:
+		var hx = 4.0 + g.rf(k.x * 31 + i, k.y, 901) * (CPX - 8.0)
+		var hy = 4.0 + g.rf(k.x, k.y * 31 + i, 902) * (CPX - 8.0)
+		var bad := false
+		for bb in bl:
+			if Rect2(Vector2(bb.x - 3, bb.y - 3) * C, Vector2(bb.w + 6, bb.h + 6) * C).has_point(Vector2(hx, hy)):
+				bad = true
+				break
+		if bad:
 			continue
-		var kind := _pick_kind(g.rf(cx, cz, 400000 + tries))
-		var s: float = (0.92 + g.rf(cx, cz, 500000 + tries) * 0.18) * [1.0, 0.95, 1.0, 1.12, 1.38, 0.97, 0.74, 1.0][kind]
-		var sp: float = 0.4 + g.rf(cx, cz, 700000 + tries) * 1.2
-		if g.rf(cx, cz, 800000 + tries) < 0.2:
-			sp = 0.0
-		var o := i * STRIDE
-		buf[o + 0] = s; buf[o + 1] = 0; buf[o + 2] = 0; buf[o + 3] = p.x
-		buf[o + 4] = 0; buf[o + 5] = s; buf[o + 6] = 0; buf[o + 7] = 0.0
-		buf[o + 8] = 0; buf[o + 9] = 0; buf[o + 10] = s; buf[o + 11] = p.y
-		buf[o + 12] = g.rf(cx, cz, 900000 + tries)
-		buf[o + 13] = sp
-		buf[o + 14] = float(kind)
-		buf[o + 15] = 1.0
-		i += 1
-	buf.resize(i * STRIDE)
+		var r: float = g.rf(k.x + i * 7, k.y, 903)
+		var kind := 0
+		if r < 0.04: kind = 4        # mutant
+		elif r < 0.12: kind = 3      # brute
+		elif r < 0.27: kind = 2      # runner
+		elif r < 0.31: kind = 5      # screamer
+		elif r < 0.36: kind = 7      # burnt
+		elif r < 0.40: kind = 6      # lurker
+		elif r < 0.7: kind = 1
+		var spd = g.ri(k.x, k.y + i * 3, 904, 16)
+		var o := cnt * STRIDE
+		buf[o + 0] = 1.0; buf[o + 1] = 0.0; buf[o + 2] = 0.0; buf[o + 3] = 0.0
+		buf[o + 4] = 0.0; buf[o + 5] = 1.0; buf[o + 6] = 0.0; buf[o + 7] = 0.0
+		buf[o + 8] = hx; buf[o + 9] = hy
+		buf[o + 10] = g.rf(k.x, k.y, 905 + i) * 100.0
+		buf[o + 11] = float(kind) + 8.0 + float(spd) * 16.0
+		cnt += 1
+	buf.resize(cnt * STRIDE)
 	return buf
 
-static func _pick_kind(r: float) -> int:
-	var tot := 0.0
-	for w in WEIGHTS:
-		tot += w
-	var a := r * tot
-	for i in WEIGHTS.size():
-		a -= WEIGHTS[i]
-		if a <= 0.0:
-			return i
-	return 0
+## same formula as the shader
+static func wander(home: Vector2, ph: float, pk: float, clock: float) -> Vector2:
+	var spd := floorf(pk / 16.0) / 16.0 + 0.35
+	var t := clock * spd * 0.05 + ph
+	return home + Vector2(sin(t * 1.3 + ph * 5.0), cos(t * 0.9 + ph * 3.0)) * R
 
-func has(k: Vector2i) -> bool:
-	return mms.has(k)
+static func kind_of(pk: float) -> int:
+	return int(fmod(pk, 8.0))
 
-func add(k: Vector2i, buf: PackedFloat32Array) -> void:
-	var n := buf.size() / STRIDE
-	if n == 0:
-		return
+func _process(_dt: float) -> void:
+	mat.set_shader_parameter("clock", clock)
+	var k: Vector2i = world.chunk_of(world.focus)
+	var r: int = int(Lib.opt.hview)
+	var want := {}
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			want[k + Vector2i(dx, dy)] = true
+	for key in chunks.keys():
+		if not want.has(key):
+			total -= chunks[key].multimesh.instance_count
+			chunks[key].queue_free()
+			chunks.erase(key)
+			data.erase(key)
+	# nearest first, a few per frame
+	var todo := []
+	for key in want:
+		if not chunks.has(key):
+			todo.append(key)
+	todo.sort_custom(func(a, b): return (a - k).length_squared() < (b - k).length_squared())
+	for i in min(4, todo.size()):
+		_add(todo[i])
+
+func _add(k: Vector2i) -> void:
+	var buf := make_buffer(k)
+	var kl: Dictionary = killed.get(k, {})
+	for i in kl:
+		if i * STRIDE + 11 < buf.size():
+			var pk := buf[i * STRIDE + 11]
+			buf[i * STRIDE + 11] = pk - 8.0 * floorf(fmod(pk, 16.0) / 8.0)
 	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.transform_format = MultiMesh.TRANSFORM_2D
 	mm.use_custom_data = true
-	mm.mesh = quad
-	mm.instance_count = n
-	mm.buffer = buf
-	# cards move a few metres from home and are tall; widen the cull box
-	mm.custom_aabb = AABB(Vector3(k.x * Gen.CS - 4, -1, k.y * Gen.CS - 4), Vector3(Gen.CS + 8, 5, Gen.CS + 8))
-	var mi := MultiMeshInstance3D.new()
+	mm.mesh = mesh
+	mm.instance_count = buf.size() / STRIDE
+	if mm.instance_count > 0:
+		mm.buffer = buf
+	mm.custom_aabb = AABB(Vector3(-R - 40, -R - 40, -1), Vector3(CPX + 2 * R + 80, CPX + 2 * R + 80, 2))
+	var mi := MultiMeshInstance2D.new()
 	mi.multimesh = mm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.texture = Lib.sprite("chars/zombie1_hold")
+	mi.material = mat
+	mi.position = Vector2(k) * CPX
+	mi.z_index = 8
 	add_child(mi)
-	mms[k] = mi
+	chunks[k] = mi
 	data[k] = buf
-	total += n
+	total += mm.instance_count
 	loaded.emit(k)
 
-func drop(k: Vector2i) -> void:
-	if mms.has(k):
-		total -= mms[k].multimesh.instance_count
-		mms[k].queue_free()
-		mms.erase(k)
-		data.erase(k)
-
-## same math as the shader (keep in sync)
-static func wander(home: Vector2, ph: float, sp: float, t: float, r: float = 2.6) -> Vector2:
-	var a := t * 0.09 * sp + ph * TAU
-	var b := t * 0.071 * sp + ph * 17.0
-	return home + r * Vector2(sin(a) + 0.35 * sin(2.3 * b), cos(b * 1.13) + 0.35 * sin(1.7 * a))
-
-## kill (hide) one horde instance
-func set_alive(k: Vector2i, i: int, alive: bool) -> void:
+func set_alive(k: Vector2i, i: int, alive: bool, permanent: bool = true) -> void:
+	if not alive and permanent:
+		killed.get_or_add(k, {})[i] = true
 	if not data.has(k):
 		return
 	var buf: PackedFloat32Array = data[k]
-	buf[i * STRIDE + 15] = 1.0 if alive else 0.0
-	data[k] = buf
-	mms[k].multimesh.set_instance_custom_data(i, Color(buf[i * STRIDE + 12], buf[i * STRIDE + 13], buf[i * STRIDE + 14], buf[i * STRIDE + 15]))
+	var o := i * STRIDE + 11
+	if o >= buf.size():
+		return
+	var pk := buf[o]
+	var a := floorf(fmod(pk, 16.0) / 8.0)
+	buf[o] = pk + ((8.0 if alive else 0.0) - a * 8.0)
+	chunks[k].multimesh.set_instance_custom_data(i, Color(buf[o - 3], buf[o - 2], buf[o - 1], buf[o]))
 
-func set_players(list: Array, clock: float, hide_r: float) -> void:
-	var arr := PackedVector4Array()
-	for i in 10:
-		if i < list.size():
-			var p: Vector3 = list[i]
-			arr.append(Vector4(p.x, p.y, p.z, 1.0))
-		else:
-			arr.append(Vector4(0, 0, 0, 0))
+func set_players(ps: Array) -> void:
+	var arr := PackedVector2Array()
+	for p in ps:
+		arr.append(p)
+	while arr.size() < 10:
+		arr.append(Vector2(1e9, 1e9))
 	mat.set_shader_parameter("players", arr)
-	mat.set_shader_parameter("clock", clock)
 	mat.set_shader_parameter("hide_r", hide_r)
+
+## instances near p (for activation): [[k, i, pos, kind, pk]]
+func near(p: Vector2, r: float) -> Array:
+	var out := []
+	var k: Vector2i = world.chunk_of(p)
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var kk := k + Vector2i(dx, dy)
+			if not data.has(kk):
+				continue
+			var buf: PackedFloat32Array = data[kk]
+			var org := Vector2(kk) * CPX
+			var n := buf.size() / STRIDE
+			for i in n:
+				var o := i * STRIDE
+				var pk := buf[o + 11]
+				if fmod(pk, 16.0) < 8.0:
+					continue
+				var home := org + Vector2(buf[o + 8], buf[o + 9])
+				if abs(home.x - p.x) > r + R or abs(home.y - p.y) > r + R:
+					continue
+				var wp := wander(home, buf[o + 10], pk, clock)
+				if wp.distance_to(p) < r:
+					out.append([kk, i, wp, kind_of(pk), pk])
+	return out

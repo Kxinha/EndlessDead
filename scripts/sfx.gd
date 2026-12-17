@@ -1,18 +1,18 @@
-## Sound: 3D one shots from recorded samples, ambience beds that follow the
+## Sound: positional one shots from recorded samples, ambience beds that follow the
 ## place (street day/night, indoors, basements), tension layers.
-extends Node3D
+extends Node2D
 
 const DIR := "res://assets/sfx/"
 var cat := {}
 var cache := {}
-var pool: Array[AudioStreamPlayer3D] = []
+var pool: Array[AudioStreamPlayer2D] = []
 var pool2d: Array[AudioStreamPlayer] = []
 var beds := {}            # name -> [player, target_db]
 var rng := RandomNumberGenerator.new()
 var t_drip := 3.0
 var t_distant := 30.0
 var t_breath := 5.0
-var listener_pos := Vector3.ZERO
+var listener_pos := Vector2.ZERO
 
 const BEDS := ["amb_birds", "amb_crickets", "amb_rain", "amb_eerie", "amb_dark", "amb_drips", "amb_crows", "heart_slow", "heart_fast"]
 
@@ -22,13 +22,10 @@ func _ready() -> void:
 	if f:
 		cat = JSON.parse_string(f.get_as_text())
 	for i in 40:
-		var p := AudioStreamPlayer3D.new()
+		var p := AudioStreamPlayer2D.new()
 		p.bus = "SFX"
-		p.unit_size = 6.0
-		p.max_distance = 180.0
-		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-		p.attenuation_filter_cutoff_hz = 3500.0
-		p.attenuation_filter_db = -18.0
+		p.max_distance = 2600.0
+		p.attenuation = 1.6
 		add_child(p)
 		pool.append(p)
 	for i in 10:
@@ -45,25 +42,10 @@ func _ready() -> void:
 	apply_volumes()
 
 func _buses() -> void:
-	if AudioServer.get_bus_index("SFX") != -1:
-		return
-	for n in ["SFX", "Ambience", "Music"]:
-		AudioServer.add_bus()
-		var i := AudioServer.bus_count - 1
-		AudioServer.set_bus_name(i, n)
-		AudioServer.set_bus_send(i, "Master")
-	var rv := AudioEffectReverb.new()
-	rv.room_size = 0.6
-	rv.damping = 0.5
-	rv.wet = 0.0
-	rv.dry = 1.0
-	AudioServer.add_bus_effect(AudioServer.get_bus_index("SFX"), rv)
+	Lib.apply_audio()
 
 func apply_volumes() -> void:
-	AudioServer.set_bus_volume_db(0, linear_to_db(max(0.0001, float(Lib.opt.vol_master))))
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("SFX"), linear_to_db(max(0.0001, float(Lib.opt.vol_sfx))))
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambience"), linear_to_db(max(0.0001, float(Lib.opt.vol_music))))
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), linear_to_db(max(0.0001, float(Lib.opt.vol_music))))
+	Lib.apply_audio()
 
 func stream(c: String, idx: int = -1) -> AudioStream:
 	var n: int = int(cat.get(c, 0))
@@ -75,11 +57,11 @@ func stream(c: String, idx: int = -1) -> AudioStream:
 		cache[path] = load(path)
 	return cache[path]
 
-func play3d(c: String, pos: Vector3, db: float = 0.0, pitch: float = 1.0, var_p: float = 0.08, dist: float = 180.0) -> void:
+func play_at(c: String, pos: Vector2, db: float = 0.0, pitch: float = 1.0, var_p: float = 0.08, dist: float = 2600.0) -> void:
 	var s := stream(c)
 	if s == null or pos.distance_to(listener_pos) > dist:
 		return
-	var best: AudioStreamPlayer3D = null
+	var best: AudioStreamPlayer2D = null
 	for p in pool:
 		if not p.playing:
 			best = p
@@ -124,7 +106,7 @@ func _bed(name: String, db: float) -> void:
 			p.play()
 
 ## place: 0 street, 1 indoors, 2 basement. night 0..1, tension 0..1, rain 0..1
-func ambience(dt: float, place: int, night: float, tension: float, rain: float, hp: float, ears: Vector3) -> void:
+func ambience(dt: float, place: int, night: float, tension: float, rain: float, hp: float, ears: Vector2) -> void:
 	listener_pos = ears
 	var out := place == 0
 	_bed("amb_birds", lerp(-8.0, -80.0, night) if out else (-28.0 if place == 1 else -80.0))
@@ -151,12 +133,12 @@ func ambience(dt: float, place: int, night: float, tension: float, rain: float, 
 		t_drip -= dt
 		if t_drip <= 0.0:
 			t_drip = rng.randf_range(2.0, 7.0)
-			play3d("drip", ears + Vector3(rng.randf_range(-6, 6), rng.randf_range(0, 2), rng.randf_range(-6, 6)), -6.0)
+			play_at("drip", ears + Vector2(rng.randf_range(-380, 380), rng.randf_range(-380, 380)), -6.0)
 	t_distant -= dt * (0.4 + night + (1.0 if place == 2 else 0.0))
 	if t_distant <= 0.0:
 		t_distant = rng.randf_range(35.0, 110.0)
 		var a := rng.randf() * TAU
-		play3d("distant", ears + Vector3(cos(a), 0.3, sin(a)) * rng.randf_range(35.0, 70.0), -2.0, rng.randf_range(0.7, 0.95), 0.05, 200.0)
+		play_at("distant", ears + Vector2(cos(a), sin(a)) * rng.randf_range(900.0, 1500.0), 2.0, rng.randf_range(0.7, 0.95), 0.05, 3000.0)
 	if hp < 35.0:
 		t_breath -= dt
 		if t_breath <= 0.0:

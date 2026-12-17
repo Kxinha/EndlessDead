@@ -7,7 +7,8 @@ shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, depth_draw_opaque, specular_disabled;
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap;
-uniform float kinds = 5.0;          // atlas kinds stacked vertically
+uniform float kinds = 8.0;
+uniform float per_row = 2.0;          // atlas kinds stacked vertically
 uniform float frames = 8.0;         // walk frames (columns)
 uniform float dirs = 8.0;           // view directions (rows per kind)
 uniform float wander_r = 2.6;
@@ -62,7 +63,10 @@ void vertex() {
 	float rel = mod(face - view + 6.2831 * 2.0 + 3.14159 / dirs, 6.2831);
 	float dir_i = floor(rel / 6.2831 * dirs);
 	float fr = moving > 0.5 ? floor(mod(t * 1.6 * sp + ph * 8.0, 1.0) * frames) : 0.0;
-	v_uv = vec2((fr + UV.x) / frames, (kind * dirs + dir_i + UV.y) / (kinds * dirs));
+	float kk = kind;
+	float col = mod(kk, per_row);
+	float row = floor(kk / per_row);
+	v_uv = vec2((col * frames + fr + UV.x) / (frames * per_row), (row * dirs + dir_i + UV.y) / (ceil(kinds / per_row) * dirs));
 	v_shade = 0.85 + 0.15 * fract(ph * 31.0);
 }
 

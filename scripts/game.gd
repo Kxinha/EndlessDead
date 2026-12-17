@@ -213,6 +213,7 @@ func _process(dt: float) -> void:
 	if attract:
 		_attract(dt)
 		return
+	var tA := Time.get_ticks_usec()
 	clock += dt
 	var old := tod
 	tod = fmod(tod + dt / day_len, 1.0)
@@ -220,6 +221,7 @@ func _process(dt: float) -> void:
 		day += 1
 		hud.say("Day %d" % day, 4.0)
 	_update_sky(dt)
+	prof.sky = lerp(float(prof.get("sky", 0.0)), float(Time.get_ticks_usec() - tA), 0.05)
 	var ppos := player.global_position
 	world.focus = ppos
 	var plist := []
@@ -245,11 +247,13 @@ func _process(dt: float) -> void:
 	var t1 := Time.get_ticks_usec()
 	loot.step(dt, ppos)
 	_survival(dt)
+	_autosave(dt)
 	_controls(dt)
 	_ambience(dt)
 	var t2 := Time.get_ticks_usec()
 	prof.z = lerp(float(prof.z), float(t1 - t0), 0.05)
 	prof.rest = lerp(float(prof.rest), float(t2 - t1), 0.05)
+	prof.all = lerp(float(prof.get("all", 0.0)), float(Time.get_ticks_usec() - tA), 0.05)
 
 func _controls(dt: float) -> void:
 	var cap := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not dead
@@ -324,6 +328,7 @@ func _survival(dt: float) -> void:
 		_die()
 
 func _die() -> void:
+	if OS.get_environment("ED_NETDBG") == "1": print("DIE hp=", player.hp, " food=", food, " water=", water, " ", get_stack())
 	dead = true
 	respawn_t = 8.0
 	player.hp = 0.0
@@ -357,8 +362,10 @@ func _on_hurt(pi: int, dmg: float, from: Vector3) -> void:
 		return
 	apply_hurt(dmg, from)
 
+var god := false   # test rigs only
+
 func apply_hurt(dmg: float, from: Vector3) -> void:
-	if dead:
+	if dead or god:
 		return
 	player.hp -= dmg
 	hud.flash_hurt(dmg / 30.0)
@@ -488,9 +495,50 @@ func _on_zsound(kind: String, pos: Vector3) -> void:
 		"groan": sfx.play3d("groan", pos, -6.0, 1.0, 0.12, 45.0)
 		"chase": sfx.play3d("chase", pos, -2.0, 1.0, 0.12, 70.0)
 		"scream": sfx.play3d("scream", pos, 4.0, 0.85, 0.08, 160.0)
+		"shriek":
+			sfx.play3d("scream", pos, 6.0, 1.35, 0.1, 200.0)
+			if pos.distance_to(player.global_position) < 60.0:
+				hud.say("A screamer is calling the horde!", 2.5)
 		"bite": sfx.play3d("bite", pos, -4.0)
 		"hit": sfx.play3d("hit", pos, -8.0)
 		"die": sfx.play3d("zdie", pos, -4.0, 1.0, 0.12, 60.0)
+
+var rain_fx: CPUParticles3D
+
+func _make_rain() -> void:
+	rain_fx = CPUParticles3D.new()
+	rain_fx.amount = 900
+	rain_fx.lifetime = 0.9
+	rain_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain_fx.emission_box_extents = Vector3(18, 0.5, 18)
+	rain_fx.direction = Vector3(0.08, -1, 0.03)
+	rain_fx.spread = 2.0
+	rain_fx.gravity = Vector3(0, -12, 0)
+	rain_fx.initial_velocity_min = 16.0
+	rain_fx.initial_velocity_max = 20.0
+	rain_fx.local_coords = false
+	var q := QuadMesh.new()
+	q.size = Vector2(0.015, 0.55)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.75, 0.8, 0.9, 0.35)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	q.material = m
+	rain_fx.mesh = q
+	rain_fx.emitting = false
+	add_child(rain_fx)
+
+func _rain_visual() -> void:
+	if rain_fx == null:
+		_make_rain()
+	var on := rain > 0.15 and place == 0
+	rain_fx.emitting = on
+	if on:
+		rain_fx.global_position = player.global_position + Vector3(0, 12, 0) + player.velocity * 0.5
+	# wet streets shine
+	for k in ["road", "asphalt", "walk", "concrete"]:
+		Lib.mats[k].roughness = lerp(float(Lib.MATS[k][3]), 0.25, rain)
 
 func _ambience(dt: float) -> void:
 	var p := player.global_position
@@ -515,6 +563,7 @@ func _ambience(dt: float) -> void:
 		rain_target = 1.0 if randf() < 0.3 else 0.0
 	rain = move_toward(rain, rain_target, dt * 0.02)
 	sfx.ambience(dt, place, night, tension, rain, player.hp, player.cam.global_position)
+	_rain_visual()
 
 func _update_sky(dt: float) -> void:
 	var ang := (tod - 0.25) * TAU
@@ -657,6 +706,92 @@ func _attract(dt: float) -> void:
 	player.cam.global_position = p
 	player.cam.look_at(c + Vector3(0, 6, 0))
 	sfx.ambience(dt, 0, night, 0.0, 0.0, 100.0, p)
+
+# ------------------------------------------------------------ save / load
+const SAVE := "user://world.json"
+var save_t := 60.0
+
+static func has_save() -> bool:
+	return FileAccess.file_exists(SAVE)
+
+static func save_seed() -> int:
+	var f := FileAccess.open(SAVE, FileAccess.READ)
+	if f == null:
+		return -1
+	var d = JSON.parse_string(f.get_as_text())
+	return int(d.get("seed", -1)) if d is Dictionary else -1
+
+func save_game() -> void:
+	if attract or (net and not net.is_host()):
+		return
+	var kl := {}
+	for k in zombies.killed:
+		kl["%d,%d" % [k.x, k.y]] = zombies.killed[k].keys()
+	var p := player.global_position
+	var d := {"v": 1, "seed": seed_i, "clock": zombies.clock, "tod": tod, "day": day, "kills": kills,
+		"pos": [p.x, p.y, p.z], "yaw": player.yaw, "hp": player.hp, "food": food, "water": water,
+		"slots": weapons.slots, "cur": weapons.cur, "mags": weapons.mags, "ammo": weapons.ammo, "items": weapons.items,
+		"killed": kl, "bkilled": zombies.bkilled.keys(), "taken": loot.taken.keys()}
+	var tmp := SAVE + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(d))
+	f.close()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(SAVE))
+
+func load_game() -> bool:
+	var f := FileAccess.open(SAVE, FileAccess.READ)
+	if f == null:
+		return false
+	var d = JSON.parse_string(f.get_as_text())
+	if not d is Dictionary or int(d.get("seed", -1)) != seed_i:
+		return false
+	zombies.clock = float(d.clock)
+	tod = float(d.tod)
+	day = int(d.day)
+	kills = int(d.kills)
+	player.global_position = Vector3(d.pos[0], d.pos[1] + 0.2, d.pos[2])
+	player.yaw = float(d.yaw)
+	player.hp = float(d.hp)
+	food = float(d.food)
+	water = float(d.water)
+	weapons.slots = Array(d.slots)
+	weapons.cur = int(d.cur)
+	weapons.mags = d.mags
+	for k in d.ammo:
+		weapons.ammo[k] = int(d.ammo[k])
+	for k in d.items:
+		weapons.items[k] = int(d.items[k])
+	for key in d.mags:
+		weapons.mags[key] = int(d.mags[key])
+	for ks in d.killed:
+		var parts: PackedStringArray = ks.split(",")
+		var k := Vector2i(int(parts[0]), int(parts[1]))
+		var dd := {}
+		for i in d.killed[ks]:
+			dd[int(i)] = true
+		zombies.killed[k] = dd
+	for k in d.bkilled:
+		zombies.bkilled[k] = true
+	for k in d.taken:
+		loot.taken[k] = true
+	spawn_clear = Vector2(INF, INF)
+	weapons._show()
+	world.focus = player.global_position
+	hud.say("Day %d. You are still alive." % day, 4.0)
+	return true
+
+func _autosave(dt: float) -> void:
+	save_t -= dt
+	if save_t <= 0.0:
+		save_t = 60.0
+		save_game()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		if not attract and is_inside_tree():
+			save_game()
 
 func clock_text() -> String:
 	var mins := int(tod * 1440.0)

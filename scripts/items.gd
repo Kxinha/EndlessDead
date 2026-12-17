@@ -8,11 +8,11 @@ const W := {
 	"axe": {"name": "Fire Axe", "melee": true, "model": "Fire_Axe", "dmg": 120.0, "rate": 0.95, "range": 2.3, "len": 0.85, "noise": 6.0, "push": 3.0},
 	"crowbar": {"name": "Crowbar", "melee": true, "model": "Crowbar", "dmg": 60.0, "rate": 0.65, "range": 2.0, "len": 0.6, "noise": 6.0},
 	"pistol": {"name": "Pistol", "melee": false, "model": "Pistol_1", "ammo": "9mm", "dmg": 34.0, "rate": 0.16, "mag": 15, "auto": false, "spread": 0.012, "noise": 70.0, "snd": "pistol", "reload": 1.5, "len": 0.22, "kick": 0.035},
-	"revolver": {"name": "Revolver", "melee": false, "model": "Revolver_1", "ammo": ".357", "dmg": 85.0, "rate": 0.42, "mag": 6, "auto": false, "spread": 0.008, "noise": 95.0, "snd": "pistol", "reload": 2.4, "len": 0.3, "kick": 0.08, "pitch": 0.8},
+	"revolver": {"name": "Revolver", "melee": false, "model": "Revolver_1", "ammo": ".357", "dmg": 85.0, "rate": 0.42, "mag": 6, "auto": false, "spread": 0.008, "noise": 95.0, "snd": "revolver", "reload": 2.4, "len": 0.3, "kick": 0.08},
 	"smg": {"name": "SMG", "melee": false, "model": "SubmachineGun_2", "ammo": "9mm", "dmg": 24.0, "rate": 0.07, "mag": 30, "auto": true, "spread": 0.03, "noise": 80.0, "snd": "smg", "reload": 1.9, "len": 0.45, "kick": 0.02},
 	"shotgun": {"name": "Shotgun", "melee": false, "model": "Shotgun_1", "ammo": "12ga", "dmg": 19.0, "pellets": 9, "rate": 0.85, "mag": 6, "auto": false, "spread": 0.075, "noise": 115.0, "snd": "shotgun", "reload": 3.0, "len": 0.85, "kick": 0.11},
 	"rifle": {"name": "Assault Rifle", "melee": false, "model": "AssaultRifle_1", "ammo": "5.56", "dmg": 42.0, "rate": 0.1, "mag": 30, "auto": true, "spread": 0.016, "noise": 125.0, "snd": "rifle", "reload": 2.2, "len": 0.8, "kick": 0.03},
-	"sniper": {"name": "Hunting Rifle", "melee": false, "model": "SniperRifle_1", "ammo": ".308", "dmg": 220.0, "pierce": 4, "rate": 1.25, "mag": 5, "auto": false, "spread": 0.002, "noise": 160.0, "snd": "rifle", "reload": 2.8, "len": 1.0, "kick": 0.14, "pitch": 0.75},
+	"sniper": {"name": "Hunting Rifle", "melee": false, "model": "SniperRifle_1", "ammo": ".308", "dmg": 220.0, "pierce": 4, "rate": 1.25, "mag": 5, "auto": false, "spread": 0.002, "noise": 160.0, "snd": "sniper", "reload": 2.8, "len": 1.0, "kick": 0.14},
 }
 const SLOT := {"knife": 0, "bat": 0, "machete": 0, "axe": 0, "crowbar": 0, "pistol": 1, "revolver": 1, "smg": 2, "shotgun": 2, "rifle": 2, "sniper": 2}
 

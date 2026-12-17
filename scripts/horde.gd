@@ -3,7 +3,9 @@ extends Node3D
 
 const Gen := preload("res://scripts/gen.gd")
 const STRIDE := 16   # 12 transform + 4 custom floats per instance
-const KINDS := 5
+const KINDS := 8
+# spawn weights per kind: walker m/f, runner, brute, mutant, screamer, lurker, burnt
+const WEIGHTS := [30.0, 28.0, 12.0, 7.0, 2.0, 7.0, 8.0, 6.0]
 
 var g
 var mat: ShaderMaterial
@@ -55,11 +57,8 @@ static func make_buffer(g, desc: Dictionary) -> PackedFloat32Array:
 		var p: Vector2 = r.position + Vector2(g.rf(cx, cz, 200000 + tries), g.rf(cx, cz, 300000 + tries)) * r.size
 		if g.inside_building(desc, p, 3.2):
 			continue
-		var kind: int = g.ri(cx, cz, 400000 + tries, 4)
-		var s: float = 0.92 + g.rf(cx, cz, 500000 + tries) * 0.18
-		if g.rf(cx, cz, 600000 + tries) < 0.03:
-			kind = 4
-			s *= 1.35
+		var kind := _pick_kind(g.rf(cx, cz, 400000 + tries))
+		var s: float = (0.92 + g.rf(cx, cz, 500000 + tries) * 0.18) * [1.0, 0.95, 1.0, 1.12, 1.38, 0.97, 0.74, 1.0][kind]
 		var sp: float = 0.4 + g.rf(cx, cz, 700000 + tries) * 1.2
 		if g.rf(cx, cz, 800000 + tries) < 0.2:
 			sp = 0.0
@@ -74,6 +73,17 @@ static func make_buffer(g, desc: Dictionary) -> PackedFloat32Array:
 		i += 1
 	buf.resize(i * STRIDE)
 	return buf
+
+static func _pick_kind(r: float) -> int:
+	var tot := 0.0
+	for w in WEIGHTS:
+		tot += w
+	var a := r * tot
+	for i in WEIGHTS.size():
+		a -= WEIGHTS[i]
+		if a <= 0.0:
+			return i
+	return 0
 
 func has(k: Vector2i) -> bool:
 	return mms.has(k)

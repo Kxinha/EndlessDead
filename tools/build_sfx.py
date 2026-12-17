@@ -7,6 +7,7 @@ HL = H + '/Horror Sound Library/Horror Sound Library/Wav'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'sfx')
 os.makedirs(OUT, exist_ok=True)
 FW = S + '/the-free-firearm-sound-library'
+FL = S + '/firearms/Prepared SFX Library'
 # category -> (glob list, stereo loop?, max seconds or 0)
 CATS = {
     'groan': ([S + '/zombies-sound-pack/zombies/zombie-*.wav', HL + '/Zombie_0*.wav'], False, 6),
@@ -17,10 +18,13 @@ CATS = {
     'hit': ([HL + '/Bonecrack_0*.wav'], False, 2),
     'pain': ([S + '/11-male-human-paindeath-sounds/player/pain[1-6].wav'], False, 3),
     'pdie': ([S + '/11-male-human-paindeath-sounds/player/die[12].wav'], False, 4),
-    'pistol': ([S + '/chaingun-pistol-rifle-shotgun-shots/shots/pistol.wav'], False, 3),
-    'rifle': ([S + '/chaingun-pistol-rifle-shotgun-shots/shots/rifle.wav'], False, 3),
-    'shotgun': ([S + '/chaingun-pistol-rifle-shotgun-shots/shots/shotgun.wav'], False, 3),
-    'smg': ([S + '/chaingun-pistol-rifle-shotgun-shots/shots/cg1.wav'], False, 2),
+    # The Free Firearm Sound Library (CC0, Ben Jaszczak et al.), real recordings
+    'pistol': ([FL + '/Walther PPQ/*.wav', FL + '/1911/*.wav'], False, 2.5),
+    'revolver': ([FL + '/Smith & Wesson 642/*.wav'], False, 2.5),
+    'shotgun': ([FL + '/Mossberg/*.wav', FL + '/Nova/*.wav'], False, 2.5),
+    'rifle': ([FL + '/AR-15/*.wav', FL + '/AK-47/*.wav'], False, 2.5),
+    'smg': ([FL + '/PPSh/*.wav'], False, 1.2),
+    'sniper': ([FL + '/Tikka/*.wav', FL + '/Mosin Nagant/*.wav'], False, 3),
     'st_concrete': ([S + '/footsteps-on-different-surfaces/footsteps/boots/*.ogg'], False, 2),
     'st_grass': ([S + '/footsteps-on-different-surfaces/footsteps/grass/*.ogg'], False, 2),
     'st_wood': ([S + '/footsteps-on-different-surfaces/footsteps/wood/*.ogg'], False, 2),
@@ -46,6 +50,20 @@ CATS = {
 # real firearm recordings, used when the big library is present
 if os.path.isdir(FW):
     pass
+import array
+def onset(path):
+    """seconds where the sound first reaches half its peak (skips clicks and room noise)"""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', '22050', '-f', 's16le', '-'], capture_output=True).stdout
+    a = array.array('h', raw)
+    if not a:
+        return 0.0
+    pk = max(abs(x) for x in a)
+    for i, x in enumerate(a):
+        if abs(x) >= pk * 0.5:
+            return max(0.0, i / 22050.0 - 0.02)
+    return 0.0
+GUNS = ('pistol', 'revolver', 'shotgun', 'rifle', 'smg', 'sniper')
+
 cat = {}
 for c, (globs, stereo, mx) in CATS.items():
     files = []
@@ -55,7 +73,13 @@ for c, (globs, stereo, mx) in CATS.items():
     for f in files:
         dst = f'{OUT}/{c}_{n}.ogg'
         if not os.path.exists(dst):
-            cmd = ['ffmpeg', '-v', 'error', '-y', '-i', f]
+            cmd = ['ffmpeg', '-v', 'error', '-y']
+            if c in GUNS:
+                cmd += ['-ss', '%.3f' % onset(f)]
+            cmd += ['-i', f]
+            if not stereo and c not in GUNS:
+                # one shots start on the sound, never on silence
+                cmd += ['-af', 'silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.01']
             if mx:
                 cmd += ['-t', str(mx)]
             cmd += ['-ac', '2' if stereo else '1', '-ar', '44100', '-c:a', 'libvorbis', '-q:a', '3' if stereo else '4', dst]

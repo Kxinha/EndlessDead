@@ -13,6 +13,7 @@ func _run() -> void:
 	root.add_child(app)
 	await process_frame
 	var main = app.game
+	main.god = true
 	var pp := _env("SHOT_POS", "48,1,2.5").split(",")
 	var pos := Vector3(float(pp[0]), float(pp[1]), float(pp[2]))
 	main.player.global_position = pos
@@ -22,6 +23,10 @@ func _run() -> void:
 	main.day_len = 1e9
 	if _env("SHOT_WEAPON", "") != "":
 		main.weapons.give_weapon(_env("SHOT_WEAPON", ""))
+	if _env("SHOT_RAIN", "0") == "1":
+		main.rain = 1.0
+		main.rain_target = 1.0
+		main.rain_t = 1e9
 	if _env("SHOT_FLASH", "0") == "1":
 		main.player.flash.visible = true
 	var wait := int(_env("SHOT_WAIT", "400"))
@@ -29,6 +34,7 @@ func _run() -> void:
 		main.player.global_position = pos
 		main.player.velocity = Vector3.ZERO
 		main.player.hp = 100.0
+		main.dead = false
 		await process_frame
 		if i > 60 and main.world.jobs.is_empty() and i > 120:
 			break

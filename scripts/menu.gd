@@ -6,6 +6,7 @@ const Outfit := preload("res://scripts/outfit.gd")
 const Avatar := preload("res://scripts/avatar.gd")
 
 signal play_solo
+signal new_world
 signal host_lan
 signal join_lan(addr: String)
 signal resume
@@ -69,9 +70,15 @@ func show_main() -> void:
 	root.add_child(sp)
 	if in_game:
 		root.add_child(UI.button("Resume", func(): resume.emit()))
-	root.add_child(UI.button("Play alone", func(): play_solo.emit()))
-	root.add_child(UI.button("Host LAN game", func(): host_lan.emit()))
-	root.add_child(UI.button("Join LAN game", show_join))
+	var Game := preload("res://scripts/game.gd")
+	if Game.has_save() and not in_game:
+		root.add_child(UI.button("Continue your world", func(): play_solo.emit()))
+		root.add_child(UI.button("New world", func(): new_world.emit()))
+	elif not in_game:
+		root.add_child(UI.button("Play alone", func(): new_world.emit()))
+	if not in_game:
+		root.add_child(UI.button("Host LAN game (your world)", func(): host_lan.emit()))
+		root.add_child(UI.button("Join LAN game", show_join))
 	root.add_child(UI.button("Survivor (skin, clothes)", show_char))
 	root.add_child(UI.button("Options", show_options))
 	root.add_child(UI.button("Credits", show_credits))

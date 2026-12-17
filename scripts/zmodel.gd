@@ -2,7 +2,7 @@
 extends RefCounted
 
 const ANIMS := ["idle", "walk", "run", "attack", "death", "punch", "kick", "shoot", "crouch", "jump"]
-const SKINS := ["zombie-masculine", "zombie-feminine", "zombieA", "zombieC", "shadow-creature"]
+const SKINS := ["zombie-masculine", "zombie-feminine", "zombieA", "zombieC", "shadow-creature", "zombie-screamer", "zombie-crawler", "zombie-burnt"]
 
 static var lib: AnimationLibrary
 static var skin_mats := []

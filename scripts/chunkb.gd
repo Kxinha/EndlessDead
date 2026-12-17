@@ -5,7 +5,7 @@ const MeshB := preload("res://scripts/meshb.gd")
 const Bld := preload("res://scripts/building.gd")
 const Gen := preload("res://scripts/gen.gd")
 
-const GROUND_MAT := ["grass", "walk", "forest", "gravel"]
+const GROUND_MAT := ["grass", "concrete", "forest", "gravel"]
 
 ## returns {mesh_arrays: MeshB, near: bool}
 static func build(g, desc: Dictionary, near: bool) -> Object:

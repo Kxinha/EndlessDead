@@ -40,8 +40,8 @@ const MATS := {
 	"bark": ["Bark012", 1.5, 3.0, 1.0],
 }
 
-const TINT := {"grass": Color(0.62, 0.66, 0.55), "walk": Color(0.72, 0.7, 0.68), "forest": Color(0.75, 0.75, 0.7),
-	"concrete": Color(0.85, 0.85, 0.85), "plaster": Color(0.8, 0.79, 0.76), "wallpaper0": Color(0.78, 0.74, 0.66), "wallpaper1": Color(0.7, 0.72, 0.75)}
+const TINT := {"grass": Color(0.62, 0.66, 0.55), "walk": Color(0.62, 0.6, 0.58), "forest": Color(0.75, 0.75, 0.7),
+	"concrete": Color(0.7, 0.7, 0.7), "plaster": Color(0.8, 0.79, 0.76), "wallpaper0": Color(0.78, 0.74, 0.66), "wallpaper1": Color(0.7, 0.72, 0.75)}
 
 static var mats := {}           # name -> Material
 static var scale := {}          # name -> Vector2 (1/metres)

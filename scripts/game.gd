@@ -1037,7 +1037,7 @@ func _cars_step(dt: float) -> void:
 		return
 	var c := driving
 	var cap := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not dead
-	var thr := Input.get_axis("move_back", "move_fwd") if cap else test_thr
+	var thr := test_thr if test_thr != 0.0 else (Input.get_axis("move_back", "move_fwd") if cap else 0.0)
 	var st := Input.get_axis("move_right", "move_left") if cap else 0.0
 	c.drive(dt, thr, st, cap and Input.is_action_pressed("jump"))
 	var eng: AudioStreamPlayer3D = c.get_node("Engine")

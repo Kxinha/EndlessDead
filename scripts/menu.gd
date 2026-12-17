@@ -81,11 +81,12 @@ func show_main() -> void:
 		root.add_child(UI.button("Join LAN game", show_join))
 	root.add_child(UI.button("Survivor (skin, clothes)", show_char))
 	root.add_child(UI.button("Options", show_options))
+	root.add_child(UI.button("How to play", show_help))
 	root.add_child(UI.button("Credits", show_credits))
 	if in_game:
 		root.add_child(UI.button("Leave to title", func(): quit_to_menu.emit()))
 	root.add_child(UI.button("Quit", func(): get_tree().quit()))
-	var ver := UI.label("v0.1  |  F flashlight  E use  R reload  1-3 weapons  4-7 items  V camera  Shift run  Ctrl crouch", 16, Color(0.55, 0.55, 0.5))
+	var ver := UI.label("v0.2  |  F flashlight  E use / drive  R reload  1-3 weapons  4-7 items  V camera  Shift run  Ctrl crouch", 16, Color(0.55, 0.55, 0.5))
 	ver.position = Vector2(120, 1030)
 	add_child(ver)
 
@@ -270,6 +271,32 @@ func show_credits() -> void:
 	t.text = f.get_as_text() if f else "Endless Dead"
 	t.add_theme_font_size_override("normal_font_size", 16)
 	v.add_child(t)
+	v.add_child(UI.button("Back", show_main))
+
+const HELP := [
+	["ON FOOT", "W A S D move   Shift run   Ctrl crouch (quieter)   Space jump   Mouse look"],
+	["FIGHT", "Left click attack / shoot   R reload   1 melee   2 pistol   3 long gun   Mouse wheel switch"],
+	["SURVIVE", "4 bandage   5 eat   6 drink   7 first aid kit   F flashlight   V third person   F3 debug"],
+	["DRIVE", "E near a car to get in or out   W S throttle   A D steer   Space brake   F headlights"],
+	["", ""],
+	["NOISE", "Guns, cars and running are heard far away. The horde walks toward noise."],
+	["DARK", "Basements are pitch black and never empty. Night is long. Every third night the moon turns red."],
+	["SCREAMERS", "Pale zombies that shriek call the whole street. Kill them first."],
+	["LOOT", "Every floor of every building has something. Towers go up to 30 floors."],
+	["LAN", "Host LAN game shares your world. Friends on the same network press Join (up to 10)."],
+]
+
+func show_help() -> void:
+	screen = "help"
+	var v := _panel("How to play")
+	for r in HELP:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 24)
+		var a := UI.label(r[0], 20, Color(0.85, 0.3, 0.25))
+		a.custom_minimum_size = Vector2(150, 0)
+		h.add_child(a)
+		h.add_child(UI.label(r[1], 20))
+		v.add_child(h)
 	v.add_child(UI.button("Back", show_main))
 
 func show_message(t: String) -> void:

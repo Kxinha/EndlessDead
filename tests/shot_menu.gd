@@ -12,6 +12,7 @@ func _run() -> void:
 	elif sc == "options": app.menu.show_options()
 	elif sc == "join": app.menu.show_join()
 	elif sc == "credits": app.menu.show_credits()
+	elif sc == "help": app.menu.show_help()
 	for i in 30:
 		await process_frame
 	await RenderingServer.frame_post_draw

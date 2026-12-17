@@ -15,6 +15,16 @@ Made with Godot 4.8 (Compatibility renderer), runs on old PCs.
 - LAN co-op up to 10 players. Save and continue your world.
 - Only real recorded sounds.
 
+## Download
+
+Get the latest release from [GitHub](https://github.com/Kxinha/EndlessDead/releases/latest) or [GitLab](https://gitlab.com/kxinha/EndlessDead/-/releases).
+
+| You want | Command |
+|---|---|
+| Linux, one line | `curl -L https://github.com/Kxinha/EndlessDead/releases/latest/download/EndlessDead-linux.tar.gz \| tar xz && linux/EndlessDead.sh` |
+| Windows 64 bit | download `EndlessDead-windows.zip`, unzip, run `EndlessDead.exe` |
+| Windows 32 bit / very old PC | download `EndlessDead-windows32.zip`, unzip, run `EndlessDead.exe` |
+
 ## Play
 
 | You want | Do |
@@ -38,7 +48,11 @@ E take / search (hold) / doors / windows, R reload, Shift run, Ctrl sneak, F fla
 tools/export.sh                 # Linux, Windows x64 and Windows x86_32 into build/
 tools/build-linux-template.sh   # old-PC Linux template (glibc 2.28, SSE2), podman
 tests/shot.sh                   # isolated scenario screenshot (env SHOT_POS, SHOT_Z, SHOT_TOD, SHOT_FIGHT ...)
-tests/mechanics.gd              # 20 gameplay checks, tests/net_test.sh LAN, tests/distros.sh distro matrix
+tests/mechanics.gd              # 21 gameplay checks, tests/net_test.sh LAN, tests/distros.sh distro matrix
 ```
 
 Art, sound and font credits are in CREDITS.txt (CC0, CC-BY, OFL, Apache).
+
+## License
+
+Code GPL 3.0 (LICENSE). Assets keep their own licenses, listed in CREDITS.txt.

@@ -22,6 +22,17 @@ static func far(mb, b: Dictionary) -> void:
 	var em := ext_mat(b)
 	var top := "concrete" if b.kind != "house" else "roof"
 	mb.box(Vector3(b.x, 0, b.z), Vector3(b.x + b.w, height(b), b.z + b.d), [em, em, "", top, em, em], false)
+	if windowed(b):
+		var o := 0.03
+		for k in b.floors:
+			var y0: float = k * b.fh + 0.9
+			var y1: float = k * b.fh + 2.1
+			for c in win_cols(b.x + T, b.x + b.w - T):
+				mb.box(Vector3(c[0], y0, b.z - o), Vector3(c[1], y1, b.z), ["", "", "", "", "winfar", ""], false)
+				mb.box(Vector3(c[0], y0, b.z + b.d), Vector3(c[1], y1, b.z + b.d + o), ["", "", "", "", "", "winfar"], false)
+			for c in win_cols(b.z + T, b.z + b.d - T):
+				mb.box(Vector3(b.x - o, y0, c[0]), Vector3(b.x, y1, c[1]), ["winfar", "", "", "", "", ""], false)
+				mb.box(Vector3(b.x + b.w, y0, c[0]), Vector3(b.x + b.w + o, y1, c[1]), ["", "winfar", "", "", "", ""], false)
 	if b.kind == "house":
 		gable(mb, b)
 
@@ -89,26 +100,36 @@ static func near(mb, b: Dictionary, g) -> void:
 		# underground part
 		if lo < 0.0:
 			mb.box(Vector3(mn.x, lo - SL, mn.z), Vector3(mx.x, 0.0, mx.z), _wall_faces(side, "basement", "basement"))
+		var along_x: bool = side <= 1
+		var a0: float = mn.x if along_x else mn.z
+		var a1: float = mx.x if along_x else mx.z
+		var win := windowed(b)
+		var cols := []
+		if win:
+			for c in win_cols(a0, a1):
+				var op := []
+				for k in b.floors:
+					op.append([k * fh + 0.9, k * fh + 2.1])
+				cols.append([c[0], c[1], op])
 		if side == b.door:
-			var along_x: bool = side <= 1
-			var a0: float = mn.x if along_x else mn.z
-			var a1: float = mx.x if along_x else mx.z
 			var c := (a0 + a1) * 0.5
 			var g0 := c - DOOR_W * 0.5
 			var g1 := c + DOOR_W * 0.5
 			if b.kind == "warehouse":
 				g0 = c - 2.5; g1 = c + 2.5
 			var dh := DOOR_H if b.kind != "warehouse" else 4.0
-			if along_x:
-				mb.box(Vector3(a0, 0, mn.z), Vector3(g0, dh, mx.z), f)
-				mb.box(Vector3(g1, 0, mn.z), Vector3(a1, dh, mx.z), f)
-				mb.box(Vector3(a0, dh, mn.z), Vector3(a1, par, mx.z), f)
-			else:
-				mb.box(Vector3(mn.x, 0, a0), Vector3(mx.x, dh, g0), f)
-				mb.box(Vector3(mn.x, 0, g1), Vector3(mx.x, dh, a1), f)
-				mb.box(Vector3(mn.x, dh, a0), Vector3(mx.x, par, a1), f)
-		else:
-			mb.box(Vector3(mn.x, 0, mn.z), Vector3(mx.x, par, mx.z), f)
+			var keep := []
+			for col in cols:
+				if col[1] < g0 - 0.5 or col[0] > g1 + 0.5:
+					keep.append(col)
+			var dop := [[0.0, dh]]
+			if win:
+				for k in range(1, b.floors):
+					dop.append([k * fh + 0.9, k * fh + 2.1])
+			keep.append([g0, g1, dop])
+			keep.sort_custom(func(p, q): return p[0] < q[0])
+			cols = keep
+		_wall_open(mb, b, along_x, mn, mx, par, f, cols, side)
 	# ---- slabs: every level from the lowest floor to the roof
 	var lvl0: int = -b.base
 	var ir := Rect2(x0 + T, z0 + T, b.w - 2 * T, b.d - 2 * T)
@@ -146,6 +167,59 @@ static func _floor_mat(b: Dictionary, k: int) -> String:
 		"warehouse": return "concrete"
 		"tower": return "tiles" if k == 0 else ["carpet", "tiles", "concrete"][(b.tex + k) % 3]
 	return ["woodfloor", "carpet", "planks"][(b.tex + k) % 3]
+
+## houses and brick blocks get real window openings (towers have windows in their facade texture)
+static func windowed(b: Dictionary) -> bool:
+	return b.kind == "house" or (b.kind == "apart" and ext_mat(b) in ["brick", "stone"])
+
+## window columns along a wall from a0 to a1: [start, end]
+static func win_cols(a0: float, a1: float) -> Array:
+	var L := a1 - a0
+	var n := int((L - 1.4) / 3.4)
+	var out := []
+	if n <= 0:
+		return out
+	var sp := L / n
+	for i in n:
+		var c := a0 + sp * (i + 0.5)
+		out.append([c - 0.6, c + 0.6])
+	return out
+
+## a wall with openings: cols = [[a_start, a_end, [[y_bottom, y_top], ...]], ...] sorted along the wall
+static func _wall_open(mb, b: Dictionary, along_x: bool, mn: Vector3, mx: Vector3, par: float, f: Array, cols: Array, side: int) -> void:
+	var fb := f.duplicate()
+	fb[2] = "concrete"     # underside of a lintel is seen from below
+	var a0: float = mn.x if along_x else mn.z
+	var a1: float = mx.x if along_x else mx.z
+	var cur := a0
+	var glass_f := ["", "", "", "", "glass", "glass"] if along_x else ["glass", "glass", "", "", "", ""]
+	var mid := (mn.z + mx.z) * 0.5 if along_x else (mn.x + mx.x) * 0.5
+	for col in cols:
+		if col[0] > cur:
+			_wpiece(mb, along_x, mn, mx, cur, col[0], 0.0, par, f)
+		var y := 0.0
+		for o in col[2]:
+			if o[0] > y:
+				_wpiece(mb, along_x, mn, mx, col[0], col[1], y, o[0], fb if y > 0.0 else f)
+			# glass in most windows, the rest were smashed long ago
+			if o[0] > 0.0 and (int(abs(col[0]) * 7.0) + int(o[0]) * 3 + abs(hash(b.id)) + side) % 5 < 3:
+				if along_x:
+					mb.box(Vector3(col[0], o[0], mid - 0.01), Vector3(col[1], o[1], mid + 0.01), glass_f, false)
+				else:
+					mb.box(Vector3(mid - 0.01, o[0], col[0]), Vector3(mid + 0.01, o[1], col[1]), glass_f, false)
+			y = o[1]
+		_wpiece(mb, along_x, mn, mx, col[0], col[1], y, par, fb)
+		cur = col[1]
+	if cur < a1:
+		_wpiece(mb, along_x, mn, mx, cur, a1, 0.0, par, f)
+
+static func _wpiece(mb, along_x: bool, mn: Vector3, mx: Vector3, a: float, e: float, y0: float, y1: float, f: Array) -> void:
+	if e - a < 0.01 or y1 - y0 < 0.01:
+		return
+	if along_x:
+		mb.box(Vector3(a, y0, mn.z), Vector3(e, y1, mx.z), f)
+	else:
+		mb.box(Vector3(mn.x, y0, a), Vector3(mx.x, y1, e), f)
 
 static func _wall_faces(side: int, outer: String, inner: String) -> Array:
 	# faces [-x, +x, -y, +y, -z, +z]

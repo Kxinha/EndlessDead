@@ -15,7 +15,8 @@ func _run() -> void:
 	var main = app.game
 	main.god = true
 	var pp := _env("SHOT_POS", "48,1,2.5").split(",")
-	var pos := Vector3(float(pp[0]), float(pp[1]), float(pp[2]))
+	var pos: Vector3 = Vector3(float(pp[0]), float(pp[1]), float(pp[2])) if pp.size() == 3 else main.player.global_position
+	print("POS ", pos)
 	main.player.global_position = pos
 	main.player.yaw = deg_to_rad(float(_env("SHOT_YAW", "0")))
 	main.player.pitch = deg_to_rad(float(_env("SHOT_PITCH", "0")))

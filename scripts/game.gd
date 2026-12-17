@@ -123,6 +123,11 @@ func _spawn_point() -> void:
 			# keep away from the stair hole
 			if s.rect.grow(1.0).has_point(Vector2(p.x, p.z)):
 				p.x = b.x + b.w - 1.2 if s.fx == false else b.x + 1.2
+			# the rooms you wake up in are empty (the basement is not)
+			var id: Vector3i = b.id
+			for k in 2:
+				for j in 6:
+					zombies.bkilled["b%d,%d,%d,%d,%d" % [id.x, id.y, id.z, k, j]] = true
 			break
 	player.global_position = p
 	player.yaw = -PI * 0.5
@@ -638,8 +643,12 @@ func _update_sky(dt: float) -> void:
 	env.fog_depth_end = lerp(110.0, 1100.0, dayl) * (1.0 - rain * 0.6)
 	env.fog_depth_begin = lerp(4.0, 80.0, dayl) * (1.0 - rain * 0.5)
 	# indoors gets darker than the street, basements are pitch black
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	if place >= 1:
-		env.ambient_light_energy *= 0.6 if place == 1 else 0.03
+		# daylight through the windows: a flat warm fill (sky ambient alone left rooms pitch black)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.62, 0.6, 0.56).lerp(Color(0.5, 0.52, 0.56), rain)
+		env.ambient_light_energy = lerp(0.04, 0.6 * (1.0 - rain * 0.35), dayl) if place == 1 else 0.012
 		sun.light_energy *= 0.3 if place == 1 else 0.0
 		env.fog_light_color = env.fog_light_color.darkened(0.85 if place == 1 else 0.97)
 		env.fog_depth_begin = 14.0

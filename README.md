@@ -22,7 +22,7 @@ O jogo abre em tela cheia sempre que é iniciado, mesmo depois de usar o modo ja
 - **Vídeo**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
 - **Controles**: correr segurando ou alternando Shift, sensibilidade e direção da roda e lista de comandos. No modo alternado, parar encerra a corrida.
 - **Som**: quatro volumes guardados para a futura integração de áudio. Ainda não há reprodução.
-- **Debug**: FPS, tempo de quadro, RAM, posição e velocidade, com tamanho, opacidade e canto do painel. A RAM é a memória física residente do processo em MiB, consultada uma vez por segundo.
+- **Debug**: painel de desempenho com FPS, tempo de quadro, uso total da CPU e só do jogo, clock médio e temperatura, uso de cada núcleo, uso, temperatura, clock e energia da GPU, VRAM, RAM do jogo e do computador, nomes da CPU e da GPU, posição e velocidade. Cada linha liga separada, e **F3** mostra ou esconde o painel inteiro em qualquer tela menos nas configurações. A leitura roda numa thread própria uma vez por segundo, então não pesa no quadro. GPU NVIDIA é lida pela NVML do driver (Linux e Windows), AMD e Intel pelo sysfs no Linux. O que o sistema não informa aparece como N/D.
 
 Os controles deslizantes aceitam arrastar, a roda do mouse e os botões − e +, que andam de 1 em 1. **Tab** troca de aba. **Aplicar** salva todas as abas, **OK** salva e fecha, **Cancelar** descarta. Ao mudar modo, monitor ou resolução, o jogo pede confirmação e volta à tela anterior em 15 s se ninguém confirmar. Só depois de **Manter** a mudança é salva.
 
@@ -32,7 +32,7 @@ Os vídeos em capturas/ documentam versões anteriores.
 
 ## Organização
 
-- src/main.cpp controla telas e recursos. src/diagnostics.cpp desenha os indicadores e src/memory.cpp consulta a RAM no Linux e Windows.
+- src/main.cpp controla telas e recursos. src/diagnostics.cpp desenha os indicadores, src/hwstats.cpp lê CPU, GPU, VRAM e RAM sem Raylib e src/memory.cpp consulta a RAM do jogo no Linux e Windows.
 - src/options.cpp guarda as opções, a persistência e o modo da janela. src/menu.cpp desenha a tela inicial e as configurações em uma área virtual de 1280 × 720.
 - src/motion.h simula em metros a 120 Hz com aceleração, frenagem, giro, colisão e inclinação por aceleração.
 - src/gait.h controla o apoio dos pés no mundo, a previsão da próxima passada, o giro e a recuperação de cada pé. Ao girar parado, pivot mantém um apoio e reposiciona o outro sem avançar o ciclo de caminhada.

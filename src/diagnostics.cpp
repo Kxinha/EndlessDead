@@ -75,10 +75,12 @@ const char *moveState(const Player &p, bool sprinting) {
     if (p.fastPivot)
         return "girando no lugar";
     if (p.speed < .05f)
-        return "parado";
+        return p.ready > .5f ? "em guarda" : "parado";
     // Slowing down: acceleration points against the movement.
     if ((p.accelX * p.vx + p.accelZ * p.vz) / p.speed < -1)
         return "freando";
+    if (p.ready > .5f)
+        return "andando em guarda";
     if (p.run > .5f || sprinting)
         return "correndo";
     return "andando";

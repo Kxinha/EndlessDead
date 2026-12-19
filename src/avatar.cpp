@@ -47,7 +47,7 @@ bool Avatar::paint(const std::string &part, Color color) {
 Vector3 Avatar::update(const Player &p) {
     Frame frames[Bones];
     pose(p, body->rig, frames);
-    const float fist = std::max(p.run, 1 - p.posture[Standing]);
+    const float fist = std::max({p.run, 1 - p.posture[Standing], p.ready});
     for (int i = Crouching; i < Stances; i++) {
         const Clip *still = stances[i][0], *moving = stances[i][1];
         if (p.posture[i] <= 0 || (!still && !moving))

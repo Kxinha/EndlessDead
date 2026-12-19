@@ -31,7 +31,8 @@ int main() {
     Route route;
     assert(route.parse("inicio 1 2 90; 1.5s sd 200 correr # nota\n60 - 12.5").empty());
     assert(route.placed && route.x == 1 && route.steps() == 240 && route.legs[0].command.run);
-    assert(route.parse("1s w 0 agachado acenar").empty() && route.legs.back().command.stance == Crouching);
+    assert(route.parse("1s w 0 agachado acenar guarda").empty() && route.legs.back().command.ready &&
+           route.legs.back().command.stance == Crouching);
     assert(route.legs.back().command.action == Waving);
     for (auto bad : {"abc", "1s", "1s q 0", "1s w 0 pular", "-1s w 0", "inicio 1"})
         assert(!Route().parse(bad).empty());
@@ -114,6 +115,22 @@ int main() {
             assert(fabsf(p.speed - 4.6f) < .01f && fabsf(p.scale - bodyScale) < 1e-6f && fastest < std::max(run, 4.6f) + .01f);
         }
     // Stances: each has its own speed, running stands up, and everything eases back exactly.
+    // Combat stance: Shift does nothing, the body faces the aim, and letting go runs again.
+    {
+        Player p;
+        auto walk = [&](bool ready, Stance stance) {
+            for (int i = 0; i < 240; i++)
+                p.step(1, 0, 0, true, nullptr, {stance, NoAction, ready});
+        };
+        walk(false, Standing);
+        assert(p.speed > 4.5f && p.ready == 0);
+        walk(true, Standing);
+        assert(p.ready == 1 && p.speed < 1.5f * readyPace + .02f && fabsf(wrap(p.angle)) < .01f);
+        walk(true, Crouching);
+        assert(p.posture[Crouching] == 1);
+        walk(false, Standing);
+        assert(p.speed > 4.5f && p.ready == 0);
+    }
     for (Stance stance : {Crouching, Crawling}) {
         Player p;
         for (int i = 0; i < 360; i++) {

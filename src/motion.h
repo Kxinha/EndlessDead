@@ -10,6 +10,7 @@ struct Player : Gait {
           run = 0, travelX = 0, travelZ = 0;
     float turnVelocity = 0, turnLoad = 0, accelX = 0, accelZ = 0;
     float posture[Stances] = {1, 0, 0}; // Share of each stance. The sum is 1.
+    float ready = 0; // Combat stance, from 0 to 1.
     int action = NoAction, asked = NoAction;
     float actionTime = 0;
 
@@ -37,6 +38,11 @@ struct Player : Gait {
             dx = dz = 0;
             aim = angle;
         }
+        // The combat stance wins over running, so Shift may stay pressed.
+        sprint = sprint && !intent.ready;
+        ready += .055f * (intent.ready - ready);
+        if (fabsf(intent.ready - ready) < .0005f)
+            ready = intent.ready;
         // Running stands up first.
         if (sprint && (dx || dz))
             intent.stance = Standing;
@@ -108,6 +114,7 @@ struct Player : Gait {
         strain *= 1 - carry;
         turnLoad += (strain - turnLoad) * (strain > turnLoad ? .115f : .044f);
         float top = stats.walk, pace = stance(&StanceInfo::speed);
+        pace *= 1 - (1 - readyPace) * ready * posture[Standing]; // Crouching is already slow.
         // Sideways: a quick shuffle with a short flight phase. See README for the sources.
         float lateral = smooth((fabsf(dx * cosf(angle) - dz * sinf(angle)) - .72f) / .25f);
         top += lateral * (stats.side - top);

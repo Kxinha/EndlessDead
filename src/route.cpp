@@ -33,7 +33,7 @@ std::string Route::parse(const std::string &text) {
             return fail("tempo inválido '" + first + "'");
         item.steps = int(std::lround(unit == "s" ? time * 120 : time));
         if (!(in >> keys >> item.command.aim))
-            return fail("use TEMPO TECLAS OLHAR [correr] [agachado] [acenar]");
+            return fail("use TEMPO TECLAS OLHAR [correr] [guarda] [agachado] [acenar]");
         if (keys != "-")
             for (char key : keys) {
                 if (key == 'w' || key == 's')
@@ -46,6 +46,8 @@ std::string Route::parse(const std::string &text) {
         while (in >> last) {
             bool known = last == "correr";
             item.command.run = item.command.run || known;
+            if (last == "guarda")
+                item.command.ready = known = true;
             for (int i = 1; i < Stances; i++)
                 if (last == stanceTable[i].name) {
                     item.command.stance = Stance(i);
@@ -78,6 +80,8 @@ std::string Route::write() const {
         snprintf(line, sizeof line, "%d %s %.9g%s", item.steps, keys.empty() ? "-" : keys.c_str(), c.aim,
                  c.run ? " correr" : "");
         out += line;
+        if (c.ready)
+            out += " guarda";
         if (c.stance)
             out += std::string(" ") + stanceTable[c.stance].name;
         if (c.action)
@@ -103,6 +107,7 @@ Route Route::random(unsigned seed, int steps) {
         item.command.run = rest % 2 == 0;
         item.command.stance = Stance(std::max(0, int(rest / 8 % 8) - 5));
         item.command.action = std::max(0, int(rest / 64 % 8) - 5);
+        item.command.ready = rest / 512 % 4 == 0;
         out.legs.push_back(item);
         steps -= item.steps;
     }

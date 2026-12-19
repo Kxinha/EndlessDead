@@ -274,14 +274,15 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.percent("Sensibilidade da roda do mouse", a, y + 128, row, o.zoomSpeed, 25, 300);
             c.check("Inverter a direção da roda", a, y + 198, o.zoomInvert);
             const char *keys[][2] = {{"W A S D", "Andar"},     {"Shift", "Correr"},    {"Mouse", "Olhar"},
+                                     {"Botão direito", "Segurar: postura de combate"},
                                      {"C", "Agachar ou levantar"}, {"E", "Pegar (só o gesto)"},
                                      {"G", "Acenar"}, {"P", "Trocar personagem (teste)"},
                                      {"Roda", "Zoom"}, {"Esc", "Voltar ao menu"},
                                      {"F3", "Mostrar ou esconder o painel"}};
             c.group("Comandos", right, y, col, 434);
-            for (int i = 0; i < 10; i++) {
-                c.label(keys[i][0], b, y + 28 + i * 40, 19, paper);
-                c.label(keys[i][1], b + 190, y + 28 + i * 40, 19, muted);
+            for (int i = 0; i < 11; i++) {
+                c.label(keys[i][0], b, y + 26 + i * 37, 19, paper);
+                c.label(keys[i][1], b + 190, y + 26 + i * 37, 19, muted);
             }
         } else if (tab == Audio) {
             c.group("Volume", left, y, col, 276);

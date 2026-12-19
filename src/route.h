@@ -1,4 +1,5 @@
 #pragma once
+#include "stance.h"
 #include <string>
 #include <vector>
 
@@ -7,11 +8,15 @@ struct Command {
     float x = 0, z = 0; // Movement keys: -1, 0 or 1.
     float aim = 0;      // Degrees: 0 down, 90 right, 180 up, 270 left on screen.
     bool run = false;
-    bool operator==(const Command &o) const { return x == o.x && z == o.z && aim == o.aim && run == o.run; }
+    Stance stance = Standing;
+    int action = NoAction;
+    bool operator==(const Command &o) const { return x == o.x && z == o.z && aim == o.aim && run == o.run &&
+                                                  stance == o.stance && action == o.action; }
 };
 // A recorded or handwritten walk, the same every time it runs. One item per line or ";":
 //   inicio -3.5 0 90       start in metres and where to look (optional)
-//   1.5s sd 200 correr     time, keys ("-" for none), aim in degrees and optional run
+//   1.5s sd 200 correr     time, keys ("-" for none), aim in degrees and optional words:
+//                          correr, a stance (agachado) or an action (acenar)
 // Time without "s" counts simulation steps of 1/120 s.
 struct Route {
     struct Leg {

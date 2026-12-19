@@ -27,12 +27,13 @@ struct Simulation {
     }
     void step(const Command &c) {
         before = player.speed;
-        player.step(c.x, c.z, c.aim * pi / 180, c.run, &world);
+        player.step(c.x, c.z, c.aim * pi / 180, c.run, &world, {c.stance, c.action});
     }
     // Rules that must hold after every step. Returns an empty text or what broke.
     std::string check() const {
         const Player &p = player;
         constexpr float slack = .02f;
+        const float radius = p.stance(&StanceInfo::radius);
         if (!std::isfinite(p.x + p.z + p.vx + p.vz + p.angle))
             return "valor inválido";
         // Someone who just lost top speed may still be slowing down.

@@ -31,6 +31,8 @@ int main() {
     Route route;
     assert(route.parse("inicio 1 2 90; 1.5s sd 200 correr # nota\n60 - 12.5").empty());
     assert(route.placed && route.x == 1 && route.steps() == 240 && route.legs[0].command.run);
+    assert(route.parse("1s w 0 agachado acenar").empty() && route.legs.back().command.stance == Crouching);
+    assert(route.legs.back().command.action == Waving);
     for (auto bad : {"abc", "1s", "1s q 0", "1s w 0 pular", "-1s w 0", "inicio 1"})
         assert(!Route().parse(bad).empty());
     // Every seed, in every scene, keeps the rules and repeats exactly, also after being saved.
@@ -52,6 +54,7 @@ int main() {
                 a.step(c);
                 b.step(d);
                 std::string error = a.check();
+                assert(a.player.feet[0].lift >= 0 && a.player.feet[1].lift >= 0);
                 if (!error.empty()) {
                     printf("semente %u passo %d x %.3f z %.3f: %s\n", seed, step, a.player.x, a.player.z, error.c_str());
                     return 1;
@@ -110,6 +113,50 @@ int main() {
             }
             assert(fabsf(p.speed - 4.6f) < .01f && fabsf(p.scale - bodyScale) < 1e-6f && fastest < std::max(run, 4.6f) + .01f);
         }
+    // Stances: each has its own speed, running stands up, and everything eases back exactly.
+    for (Stance stance : {Crouching, Crawling}) {
+        Player p;
+        for (int i = 0; i < 360; i++) {
+            float old = p.posture[stance];
+            p.step(0, 1, 0, false, nullptr, {stance, NoAction});
+            assert(p.posture[stance] - old < .05f);
+        }
+        assert(fabsf(p.speed - 1.85f * stanceTable[stance].speed) < .01f && p.posture[stance] == 1);
+        for (int i = 0; i < 480; i++)
+            p.step(0, 1, 0, true, nullptr, {stance, NoAction});
+        assert(p.posture[Standing] == 1 && fabsf(p.speed - 4.6f) < .01f);
+    }
+    // Actions: only the ones for the whole body stop the walk, and holding the key plays once.
+    for (int action : {Waving, PickUp}) {
+        Player p;
+        int played = 0;
+        for (int i = 0; i < 480; i++) {
+            p.step(0, 1, 0, false, nullptr, {Standing, i > 120 ? action : NoAction});
+            played += p.action == action;
+            if (i == 240)
+                assert(actionTable[action].whole ? p.speed < .01f : p.speed > 1.8f);
+            assert(p.actionBlend() >= 0 && p.actionBlend() <= 1);
+        }
+        assert(abs(played - int(actionTable[action].seconds * 120)) <= 2 && p.speed > 1.8f);
+    }
+    // Limp: the injured leg spends less time on the ground, and no planted foot slides.
+    for (float limp : {-1.f, 1.f}) {
+        Player p;
+        p.stats.limp = limp;
+        p.stats.walk = 1.1f;
+        int down[2] = {};
+        for (int i = 0; i < 2400; i++) {
+            Player old = p;
+            p.step(0, 1, 0, false);
+            for (int j : {0, 1}) {
+                down[j] += i > 600 && p.feet[j].planted;
+                if (old.feet[j].planted && p.feet[j].planted)
+                    assert(hypotf(p.feet[j].x - old.feet[j].x, p.feet[j].z - old.feet[j].z) < .0001f);
+            }
+        }
+        int hurt = limp > 0; // The second foot is the left one.
+        assert(down[hurt] < down[1 - hurt] * .9f);
+    }
     // Visual numbers: the reader understands the embedded file.
     Look look, fresh;
     assert(look.parse("\n" + file("src/look.def")).empty() && look.bubbleClear == fresh.bubbleClear);

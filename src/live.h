@@ -9,5 +9,5 @@ struct Live {
 
   private:
     double next = 0;
-    long looks = 0, shaders = 0, scenes = 0; // Last seen file times.
+    long looks = 0, shaders = 0, scenes = 0, models = 0; // Last seen file times.
 };

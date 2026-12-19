@@ -14,10 +14,10 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em cinco abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, personagem animado, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em cinco abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
-Zumbis, combate, armas, inventário, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, importação de modelos, troca de teclas e níveis de qualidade gráfica.
+Zumbis, combate, armas, inventário, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, troca de teclas e níveis de qualidade gráfica.
 
 ### Visão futura (não é autorização para fazer agora)
 Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks, LOD, veículos, roupas e armas no personagem, modos de jogo e persistência. Faça só o que for pedido. Não amplie uma tarefa por causa desta lista.
@@ -53,13 +53,14 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | Teste | Cobre |
 |---|---|
 | `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
-| `check_body` | malha única e fechada, limite de triângulos |
+| `check_body` | malha fechada, leitura dos GLB, `personagens.txt` e ossos ligados em qualquer movimento, nos dois corpos |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
-| `check_simulation` | cenas, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada e atributos mudando no meio deles |
+| `check_simulation` | cenas, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
 | `check_updater` | hash Git dos arquivos usado pela atualização |
 | `check_hwstats` | leituras de CPU, GPU e RAM dentro dos limites |
 | `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte, bolha e recarga de shaders |
 | `bench_grid` (opcional) | desempenho da grade |
+| `bench_avatar` (opcional, precisa de tela) | custo de 40 personagens de cada modelo |
 
 ### Ver o jogo sem atrapalhar quem usa o PC
 Menu, animação e visão precisam ser **olhados**, não só testados. O jogo abre direto na situação pedida, tira a foto e fecha, sem janela na tela do usuário:
@@ -74,7 +75,7 @@ scripts/fotos.sh                                                              # 
 
 As fotos saem idênticas a cada execução. `fotos.sh` diz quais mudaram: rode antes e depois da sua mudança e olhe só essas (a versão anterior fica em `build-64/fotos-antes`). Se nada visual deveria mudar, nenhuma pode mudar. Ao criar algo visual, inclua uma linha em `tests/fotos.txt`.
 
-Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR [correr]`, separados por `;` ou linha: `1.5s sd 200 correr`. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--gravar rota.txt`, e a IA repete com `--trajeto rota.txt`.
+Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR [correr] [agachado] [acenar]`, separados por `;` ou linha: `1.5s sd 200 correr`. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--gravar rota.txt`, e a IA repete com `--trajeto rota.txt`.
 
 ### Simular sem janela
 ```sh
@@ -83,7 +84,7 @@ Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR [correr]`, separados por `;`
 Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com erro se o personagem sair da sala, entrar num objeto ou passar da velocidade máxima. A mesma semente repete tudo.
 
 ### Ajustar com o jogo aberto
-`./build-64/EndlessDead --dev . --tela jogo` relê `src/look.def`, `src/shaders/` e a cena sempre que são salvos. Se houver erro, avisa no terminal e mantém o anterior. Compile no fim: a versão dos jogadores leva números e shaders embutidos.
+`./build-64/EndlessDead --dev . --tela jogo` relê `src/look.def`, `src/shaders/`, a cena, `personagens.txt` e os modelos sempre que são salvos. Se houver erro, avisa no terminal e mantém o anterior. Compile no fim: a versão dos jogadores leva números e shaders embutidos.
 
 ## 3. Mapa do código
 
@@ -99,8 +100,12 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Altura e velocidades de cada personagem, efeitos de traits e ferimentos | `src/stats.h` |
 | Velocidade, aceleração, giro do personagem | `src/motion.h` (`Player::step`) |
 | Passos, apoio dos pés, ritmo das pernas | `src/gait.h` (`animate`, `pivot`, `swingKey`) |
-| Pose dos ossos, braços, tronco, cores | `src/avatar.cpp`, `src/avatar.h` (`Skin`) |
-| Formato do corpo | `src/body.cpp` |
+| Posturas e ações: nomes, velocidade, raio, duração | `src/stance.h` |
+| Pose dos ossos, agachar, mancar, mistura de animações | `src/pose.cpp` |
+| Malha e cores de cada personagem na tela | `src/avatar.cpp` |
+| Corpo padrão, medidas do esqueleto (`Rig`) | `src/body.cpp`, `src/body.h` |
+| Leitura dos modelos e animações GLB | `src/model.cpp`, regras em `modelos/LEIA.md` |
+| Lista de personagens | `assets/personagens.txt`, lido por `src/cast.cpp` |
 | Cone de visão, sombras, memória | `src/vision.cpp` |
 | Shaders | `src/shaders/*.glsl` |
 | Números da bolha e da visão | `src/look.def` |
@@ -124,6 +129,8 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 - Mundo em **metros**, no plano XZ. X cresce para a direita e Z para baixo na tela. Ângulo 0 aponta para +Z.
 - `src/build.h` usa **centímetros inteiros**, a partir do canto mínimo. `placeAngled` usa o centro.
 - `Gait` (incluindo `feet`) usa **unidades do corpo**: metros divididos por `scale` do próprio personagem (`bodyScale` é só o padrão, de 1,75 m). Converta ao misturar com o mundo.
+- Nos pares, o índice 0 (`feet[0]`, `Thigh`, `LeftHand`) é o lado **direito** do personagem, em x negativo. O 1 é o esquerdo.
+- `Body` é compartilhado e não muda. O que é de cada personagem fica em `Avatar`.
 - Os objetos são 2D com altura visual (`rise`). Não há física vertical.
 - `visual` zero é o desenho de teste. Sprites começam em 1, em `Room::sprites`.
 - ID de objeto zero significa "nenhum". IDs removidos são reutilizados.
@@ -138,7 +145,11 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Nova opção:** campo `int` em `Options`, uma linha em `fields` (`src/options.cpp`) e o controle na aba, em `src/menu.cpp`. Salvar, carregar, limitar e restaurar saem da tabela. Aplique o efeito onde for usado. Não mostre opção que não faz nada.
 
-**Mudar um personagem (skill, trait, ferimento):** cada `Player` tem `stats` (altura, andar, lado, correr), que pode mudar a qualquer passo. Guarde a base e a lista de efeitos e recalcule sempre do zero: `player.stats = resolve(base, {alto, pernaFerida})`. Não desfaça efeito na conta. A altura muda aos poucos (`Player::growth`), a velocidade pela aceleração normal, e a animação se ajusta sozinha. Nunca escreva altura ou velocidade fixa no código novo. Para experimentar: `--atributo altura=2.0 --atributo correr=3`. Atributo novo: campo em `Stats`, linha em `statFields` e o uso. Ainda não existem a lista de efeitos, a escolha no início nem animação de mancar.
+**Novo modelo ou animação:** siga `modelos/LEIA.md`. O arquivo vai em `assets/`, sem subpasta, porque a atualização dos jogadores só lê arquivos soltos. A animação usa as medidas do esqueleto: nunca escreva tamanho de perna ou braço fixo em `pose.cpp`, use `rig`.
+
+**Nova postura ou ação:** uma linha na tabela de `src/stance.h`. O nome dela é o nome da animação e a palavra do trajeto. A tecla fica em `Room::frame`.
+
+**Mudar um personagem (skill, trait, ferimento):** cada `Player` tem `stats` (altura, andar, lado, correr, mancar), que pode mudar a qualquer passo. Guarde a base e a lista de efeitos e recalcule sempre do zero: `player.stats = resolve(base, {alto, pernaFerida})`. Não desfaça efeito na conta. A altura muda aos poucos (`Player::growth`), a velocidade pela aceleração normal, e a animação se ajusta sozinha. Nunca escreva altura ou velocidade fixa no código novo. Para experimentar: `--atributo altura=2.0 --atributo correr=3`. Atributo novo: campo em `Stats`, linha em `statFields` e o uso. `mancar` vai de -1 (perna direita) a 1 (esquerda) e só muda o jeito de andar: a velocidade menor vem de `andar` e `correr`. Ainda não existem a lista de efeitos nem a escolha no início.
 
 **Mudar velocidade ou animação:** altere `Player::step` ou `gait.h`, rode `check_motion` e olhe o personagem de lado, de frente e nas diagonais, em zoom perto e longe, parado, partindo, correndo, freando e invertendo. Ajuste o teste somente se o comportamento desejado mudou.
 
@@ -152,6 +163,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 - **Corrida:** com Shift, corpo e olhar seguem o WASD, não o mouse. É intencional.
 - **Curvas na corrida:** mudar até 45° (apertar ou soltar uma tecla) mantém a velocidade máxima e faz uma curva curta. De 90° em diante, o personagem freia.
 - **Pés apoiados não deslizam**, o quadril não vai para a frente do tronco ao arrancar e a pose de corrida não parece "sentada". Esses defeitos já existiram e foram corrigidos.
+- **Agachar** com C, a 55% da velocidade de andar. Correr levanta o personagem.
 - **Giro de 180° parado** em cerca de 0,5 s, com reposicionamento dos pés.
 - **Visão:** 190°, bordas suaves. Preto puro só no que nunca foi visto. Áreas lembradas ficam levemente escuras.
 - **Bolha e recorte convivem.** A bolha mostra sempre o personagem atrás de objetos. O recorte abre objetos que tapam piso visível, perto ou longe. Vale sempre o mais transparente dos dois: aproximar-se nunca pode deixar sólida uma parte já transparente. A base do objeto nunca abre nem escurece: o corpo é desenhado por cima dela. Remover um ao mexer no outro já foi um erro.
@@ -165,7 +177,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 - Solução mais simples que resolva. Structs, funções e vetores. Sem herança profunda, templates complicados, ECS ou abstração sem uso.
 - Arquivos pequenos, um assunto por arquivo, mudanças localizadas. Siga o estilo do arquivo (4 espaços, cerca de 110 colunas).
 - Nada de alocação por quadro, estado global mutável ou consulta ao mundo inteiro. Use `world.visit` com uma área.
-- Simulação (`stats.h`, `motion.h`, `gait.h`, `world.h`, `build.h`) não inclui Raylib nem lê entrada. Isso permite testar sem janela e, depois, rodar num servidor.
+- Simulação (`stats.h`, `stance.h`, `motion.h`, `gait.h`, `world.h`, `build.h`) não inclui Raylib nem lê entrada. Isso permite testar sem janela e, depois, rodar num servidor.
 - Aleatório ou procedural sempre com semente fixa.
 - Dependência nova só com aprovação. Não edite `vendor/`.
 - Otimize com medição, não por palpite. Comentários explicam o porquê.
@@ -187,6 +199,7 @@ Antes de um pedido grande ou ambíguo, confirme com a pessoa o que ela quer ver 
 - A textura da visão cobre uma região local (`Vision::init`). Num mundo grande ela precisa acompanhar a câmera, e a exploração deve ser salva por chunk.
 - `World::unload` existe, mas não há carregamento automático nem gravação de chunks.
 - Os quatro volumes são salvos, mas não há áudio.
+- Agachar ainda não muda o campo de visão nem o que fica escondido: a visão é 2D e ignora alturas.
 - MSAA só muda ao reiniciar.
 - Falta testar em Intel HD 4000 real e trocar a resolução em tela cheia em monitores variados.
 - Ideias oferecidas e ainda sem resposta: pôr móveis na sala de teste e um trote de costas a cerca de 2,1 m/s.

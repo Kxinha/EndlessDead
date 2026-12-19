@@ -1,7 +1,7 @@
 #pragma once
+#include "cast.h"
 #include "options.h"
 #include "route.h"
-#include "stats.h"
 #include <string>
 #include <vector>
 
@@ -18,17 +18,19 @@ struct Launch {
     std::string photo, record, dev, screen = "jogo";
     std::vector<std::string> settings; // "key=value" pairs.
     Route route;
-    Stats stats;
+    Character character{"padrao", "", {}, {}};
+    std::string assets = "assets";
     std::string scene, sceneFile; // Text and where it came from.
 
     Launch(int count, char **args);
     // Photos use the default options, never the player's file, so they are repeatable.
     void applySettings(Options &options);
-    // Reads the scene. Call from the game folder. Only an explicit --cena can stop the game.
+    // Reads the scene and the character. Call from the game folder. Only an explicit --cena can stop the game.
     void loadScene();
     // Runs without a window and prints a log. Returns the exit code.
     int simulate();
 
   private:
+    std::vector<std::pair<float Stats::*, float>> changes; // On top of the character.
     void fail(const std::string &why);
 };

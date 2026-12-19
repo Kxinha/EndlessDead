@@ -1,12 +1,97 @@
 #undef NDEBUG
-#include "body.h"
+#include "cast.h"
+#include "pose.h"
+#include "route.h"
+#include "simulation.h"
 #include <cstddef>
 #include <cassert>
 #include <map>
 #include <set>
 #include <utility>
 #include <vector>
+static std::string asset(const std::string &name) { return std::string(SOURCE_DIR) + "/" + name; }
+static float far(Vector3 a, Vector3 b) { return Vector3Distance(a, b); }
+static Vector3 left(Vector3 v, int j) { return {j ? v.x : -v.x, v.y, v.z}; }
+// Every limb stays in one piece, with its own length, and nothing goes through the floor.
+// The arms of the built-in body were always a few millimetres off their joints.
+static void checkBody(const Rig &r, const Frame *f, float slack) {
+    assert(far(f[Spine].point(r.neck), f[Head].point(r.neck)) < .001f);
+    for (int j : {0, 1}) {
+        int i = 5 * j;
+        assert(far(f[Pelvis].point(left(r.hip, j)), f[Thigh + i].point(left(r.hip, j))) < .002f + slack);
+        assert(far(f[Thigh + i].point(left(r.knee, j)), f[Shin + i].point(left(r.knee, j))) < .002f + slack);
+        assert(far(f[Shin + i].point(left(r.ankle, j)), f[Foot + i].point(left(r.ankle, j))) < .002f + slack);
+        assert(far(f[Foot + i].point(left(r.ball, j)), f[LeftToe + j].point(left(r.ball, j))) < .001f);
+        assert(far(f[Spine].point(left(r.shoulder, j)), f[Arm + i].point(left(r.shoulder, j))) < .001f);
+        assert(far(f[Arm + i].point(left(r.elbow, j)), f[Forearm + i].point(left(r.elbow, j))) < .008f);
+        assert(far(f[Forearm + i].point(left(r.wrist, j)), f[LeftHand + j].point(left(r.wrist, j))) < .012f);
+        assert(f[Foot + i].point(left(r.ankle, j)).y > r.ankle.y - .03f);
+    }
+    for (int i = 0; i < Bones; i++)
+        for (auto v : {f[i].x, f[i].y, f[i].z})
+            assert(fabsf(Vector3Length(v) - 1) < .001f);
+}
+static void checkModels() {
+    Body own, base, woman, shared;
+    own.geometry();
+    assert(base.load(asset("modelos/base.glb")).empty() && woman.load(asset("assets/mulher.glb")).empty());
+    assert(shared.loadClips(asset("assets/animacoes.glb")).empty());
+    // The file made in Blender is the built-in body.
+    assert(base.faces.size() == own.geometry().size() && base.tints.size() == 4);
+    for (auto key : {&Rig::hip, &Rig::knee, &Rig::ankle, &Rig::ball, &Rig::shoulder, &Rig::elbow, &Rig::wrist, &Rig::neck})
+        assert(far(base.rig.*key, own.rig.*key) < .002f);
+    assert(fabsf(base.rig.eyes.y - own.rig.eyes.y) < .01f && fabsf(base.rig.eyes.z - own.rig.eyes.z) < .02f);
+    assert(woman.image.data && woman.rig.shoulder.x < own.rig.shoulder.x - .015f);
+    const Clip *wave = shared.clip("acenar"), *pick = shared.clip("pegar");
+    assert(wave && pick && wave->arms[0] && !wave->arms[1] && !shared.clip("nada"));
+    assert(!Body().load(asset("assets/debug.txt")).empty() && !Body().load(asset("nada.glb")).empty());
+    assert(!Body().load(asset("assets/animacoes.glb")).empty()); // No mesh.
+    // Any movement, stance, limp and clip on both bodies.
+    for (unsigned seed = 1; seed <= 12; seed++) {
+        Simulation game;
+        game.world.limits = {-10, -8, 10, 8};
+        game.start(0, 0, 0);
+        game.player.stats.limp = seed % 3 - 1.f;
+        Route route = Route::random(seed, 120 * 40);
+        Command c;
+        while (route.next(c)) {
+            game.step(c);
+            const Player &p = game.player;
+            for (const Rig *rig : {&own.rig, &woman.rig}) {
+                Frame frames[Bones], before[Bones];
+                pose(p, *rig, frames);
+                std::copy(frames, frames + Bones, before);
+                checkBody(*rig, frames, 0);
+                for (auto *clip : {wave, pick}) {
+                    Frame played[Bones];
+                    std::copy(before, before + Bones, played);
+                    play(sample(*clip, .5f), *clip, clip == pick, .6f, p.angle, *rig, played);
+                    checkBody(*rig, played, clip == pick ? 0 : .001f);
+                    if (clip == wave) // The legs never notice.
+                        for (int i : {int(Pelvis), int(Thigh), int(Shin), int(Foot), Thigh + 5, Shin + 5, Foot + 5})
+                            assert(far(played[i].offset, before[i].offset) == 0);
+                }
+            }
+        }
+    }
+    for (Body *b : {&base, &woman})
+        UnloadImage(b->image);
+}
+static void checkCharacters() {
+    std::string text;
+    std::vector<Character> list;
+    assert(readText(asset("assets/personagens.txt"), text) && readCharacters(text, list).empty());
+    assert(list.size() >= 2 && list[0].file.empty() && list[1].stats.height == 1.65f);
+    assert(readCharacters("personagem a b.glb\ncor camisa 1 2 3\naltura 1.9 # nota", list).empty());
+    assert(list.size() == 1 && list[0].colors[0].color.b == 3 && list[0].stats.height == 1.9f);
+    for (auto bad : {"", "altura 1.7", "personagem", "personagem a ../b.glb", "personagem a\npersonagem a",
+                     "personagem a\naltura 9", "personagem a\naltura", "personagem a\npeso 3", "personagem a\ncor pele 1 2",
+                     "personagem a\ncor pele 1 2 300", "personagem a b.glb c"})
+        assert(!readCharacters(bad, list).empty() && list.size() == 1);
+}
 int main() {
+    checkModels();
+    checkCharacters();
     Body body;
     auto faces = body.geometry();
     assert(faces.size() <= 4500 && !faces.empty());

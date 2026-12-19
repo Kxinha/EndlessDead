@@ -22,6 +22,23 @@ void Live::poll(Room &room) {
     if (changed(shaders, sum))
         fprintf(stderr, "shaders: %s\n",
                 room.vision.loadShaders(source + "shaders") ? "recarregados" : "com erro, mantidos os anteriores");
+    // Files of the characters, also when Blender exports over them.
+    sum = GetFileModTime((folder + "/assets/personagens.txt").c_str()) + GetFileModTime((folder + "/assets/animacoes.glb").c_str());
+    for (auto &c : room.cast.characters)
+        if (!c.file.empty())
+            sum += GetFileModTime((folder + "/assets/" + c.file).c_str());
+    bool loaded = models != 0;
+    if (changed(models, sum) && loaded) {
+        room.avatar.close();
+        room.cast.close();
+        error = room.cast.open(folder + "/assets");
+        const Character *who = room.cast.find(room.who);
+        std::string worse = room.become(who ? *who : room.cast.characters[0]);
+        if (!room.avatar.body) // Something to see until the file is right.
+            room.cast.dress(room.avatar, {});
+        error = error.empty() ? worse : error;
+        fprintf(stderr, "personagens: %s\n", error.empty() ? "recarregados" : error.c_str());
+    }
     bool first = !scenes;
     if (changed(scenes, GetFileModTime(scene.c_str())) && !first && readText(scene, text)) {
         float x = room.player.x, z = room.player.z, aim = room.player.angle * 180 / pi;

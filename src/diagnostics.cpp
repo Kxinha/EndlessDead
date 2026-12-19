@@ -65,9 +65,13 @@ struct Line {
 const char *footState(const Player &p) {
     if (p.stepping < 0)
         return "os dois no chão";
-    return p.stepping == 0 ? "esquerdo no ar" : "direito no ar";
+    return p.stepping == 0 ? "direito no ar" : "esquerdo no ar";
 }
 const char *moveState(const Player &p, bool sprinting) {
+    if (p.action)
+        return actionTable[p.action].whole ? "pegando algo" : "acenando";
+    if (p.posture[Standing] < .5f)
+        return p.speed < .05f ? "agachado" : "andando agachado";
     if (p.fastPivot)
         return "girando no lugar";
     if (p.speed < .05f)

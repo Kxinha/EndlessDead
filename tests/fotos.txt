@@ -21,3 +21,10 @@ baixo --atributo altura=1.6 --pos -1,-1.6 --olhar 60 --zoom 150
 corrida-alto --atributo altura=2.0 --atributo correr=5.5 --trajeto "inicio -8 3 90; 1.5s d 90 correr" --fotos 12 --zoom 130 --tamanho 480x400
 corrida-baixo --atributo altura=1.6 --atributo correr=5.5 --trajeto "inicio -8 3 90; 1.5s d 90 correr" --fotos 12 --zoom 130 --tamanho 480x400
 ferido --atributo andar=0.9 --atributo correr=2.2 --trajeto "inicio -8 3 90; 1.5s d 90 correr" --fotos 12 --zoom 130 --tamanho 480x400
+mulher --personagem mulher --trajeto "inicio 5 3 0; 0.5s - 0; 0.5s - 90; 0.5s - 180; 0.5s - 270" --fotos 9 --tamanho 480x400 --zoom 300
+mulher-corrida --personagem mulher --trajeto "inicio -8 3 90; 0.9s d 90; 1.2s d 90 correr" --fotos 12 --tamanho 480x400 --zoom 200
+agachar --trajeto "inicio 3 3 90; 0.5s - 90 agachado; 1.5s d 90 agachado; 0.5s - 0 agachado; 0.4s - 0" --fotos 12 --tamanho 480x400 --zoom 250
+mulher-agachar --personagem mulher --trajeto "inicio 3 3 0; 0.5s - 0 agachado; 1.2s s 0 agachado; 0.3s - 0 agachado" --fotos 9 --tamanho 480x400 --zoom 250
+mancar --atributo mancar=1 --atributo andar=1.1 --trajeto "inicio 3 3 0; 0.8s s 0; 1.8s d 90" --fotos 16 --tamanho 480x400 --zoom 250
+acenar --trajeto "inicio 3 3 30; 0.2s - 30; 1.1s - 30 acenar; 0.9s d 90 acenar; 0.5s - 90" --fotos 12 --tamanho 480x400 --zoom 250
+mulher-pegar --personagem mulher --trajeto "inicio 3 3 60; 0.1s - 60; 1.6s - 60 pegar" --fotos 12 --tamanho 480x400 --zoom 250

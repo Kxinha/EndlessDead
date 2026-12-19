@@ -1,5 +1,6 @@
 #pragma once
 #include "gait.h"
+#include "stance.h"
 #include "stats.h"
 #include "world.h"
 struct Player : Gait {
@@ -8,8 +9,47 @@ struct Player : Gait {
     float x = 0, z = 0, vx = 0, vz = 0, angle = 0, twist = 0, speed = 0, phase = 0, time = 0, move = 0,
           run = 0, travelX = 0, travelZ = 0;
     float turnVelocity = 0, turnLoad = 0, accelX = 0, accelZ = 0;
-    void step(float dx, float dz, float aim, bool sprint, const World *world = nullptr) {
+    float posture[Stances] = {1, 0, 0}; // Share of each stance. The sum is 1.
+    int action = NoAction, asked = NoAction;
+    float actionTime = 0;
+
+    // Average of a number of the stance table.
+    float stance(float StanceInfo::*value) const {
+        float sum = 0;
+        for (int i = 0; i < Stances; i++)
+            sum += posture[i] * stanceTable[i].*value;
+        return sum;
+    }
+    // Eases the action in and out.
+    float actionBlend() const {
+        return smooth(std::min(actionTime / .18f, (actionTable[action].seconds - actionTime) / .25f));
+    }
+    void step(float dx, float dz, float aim, bool sprint, const World *world = nullptr, Intent intent = {}) {
         time += dt;
+        if (action && (actionTime += dt) >= actionTable[action].seconds)
+            action = NoAction;
+        if (intent.action != asked && intent.action && !action) {
+            action = intent.action;
+            actionTime = 0;
+        }
+        asked = intent.action;
+        if (actionTable[action].whole) {
+            dx = dz = 0;
+            aim = angle;
+        }
+        // Running stands up first.
+        if (sprint && (dx || dz))
+            intent.stance = Standing;
+        bool settled = true;
+        for (int i = 0; i < Stances; i++) {
+            posture[i] += .045f * ((i == intent.stance) - posture[i]);
+            settled = settled && fabsf((i == intent.stance) - posture[i]) < .0005f;
+        }
+        if (settled)
+            for (int i = 0; i < Stances; i++)
+                posture[i] = i == intent.stance;
+        sprint = sprint && posture[Standing] > .75f;
+        limp += std::clamp(stats.limp - limp, -1.5f * dt, 1.5f * dt);
         // Tolerant comparison: 32-bit builds keep extra digits. The last step lands exactly on the target.
         float size = stats.height / modelHeight, gap = size - scale, most = growth / modelHeight * dt;
         if (fabsf(gap) > 1e-6f)
@@ -67,7 +107,7 @@ struct Player : Gait {
                                 smooth((fabsf(turnVelocity) - 1.45f) / 2.25f));
         strain *= 1 - carry;
         turnLoad += (strain - turnLoad) * (strain > turnLoad ? .115f : .044f);
-        float top = stats.walk;
+        float top = stats.walk, pace = stance(&StanceInfo::speed);
         // Sideways: a quick shuffle with a short flight phase. See README for the sources.
         float lateral = smooth((fabsf(dx * cosf(angle) - dz * sinf(angle)) - .72f) / .25f);
         top += lateral * (stats.side - top);
@@ -75,6 +115,7 @@ struct Player : Gait {
         if (running)
             top = std::min(stats.run, 1.75f) * smooth((facing + .10f) / .55f) +
                   std::max(0.f, stats.run - 1.75f) * std::max(carry, smooth((facing - .74f) / .24f));
+        top *= pace;
         float goal = top + (std::min(top, 1.37f) - top) * turnLoad;
         float oldX = vx, oldZ = vz;
         float ax = dx * goal - vx, az = dz * goal - vz;
@@ -109,18 +150,19 @@ struct Player : Gait {
         vx += accelX * dt;
         vz += accelZ * dt;
         // The eased push lags behind the curve, which would add a little speed.
-        float pace = hypotf(vx, vz), fastest = std::max(stats.run, speed);
-        if (carry > 0 && pace > fastest) {
-            vx *= fastest / pace;
-            vz *= fastest / pace;
+        float now = hypotf(vx, vz), fastest = std::max(stats.run, speed);
+        if (carry > 0 && now > fastest) {
+            vx *= fastest / now;
+            vz *= fastest / now;
         }
         if (!dx && !dz && hypotf(vx, vz) < .03f)
             vx = vz = accelX = accelZ = 0;
         x += vx * dt;
         z += vz * dt;
         if (world) {
+            const float radius = stance(&StanceInfo::radius);
             world->collide(x, z, vx, vz, radius);
-            auto axis = [](float &p, float &v, float lo, float hi) {
+            auto axis = [radius](float &p, float &v, float lo, float hi) {
                 float bounded = std::clamp(p, lo + radius, hi - radius);
                 if (p != bounded) {
                     p = bounded;

@@ -77,6 +77,50 @@ static void checkModels() {
     for (Body *b : {&base, &woman})
         UnloadImage(b->image);
 }
+// The crouched guard covers the face of any body, walking or turning, and never jerks.
+static void checkGuard() {
+    Body own, woman;
+    own.geometry();
+    assert(woman.load(asset("assets/mulher.glb")).empty());
+    for (const Rig *rig : {&own.rig, &woman.rig})
+        for (unsigned seed = 1; seed <= 10; seed++) {
+            Simulation game;
+            game.world.limits = {-10, -8, 10, 8};
+            game.start(0, 0, 0);
+            Route route = Route::random(seed, 120 * 30);
+            Command c;
+            Vector3 last[2] = {};
+            float twist = 0; // The hands follow the head, which turns at once when the aim reverses.
+            for (int step = 0; route.next(c); step++) {
+                c.run = false;
+                c.action = NoAction;
+                c.stance = step % 600 < 400 ? Crouching : Standing;
+                game.step(c);
+                const Player &p = game.player;
+                Frame f[Bones];
+                pose(p, *rig, f);
+                checkBody(*rig, f, 0);
+                Vector3 chin = f[Head].point({0, rig->neck.y + .055f, rig->eyes.z});
+                Vector3 skull = f[Head].point({0, rig->eyes.y, 0});
+                for (int j : {0, 1}) {
+                    Vector3 wrist = f[LeftHand + j].point(left(rig->wrist, j));
+                    Vector3 elbow = f[Forearm + 5 * j].point(left(rig->elbow, j));
+                    Vector3 fist = wrist + f[LeftHand + j].rotate(left(rig->hand, j)) * .08f;
+                    // Seen from the chest, so only the arms count.
+                    Vector3 place = inverse(f[Spine]).rotate(wrist - f[Spine].offset);
+                    if (step)
+                        assert(far(place, last[j]) < .06f + .25f * fabsf(p.twist - twist));
+                    last[j] = place;
+                    if (p.posture[Crouching] == 1) {
+                        assert(far(wrist, chin) < .26f && elbow.y < wrist.y - .08f);
+                        assert(far(fist, skull) > .13f);
+                    }
+                }
+                twist = p.twist;
+            }
+        }
+    UnloadImage(woman.image);
+}
 static void checkCharacters() {
     std::string text;
     std::vector<Character> list;
@@ -91,6 +135,7 @@ static void checkCharacters() {
 }
 int main() {
     checkModels();
+    checkGuard();
     checkCharacters();
     Body body;
     auto faces = body.geometry();

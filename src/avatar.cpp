@@ -47,6 +47,7 @@ bool Avatar::paint(const std::string &part, Color color) {
 Vector3 Avatar::update(const Player &p) {
     Frame frames[Bones];
     pose(p, body->rig, frames);
+    const float fist = std::max(p.run, 1 - p.posture[Standing]);
     for (int i = Crouching; i < Stances; i++) {
         const Clip *still = stances[i][0], *moving = stances[i][1];
         if (p.posture[i] <= 0 || (!still && !moving))
@@ -77,7 +78,7 @@ Vector3 Avatar::update(const Player &p) {
             if (v.b == LeftHand)
                 rest.x = -rest.x;
             float reach = Vector3DotProduct(rest - body->rig.wrist, body->rig.hand);
-            float curl = smooth((reach - .045f) / .132f) * p.run;
+            float curl = smooth((reach - .045f) / .132f) * fist;
             q += b.y * (.066f * curl) + b.x * ((v.b == LeftHand ? 1.f : -1.f) * .019f * curl);
         }
         n = Vector3Normalize(n);

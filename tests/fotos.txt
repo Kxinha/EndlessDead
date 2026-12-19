@@ -28,3 +28,5 @@ mulher-agachar --personagem mulher --trajeto "inicio 3 3 0; 0.5s - 0 agachado; 1
 mancar --atributo mancar=1 --atributo andar=1.1 --trajeto "inicio 3 3 0; 0.8s s 0; 1.8s d 90" --fotos 16 --tamanho 480x400 --zoom 250
 acenar --trajeto "inicio 3 3 30; 0.2s - 30; 1.1s - 30 acenar; 0.9s d 90 acenar; 0.5s - 90" --fotos 12 --tamanho 480x400 --zoom 250
 mulher-pegar --personagem mulher --trajeto "inicio 3 3 60; 0.1s - 60; 1.6s - 60 pegar" --fotos 12 --tamanho 480x400 --zoom 250
+guarda --trajeto "inicio 3 3 90; 0.1s - 90; 0.5s - 90 agachado; 0.5s - 45 agachado; 0.5s - 0 agachado; 0.5s - 180 agachado" --fotos 16 --tamanho 480x400 --zoom 315
+mulher-guarda --personagem mulher --trajeto "inicio 3 3 60; 0.6s - 60 agachado; 1.2s d 60 agachado" --fotos 12 --tamanho 480x400 --zoom 315

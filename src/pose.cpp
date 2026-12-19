@@ -38,6 +38,31 @@ float curve(float phase, const std::array<float, 8> &keys) {
 float freedom(const StepFoot &foot) {
     return foot.planted ? 0.f : smooth(foot.progress * 6) * (1 - smooth((foot.progress - .72f) / .28f));
 }
+// Crouched with empty hands: a boxing guard, orthodox, with the left hand ahead. The hands follow the
+// chin, so any body covers its own face. See README for the sources.
+void guard(const Player &p, const Rig &rig, const Frame *bones, int j, float low, float weight, V shoulder, V &elbow,
+           V &wrist) {
+    float sign = j ? 1.f : -1.f, ease = smooth(low), breath = sinf(p.time * 2.35f);
+    // Between the aim of the head and the turn of the chest.
+    V front = Vector3Normalize(V{bones[Head].z.x + bones[Spine].z.x, 0, bones[Head].z.z + bones[Spine].z.z});
+    V out = Vector3CrossProduct(up, front) * sign;
+    V chin = bones[Head].point({0, rig.neck.y + .055f, rig.eyes.z});
+    // The wrist stays under the fist: the lead fist at eye level, the rear one beside the chin.
+    V hand = j ? chin + front * .185f + out * .055f - up * .035f : chin + front * .075f + out * .085f - up * .075f;
+    // Steps and breath only rock the guard.
+    hand += front * (.012f * sign * weight) + up * (.005f * breath + .008f * fabsf(weight));
+    // The hands rise in front of the body, not through it.
+    hand = Vector3Lerp(wrist, hand, ease) + front * (.12f * ease * (1 - ease));
+    V line = hand - shoulder;
+    float reach = std::clamp(Vector3Length(line), .12f, rig.upper + rig.fore - .002f);
+    line = Vector3Normalize(line);
+    wrist = shoulder + line * reach;
+    // Elbows down, close to the ribs.
+    V pole = Vector3Lerp(Vector3Normalize(elbow - shoulder), up * -.95f + out * .24f + front * .12f, ease);
+    pole = Vector3Normalize(pole - line * Vector3DotProduct(pole, line));
+    float along = (rig.upper * rig.upper - rig.fore * rig.fore + reach * reach) / (2 * reach);
+    elbow = shoulder + line * along + pole * sqrtf(std::max(0.f, rig.upper * rig.upper - along * along));
+}
 } // namespace
 void pose(const Player &p, const Rig &rig, Frame *bones) {
     // Heights were authored for the built-in legs.
@@ -211,9 +236,6 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
             -.095f + m * (drive * (walk + .115f) + r * (drive * (sprint + .38f - walk - .115f) - .27f));
         float balance = m * (1 - r) * (.18f * fabsf(across) + .14f * std::max(0.f, -along));
         float fore = arm + .255f + m * (flexWalk - .255f + r * (flexRun - flexWalk)) + balance;
-        // Crouched, the forearms come forward over the knees.
-        arm += .16f * low;
-        fore += .72f * low;
         V shoulderRest = mirror(rig.shoulder, sign), elbowRest = mirror(rig.elbow, sign),
           handRest = mirror(rig.wrist, sign);
         V shoulder = bones[Spine].point(shoulderRest);
@@ -225,6 +247,8 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
         V wrist = elbow + Vector3Normalize(plane * sinf(fore) - up * cosf(fore) -
                                            right * (sign * (.063f + .152f * r))) *
                               rig.fore;
+        if (low > 0)
+            guard(p, rig, bones, j, low, weight, shoulder, elbow, wrist);
         bones[Arm + i] = bone(shoulderRest, elbowRest, shoulder, elbow, right);
         bones[Forearm + i] = bone(elbowRest, handRest, elbow, wrist, right);
         // Let the hand follow the forearm with a small relaxed wrist bend.

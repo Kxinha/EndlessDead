@@ -1,0 +1,341 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <unordered_map>
+#include <vector>
+
+struct Box {
+    float x, z, right, front;
+    bool overlaps(Box b) const { return x <= b.right && right >= b.x && z <= b.front && front >= b.z; }
+};
+struct Ground {
+    float x, z;
+};
+enum Property : unsigned { Solid = 1, Opaque = 2, StopsShot = 4, Cutaway = 8 };
+using ObjectId = unsigned;
+struct Fixture {
+    Box box;    // Always the axis-aligned bounds, also for turned objects.
+    float rise; // Extrusion in projected ground metres.
+    unsigned flags;
+    uint16_t visual = 0; // Shared sprite index, zero selects the debug material.
+    bool seen = false;
+    // Only for free angles, see turnedBox. Zero half sizes mean a straight box.
+    float halfW = 0, halfD = 0, c = 1, s = 0;
+    float open = 0; // Drawing only: 1 lets the bubble around the player cut through.
+
+    bool turned() const { return halfW > 0; }
+    Ground center() const { return {(box.x + box.right) / 2, (box.z + box.front) / 2}; }
+    // World to object axes, relative to the centre, and a direction back to the world.
+    Ground local(float x, float z) const {
+        auto m = center();
+        return {(x - m.x) * c + (z - m.z) * s, (z - m.z) * c - (x - m.x) * s};
+    }
+    Ground outward(float u, float v) const { return {u * c - v * s, u * s + v * c}; }
+    // Ring order, shared by shadows and sight tests.
+    void corners(Ground out[4]) const {
+        if (!turned()) {
+            out[0] = {box.x, box.z};
+            out[1] = {box.right, box.z};
+            out[2] = {box.right, box.front};
+            out[3] = {box.x, box.front};
+            return;
+        }
+        auto m = center();
+        for (int i = 0; i < 4; i++) {
+            auto p = outward(i == 1 || i == 2 ? halfW : -halfW, i > 1 ? halfD : -halfD);
+            out[i] = {m.x + p.x, m.z + p.z};
+        }
+    }
+    Ground nearest(float x, float z) const {
+        if (!turned())
+            return {std::clamp(x, box.x, box.right), std::clamp(z, box.z, box.front)};
+        auto l = local(x, z), m = center();
+        auto p = outward(std::clamp(l.x, -halfW, halfW), std::clamp(l.z, -halfD, halfD));
+        return {m.x + p.x, m.z + p.z};
+    }
+    // Mean Z of the footprint along a vertical line at x.
+    float middle(float x) const {
+        if (!turned())
+            return center().z;
+        Ground p[4];
+        corners(p);
+        float lo = INFINITY, hi = -INFINITY;
+        for (int i = 0; i < 4; i++) {
+            Ground a = p[i], b = p[(i + 1) % 4];
+            if (x < std::min(a.x, b.x) || x > std::max(a.x, b.x) || a.x == b.x)
+                continue;
+            float z = a.z + (b.z - a.z) * (x - a.x) / (b.x - a.x);
+            lo = std::min(lo, z);
+            hi = std::max(hi, z);
+        }
+        return lo > hi ? center().z : (lo + hi) / 2;
+    }
+};
+// Separating-axis test. Positive gap ignores contacts shallower than it.
+inline bool overlap(const Fixture &a, const Fixture &b, float gap = 0) {
+    if (a.box.x > b.box.right - gap || a.box.right < b.box.x + gap || a.box.z > b.box.front - gap ||
+        a.box.front < b.box.z + gap)
+        return false;
+    for (auto o : {&a, &b}) {
+        if (!o->turned())
+            continue; // Its axes are the bounds already compared.
+        Ground p[4];
+        (o == &a ? b : a).corners(p);
+        float u0 = INFINITY, u1 = -INFINITY, v0 = INFINITY, v1 = -INFINITY;
+        for (auto q : p) {
+            auto l = o->local(q.x, q.z);
+            u0 = std::min(u0, l.x), u1 = std::max(u1, l.x);
+            v0 = std::min(v0, l.z), v1 = std::max(v1, l.z);
+        }
+        if (u0 > o->halfW - gap || u1 < gap - o->halfW || v0 > o->halfD - gap || v1 < gap - o->halfD)
+            return false;
+    }
+    return true;
+}
+// Any angle in degrees, clockwise on screen. Right angles return a cheaper straight box.
+// Sizes and positions are metres around the centre, as needed by moving vehicles.
+inline Fixture turnedBox(float x, float z, float width, float depth, float degrees, float rise,
+                         unsigned flags, uint16_t visual = 0) {
+    float w = width / 2, d = depth / 2, quarter = std::round(degrees / 90);
+    if (fabsf(degrees - quarter * 90) < .01f) {
+        if (std::fmod(quarter, 2.f) != 0)
+            std::swap(w, d);
+        return {{x - w, z - d, x + w, z + d}, rise, flags, visual};
+    }
+    float c = cosf(degrees * .01745329252f), s = sinf(degrees * .01745329252f);
+    float ex = w * fabsf(c) + d * fabsf(s), ez = w * fabsf(s) + d * fabsf(c);
+    return {{x - ex, z - ez, x + ex, z + ez}, rise, flags, visual, false, w, d, c, s};
+}
+struct Hit {
+    ObjectId id = 0;
+    float distance = 0;
+};
+
+// All positions are metres. Zero means empty ground or no hit.
+template <int Tiles = 32> class Grid {
+  public:
+    static constexpr float tile = .5f, binSize = 4.f, span = Tiles * tile, range = 300.f;
+    static constexpr int bins = Tiles / 8;
+    static_assert(Tiles >= 8 && Tiles % 8 == 0);
+    struct Chunk {
+        std::array<uint16_t, Tiles * Tiles> floor{};
+        std::array<std::vector<ObjectId>, bins * bins> objects;
+    };
+
+  private:
+    std::unordered_map<uint64_t, Chunk> chunks;
+    std::vector<Fixture> objects{{}};
+    std::vector<ObjectId> freeIds;
+    unsigned revision = 0;
+    float tallest = 0;
+    static uint64_t key(int x, int z) { return (uint64_t(uint32_t(x)) << 32) | uint32_t(z); }
+    static int divFloor(int n, int size) { return n / size - (n % size < 0); }
+    static int mod(int n, int size) { return n - divFloor(n, size) * size; }
+    static int cell(float x) { return int(std::floor(x / binSize)); }
+    const Chunk *find(int x, int z) const {
+        auto it = chunks.find(key(x, z));
+        return it == chunks.end() ? nullptr : &it->second;
+    }
+    const std::vector<ObjectId> *bucket(int i, int j) const {
+        auto c = find(divFloor(i, bins), divFloor(j, bins));
+        return c ? &c->objects[mod(j, bins) * bins + mod(i, bins)] : nullptr;
+    }
+    static bool inBin(const Fixture &o, int i, int j) {
+        constexpr float slack = .001f;
+        return overlap(o, {{i * binSize - slack, j * binSize - slack, (i + 1) * binSize + slack,
+                            (j + 1) * binSize + slack}, 0, 0});
+    }
+    // A turned object skips the bins its bounds cover but its footprint does not.
+    static bool ownsTurned(const Fixture &o, int i, int j, int x0, int z0, int x1) {
+        x0 = std::max(x0, cell(o.box.x));
+        x1 = std::min(x1, cell(o.box.right));
+        for (int v = std::max(z0, cell(o.box.z)); v <= j; ++v)
+            for (int u = x0; u <= x1; ++u)
+                if (inBin(o, u, v))
+                    return u == i && v == j;
+        return false;
+    }
+    void index(ObjectId id, bool add) {
+        tallest = std::max(tallest, objects[id].rise);
+        Box a = objects[id].box;
+        for (int j = cell(a.z); j <= cell(a.front); ++j)
+            for (int i = cell(a.x); i <= cell(a.right); ++i) {
+                if (objects[id].turned() && !inBin(objects[id], i, j))
+                    continue;
+                auto &v = chunks[key(divFloor(i, bins), divFloor(j, bins))]
+                              .objects[mod(j, bins) * bins + mod(i, bins)];
+                if (add)
+                    v.push_back(id);
+                else
+                    v.erase(std::remove(v.begin(), v.end(), id), v.end());
+            }
+        ++revision;
+    }
+
+  public:
+    float maxRise() const { return tallest; }
+    Box limits{-INFINITY, -INFINITY, INFINITY, INFINITY};
+    unsigned version() const { return revision; }
+    size_t countChunks() const { return chunks.size(); }
+    // Unload only after removing resident objects. Adjacent chunks can share IDs.
+    bool unload(int cx, int cz) {
+        auto it = chunks.find(key(cx, cz));
+        if (it == chunks.end())
+            return false;
+        for (auto &list : it->second.objects)
+            if (!list.empty())
+                return false;
+        chunks.erase(it);
+        return true;
+    }
+    const Fixture &get(ObjectId id) const { return objects[id]; }
+    void remember(ObjectId id) { objects[id].seen = true; }
+    void setOpen(ObjectId id, float open) { objects[id].open = open; }
+    void setTile(int i, int j, uint16_t kind) {
+        chunks[key(divFloor(i, Tiles), divFloor(j, Tiles))]
+            .floor[mod(j, Tiles) * Tiles + mod(i, Tiles)] = kind;
+    }
+    uint16_t tileAt(int i, int j) const {
+        auto c = find(divFloor(i, Tiles), divFloor(j, Tiles));
+        return c ? c->floor[mod(j, Tiles) * Tiles + mod(i, Tiles)] : 0;
+    }
+    ObjectId add(Fixture item) {
+        ObjectId id;
+        if (freeIds.empty()) {
+            id = objects.size();
+            objects.push_back(item);
+        } else {
+            id = freeIds.back();
+            freeIds.pop_back();
+            objects[id] = item;
+        }
+        index(id, true);
+        return id;
+    }
+    void remove(ObjectId id) {
+        index(id, false);
+        objects[id] = {};
+        freeIds.push_back(id);
+    }
+    void replace(ObjectId id, Fixture item) {
+        index(id, false);
+        objects[id] = item;
+        index(id, true);
+    }
+    template <class F> void visit(Box area, F fn) const {
+        int x0 = cell(area.x), z0 = cell(area.z), x1 = cell(area.right);
+        for (int j = z0; j <= cell(area.front); ++j)
+            for (int i = x0; i <= x1; ++i) {
+                auto list = bucket(i, j);
+                if (!list)
+                    continue;
+                for (auto id : *list) {
+                    const auto &o = objects[id];
+                    auto b = o.box;
+                    if (!b.overlaps(area))
+                        continue;
+                    if (o.turned()) {
+                        if (overlap(o, {area, 0, 0}) && ownsTurned(o, i, j, x0, z0, x1))
+                            fn(id, o);
+                        continue;
+                    }
+                    // Only the first common bucket owns this visit.
+                    if (i == std::max(x0, cell(b.x)) && j == std::max(z0, cell(b.z)))
+                        fn(id, o);
+                }
+            }
+    }
+    // DDA traverses only the bins crossed by the segment. Slab tests use exact footprints.
+    Hit trace(float x, float z, float tx, float tz, unsigned mask, ObjectId ignore = 0) const {
+        float dx = tx - x, dz = tz - z, len = hypotf(dx, dz);
+        if (len == 0)
+            return {};
+        dx /= len;
+        dz /= len;
+        int i = cell(x), j = cell(z), sx = dx < 0 ? -1 : 1, sz = dz < 0 ? -1 : 1;
+        float nextX = dx ? ((i + (sx > 0)) * binSize - x) / dx : INFINITY;
+        float nextZ = dz ? ((j + (sz > 0)) * binSize - z) / dz : INFINITY;
+        float stepX = dx ? binSize / fabsf(dx) : INFINITY, stepZ = dz ? binSize / fabsf(dz) : INFINITY;
+        Hit hit{0, std::min(len, range)};
+        for (;;) {
+            if (auto list = bucket(i, j))
+                for (auto id : *list) {
+                    const auto &o = objects[id];
+                    if (id == ignore || !(o.flags & mask))
+                        continue;
+                    float a = 0, b = hit.distance;
+                    auto slab = [&](float p, float d, float lo, float hi) {
+                        if (!d)
+                            return p >= lo && p <= hi;
+                        float t = (lo - p) / d, u = (hi - p) / d;
+                        a = std::max(a, std::min(t, u));
+                        b = std::min(b, std::max(t, u));
+                        return a <= b;
+                    };
+                    if (o.turned()) {
+                        auto p = o.local(x, z);
+                        if (slab(p.x, dx * o.c + dz * o.s, -o.halfW, o.halfW) &&
+                            slab(p.z, dz * o.c - dx * o.s, -o.halfD, o.halfD))
+                            hit = {id, a};
+                    } else if (slab(x, dx, o.box.x, o.box.right) && slab(z, dz, o.box.z, o.box.front))
+                        hit = {id, a};
+                }
+            if (std::min(nextX, nextZ) > hit.distance)
+                break;
+            if (nextX < nextZ) {
+                i += sx;
+                nextX += stepX;
+            } else {
+                j += sz;
+                nextZ += stepZ;
+            }
+        }
+        return hit;
+    }
+    bool clearSight(float x, float z, float tx, float tz, ObjectId ignore = 0) const {
+        return hypotf(tx - x, tz - z) <= range && !trace(x, z, tx, tz, Opaque, ignore).id;
+    }
+    void collide(float &x, float &z, float &vx, float &vz, float radius) const {
+        visit({x - radius, z - radius, x + radius, z + radius}, [&](ObjectId, const Fixture &o) {
+            if (!(o.flags & Solid))
+                return;
+            // Turned boxes use the same test in their own axes.
+            Box b = o.box;
+            Ground p{x, z};
+            if (o.turned()) {
+                b = {-o.halfW, -o.halfD, o.halfW, o.halfD};
+                p = o.local(x, z);
+            }
+            float dx = p.x - std::clamp(p.x, b.x, b.right), dz = p.z - std::clamp(p.z, b.z, b.front);
+            float d = hypotf(dx, dz);
+            if (d >= radius)
+                return;
+            if (!d) {
+                float s = std::min({p.x - b.x, b.right - p.x, p.z - b.z, b.front - p.z});
+                if (s == p.x - b.x)
+                    dx = -1;
+                else if (s == b.right - p.x)
+                    dx = 1;
+                else
+                    dz = s == p.z - b.z ? -1 : 1;
+                d = -s;
+            } else {
+                dx /= d;
+                dz /= d;
+            }
+            if (o.turned()) {
+                auto n = o.outward(dx, dz);
+                dx = n.x;
+                dz = n.z;
+            }
+            x += dx * (radius - d);
+            z += dz * (radius - d);
+            float inward = std::min(0.f, vx * dx + vz * dz);
+            vx -= inward * dx;
+            vz -= inward * dz;
+        });
+    }
+};
+using World = Grid<32>;

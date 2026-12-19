@@ -1,3 +1,5 @@
-.godot/
-build/
-*.tmp
+/.tools/
+/build*/
+/bin/settings.ini
+*.pdb
+/bin/EndlessDead.exe

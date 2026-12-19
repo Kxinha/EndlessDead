@@ -1,0 +1,132 @@
+#include "options.h"
+#include "raylib.h"
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <iterator>
+namespace {
+struct Field {
+    const char *key;
+    int Options::*value;
+    int low, high;
+    Tab tab;
+};
+constexpr Field fields[] = {
+    {"zoom", &Options::zoom, 55, 315, General},
+    {"camera_speed", &Options::cameraSpeed, 50, 200, General},
+    {"bubble", &Options::bubble, 90, 180, General},
+    {"explored", &Options::explored, 20, 90, General},
+    {"pause_away", &Options::pauseAway, 0, 1, General},
+    {"menu_scale", &Options::menuScale, 70, 110, General},
+    {"monitor", &Options::monitor, 0, 31, Video},
+    {"mode", &Options::mode, 0, 2, Video},
+    {"resolution", &Options::res, 0, sizeCount - 1, Video},
+    {"start_fullscreen", &Options::startFull, 0, 1, Video},
+    {"vsync", &Options::vsync, 0, 1, Video},
+    {"fps_limit", &Options::cap, 0, capCount - 1, Video},
+    {"save_away", &Options::saveAway, 0, 1, Video},
+    {"msaa", &Options::msaa, 0, 1, Video},
+    {"brightness", &Options::brightness, 50, 150, Video},
+    {"sprint_toggle", &Options::sprintToggle, 0, 1, Controls},
+    {"zoom_speed", &Options::zoomSpeed, 25, 300, Controls},
+    {"zoom_invert", &Options::zoomInvert, 0, 1, Controls},
+    {"volume_ambient", &Options::ambient, 0, 100, Audio},
+    {"volume_character", &Options::character, 0, 100, Audio},
+    {"volume_steps", &Options::steps, 0, 100, Audio},
+    {"volume_music", &Options::music, 0, 100, Audio},
+    {"show_fps", &Options::showFps, 0, 1, Indicators},
+    {"show_frame", &Options::showFrame, 0, 1, Indicators},
+    {"show_ram", &Options::showRam, 0, 1, Indicators},
+    {"show_player", &Options::showPlayer, 0, 1, Indicators},
+    {"corner", &Options::corner, 0, 3, Indicators},
+    {"hud_scale", &Options::hudScale, 75, 200, Indicators},
+    {"hud_opacity", &Options::hudOpacity, 0, 100, Indicators},
+};
+} // namespace
+void Options::load() {
+    FILE *f = fopen("settings.ini", "r");
+    if (!f)
+        return;
+    int old[12], count = 0;
+    while (count < 12 && fscanf(f, "%d", &old[count]) == 1)
+        count++;
+    if (count >= 10) {
+        // Version 0.1 files hold bare numbers. Window mode and size restart from the defaults.
+        constexpr int oldCaps[] = {7, 0, 1, 3, 4, 5, 6};
+        monitor = old[0];
+        vsync = old[3];
+        if (unsigned(old[4]) < 7)
+            cap = oldCaps[old[4]];
+        msaa = old[5];
+        ambient = old[6], character = old[7], steps = old[8], music = old[9];
+        if (count == 12)
+            showFps = old[10], showRam = old[11];
+    } else {
+        rewind(f);
+        char line[128], key[64];
+        int value;
+        while (fgets(line, sizeof line, f))
+            if (sscanf(line, "%63[a-z_] = %d", key, &value) == 2)
+                for (auto &field : fields)
+                    if (!strcmp(key, field.key))
+                        this->*field.value = value;
+    }
+    fclose(f);
+    for (auto &field : fields)
+        this->*field.value = std::clamp(this->*field.value, field.low, field.high);
+}
+void Options::save() const {
+    if (FILE *f = fopen("settings.ini", "w")) {
+        for (auto &field : fields)
+            fprintf(f, "%s = %d\n", field.key, this->*field.value);
+        fclose(f);
+    }
+}
+void Options::reset(Tab tab) {
+    const Options defaults;
+    for (auto &field : fields)
+        if (field.tab == tab)
+            this->*field.value = defaults.*field.value;
+}
+bool Options::operator==(const Options &o) const {
+    return std::all_of(std::begin(fields), std::end(fields),
+                       [&](const Field &field) { return this->*field.value == o.*field.value; });
+}
+void Options::openWindow(const char *title) {
+    if (startFull)
+        mode = 2;
+    bool direct = mode == 2 && !res && !monitor;
+    SetConfigFlags((msaa ? FLAG_MSAA_4X_HINT : 0) | (direct ? FLAG_FULLSCREEN_MODE : 0));
+    InitWindow(direct ? 0 : 1280, direct ? 0 : 720, title);
+    if (!direct)
+        applyWindow();
+}
+void Options::applyWindow() {
+    monitor = std::clamp(monitor, 0, std::max(0, GetMonitorCount() - 1));
+    if (IsWindowFullscreen())
+        ToggleFullscreen();
+    ClearWindowState(FLAG_WINDOW_UNDECORATED);
+    int fullW = GetMonitorWidth(monitor), fullH = GetMonitorHeight(monitor);
+    int width = sizes[res][0], height = sizes[res][1];
+    if (mode == 1 || !res)
+        width = fullW, height = fullH;
+    if (mode == 0 && !res)
+        width = width * 3 / 4, height = height * 3 / 4;
+    if (mode == 1)
+        SetWindowState(FLAG_WINDOW_UNDECORATED);
+    SetWindowSize(width, height);
+    if (mode == 1) {
+        Vector2 pos = GetMonitorPosition(monitor);
+        SetWindowPosition(pos.x, pos.y);
+    } else
+        SetWindowMonitor(monitor);
+    if (mode == 2)
+        ToggleFullscreen();
+}
+void Options::applyTiming(bool focused) const {
+    if (vsync)
+        SetWindowState(FLAG_VSYNC_HINT);
+    else
+        ClearWindowState(FLAG_VSYNC_HINT);
+    SetTargetFPS(saveAway && !focused ? 30 : caps[cap]);
+}

@@ -9,6 +9,7 @@ static const char help[] = R"(EndlessDead, opções de teste:
   --cena NOME          assets/NOME.txt ou o caminho de um arquivo de cena
   --pos X,Z            começa nesta posição, em metros
   --olhar GRAUS        0 baixo, 90 direita, 180 cima, 270 esquerda
+  --atributo NOME=N    altura, andar, lado ou correr do personagem, em metros e m/s (repetível)
   --zoom N             zoom em %, de 55 a 315
   --opcao CHAVE=VALOR  muda uma opção do settings.ini só nesta execução (repetível)
   --trajeto T          arquivo ou texto, como "1.5s sd 200; 60 - 90"
@@ -76,6 +77,18 @@ Launch::Launch(int count, char **args) {
         } else if (name == "--olhar") {
             numbers("%f", &aim, none);
             aimed = true;
+        } else if (name == "--atributo") {
+            size_t at = value.find('=');
+            float number = 0;
+            bool known = false;
+            if (at != std::string::npos && sscanf(value.c_str() + at + 1, "%f", &number) == 1)
+                for (auto &f : statFields)
+                    if (value.substr(0, at) == f.name && number >= f.low && number <= f.high) {
+                        stats.*f.value = number;
+                        known = true;
+                    }
+            if (!known)
+                fail("Atributo desconhecido ou fora do limite: " + value);
         } else if (name == "--zoom") {
             numbers("%f", &zoom, none);
             zoomed = true;
@@ -111,6 +124,7 @@ Launch::Launch(int count, char **args) {
         } else
             fail("Opção desconhecida: " + name);
     }
+    stats = resolve(stats, {});
     const char *screens[] = {"jogo", "inicio", "geral", "video", "controles", "som", "debug"};
     bool known = false;
     for (auto name : screens)
@@ -142,6 +156,7 @@ void Launch::loadScene() {
 }
 int Launch::simulate() {
     Simulation game;
+    game.player.stats = stats;
     Start entry;
     readScene(scene, game.world, entry);
     if (placed)

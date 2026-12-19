@@ -14,6 +14,7 @@ Player sample(const Player &a, const Player &b, float t) {
     v.lowerYaw = a.lowerYaw + wrap(b.lowerYaw - a.lowerYaw) * t;
     v.pivotWeight = mix(a.pivotWeight, b.pivotWeight);
     v.phase = a.phase + wrap(b.phase - a.phase) * t;
+    v.scale = mix(a.scale, b.scale);
     v.launch = mix(a.launch, b.launch);
     v.leanX = mix(a.leanX, b.leanX);
     v.leanZ = mix(a.leanZ, b.leanZ);
@@ -150,7 +151,7 @@ void Room::frame(float elapsed, const Options &options) {
             visible.ids.push_back(id);
     });
     visible.sort(world);
-    Bubble bubble(p.x, p.z, tilt, vision.bubbleScale, vision.look);
+    Bubble bubble(p.x, p.z, tilt, vision.bubbleScale, vision.look, p.scale / bodyScale);
     vision.setBubble(tilt, bubble);
     float ease = 1 - expf(-vision.look.bubbleRate * elapsed);
     for (auto id : visible.ids) {

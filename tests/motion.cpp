@@ -26,7 +26,7 @@ int main() {
         p.step(1, 1, 0, false);
         q.step(1, 0, 0, false);
     }
-    assert(fabsf(q.speed - Player::sideSpeed) < .001f && fabsf(p.speed - 1.85f) < .001f);
+    assert(fabsf(q.speed - Stats().side) < .001f && fabsf(p.speed - 1.85f) < .001f);
     for (int i = 0; i < 600; i++)
         q.step(1, 0, 0, true, &world);
     assert(fabsf(q.x - (world.limits.right - radius)) < 1e-5f && q.vx == 0);
@@ -175,6 +175,26 @@ int main() {
             runner.step(dx, dz, 0, false);
         assert(fabsf(wrap(runner.angle)) < .01f);
     }
+    // Adding or releasing a key while running turns 45 degrees at full speed, without a new start.
+    // Sharp turns still brake.
+    for (int k = 0; k < 8; ++k)
+        for (int turn : {-4, -3, -2, -1, 1, 2, 3}) {
+            Player runner;
+            float a = k * pi / 4, b = a + turn * pi / 4, slowest = 9;
+            for (int i = 0; i < 300; ++i)
+                runner.step(sinf(a), cosf(a), 0, true);
+            for (int i = 0; i < 240; ++i) {
+                runner.step(sinf(b), cosf(b), 0, true);
+                slowest = std::min(slowest, runner.speed);
+                assert(runner.speed < 4.61f);
+                if (abs(turn) == 1)
+                    assert(runner.sprintBlend < .01f);
+                if (abs(turn) == 1 && i > 48)
+                    assert(fabsf(wrap(atan2f(runner.vx, runner.vz) - b)) < .05f);
+            }
+            assert(abs(turn) == 1 ? slowest > 4.5f : slowest < 2);
+            assert(runner.speed > 4.55f);
+        }
     Player reverseRun;
     for (int i = 0; i < 90; i++)
         reverseRun.step(0, 1, 0, true);
@@ -227,7 +247,7 @@ int main() {
         float a = degrees * pi / 180;
         for (int i = 0; i < 240; ++i)
             p.step(sinf(a), cosf(a), 0, false);
-        assert(p.speed > Player::sideSpeed - .001f && p.speed < 1.851f);
+        assert(p.speed > Stats().side - .001f && p.speed < 1.851f);
         if (degrees <= 45 || degrees >= 135)
             assert(p.speed > 1.849f);
     }

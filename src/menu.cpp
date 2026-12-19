@@ -147,11 +147,17 @@ bool Menu::draw(Screen &screen, Options &live) {
         DrawTextEx(title, "ENDLESS", {87, 205}, 112, -3, paper);
         float split = 87 + MeasureTextEx(title, "ENDLESS", 112, -3).x;
         DrawTextEx(title, "DEAD", {split, 205}, 112, -3, accent);
-        const char *items[] = {"Modo Debug", "Configurações", "Sair"};
+        // The update item changes with the updater: check, install, then restart.
+        Updater::State u = updater ? updater->state() : Updater::Idle;
+        const char *update = u == Updater::Available ? "Instalar atualização"
+                             : u == Updater::Ready   ? "Reiniciar o jogo"
+                                                     : "Atualizar";
+        const char *items[] = {"Modo Debug", "Configurações", update, "Sair"};
+        constexpr int itemCount = 4;
         bool chosen = !asking && IsKeyPressed(KEY_ENTER);
         if (!asking)
-            selected = (selected + IsKeyPressed(KEY_DOWN) - IsKeyPressed(KEY_UP) + 3) % 3;
-        for (int i = 0; i < 3; i++) {
+            selected = (selected + IsKeyPressed(KEY_DOWN) - IsKeyPressed(KEY_UP) + itemCount) % itemCount;
+        for (int i = 0; i < itemCount; i++) {
             float y = 368 + 64 * i;
             bool over = c.hover(94, y, 325, 54);
             if (over && (GetMouseDelta().x || GetMouseDelta().y || c.click))
@@ -160,14 +166,28 @@ bool Menu::draw(Screen &screen, Options &live) {
             bool active = i == selected;
             if (active)
                 DrawRectangleRec({94, y, 320, 54}, fill);
-            DrawRectangleRec({94, y, 3, 54}, active ? accent : edge);
-            c.label(items[i], 118, y + 11, 29, active ? paper : muted);
+            bool news = i == 2 && (u == Updater::Available || u == Updater::Ready);
+            DrawRectangleRec({94, y, 3, 54}, active || news ? accent : edge);
+            c.label(items[i], 118, y + 11, 29, news ? accent : active ? paper : muted);
+        }
+        if (updater && u != Updater::Idle) {
+            bool busy = u == Updater::Checking || u == Updater::Downloading;
+            c.label(updater->message().c_str(), 440, 368 + 64 * 2 + 16, 19, busy || u == Updater::Failed ? muted : paper);
         }
         if (chosen) {
             draft = live;
-            quit = selected == 2;
-            if (!quit)
-                screen = selected ? Settings : Debug;
+            if (selected == 2 && updater) {
+                if (u == Updater::Available)
+                    updater->install();
+                else if (u == Updater::Ready)
+                    quit = restart = true;
+                else
+                    updater->check();
+            } else {
+                quit = selected == 3;
+                if (!quit)
+                    screen = selected ? Settings : Debug;
+            }
         }
         c.label("BUILD 0.1", 95, 660, 16, faint);
     } else {
@@ -222,6 +242,9 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.percent("Tamanho das configurações", a, y + 22, row, o.menuScale, 70, 110);
             c.group("Jogo", right, y, col, 92);
             c.check("Pausar quando a janela perder o foco", b, y + 36, o.pauseAway);
+            y += 122;
+            c.group("Atualização", left, y, col, 76);
+            c.check("Procurar atualização no GitHub ao abrir", a, y + 30, o.checkUpdates);
         } else if (tab == Video) {
             c.group("Tela", left, y, col, 252);
             const char *modes[] = {"Janela", "Sem bordas", "Tela cheia"};

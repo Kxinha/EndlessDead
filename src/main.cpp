@@ -19,6 +19,7 @@ static void drawBrightness(int percent) {
 }
 int main() {
     ChangeDirectory(GetApplicationDirectory());
+    Updater::cleanup();
     Options opts;
     opts.load();
     opts.openWindow("EndlessDead");
@@ -28,8 +29,12 @@ int main() {
     Options active = opts;
     Diagnostics diagnostics;
     diagnostics.start();
+    Updater updater;
+    if (opts.checkUpdates)
+        updater.check(); // only looks; installing always waits for a click
     Menu menu;
     menu.init();
+    menu.updater = &updater;
     Screen screen = Home;
     Room room;
     room.body.init();
@@ -82,4 +87,6 @@ int main() {
     room.body.close();
     menu.close();
     CloseWindow();
+    if (menu.restart)
+        updater.relaunch();
 }

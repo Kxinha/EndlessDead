@@ -4,7 +4,8 @@ enum Tab { General, Video, Controls, Audio, Indicators, TabCount };
 // limits and defaults. Percentages use 100 as the neutral value.
 struct Options {
     // General
-    int zoom = 100, cameraSpeed = 100, bubble = 100, explored = 60, pauseAway = 1, menuScale = 100;
+    int zoom = 100, cameraSpeed = 100, bubble = 100, explored = 60, pauseAway = 1, menuScale = 100,
+        checkUpdates = 1;
     // Video. Resolution zero follows the monitor.
     int monitor = 0, mode = 2, res = 0, startFull = 1, vsync = 1, cap = 3, saveAway = 1, msaa = 1,
         brightness = 100;

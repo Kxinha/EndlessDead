@@ -41,7 +41,7 @@ sudo dnf install cmake gcc-c++ libX11-devel libXrandr-devel libXi-devel libXcurs
 
 Windows: instale CMake e o Visual Studio com C++ e rode `cmake -S . -B build-win` e `cmake --build build-win --config Release`. A plataforma de desenvolvimento é Linux. No Windows, só a compilação cruzada com MinGW de 64 bits foi conferida. O resultado abriu e funcionou no Wine, mas ainda não foi testado em um Windows real.
 
-Executáveis em `bin/`: `EndlessDead64` e `EndlessDead32` (Linux, feitos no Debian 12, exigem glibc 2.36 ou mais nova) e `EndlessDead64.exe` (Windows). **Eles não se atualizam sozinhos.** Depois de uma mudança pronta, recompile e copie o novo para `bin/`. Binário compilado em distribuição muito nova pode não abrir em outra mais velha.
+Executáveis em `bin/`: `EndlessDead64` e `EndlessDead32` (Linux, feitos no Debian 12, exigem glibc 2.36 ou mais nova) e `EndlessDead64.exe` (Windows). **Eles não se recompilam sozinhos.** Depois de uma mudança pronta, recompile e copie o novo para `bin/`: é de lá que o botão Atualizar dos jogadores baixa. Binário compilado em distribuição muito nova pode não abrir em outra mais velha.
 
 O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.ini` é pessoal e não vai para o Git.
 
@@ -51,6 +51,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
 | `check_body` | malha única e fechada, limite de triângulos |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
+| `check_updater` | hash Git dos arquivos usado pela atualização |
 | `check_hwstats` | leituras de CPU, GPU e RAM dentro dos limites |
 | `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte e bolha |
 | `bench_grid` (opcional) | desempenho da grade |
@@ -77,6 +78,7 @@ Segure teclas e cliques por pelo menos 0,1 s. Toques instantâneos podem cair en
 | Tela inicial, abas, botões, sliders | `src/menu.cpp` |
 | Opções, valores padrão, `settings.ini`, janela | `src/options.h`, `src/options.cpp` |
 | Painel de desempenho (F3) na tela | `src/diagnostics.cpp`, `src/memory.cpp` |
+| Atualização pelo GitHub (menu) | `src/updater.cpp` |
 | Leitura de CPU, GPU, VRAM e RAM | `src/hwstats.cpp` (NVML, /proc, sysfs, Windows) |
 | Teclado, câmera, zoom, chão, ordem do quadro | `src/room.cpp` |
 | Velocidade, aceleração, giro do personagem | `src/motion.h` (`Player::step`) |

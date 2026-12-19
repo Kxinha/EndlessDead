@@ -53,7 +53,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | Teste | Cobre |
 |---|---|
 | `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
-| `check_body` | malha fechada, guarda de boxe, leitura dos GLB, `personagens.txt` e ossos ligados em qualquer movimento, nos dois corpos |
+| `check_body` | malha fechada, guarda de boxe, leitura dos GLB, `personagens.txt` e ossos ligados em qualquer movimento, em todo modelo listado e em corpos de outras proporções |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
 | `check_simulation` | cenas, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
 | `check_updater` | hash Git dos arquivos usado pela atualização |
@@ -164,6 +164,7 @@ A base aceita novos personagens humanos, tamanhos, velocidades e animações, in
 | Para... | Faça | Programar? |
 |---|---|---|
 | Novo personagem | `.glb` em `assets/` e uma linha em `assets/personagens.txt` (`modelos/LEIA.md`) | não |
+| Trocar o modelo do personagem principal | `personagem padrao nome.glb` em `personagens.txt`. Animações e controles continuam | não |
 | Altura, velocidades ou cores de um personagem | linhas abaixo dele em `personagens.txt` | não |
 | Trait, skill ou ferimento | um `Effect` e `player.stats = resolve(base, {efeitos})` | sim, pouco |
 | Trocar o agachar por uma animação | clipes `agachado_parado` e `agachado_andar` em `assets/animacoes.glb` | não |
@@ -190,7 +191,8 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Curvas na corrida:** mudar até 45° (apertar ou soltar uma tecla) mantém a velocidade máxima e faz uma curva curta. De 90° em diante, o personagem freia.
 - **Pés apoiados não deslizam**, o quadril não vai para a frente do tronco ao arrancar e a pose de corrida não parece "sentada". Esses defeitos já existiram e foram corrigidos.
 - **Agachar** com C, a 55% da velocidade de andar. Correr levanta o personagem. De mãos vazias, os braços ficam em guarda de boxe, um pouco baixa e aberta (`guard`, em `src/pose.cpp`). Quando existirem itens e armas, cada um terá sua pose de braços, e a guarda continua sendo a das mãos vazias.
-- **Postura de combate:** segurar o botão direito, como no Project Zomboid. Ergue a mesma guarda em pé, o corpo encara o mouse, anda a 75% e não corre, mesmo com Shift. Soltar com Shift apertado volta a correr. Agachado, mantém a velocidade de agachar. Na simulação é `Intent::ready` e `Player::ready`: ataque, empurrão e mira futuros devem partir dela.
+- **Postura de combate:** segurar o botão direito, como no Project Zomboid. Ergue a mesma guarda em pé, o corpo encara o mouse, anda 20% mais devagar e não corre, mesmo com Shift. Soltar com Shift apertado volta a correr. Agachado, mantém a velocidade de agachar. Na simulação é `Intent::ready` e `Player::ready`: ataque, empurrão e mira futuros devem partir dela.
+- **Os movimentos atuais são a base de todos os personagens.** Trocar o modelo 3D não pode exigir refazer animação nem controle. Movimento novo entra na base (`pose.cpp` com medidas de `rig`, ou um clipe em `animacoes.glb`), nunca preso a um modelo. Confira nos modelos existentes e em `modelos/conferir.txt`.
 - **Giro de 180° parado** em cerca de 0,5 s, com reposicionamento dos pés.
 - **Visão:** 190°, bordas suaves. Preto puro só no que nunca foi visto. Áreas lembradas ficam levemente escuras.
 - **Bolha e recorte convivem.** A bolha mostra sempre o personagem atrás de objetos. O recorte abre objetos que tapam piso visível, perto ou longe. Vale sempre o mais transparente dos dois: aproximar-se nunca pode deixar sólida uma parte já transparente. A base do objeto nunca abre nem escurece: o corpo é desenhado por cima dela. Remover um ao mexer no outro já foi um erro.

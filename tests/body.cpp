@@ -77,12 +77,43 @@ static void checkModels() {
     for (Body *b : {&base, &woman})
         UnloadImage(b->image);
 }
+// The same skeleton with longer or shorter limbs, inside what Body::load accepts.
+static Rig stretched(Rig r, float legs, float arms) {
+    float rise = (r.hip.y - r.ankle.y) * (legs - 1);
+    r.knee.y = r.ankle.y + (r.knee.y - r.ankle.y) * legs;
+    r.knee.z = r.ankle.z + (r.knee.z - r.ankle.z) * legs;
+    r.hip.z = r.ankle.z + (r.hip.z - r.ankle.z) * legs;
+    r.elbow = r.shoulder + (r.elbow - r.shoulder) * arms;
+    r.wrist = r.shoulder + (r.wrist - r.shoulder) * arms;
+    for (auto key : {&Rig::hip, &Rig::chest, &Rig::neck, &Rig::eyes, &Rig::shoulder, &Rig::elbow, &Rig::wrist})
+        (r.*key).y += rise;
+    // Measured from the joints, as in an imported model.
+    r.thigh = far(r.hip, r.knee), r.shin = far(r.knee, r.ankle);
+    r.upper = far(r.shoulder, r.elbow), r.fore = far(r.elbow, r.wrist);
+    return r;
+}
 // The guard stays in front of any body, crouched or in the combat stance, and never jerks.
 static void checkGuard() {
-    Body own, woman;
+    Body own;
     own.geometry();
-    assert(woman.load(asset("assets/mulher.glb")).empty());
-    for (const Rig *rig : {&own.rig, &woman.rig})
+    std::vector<Rig> rigs{own.rig, stretched(own.rig, .8f, .85f), stretched(own.rig, 1.2f, 1.15f)};
+    // Every model of the game plays the same movements. A new one enters this test by itself.
+    std::string text;
+    std::vector<Character> list;
+    assert(readText(asset("assets/personagens.txt"), text) && readCharacters(text, list).empty());
+    for (auto &who : list)
+        if (!who.file.empty()) {
+            Body body;
+            std::string error = body.load(asset("assets/" + who.file));
+            if (!error.empty())
+                fprintf(stderr, "%s: %s\n", who.file.c_str(), error.c_str());
+            assert(error.empty());
+            rigs.push_back(body.rig);
+            UnloadImage(body.image);
+        }
+    for (const Rig &shape : rigs) {
+        const Rig *rig = &shape;
+        const float arms = std::max(1.f, (rig->upper + rig->fore) / .588f);
         for (unsigned seed = 1; seed <= 10; seed++) {
             Simulation game;
             game.world.limits = {-10, -8, 10, 8};
@@ -110,17 +141,17 @@ static void checkGuard() {
                     // Seen from the chest, so only the arms count.
                     Vector3 place = inverse(f[Spine]).rotate(wrist - f[Spine].offset);
                     if (step)
-                        assert(far(place, last[j]) < .07f + .25f * fabsf(p.twist - twist));
+                        assert(far(place, last[j]) < .07f * arms + .25f * fabsf(p.twist - twist));
                     last[j] = place;
                     if (p.posture[Crouching] == 1 || p.ready == 1) {
-                        assert(far(wrist, chin) < .33f && wrist.y < chin.y - .05f && elbow.y < wrist.y - .08f);
+                        assert(far(wrist, chin) < .33f * arms && wrist.y < chin.y - .05f && elbow.y < wrist.y - .08f);
                         assert(far(fist, skull) > .13f);
                     }
                 }
                 twist = p.twist;
             }
         }
-    UnloadImage(woman.image);
+    }
 }
 static void checkCharacters() {
     std::string text;

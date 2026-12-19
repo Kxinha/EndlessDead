@@ -1,0 +1,33 @@
+#pragma once
+enum Tab { General, Video, Controls, Audio, Indicators, TabCount };
+// Every field is an int listed in the table of options.cpp, which drives loading, saving,
+// limits and defaults. Percentages use 100 as the neutral value.
+struct Options {
+    // General
+    int zoom = 100, cameraSpeed = 100, bubble = 100, explored = 60, pauseAway = 1, menuScale = 100;
+    // Video. Resolution zero follows the monitor.
+    int monitor = 0, mode = 2, res = 0, startFull = 1, vsync = 1, cap = 3, saveAway = 1, msaa = 1,
+        brightness = 100;
+    // Controls
+    int sprintToggle = 0, zoomSpeed = 100, zoomInvert = 0;
+    // Sound
+    int ambient = 80, character = 80, steps = 80, music = 60;
+    // Indicators. Corners: top left, top right, bottom left, bottom right.
+    int showFps = 0, showFrame = 0, showRam = 0, showPlayer = 0, corner = 0, hudScale = 100,
+        hudOpacity = 85;
+
+    void load();
+    void save() const;
+    void reset(Tab tab);
+    bool operator==(const Options &o) const;
+    bool sameWindow(const Options &o) const { return monitor == o.monitor && mode == o.mode && res == o.res; }
+    // Creates the window, already in fullscreen when possible to avoid a visible switch.
+    void openWindow(const char *title);
+    void applyWindow();
+    void applyTiming(bool focused) const;
+};
+constexpr int caps[] = {30, 60, 75, 120, 144, 165, 240, 0}; // Zero is unlimited.
+constexpr int capCount = sizeof(caps) / sizeof(*caps);
+constexpr int sizes[][2] = {{0, 0},      {800, 600},  {1024, 768},  {1280, 720}, {1366, 768},
+                            {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
+constexpr int sizeCount = sizeof(sizes) / sizeof(*sizes);

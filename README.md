@@ -1,58 +1,93 @@
-# Endless Dead
+# EndlessDead · 0.1
 
-Top down co-op zombie survival in an infinite procedural town. Hotline style fights, Zomboid style survival.
-Made with Godot 4.8 (Compatibility renderer), runs on old PCs.
+Vai desenvolver, com ou sem IA? Comece por [AGENTS.md](AGENTS.md).
 
-- You wake up inside your house, doors shut, nobody around. Then you have to go out.
-- Infinite town: suburbs with houses and basements, apartment blocks, downtown towers up to 30 floors,
-  warehouses, farms and forest. Every building can be entered, every floor has rooms, furniture and loot.
-- Fast and deadly fights: mouse aim, one or two hits kill, punches and doors knock zombies down, Space finishes them,
-  right click throws what you hold. Guns are loud and the street hears them.
-- You only see what your survivor sees: walls block sight, night is dark, the flashlight is a cone.
-- Hordes roam the streets (up to about 1,000,000 with the Huge horde option). Walkers, runners, brutes,
-  giant mutants, screamers that call the horde, small fast lurkers in basements and burnt ones.
-- Search kitchens, beds, crates and tables. Eat, drink, bandage. Climb through windows, zombies break doors.
-- LAN co-op up to 10 players. Save and continue your world.
-- Only real recorded sounds.
+No Linux, execute ./Jogar.sh ou abra bin/EndlessDead64. Em Linux x86 de 32 bits, use bin/EndlessDead32. No Windows de 64 bits, abra bin/EndlessDead64.exe (testado só com Wine, ainda não em um Windows real). Ao copiar o jogo, leve junto a pasta bin/assets. A pasta do executável deve permitir gravar settings.ini. Remover esse arquivo restaura os padrões.
 
-## Download
+Escolha **Modo Debug**. Use **WASD** para se mover, **Shift** para correr e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. **Esc** volta ao menu. Para fechar, escolha **Sair** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
 
-Get the latest release from [GitHub](https://github.com/Kxinha/EndlessDead/releases/latest) or [GitLab](https://gitlab.com/kxinha/EndlessDead/-/releases).
+O campo de visão horizontal tem 190° e parte da posição dos olhos projetada no piso. Em repouso, uma meia-volta de 180° termina em cerca de 0,50 s, incluindo o reposicionamento dos pés.
 
-| You want | Command |
-|---|---|
-| Linux, one line | `curl -L https://github.com/Kxinha/EndlessDead/releases/latest/download/EndlessDead-linux.tar.gz \| tar xz && linux/EndlessDead.sh` |
-| Windows 64 bit | download `EndlessDead-windows.zip`, unzip, run `EndlessDead.exe` |
-| Windows 32 bit / very old PC | download `EndlessDead-windows32.zip`, unzip, run `EndlessDead.exe` |
+Na passada lateral, o pé da frente abre espaço e o outro se aproxima, a 1,50 m/s (`Player::sideSpeed`), com um voo curto entre os apoios. O ritmo lateral preferido é de 0,58 m/s ([Handford e Srinivasan, 2014](https://doi.org/10.1098/rsbl.2013.1006)), o voo surge perto de 1 m/s ([estudo de 2013](https://doi.org/10.1016/j.jelekin.2013.08.005)) e atletas sustentam de 1,6 a 2,0 m/s ([estudo de 2024](https://doi.org/10.52082/jssm.2024.418)). O jogo usa um valor alto para favorecer o combate. De costas, a velocidade é a da caminhada, 1,85 m/s, perto da transição para a corrida de costas ([estudo de 2003](https://doi.org/10.1007/s00421-003-0890-7)). As curvas em `swingKey` usam nove quadros-chave por balanço, interpolados a 120 Hz. Os pontos de apoio ficam no espaço do mundo.
 
-## Play
+A caminhada usa cerca de 150 passos por minuto e a corrida, 180. O pé toca o chão pelo calcanhar, apoia a sola e se solta pela ponta, com os dedos dobrados. O pé apoiado não desliza. Nas diagonais, a pelve e as pernas viram para o trajeto (`hipTurn`) e o peito mantém a mira. No balanço, o tornozelo segue trajetórias medidas em pessoas, nos quadros-chave de `animate`: caminhada a cerca de 1,8 m/s ([Fukuchi, 2018](https://doi.org/10.6084/m9.figshare.5722711)) e corrida a 4,5 m/s ([Fukuchi, 2017](https://doi.org/10.6084/m9.figshare.4543435)). A aceleração muda aos poucos, em vez de surgir em um só quadro, e fica em `Player::step`.
 
-| You want | Do |
-|---|---|
-| Linux | run `EndlessDead.sh` (falls back to software OpenGL if the GPU driver is broken) |
-| Windows 64 bit | run `EndlessDead.exe` from the `windows` folder |
-| Windows 32 bit / very old PC | run `EndlessDead.exe` from the `windows32` folder, Options > Video > Horde size Small |
-| LAN game | one player presses *Host LAN game*, the others press *Join LAN game* or type the host IP (UDP 47900 and 47901) |
+Com Shift e uma direção de WASD, o corpo e o olhar seguem o teclado. Ao soltar Shift ou parar de indicar uma direção, o mouse volta a controlar o olhar. Na corrida, o personagem freia para inverter o sentido e acelera conforme se alinha ao destino. A velocidade máxima é de 4,60 m/s em qualquer direção, inclusive nas diagonais. O ajuste fica em `Player::step`.
 
-Esc opens the menu at any time (resume, options with audio sliders, how to play, save and quit).
+O jogo abre em tela cheia sempre que é iniciado, mesmo depois de usar o modo janela. Para mudar isso, desmarque **Sempre abrir o jogo em tela cheia** na aba Vídeo.
 
-## Controls
+## Configurações
 
-WASD move, mouse aim, left click attack or shoot, right click throw or pick up, Space finish a downed zombie,
-E take / search (hold) / doors / windows, R reload, Shift run, Ctrl sneak, F flashlight, 1 eat, 2 drink,
-3 bandage, 4 first aid kit, Tab backpack, mouse wheel zoom, F3 debug.
+- **Geral**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações e pausa ao perder o foco.
+- **Vídeo**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
+- **Controles**: correr segurando ou alternando Shift, sensibilidade e direção da roda e lista de comandos. No modo alternado, parar encerra a corrida.
+- **Som**: quatro volumes guardados para a futura integração de áudio. Ainda não há reprodução.
+- **Debug**: FPS, tempo de quadro, RAM, posição e velocidade, com tamanho, opacidade e canto do painel. A RAM é a memória física residente do processo em MiB, consultada uma vez por segundo.
 
-## Build and test
+Os controles deslizantes aceitam arrastar, a roda do mouse e os botões − e +, que andam de 1 em 1. **Tab** troca de aba. **Aplicar** salva todas as abas, **OK** salva e fecha, **Cancelar** descarta. Ao mudar modo, monitor ou resolução, o jogo pede confirmação e volta à tela anterior em 15 s se ninguém confirmar. Só depois de **Manter** a mudança é salva.
 
+`settings.ini` guarda uma opção por linha, no formato `chave = valor`. Valores fora do limite são corrigidos. O formato numérico antigo é convertido, menos o modo de tela e a resolução, que voltam ao padrão. Para criar uma opção, inclua o campo em `Options` e uma linha na tabela `fields` de src/options.cpp. Salvar, carregar e restaurar padrões passam a incluí-la.
+
+Os vídeos em capturas/ documentam versões anteriores.
+
+## Organização
+
+- src/main.cpp controla telas e recursos. src/diagnostics.cpp desenha os indicadores e src/memory.cpp consulta a RAM no Linux e Windows.
+- src/options.cpp guarda as opções, a persistência e o modo da janela. src/menu.cpp desenha a tela inicial e as configurações em uma área virtual de 1280 × 720.
+- src/motion.h simula em metros a 120 Hz com aceleração, frenagem, giro, colisão e inclinação por aceleração.
+- src/gait.h controla o apoio dos pés no mundo, a previsão da próxima passada, o giro e a recuperação de cada pé. Ao girar parado, pivot mantém um apoio e reposiciona o outro sem avançar o ciclo de caminhada.
+- src/body.cpp monta uma superfície fechada de 641 vértices e 1.278 triângulos em perfis de oito lados. Ombros, quadris e demais articulações compartilham vértices. Cada seção define altura, raios, deslocamentos e pesos de dois ossos. O modelo de referência mede 1,79 m em pé e é desenhado com 1,75 m, contando o calçado. `bodyScale`, em src/gait.h, reduz corpo e passada juntos, e as posições em `Gait::feet` usam essa unidade do corpo (metros divididos por `bodyScale`). Antes da redução, o modelo tem joelhos a 0,502 m e quadris a 0,937 m. A profundidade do quadril é de cerca de 24 cm, com o ponto mais saliente a 90 cm do chão, perto da média masculina do ANSUR II para essa altura.
+- src/avatar.h contém a paleta Skin. Em src/avatar.cpp, pose calcula 17 transformações, incluindo as pontas dos pés, e updateAvatar calcula a posição dos olhos e deforma os vértices e as normais sem reconstruir os índices. Ainda não há importação de roupas ou malhas externas.
+- src/room.cpp interpola a câmera e a pose entre amostras de simulação, projeta o piso 2D, segue o jogador e desenha o corpo em câmera ortográfica. A memória visual vale para o piso da única sala durante a sessão. A coluna central de 1 × 1 m bloqueia passagem e visão. O personagem começa 3,5 m à esquerda dela.
+- src/world.h mantém tiles de piso, chunks e o índice espacial de objetos. src/cutaway.h consulta o campo visual e a linha de visão dos objetos.
+- src/build.h é o catálogo e o posicionamento universal de móveis e construções. Cadastre peças novas nele.
+- src/vision.cpp projeta a sombra dos obstáculos opacos em uma máscara local compartilhada pelo piso, pela memória e pelo recorte. Máscara e memória usam 32 amostras por metro. A borda suave de 12 cm (`Vision::softness`) é desenhada como geometria em degradê, sem passe de desfoque, e fica sempre do lado visível. Áreas nunca vistas ficam em preto puro. Áreas memorizadas fora da visão mantêm 60% da luz por padrão (opção da aba Geral). O shader dos objetos recorta a parte que encobre piso visível e mantém a base sólida. Perto da bolha do personagem (item abaixo), o recorte dá lugar a ela, para o objeto não parecer cortado ao meio.
+- src/bubble.h define a abertura redonda em volta do personagem. Objetos com `Cutaway` que estejam entre ele e a câmera ficam quase transparentes dentro dela, com borda suave. A abertura e o fechamento são graduais (`Fixture::open`). O tamanho base fica em `Bubble::clear` e `Bubble::outer`, multiplicado pela opção da aba Geral. É só desenho: não altera colisão, visão ou tiros.
+
+## Grade e objetos
+
+As posições e caixas usam metros no plano XZ. Um tile de 50 cm tem um identificador de piso de 16 bits. Zero significa vazio. Hoje a sala usa o identificador como tom do piso. Um chunk de 32 × 32 tiles mede 16 × 16 m e gasta 2 KiB só para piso. Objetos ficam numa lista separada, indexada em setores de 4 × 4 m por referências. Um objeto cruzando divisas continua tendo uma só identidade e uma visita por consulta de área. Coordenadas negativas usam divisão para baixo.
+
+Posicione móveis e construções com `place`, de src/build.h. Posições e tamanhos são centímetros inteiros, contados a partir do canto mínimo, e não dependem dos tiles do piso. `place` devolve zero se o espaço já estiver ocupado por outro objeto sólido. Giros ímpares trocam largura e profundidade. Largura e profundidade opcionais substituem as do catálogo. `snap` alinha a um passo qualquer, para um futuro editor, e nunca é obrigatório. Use uma parede longa em vez de vários segmentos: é um só objeto para colisão, sombra e desenho.
+
+```cpp
+auto parede = place(world, Wall, -200, -350, 0, 300);       // 3 m, espessura padrão de 10 cm
+auto divisoria = place(world, Wall, 137, 42, 1, 185, 5);    // 1,85 m por 5 cm, girada
+auto mesa = place(world, Table, 163, 91, 0, 142, 68);       // medidas próprias
+auto hit = world.trace(0, 1.3f, 300, 1.3f, StopsShot);
 ```
-tools/export.sh                 # Linux, Windows x64 and Windows x86_32 into build/
-tools/build-linux-template.sh   # old-PC Linux template (glibc 2.28, SSE2), podman
-tests/shot.sh                   # isolated scenario screenshot (env SHOT_POS, SHOT_Z, SHOT_TOD, SHOT_FIGHT ...)
-tests/mechanics.gd              # 21 gameplay checks, tests/net_test.sh LAN, tests/distros.sh distro matrix
+
+Para ângulos livres, use `placeAngled`, que recebe o centro em centímetros e o ângulo em graus, no sentido horário da tela. Só peças com `anyAngle` no catálogo aceitam ângulos fora de 90 graus. Paredes e colunas ficam retas. Para veículos e entulho, monte a forma com `turnedBox`, em metros, e mova com `replace`. Múltiplos de 90 graus viram caixas retas comuns, que são mais baratas. Em objetos girados, `Fixture::box` guarda só os limites externos. Use `corners`, `nearest`, `local` e `overlap` para a forma real.
+
+```cpp
+auto cadeira = placeAngled(world, Table, 310, 120, 37, 45, 45);
+world.replace(carro, turnedBox(x, z, 4.2f, 1.8f, graus, 1.1f, Solid | StopsShot | Cutaway));
 ```
 
-Art, sound and font credits are in CREDITS.txt (CC0, CC-BY, OFL, Apache).
+src/order.h ordena o desenho de trás para frente. A comparação par a par só roda quando há objeto girado na tela.
 
-## License
+Cada peça do catálogo define tamanho, elevação visual projetada no piso, propriedades e um índice de sprite compartilhado. O índice zero usa o desenho de teste. Os demais começam em 1 em `Room::sprites`. A textura pertence a quem a carregou. Giros ainda não escolhem outro sprite: cada ângulo usado com sprite precisa de um visual próprio. `World::add` aceita caixas livres em metros para casos que não usam o catálogo.
 
-Code GPL 3.0 (LICENSE). Assets keep their own licenses, listed in CREDITS.txt.
+Use `replace` para mudar uma caixa ou suas propriedades e `remove` para liberar o ID. IDs removidos podem ser reutilizados. Não altere o índice durante `visit`. `unload(cx,cz)` descarta o piso do chunk se não houver referências a objetos nele. Ainda não existe persistência nem carregamento automático. A grade só cria chunks ao escrever. Espaços sem dados são tratados como livres nas consultas, portanto um futuro carregador deve garantir os dados de colisão antes de validar um disparo.
+
+`trace` percorre os setores do segmento até 300 m e devolve a primeira caixa atingida (ID zero em caso de falha). `clearSight` testa distância e obstáculos. `GroundView` acrescenta o cone. A altura desenhada não simula balística vertical. A região gráfica de `Vision::init` deve ser local, como a sala de debug atual. Evite criar uma textura cobrindo os 600 m de diâmetro. Em um mundo maior, a janela gráfica deverá acompanhar a câmera e a exploração deverá ser persistida separadamente por chunk.
+
+## Verificação adicional
+
+`cmake --build build --target bench_grid check_vision` compila os dois testes opcionais. Execute `build/check_vision` com um display OpenGL 2.1. Execute `build/bench_grid` em Release para comparar chunks de 8, 16 e 32 m. Cada rodada faz 20 mil consultas locais e 20 mil segmentos de 300 m numa grade de 600 × 600 m com 90 mil móveis baixos. O campo payload soma apenas o tamanho fixo dos chunks, sem os vetores dinâmicos, objetos, tabela de dispersão ou memória gráfica. O tempo não inclui desenho ou simulação de entidades.
+
+## Recompilar
+
+Raylib 5.5 está em vendor com a licença original. Use CMake, um compilador C++17 e, no Linux, bibliotecas de desenvolvimento X11, Xrandr, Xi, Xcursor, Xinerama e OpenGL. Em sistemas Wayland, use XWayland.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j2
+ctest --test-dir build --output-on-failure
+```
+
+Para Linux 32 bits em host x86-64, configure com -B build32 -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 e dependências multilib. No Windows com Visual Studio, configure com -B build-win -A Win32 e compile com --config Release. O executável ficará ao lado de assets no diretório de saída. O binário Windows fornecido foi compilado com MinGW-w64 para x86-64. A lógica do jogo está em C++.
+
+Os testes automatizados cobrem velocidade diagonal, colisão, giro, apoio dos pés, frenagem, limites de deslocamento e parada em oito direções, limites por direção, frenagens em giros sucessivos, recuperação da corrida, cadência, aceleração máxima e continuidade da inclinação dos pés. Também verificam os apoios em giros parados e se o corpo é uma superfície única, fechada, com até 1.500 triângulos. Teste manualmente em hardware real as opções de monitor, VSync e desempenho. As capturas em capturas/ foram feitas no Linux por renderização de software em OpenGL 2.1.
+
+Para repetir a compilação cruzada no Linux, use bash scripts/windows-x86.sh na raiz com Zig 0.13 no PATH ou com a variável ZIG apontando para o executável.

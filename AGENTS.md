@@ -1,0 +1,161 @@
+# EndlessDead: guia para IAs
+
+Este é o ponto de partida para qualquer IA (ou pessoa) que vá continuar o projeto. Leia este arquivo inteiro, depois o `README.md` (detalhes técnicos e fontes) e só então o módulo que vai mudar. CLAUDE.md e GEMINI.md apenas apontam para cá. Ao mudar algo que este guia descreve, atualize-o no mesmo commit.
+
+Escreva para os donos do projeto em **português do Brasil**, de forma simples. Código, nomes e comentários ficam em **inglês**. Textos visíveis no jogo ficam em português.
+
+## 1. O que é o jogo
+
+Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A movimentação busca a fluidez de Hatred e Zomboid. Dois amigos desenvolvem juntos, quase tudo por meio de IAs.
+
+- **Visual:** cenário 2D em perspectiva 3/4 ortográfica. Personagem (e, no futuro, zumbis e veículos) em 3D low-poly.
+- **Interface:** estilo AMOLED, fundo preto puro, bordas finas cinza e laranja `{246,119,70}` como destaque.
+- **Alvo:** PC antigo. Intel HD 4000, 2 núcleos, 4 GB de RAM, 60 FPS. Desempenho é prioridade em toda decisão.
+- **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
+
+### O que já existe
+Menu, configurações em cinco abas, uma sala de teste ("Modo Debug") com uma coluna, personagem animado, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+
+### O que ainda NÃO existe
+Zumbis, combate, armas, inventário, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, importação de modelos, troca de teclas e níveis de qualidade gráfica.
+
+### Visão futura (não é autorização para fazer agora)
+Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks, LOD, veículos, roupas e armas no personagem, modos de jogo e persistência. Faça só o que for pedido. Não amplie uma tarefa por causa desta lista.
+
+## 2. Compilar, testar e jogar
+
+```sh
+bash scripts/testar.sh     # compila em build/ e roda os testes. Use após cada mudança.
+./build/EndlessDead        # joga a versão recém-compilada
+./Jogar.sh                 # joga os executáveis prontos de bin/
+```
+
+Dependências no Linux:
+
+```sh
+# Debian/Ubuntu
+sudo apt install cmake g++ libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev
+# Fedora
+sudo dnf install cmake gcc-c++ libX11-devel libXrandr-devel libXi-devel libXcursor-devel libXinerama-devel mesa-libGL-devel
+```
+
+Windows: instale CMake e o Visual Studio com C++ e rode `cmake -S . -B build-win` e `cmake --build build-win --config Release`. A plataforma de desenvolvimento é Linux. No Windows, só a compilação cruzada com MinGW de 64 bits foi conferida. O resultado abriu e funcionou no Wine, mas ainda não foi testado em um Windows real.
+
+Executáveis em `bin/`: `EndlessDead64` e `EndlessDead32` (Linux, feitos no Debian 12, exigem glibc 2.36 ou mais nova) e `EndlessDead64.exe` (Windows). **Eles não se atualizam sozinhos.** Depois de uma mudança pronta, recompile e copie o novo para `bin/`. Binário compilado em distribuição muito nova pode não abrir em outra mais velha.
+
+O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.ini` é pessoal e não vai para o Git.
+
+### Testes
+| Teste | Cobre |
+|---|---|
+| `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
+| `check_body` | malha única e fechada, limite de triângulos |
+| `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
+| `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte e bolha |
+| `bench_grid` (opcional) | desempenho da grade |
+
+### Ver o jogo sem atrapalhar quem usa o PC
+Menu, animação e visão precisam ser **olhados**, não só testados. Use uma tela virtual:
+
+```sh
+Xvfb :87 -screen 0 1920x1080x24 &
+cd build && DISPLAY=:87 LIBGL_ALWAYS_SOFTWARE=1 ./EndlessDead &
+DISPLAY=:87 xdotool mousemove 300 585 mousedown 1 sleep .1 mouseup 1   # abre o Modo Debug
+DISPLAY=:87 xdotool keydown s sleep 1
+DISPLAY=:87 import -window root tela.png                               # ImageMagick
+DISPLAY=:87 xdotool keyup s
+```
+
+Segure teclas e cliques por pelo menos 0,1 s. Toques instantâneos podem cair entre dois quadros e parecer defeito do jogo. Renderização por software não serve para medir FPS real.
+
+## 3. Mapa do código
+
+| Quero mexer em... | Arquivo |
+|---|---|
+| Laço principal, troca de telas, brilho | `src/main.cpp` |
+| Tela inicial, abas, botões, sliders | `src/menu.cpp` |
+| Opções, valores padrão, `settings.ini`, janela | `src/options.h`, `src/options.cpp` |
+| FPS, RAM e posição na tela | `src/diagnostics.cpp`, `src/memory.cpp` |
+| Teclado, câmera, zoom, chão, ordem do quadro | `src/room.cpp` |
+| Velocidade, aceleração, giro do personagem | `src/motion.h` (`Player::step`) |
+| Passos, apoio dos pés, ritmo das pernas | `src/gait.h` (`animate`, `pivot`, `swingKey`) |
+| Pose dos ossos, braços, tronco, cores | `src/avatar.cpp`, `src/avatar.h` (`Skin`) |
+| Formato do corpo | `src/body.cpp` |
+| Cone de visão, sombras, memória, shaders | `src/vision.cpp` |
+| Se um objeto está à vista | `src/cutaway.h` |
+| Abertura em volta do personagem | `src/bubble.h` |
+| Chunks, colisão, tiros (`trace`), consultas | `src/world.h` |
+| Móveis e paredes: catálogo e posicionamento | `src/build.h` |
+| Quem é desenhado na frente | `src/order.h` |
+
+### Como um quadro funciona
+1. `main.cpp` chama `Menu::draw` ou `Room::frame`.
+2. `Room::frame` lê a entrada e avança a simulação em passos fixos de 1/120 s (`dt`), guardando `previous` e `player`.
+3. A pose desenhada é interpolada entre os dois (`sample`). Campo novo de `Player` que apareça no desenho precisa entrar em `sample`, senão treme.
+4. Ordem do desenho: chão, escuridão da visão, objetos ordenados e, por último, o corpo 3D.
+
+### Convenções que causam erros se ignoradas
+- Mundo em **metros**, no plano XZ. X cresce para a direita e Z para baixo na tela. Ângulo 0 aponta para +Z.
+- `src/build.h` usa **centímetros inteiros**, a partir do canto mínimo. `placeAngled` usa o centro.
+- `Gait` (incluindo `feet`) usa **unidades do corpo**: metros divididos por `bodyScale`. Converta ao misturar com o mundo.
+- Os objetos são 2D com altura visual (`rise`). Não há física vertical.
+- `visual` zero é o desenho de teste. Sprites começam em 1, em `Room::sprites`.
+- ID de objeto zero significa "nenhum". IDs removidos são reutilizados.
+
+## 4. Receitas
+
+**Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`. Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. Posicione em `Room::Room()` com `place(world, Table, 163, 91)`. Posições livres: nada precisa alinhar à grade do piso.
+
+**Nova opção:** campo `int` em `Options`, uma linha em `fields` (`src/options.cpp`) e o controle na aba, em `src/menu.cpp`. Salvar, carregar, limitar e restaurar saem da tabela. Aplique o efeito onde for usado. Não mostre opção que não faz nada.
+
+**Mudar velocidade ou animação:** altere `Player::step` ou `gait.h`, rode `check_motion` e olhe o personagem de lado, de frente e nas diagonais, em zoom perto e longe, parado, partindo, correndo, freando e invertendo. Ajuste o teste somente se o comportamento desejado mudou.
+
+**Nova tela:** inclua em `Screen` (`src/menu.h`) e trate em `main.cpp`.
+
+**Shader:** GLSL 120, OpenGL 2.1. Nada de `in`/`out`, `texture()` ou laços dinâmicos caros.
+
+## 5. Decisões já tomadas (não desfazer sem pedido)
+
+- **Velocidades:** andar 1,85 m/s, de costas 1,85, de lado 1,50, correr 4,60. Altura de 1,75 m. Fontes no README.
+- **Corrida:** com Shift, corpo e olhar seguem o WASD, não o mouse. É intencional.
+- **Pés apoiados não deslizam**, o quadril não vai para a frente do tronco ao arrancar e a pose de corrida não parece "sentada". Esses defeitos já existiram e foram corrigidos.
+- **Giro de 180° parado** em cerca de 0,5 s, com reposicionamento dos pés.
+- **Visão:** 190°, bordas suaves. Preto puro só no que nunca foi visto. Áreas lembradas ficam levemente escuras.
+- **Bolha e recorte convivem.** A bolha mostra sempre o personagem atrás de objetos. O recorte corta objetos que tapam piso visível longe dele. Remover um ao mexer no outro já foi um erro.
+- **A grade não limita a construção.** Paredes podem ter 5, 10 ou 20 cm, e móveis têm qualquer medida. Parede longa é um objeto só.
+- **Ângulo livre** só para móveis, veículos e entulho. Paredes ficam retas.
+- **Tela cheia** em toda abertura, por padrão. Fundo do menu totalmente preto.
+- **Sliders** andam de 1 em 1.
+
+## 6. Regras de código
+
+- Solução mais simples que resolva. Structs, funções e vetores. Sem herança profunda, templates complicados, ECS ou abstração sem uso.
+- Arquivos pequenos, um assunto por arquivo, mudanças localizadas. Siga o estilo do arquivo (4 espaços, cerca de 110 colunas).
+- Nada de alocação por quadro, estado global mutável ou consulta ao mundo inteiro. Use `world.visit` com uma área.
+- Simulação (`motion.h`, `gait.h`, `world.h`, `build.h`) não inclui Raylib nem lê entrada. Isso permite testar sem janela e, depois, rodar num servidor.
+- Aleatório ou procedural sempre com semente fixa.
+- Dependência nova só com aprovação. Não edite `vendor/`.
+- Otimize com medição, não por palpite. Comentários explicam o porquê.
+
+## 7. Trabalhando em dupla com IAs
+
+1. `git pull` antes de começar.
+2. Um assunto por ramo e commits pequenos com mensagem clara.
+3. Rode `bash scripts/testar.sh` antes de enviar e olhe o jogo se a mudança for visual.
+4. Nunca use `git push --force` na `main` nem apague trabalho do outro.
+5. Diga com clareza o que foi testado e o que não foi.
+6. Não envie `settings.ini`, pastas `build*`, senhas ou dados pessoais.
+
+Antes de um pedido grande ou ambíguo, confirme com a pessoa o que ela quer ver no jogo.
+
+## 8. Limitações e próximos passos possíveis
+
+- A sala é fixa (20 × 16 m) e parte do desenho dela está em `Room::frame`. Para mapas maiores, mova isso para dados.
+- A textura da visão cobre uma região local (`Vision::init`). Num mundo grande ela precisa acompanhar a câmera, e a exploração deve ser salva por chunk.
+- `World::unload` existe, mas não há carregamento automático nem gravação de chunks.
+- Os quatro volumes são salvos, mas não há áudio.
+- MSAA só muda ao reiniciar.
+- Falta testar em Intel HD 4000 real e trocar a resolução em tela cheia em monitores variados.
+- Ideias oferecidas e ainda sem resposta: pôr móveis na sala de teste e um trote de costas a cerca de 2,1 m/s.
+
+O histórico do Git antes deste projeto contém outro jogo, feito em Godot. Ele não tem relação com este código.

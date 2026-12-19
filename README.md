@@ -1,4 +1,4 @@
-# EndlessDead · 0.1
+# EndlessDead · 0.4
 
 Vai desenvolver, com ou sem IA? Comece por [AGENTS.md](AGENTS.md).
 

@@ -1,0 +1,111 @@
+#include "route.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+
+std::string Route::parse(const std::string &text) {
+    std::string clean = text;
+    for (char &c : clean)
+        if (c == ';')
+            c = '\n';
+    std::istringstream lines(clean);
+    std::string line;
+    for (int number = 1; std::getline(lines, line); number++) {
+        auto fail = [&](const std::string &why) { return "trajeto, linha " + std::to_string(number) + ": " + why; };
+        std::istringstream in(line.substr(0, line.find('#')));
+        std::string first, keys, last;
+        if (!(in >> first))
+            continue;
+        if (first == "inicio") {
+            if (!(in >> x >> z >> aim))
+                return fail("use inicio X Z OLHAR");
+            placed = true;
+            continue;
+        }
+        char *end = nullptr;
+        double time = strtod(first.c_str(), &end);
+        std::string unit = end;
+        Leg item{};
+        if (end == first.c_str() || (!unit.empty() && unit != "s") || !(time > 0) || time > 1e6)
+            return fail("tempo inválido '" + first + "'");
+        item.steps = int(std::lround(unit == "s" ? time * 120 : time));
+        if (!(in >> keys >> item.command.aim))
+            return fail("use TEMPO TECLAS OLHAR [correr]");
+        if (keys != "-")
+            for (char key : keys) {
+                if (key == 'w' || key == 's')
+                    item.command.z += key == 's' ? 1 : -1;
+                else if (key == 'a' || key == 'd')
+                    item.command.x += key == 'd' ? 1 : -1;
+                else
+                    return fail("teclas inválidas '" + keys + "'");
+            }
+        if (in >> last) {
+            if (last != "correr")
+                return fail("palavra desconhecida '" + last + "'");
+            item.command.run = true;
+        }
+        if (item.steps > 0)
+            legs.push_back(item);
+    }
+    return {};
+}
+std::string Route::write() const {
+    std::string out;
+    char line[96];
+    if (placed) {
+        snprintf(line, sizeof line, "inicio %.9g %.9g %.9g\n", x, z, aim);
+        out = line;
+    }
+    for (auto &item : legs) {
+        auto &c = item.command;
+        std::string keys = c.z < 0 ? "w" : c.z > 0 ? "s" : "";
+        keys += c.x < 0 ? "a" : c.x > 0 ? "d" : "";
+        snprintf(line, sizeof line, "%d %s %.9g%s\n", item.steps, keys.empty() ? "-" : keys.c_str(), c.aim,
+                 c.run ? " correr" : "");
+        out += line;
+    }
+    return out;
+}
+void Route::add(const Command &c) {
+    if (!legs.empty() && legs.back().command == c)
+        legs.back().steps++;
+    else
+        legs.push_back({1, c});
+}
+int Route::steps() const {
+    int total = 0;
+    for (auto &item : legs)
+        total += item.steps;
+    return total;
+}
+bool Route::next(Command &out) {
+    if (leg >= legs.size())
+        return false;
+    out = legs[leg].command;
+    if (++used >= legs[leg].steps) {
+        used = 0;
+        leg++;
+    }
+    return true;
+}
+bool readText(const std::string &path, std::string &out) {
+    FILE *f = fopen(path.c_str(), "rb");
+    if (!f)
+        return false;
+    char chunk[4096];
+    out.clear();
+    while (size_t n = fread(chunk, 1, sizeof chunk, f))
+        out.append(chunk, n);
+    bool ok = !ferror(f); // A folder opens but cannot be read.
+    fclose(f);
+    return ok;
+}
+bool writeText(const std::string &path, const std::string &text) {
+    FILE *f = fopen(path.c_str(), "wb");
+    if (!f)
+        return false;
+    bool ok = fwrite(text.data(), 1, text.size(), f) == text.size();
+    return fclose(f) == 0 && ok;
+}

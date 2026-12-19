@@ -10,6 +10,7 @@ struct Menu {
     Updater *updater = nullptr;
     void init();
     void close();
+    void open(Tab first, const Options &live) { tab = first, draft = live; }
     // Returns true when the live options changed and must be applied.
     bool draw(Screen &, Options &live);
 

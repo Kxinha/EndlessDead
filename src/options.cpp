@@ -53,6 +53,14 @@ constexpr Field fields[] = {
     {"show_render", &Options::showRender, 0, 1, Indicators},
 };
 } // namespace
+bool Options::set(const char *key, int value) {
+    for (auto &field : fields)
+        if (!strcmp(key, field.key)) {
+            this->*field.value = std::clamp(value, field.low, field.high);
+            return true;
+        }
+    return false;
+}
 void Options::load() {
     FILE *f = fopen("settings.ini", "r");
     if (!f)
@@ -77,9 +85,7 @@ void Options::load() {
         int value;
         while (fgets(line, sizeof line, f))
             if (sscanf(line, "%63[a-z_] = %d", key, &value) == 2)
-                for (auto &field : fields)
-                    if (!strcmp(key, field.key))
-                        this->*field.value = value;
+                set(key, value);
     }
     fclose(f);
     for (auto &field : fields)

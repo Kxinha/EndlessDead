@@ -33,15 +33,24 @@ Room::Room() {
         for (int i = 0; i < 40; i++)
             world.setTile(i - 20, j - 16, 84 + (i / 2 * 13 + j / 2 * 57 + i / 2 * j / 2 * 7) % 8);
     place(world, Column, -50, -50);
-    cameraX = previousX = player.x = -3.5f;
-    player.angle = player.lowerYaw = player.lastAngle = pi / 2;
+    start(-3.5f, 0, 90);
+}
+void Room::start(float x, float z, float aim) {
+    player = {};
+    player.x = x;
+    player.z = z;
+    player.angle = player.lowerYaw = player.lastAngle = wrap(aim * pi / 180);
     for (int i : {0, 1}) {
         auto &foot = player.feet[i];
-        foot.x = player.x / bodyScale;
-        foot.z = i ? -.098f : .098f;
+        float side = i ? .098f : -.098f;
+        foot.x = x / bodyScale + side * cosf(player.angle);
+        foot.z = z / bodyScale - side * sinf(player.angle);
         foot.heading = player.angle;
     }
     previous = player;
+    cameraX = previousX = x;
+    cameraZ = previousZ = z;
+    acc = 0;
 }
 void Room::apply(const Options &o) { vision.setLook(o.bubble * .01f, o.explored * .01f); }
 void Room::frame(float elapsed, const Options &options) {
@@ -71,7 +80,12 @@ void Room::frame(float elapsed, const Options &options) {
         float dx = GetMouseX() - w / 2 - (p.x - cameraX) * scale;
         float dz = (GetMouseY() - h / 2) / tilt - (p.z - cameraZ) * scale;
         float aim = hypotf(dx, dz) > 10 ? atan2f(dx, dz) : p.angle;
-        p.step(inputX, inputZ, aim, sprint, &world);
+        Command c{float(inputX), float(inputZ), aim * 180 / pi, sprint};
+        if (replay && !replay->next(c))
+            replay = nullptr;
+        if (record)
+            record->add(c);
+        p.step(c.x, c.z, c.aim * pi / 180, c.run, &world);
         // Tighten camera damping at high magnification to keep the full body visible.
         float follow = .088f + .075f * std::max(0.f, zoom - 2);
         follow = std::min(1.f, follow * options.cameraSpeed * .01f);

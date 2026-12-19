@@ -253,10 +253,10 @@ void Updater::doCheck() {
     size_t at = json.find("\"commit\"");
     std::string sha = at == std::string::npos ? "" : field(json, "sha", at);
     if (sha.size() != 40 || exe.empty())
-        return say(Failed, "Sem conexão com o GitHub");
+        return say(Failed, "O GitHub não respondeu. Tente mais tarde");
     std::vector<Entry> bin, assets;
     if (!list(sha, "bin", bin, temp) || !list(sha, "bin/assets", assets, temp))
-        return say(Failed, "Não deu para ler o GitHub");
+        return say(Failed, "O GitHub não respondeu. Tente mais tarde");
     std::lock_guard<std::mutex> guard(lock);
     commit = sha;
     count = 0;

@@ -100,15 +100,11 @@ void main() {
     vec2 spot = projection.xy + local;
     float away = length((spot - bubble.xy) * vec2(1., bubble.z));
     float open = footprint.y * (1. - smoothstep(bubbleSize.x, bubbleSize.y, away));
-    // Away from the bubble, the part above the base also clears where it covers visible floor.
-    float apart = 1. - footprint.y * (1. - smoothstep(bubbleSize.y, bubbleSize.y + .8, away));
-    float cut = cutaway * apart * (1. - base) * visibility(spot);
-    float clear = max(open, cut);
-    vec4 color = turned.z > 0. ? prism(local, clear) : column(local, clear);
-    // The floor under the base was never seen, so an opened base shows a plate, not black.
-    float plate = open * base;
-    float alpha = mix(color.a, 1., plate);
-    gl_FragColor = vec4(mix(vec3(.2,.23,.24), color.rgb, color.a / max(alpha, .001)), alpha);
+    // The part above the base also clears where it covers visible floor. The bubble only adds
+    // to it: approaching an object must never make a clear part solid again. The base stays
+    // solid: the floor under it was never seen, and the body is drawn over it anyway.
+    float clear = (1. - base) * max(open, cutaway * visibility(spot));
+    gl_FragColor = turned.z > 0. ? prism(local, clear) : column(local, clear);
 }
 )GLSL";
 constexpr auto mask = R"GLSL(

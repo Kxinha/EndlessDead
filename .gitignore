@@ -3,3 +3,4 @@
 /bin/settings.ini
 *.pdb
 /bin/EndlessDead.exe
+/build*.log

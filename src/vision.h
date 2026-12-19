@@ -11,7 +11,7 @@ struct Vision {
     int shadowLoc, depthLoc;
     unsigned lastRevision = 0;
     Shader shader{}, obstacle{};
-    int turnedLoc, eyeLoc, passLoc, bubbleLoc, obstacleEye, objectShadow, cutawayLoc, projectionLoc, dimLoc;
+    int turnedLoc, eyeLoc, passLoc, bubbleLoc, bubbleSizeLoc, obstacleEye, objectShadow, cutawayLoc, projectionLoc, dimLoc;
     float oldX = 100, oldZ = 100, oldAngle = 100;
     Box area{};
     const World *source = nullptr;

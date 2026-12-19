@@ -59,6 +59,57 @@ int main() {
             }
             assert(a.player.x == b.player.x && a.player.z == b.player.z && a.player.angle == b.player.angle);
         }
+    // Stats: effects never accumulate and stay inside the limits.
+    Effect tall{.25f}, injured{0, .5f, .4f};
+    Stats hurt = resolve({}, {tall, injured}), healed = resolve({}, {});
+    assert(fabsf(hurt.height - 2) < .001f && fabsf(hurt.walk - .925f) < .001f && fabsf(hurt.run - 1.84f) < .001f);
+    assert(healed.height == Stats().height && healed.run == Stats().run);
+    assert(resolve({}, {Effect{9, 9, .01f}}).height < 2.2f && resolve({}, {Effect{0, 1, .01f}}).run >= Stats().walk);
+    // Everything may change in the middle of any movement, in both directions: no foot slides, the
+    // speed never jumps and every body reaches its own top speed.
+    for (auto &text : scenes)
+        for (unsigned seed = 1; seed <= 25; seed++) {
+            Simulation game;
+            Start start;
+            readScene(text, game.world, start);
+            game.start(start.x, start.z, start.aim);
+            Route route = Route::random(seed, 120 * 60);
+            Command c;
+            auto &p = game.player;
+            for (int step = 0; route.next(c); step++) {
+                if (step % 170 == 0) {
+                    int k = step / 170 + seed;
+                    p.stats = resolve({}, {Effect{k % 3 * .2f - .15f, 1 - k % 4 * .2f, 1.25f - k % 5 * .2f}});
+                }
+                Player old = p;
+                game.step(c);
+                assert(game.check().empty());
+                assert(fabsf(p.scale - old.scale) * modelHeight < Player::growth * dt * 1.01f);
+                for (int j : {0, 1})
+                    if (old.feet[j].planted && p.feet[j].planted)
+                        assert(hypotf(p.feet[j].x * p.scale - old.feet[j].x * old.scale,
+                                      p.feet[j].z * p.scale - old.feet[j].z * old.scale) < .0001f);
+            }
+        }
+    for (float height : {1.5f, 1.6f, 1.75f, 1.9f, 2.f, 2.1f})
+        for (float run : {1.f, 2.5f, 4.6f, 6.f}) {
+            Player p;
+            p.stats.height = height;
+            p.stats.run = run;
+            p.stats.walk = std::min(run, 1.85f);
+            for (int i = 0; i < 480; i++)
+                p.step(0, 1, 0, true);
+            assert(fabsf(p.speed - run) < .01f && fabsf(p.scale * modelHeight - height) < .001f);
+            p.stats = {}; // Back to the default while running: gradual, then exact.
+            float fastest = p.speed;
+            for (int i = 0; i < 480; i++) {
+                float speed = p.speed;
+                p.step(0, 1, 0, true);
+                assert(fabsf(p.speed - speed) < 14.6f * dt);
+                fastest = std::max(fastest, p.speed);
+            }
+            assert(fabsf(p.speed - 4.6f) < .01f && fabsf(p.scale - bodyScale) < 1e-6f && fastest < std::max(run, 4.6f) + .01f);
+        }
     // Visual numbers: the reader understands the embedded file.
     Look look, fresh;
     assert(look.parse("\n" + file("src/look.def")).empty() && look.bubbleClear == fresh.bubbleClear);

@@ -55,7 +55,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
 | `check_body` | malha única e fechada, limite de triângulos |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
-| `check_simulation` | cenas, erros de cena, trajetos e 50 passeios ao acaso sem atravessar nada |
+| `check_simulation` | cenas, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada e atributos mudando no meio deles |
 | `check_updater` | hash Git dos arquivos usado pela atualização |
 | `check_hwstats` | leituras de CPU, GPU e RAM dentro dos limites |
 | `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte, bolha e recarga de shaders |
@@ -96,6 +96,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Atualização pelo GitHub (menu) | `src/updater.cpp` |
 | Leitura de CPU, GPU, VRAM e RAM | `src/hwstats.cpp` (NVML, /proc, sysfs, Windows) |
 | Teclado, câmera, zoom, chão, ordem do quadro | `src/room.cpp` |
+| Altura e velocidades de cada personagem, efeitos de traits e ferimentos | `src/stats.h` |
 | Velocidade, aceleração, giro do personagem | `src/motion.h` (`Player::step`) |
 | Passos, apoio dos pés, ritmo das pernas | `src/gait.h` (`animate`, `pivot`, `swingKey`) |
 | Pose dos ossos, braços, tronco, cores | `src/avatar.cpp`, `src/avatar.h` (`Skin`) |
@@ -122,7 +123,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 ### Convenções que causam erros se ignoradas
 - Mundo em **metros**, no plano XZ. X cresce para a direita e Z para baixo na tela. Ângulo 0 aponta para +Z.
 - `src/build.h` usa **centímetros inteiros**, a partir do canto mínimo. `placeAngled` usa o centro.
-- `Gait` (incluindo `feet`) usa **unidades do corpo**: metros divididos por `bodyScale`. Converta ao misturar com o mundo.
+- `Gait` (incluindo `feet`) usa **unidades do corpo**: metros divididos por `scale` do próprio personagem (`bodyScale` é só o padrão, de 1,75 m). Converta ao misturar com o mundo.
 - Os objetos são 2D com altura visual (`rise`). Não há física vertical.
 - `visual` zero é o desenho de teste. Sprites começam em 1, em `Room::sprites`.
 - ID de objeto zero significa "nenhum". IDs removidos são reutilizados.
@@ -137,6 +138,8 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Nova opção:** campo `int` em `Options`, uma linha em `fields` (`src/options.cpp`) e o controle na aba, em `src/menu.cpp`. Salvar, carregar, limitar e restaurar saem da tabela. Aplique o efeito onde for usado. Não mostre opção que não faz nada.
 
+**Mudar um personagem (skill, trait, ferimento):** cada `Player` tem `stats` (altura, andar, lado, correr), que pode mudar a qualquer passo. Guarde a base e a lista de efeitos e recalcule sempre do zero: `player.stats = resolve(base, {alto, pernaFerida})`. Não desfaça efeito na conta. A altura muda aos poucos (`Player::growth`), a velocidade pela aceleração normal, e a animação se ajusta sozinha. Nunca escreva altura ou velocidade fixa no código novo. Para experimentar: `--atributo altura=2.0 --atributo correr=3`. Atributo novo: campo em `Stats`, linha em `statFields` e o uso. Ainda não existem a lista de efeitos, a escolha no início nem animação de mancar.
+
 **Mudar velocidade ou animação:** altere `Player::step` ou `gait.h`, rode `check_motion` e olhe o personagem de lado, de frente e nas diagonais, em zoom perto e longe, parado, partindo, correndo, freando e invertendo. Ajuste o teste somente se o comportamento desejado mudou.
 
 **Nova tela:** inclua em `Screen` (`src/menu.h`) e trate em `main.cpp`.
@@ -145,8 +148,9 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 ## 5. Decisões já tomadas (não desfazer sem pedido)
 
-- **Velocidades:** andar 1,85 m/s, de costas 1,85, de lado 1,50, correr 4,60. Altura de 1,75 m. Fontes no README.
+- **Velocidades:** o personagem padrão anda a 1,85 m/s, de costas 1,85, de lado 1,50, e corre a 4,60. Altura de 1,75 m. Os demais vão de 1,50 a 2,10 m, com o mesmo raio de colisão, para todos passarem nas mesmas portas. Fontes no README.
 - **Corrida:** com Shift, corpo e olhar seguem o WASD, não o mouse. É intencional.
+- **Curvas na corrida:** mudar até 45° (apertar ou soltar uma tecla) mantém a velocidade máxima e faz uma curva curta. De 90° em diante, o personagem freia.
 - **Pés apoiados não deslizam**, o quadril não vai para a frente do tronco ao arrancar e a pose de corrida não parece "sentada". Esses defeitos já existiram e foram corrigidos.
 - **Giro de 180° parado** em cerca de 0,5 s, com reposicionamento dos pés.
 - **Visão:** 190°, bordas suaves. Preto puro só no que nunca foi visto. Áreas lembradas ficam levemente escuras.
@@ -161,7 +165,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 - Solução mais simples que resolva. Structs, funções e vetores. Sem herança profunda, templates complicados, ECS ou abstração sem uso.
 - Arquivos pequenos, um assunto por arquivo, mudanças localizadas. Siga o estilo do arquivo (4 espaços, cerca de 110 colunas).
 - Nada de alocação por quadro, estado global mutável ou consulta ao mundo inteiro. Use `world.visit` com uma área.
-- Simulação (`motion.h`, `gait.h`, `world.h`, `build.h`) não inclui Raylib nem lê entrada. Isso permite testar sem janela e, depois, rodar num servidor.
+- Simulação (`stats.h`, `motion.h`, `gait.h`, `world.h`, `build.h`) não inclui Raylib nem lê entrada. Isso permite testar sem janela e, depois, rodar num servidor.
 - Aleatório ou procedural sempre com semente fixa.
 - Dependência nova só com aprovação. Não edite `vendor/`.
 - Otimize com medição, não por palpite. Comentários explicam o porquê.

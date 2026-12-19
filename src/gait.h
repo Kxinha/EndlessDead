@@ -3,8 +3,9 @@
 #include <cmath>
 constexpr float radius = .32f, dt = 1.f / 120, pi = 3.14159265f;
 // Body and gait are authored for a figure 1.79 m tall when standing. Everything in Gait,
-// including foot positions, uses those body units: world metres divided by bodyScale.
-constexpr float bodyScale = 1.75f / 1.79f;
+// including foot positions, uses those body units: world metres divided by Gait::scale.
+constexpr float modelHeight = 1.79f;
+constexpr float bodyScale = 1.75f / modelHeight; // The default character.
 inline float wrap(float a) { return std::remainder(a, 2 * pi); }
 inline float smooth(float t) {
     t = std::clamp(t, 0.f, 1.f);
@@ -38,6 +39,7 @@ struct StepFoot {
 };
 struct Gait {
     StepFoot feet[2] = {{-.098f}, {.098f}};
+    float scale = bodyScale; // Change it with resize only.
     float cycle = 0, leanX = 0, leanZ = 0;
     float lowerYaw = 0, pivotWeight = 0, pivotFrom = 0, pivotTo = 0;
     float pivotTime = 0, yawRate = 0, lastAngle = 0;
@@ -47,6 +49,13 @@ struct Gait {
     float hipTurn = 0; // Pelvis and legs relative to the aim, see animate.
     float launch = 0, sprintTime = 0, sprintBlend = 0;
 
+    // Keeps both feet where they are in the world.
+    void resize(float to) {
+        for (auto &foot : feet)
+            for (auto key : {&StepFoot::x, &StepFoot::z, &StepFoot::startX, &StepFoot::startZ})
+                foot.*key *= scale / to;
+        scale = to;
+    }
     // In place, small aim changes belong to the upper body. A larger turn
     // repositions one foot at a time around the centre of the stance.
     void pivot(float x, float z, float angle) {
@@ -144,6 +153,8 @@ struct Gait {
         // passes over each planted foot for about .83 m, which sets the support time.
         float ahead = smooth((along - .45f) / .45f);
         float natural = (1.25f + .25f * run) * (.78f + .22f * smooth(speed / 1.75f));
+        // Beyond the default sprint, also when short legs make it relatively faster, steps get quicker too.
+        natural *= 1 + .5f * std::max(0.f, speed / 4.71f - 1);
         hz += ahead * (natural - hz);
         // A steep diagonal opens the legs sideways too, so it takes shorter, quicker steps.
         float oblique = smooth((strafe - .25f) / .35f);

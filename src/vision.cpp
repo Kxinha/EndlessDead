@@ -66,6 +66,7 @@ bool Vision::loadShaders(const std::string &folder) {
     shader = first;
     obstacle = second;
     bubbleLoc = GetShaderLocation(obstacle, "bubble");
+    bubbleSizeLoc = GetShaderLocation(obstacle, "bubbleSize");
     obstacleEye = GetShaderLocation(obstacle, "eye");
     objectShadow = GetShaderLocation(obstacle, "shadowMap");
     cutawayLoc = GetShaderLocation(obstacle, "cutaway");
@@ -226,13 +227,13 @@ void Vision::draw(float tilt, Box cover) const {
 void Vision::setLook(float bubble, float light) {
     bubbleScale = bubble;
     explored = light;
-    float size[] = {look.bubbleClear * bubble, look.bubbleOuter * bubble};
-    SetShaderValue(obstacle, GetShaderLocation(obstacle, "bubbleSize"), size, SHADER_UNIFORM_VEC2);
     SetShaderValue(shader, GetShaderLocation(shader, "remembered"), &explored, SHADER_UNIFORM_FLOAT);
 }
 void Vision::setBubble(float tilt, Bubble bubble) {
     float place[] = {bubble.x, bubble.z, tilt};
     SetShaderValue(obstacle, bubbleLoc, place, SHADER_UNIFORM_VEC3);
+    float size[] = {bubble.reach, bubble.outer};
+    SetShaderValue(obstacle, bubbleSizeLoc, size, SHADER_UNIFORM_VEC2);
 }
 void Vision::drawObject(float tilt, const Fixture &item, bool inView, Texture2D sprite) const {
     // A single quad limits the extra fragment work to the projected obstacle.

@@ -154,6 +154,8 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
         title("PERSONAGEM");
         line("Posição", "x %.2f   z %.2f m", p.x, p.z);
         line("Velocidade", "%.2f m/s   x %.2f   z %.2f", p.speed, p.vx, p.vz);
+        line("Atributos", "%.2f m   andar %.2f   correr %.2f m/s", p.scale * modelHeight, p.stats.walk,
+             p.stats.run);
         line("Aceleração", "%.2f m/s²", hypotf(p.accelX, p.accelZ));
         float degrees = fmodf(p.angle * 57.29578f + 360, 360);
         line("Direção", "%.0f°   giro %.0f°/s", degrees, p.turnVelocity * 57.29578f + 0.f);

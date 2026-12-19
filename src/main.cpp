@@ -102,6 +102,7 @@ int main(int count, char **args) {
     menu.updater = &updater;
     Screen screen = Home;
     Room room;
+    room.player.stats = launch.stats;
     room.open(launch.scene);
     Live live;
     live.folder = launch.dev;

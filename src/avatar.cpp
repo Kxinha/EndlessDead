@@ -76,7 +76,7 @@ void pose(const Player &p, Frame *bones) {
     // The body falls into an acceleration: the pelvis moves ahead of the feet, then the chest.
     hip += V{p.leanX, 0, p.leanZ} * .09f;
     // A relaxed side step passes over a nearly extended support leg.
-    float quick = smooth((p.speed / bodyScale - .80f) / 1.25f);
+    float quick = smooth((p.speed / p.scale - .80f) / 1.25f);
     float sideHeight = .915f - .008f * cosf(2 * t) - .028f * quick;
     hip.y += (sideHeight - hip.y) * shuffle;
     hip += side * (shuffle * .009f * sinf(t));
@@ -84,7 +84,7 @@ void pose(const Player &p, Frame *bones) {
     V ankles[2];
     for (int j = 0; j < 2; j++) {
         const auto &foot = p.feet[j];
-        V delta = {foot.x - p.x / bodyScale, 0, foot.z - p.z / bodyScale};
+        V delta = {foot.x - p.x / p.scale, 0, foot.z - p.z / p.scale};
         // Roll about the heel or the ball of the foot, which stay fixed on the ground.
         float pitch = foot.pitch, sine = sinf(pitch), drop = 1 - cosf(pitch);
         float lever = pitch > 0 ? ballZ : heelZ; // Same pivots as ankleShift.
@@ -251,9 +251,9 @@ Vector3 updateAvatar(Body &body, const Player &p, const Skin &s) {
     UpdateMeshBuffer(mesh, 0, mesh.vertices, mesh.vertexCount * sizeof(V), 0);
     UpdateMeshBuffer(mesh, 3, mesh.colors, mesh.vertexCount * sizeof(Color), 0);
     // Midpoint between eyes on the front of the head, in world space.
-    return frames[Head].point({0, 1.69f, .128f}) * bodyScale + V{p.x, 0, p.z};
+    return frames[Head].point({0, 1.69f, .128f}) * p.scale + V{p.x, 0, p.z};
 }
 void drawAvatar(Body &body, const Player &p) {
-    Matrix place = MatrixScale(bodyScale, bodyScale, bodyScale);
+    Matrix place = MatrixScale(p.scale, p.scale, p.scale);
     DrawMesh(body.mesh, body.material, MatrixMultiply(place, MatrixTranslate(p.x, 0, p.z)));
 }

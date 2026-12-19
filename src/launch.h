@@ -1,6 +1,7 @@
 #pragma once
 #include "options.h"
 #include "route.h"
+#include "stats.h"
 #include <string>
 #include <vector>
 
@@ -17,6 +18,7 @@ struct Launch {
     std::string photo, record, dev, screen = "jogo";
     std::vector<std::string> settings; // "key=value" pairs.
     Route route;
+    Stats stats;
     std::string scene, sceneFile; // Text and where it came from.
 
     Launch(int count, char **args);

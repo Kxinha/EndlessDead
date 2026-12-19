@@ -48,7 +48,9 @@ void guard(const Player &p, const Rig &rig, const Frame *bones, int j, float rai
     V out = Vector3CrossProduct(up, front) * sign;
     V chin = bones[Head].point({0, rig.neck.y + .055f, rig.eyes.z});
     // The wrist stays under the fist: the lead fist at mouth level, the rear one below the chin.
-    V hand = j ? chin + front * .225f + out * .085f - up * .095f : chin + front * .125f + out * .120f - up * .125f;
+    // In proportion to the arms, so every model keeps the same bend.
+    const float size = (rig.upper + rig.fore) / (.311f + .277f);
+    V hand = chin + (j ? front * .225f + out * .085f - up * .095f : front * .125f + out * .120f - up * .125f) * size;
     // Steps and breath only rock the guard.
     hand += front * (.012f * sign * weight) + up * (.005f * breath + .008f * fabsf(weight));
     // The hands rise in front of the body, not through it.

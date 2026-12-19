@@ -9,6 +9,12 @@
 4. Acrescente em `assets/personagens.txt`: `personagem nome nome.glb`. Abaixo, se quiser, altura, velocidades e cores.
 5. Veja no jogo: `./build-64/EndlessDead --dev . --tela jogo --personagem nome`. Cada vez que o Blender salvar por cima do arquivo, o jogo recarrega sozinho. Se houver erro, o motivo aparece no terminal.
 
+6. Confira todos os movimentos de uma vez, em uma imagem só:
+   `scripts/foto.sh build-64/nome.png --personagem nome --trajeto modelos/conferir.txt --fotos 49 --tamanho 480x400 --zoom 220`
+7. Rode `scripts/pronto.sh`. O teste `check_body` inclui sozinho todo modelo listado.
+
+**Nenhuma animação precisa ser refeita.** Andar, correr, girar, agachar, guarda, mancar, gestos e controles são a base comum de todos, e se ajustam às medidas do esqueleto do modelo. Para trocar o personagem principal, ponha o arquivo na linha dele: `personagem padrao nome.glb`.
+
 No jogo comum, a tecla **P** troca de personagem no Modo Debug.
 
 ## Regras do modelo

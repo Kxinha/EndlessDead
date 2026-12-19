@@ -1,0 +1,16 @@
+# Todos os movimentos da base, para conferir um modelo novo. Uso em modelos/LEIA.md.
+inicio -1 1 45
+0.4s - 45
+0.8s d 90
+0.6s a 90
+0.6s s 90
+1.0s d 90 correr
+0.6s - 45
+0.8s - 45 guarda
+0.6s a 45 guarda
+0.8s - 45 agachado
+0.6s d 45 agachado
+0.6s - 45
+1.4s - 45 acenar
+1.0s - 45
+1.5s - 45 pegar

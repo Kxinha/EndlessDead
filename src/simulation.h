@@ -27,7 +27,7 @@ struct Simulation {
     }
     void step(const Command &c) {
         before = player.speed;
-        player.step(c.x, c.z, c.aim * pi / 180, c.run, &world, {c.stance, c.action, c.ready});
+        player.step(c.x, c.z, c.aim * pi / 180, c.run, &world, {c.stance, c.action, c.reach, c.ready});
     }
     // Rules that must hold after every step. Returns an empty text or what broke.
     std::string check() const {

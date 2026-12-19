@@ -17,6 +17,8 @@ Frame inverse(const Frame &f);                // Of the rotation.
 Frame restBasis(const Rig &rig, int bone);
 // Walk, run, turns, crouch and limp, from the state of the simulation.
 void pose(const Player &p, const Rig &rig, Frame *bones);
+// Last step, after the clips: turns only the head to the pointer.
+void look(const Player &p, const Rig &rig, Frame *bones);
 Pose mix(const Pose &a, const Pose &b, float t);
 Pose sample(const Clip &clip, float position); // From 0 to 1.
 // Blends a clip over the pose. A clip for the whole body replaces the legs too. Otherwise its arms

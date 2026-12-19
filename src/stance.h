@@ -21,5 +21,6 @@ constexpr ActionInfo actionTable[Actions] = {{"", 0, false}, {"acenar", 2.2f, fa
 struct Intent {
     Stance stance = Standing;
     int action = NoAction; // Starts when it changes.
+    float reach = 0;       // Metres to the point being looked at. Zero is far away, level with the eyes.
     bool ready = false;    // Combat stance while held: faces the aim, guard up, no running.
 };

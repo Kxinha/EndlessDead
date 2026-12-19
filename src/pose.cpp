@@ -25,6 +25,8 @@ Frame bone(V start, V end, V origin, V target, V right) {
     out.offset = origin - out.rotate(start);
     return out;
 }
+// Share of the look that the torso and the guard take part in.
+float lead(const Player &p) { return std::clamp(p.lookTurn, -.47f, .47f); }
 V mirror(V v, float sign) { return {sign * v.x, v.y, v.z}; }
 // Periodic cubic interpolation keeps joint velocity continuous at the loop seam.
 float curve(float phase, const std::array<float, 8> &keys) {
@@ -196,7 +198,7 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
     bones[Spine] = bone(rig.chest, rig.chest + up, chest, chest + spine, right);
     V neck = bones[Spine].point(rig.neck);
     bones[Head] = bone(rig.neck, rig.neck + up, neck, neck + up + f * (.028f + .043f * r),
-                       forward(p.angle + p.twist + pi / 2));
+                       forward(p.angle + lead(p) + pi / 2));
     for (int j = 0; j < 2; j++) {
         float sign = j ? 1.f : -1.f;
         int i = 5 * j;
@@ -262,6 +264,18 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
         V handDir = Vector3Normalize(wrist - elbow - right * (sign * .035f * r) - up * (.024f * r));
         bones[j ? RightHand : LeftHand] = bone(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + handDir, right);
     }
+}
+void look(const Player &p, const Rig &rig, Frame *bones) {
+    Frame &head = bones[Head];
+    const V neck = head.point(rig.neck), side = bones[Spine].x;
+    float now = atan2f(head.z.x, head.z.z), chest = atan2f(-side.z, side.x);
+    // The neck turns less than 80 degrees from the chest, whatever the legs are doing.
+    float yaw = chest + std::clamp(wrap(now + p.lookTurn - lead(p) - chest), -1.31f, 1.31f);
+    Quaternion turn = QuaternionMultiply(QuaternionFromAxisAngle(forward(yaw + pi / 2), p.lookDrop),
+                                         QuaternionFromAxisAngle(up, wrap(yaw - now)));
+    for (V *axis : {&head.x, &head.y, &head.z})
+        *axis = Vector3RotateByQuaternion(*axis, turn);
+    head.offset = neck - head.rotate(rig.neck);
 }
 Quaternion toQuaternion(const Frame &f) {
     return QuaternionFromMatrix({f.x.x, f.y.x, f.z.x, 0, f.x.y, f.y.y, f.z.y, 0, f.x.z, f.y.z, f.z.z, 0, 0, 0, 0, 1});

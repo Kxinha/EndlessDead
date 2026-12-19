@@ -32,3 +32,5 @@ guarda --trajeto "inicio 3 3 90; 0.1s - 90; 0.5s - 90 agachado; 0.5s - 45 agacha
 guarda-em-pe --trajeto "inicio 3 3 90; 0.1s - 90; 0.5s - 90 guarda; 0.5s - 45 guarda; 0.5s - 0 guarda; 0.5s - 180 guarda; 0.3s - 180" --fotos 16 --tamanho 480x400 --zoom 315
 guarda-andando --personagem mulher --trajeto "inicio 3 3 60; 0.6s d 90 correr; 0.9s d 60 correr guarda; 0.9s a 60 guarda; 0.6s s 60 agachado guarda" --fotos 16 --tamanho 480x400 --zoom 250
 mulher-guarda --personagem mulher --trajeto "inicio 3 3 60; 0.6s - 60 agachado; 1.2s d 60 agachado" --fotos 12 --tamanho 480x400 --zoom 315
+olhar-parado --trajeto "inicio 3 3 0; 0.5s - 0@4; 0.5s - 0@0.6; 0.5s - 60@1; 0.5s - 100@3; 0.5s - 250@1.2; 0.5s - 250@1 agachado; 0.5s - 300@1 guarda" --fotos 16 --tamanho 480x400 --zoom 315
+olhar-correndo --personagem mulher --trajeto "inicio -6 3 90; 0.8s d 90@3 correr; 0.6s d 20@2 correr; 0.6s d 160@2 correr; 0.6s d 270@2 correr; 0.4s d 40@1 correr" --fotos 16 --tamanho 480x400 --zoom 315

@@ -77,7 +77,7 @@ static void checkModels() {
     for (Body *b : {&base, &woman})
         UnloadImage(b->image);
 }
-// The crouched guard covers the face of any body, walking or turning, and never jerks.
+// The guard stays in front of any body, crouched or in the combat stance, and never jerks.
 static void checkGuard() {
     Body own, woman;
     own.geometry();
@@ -95,6 +95,7 @@ static void checkGuard() {
                 c.run = false;
                 c.action = NoAction;
                 c.stance = step % 600 < 400 ? Crouching : Standing;
+                c.ready = step % 900 < 450;
                 game.step(c);
                 const Player &p = game.player;
                 Frame f[Bones];
@@ -109,10 +110,10 @@ static void checkGuard() {
                     // Seen from the chest, so only the arms count.
                     Vector3 place = inverse(f[Spine]).rotate(wrist - f[Spine].offset);
                     if (step)
-                        assert(far(place, last[j]) < .06f + .25f * fabsf(p.twist - twist));
+                        assert(far(place, last[j]) < .07f + .25f * fabsf(p.twist - twist));
                     last[j] = place;
-                    if (p.posture[Crouching] == 1) {
-                        assert(far(wrist, chin) < .26f && elbow.y < wrist.y - .08f);
+                    if (p.posture[Crouching] == 1 || p.ready == 1) {
+                        assert(far(wrist, chin) < .33f && wrist.y < chin.y - .05f && elbow.y < wrist.y - .08f);
                         assert(far(fist, skull) > .13f);
                     }
                 }

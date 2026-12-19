@@ -9,6 +9,7 @@ struct StanceInfo {
     float radius; // Collision, in metres.
 };
 constexpr StanceInfo stanceTable[Stances] = {{"em_pe", 1, .32f}, {"agachado", .55f, .32f}, {"rastejando", .28f, .40f}};
+constexpr float readyPace = .75f; // Walking speed in the combat stance.
 enum Action { NoAction, Waving, PickUp, Actions };
 struct ActionInfo {
     const char *name;
@@ -20,4 +21,5 @@ constexpr ActionInfo actionTable[Actions] = {{"", 0, false}, {"acenar", 2.2f, fa
 struct Intent {
     Stance stance = Standing;
     int action = NoAction; // Starts when it changes.
+    bool ready = false;    // Combat stance while held: faces the aim, guard up, no running.
 };

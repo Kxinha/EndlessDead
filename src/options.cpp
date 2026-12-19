@@ -18,6 +18,7 @@ constexpr Field fields[] = {
     {"explored", &Options::explored, 20, 90, General},
     {"pause_away", &Options::pauseAway, 0, 1, General},
     {"menu_scale", &Options::menuScale, 70, 110, General},
+    {"check_updates", &Options::checkUpdates, 0, 1, General},
     {"monitor", &Options::monitor, 0, 31, Video},
     {"mode", &Options::mode, 0, 2, Video},
     {"resolution", &Options::res, 0, sizeCount - 1, Video},

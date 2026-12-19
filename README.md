@@ -16,9 +16,13 @@ Com Shift e uma direção de WASD, o corpo e o olhar seguem o teclado. Ao soltar
 
 O jogo abre em tela cheia sempre que é iniciado, mesmo depois de usar o modo janela. Para mudar isso, desmarque **Sempre abrir o jogo em tela cheia** na aba Vídeo.
 
+## Atualização
+
+O item **Atualizar** do menu compara os arquivos prontos de `bin/` na branch `main` do GitHub com os instalados, pelo hash do Git, e baixa só o que mudou: o executável do seu sistema e `bin/assets`. Cada arquivo é conferido antes de substituir o antigo. Depois aparece **Reiniciar o jogo**. Nada é instalado sem clique. A busca ao abrir o jogo pode ser desligada na aba Geral. No Linux o download usa `curl` (ou `wget`), no Windows o próprio sistema. Por isso, ao publicar uma mudança, recompile e envie os executáveis de `bin/`, senão ninguém recebe.
+
 ## Configurações
 
-- **Geral**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações e pausa ao perder o foco.
+- **Geral**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, pausa ao perder o foco e busca de atualização ao abrir.
 - **Vídeo**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
 - **Controles**: correr segurando ou alternando Shift, sensibilidade e direção da roda e lista de comandos. No modo alternado, parar encerra a corrida.
 - **Som**: quatro volumes guardados para a futura integração de áudio. Ainda não há reprodução.

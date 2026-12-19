@@ -1,11 +1,13 @@
 #pragma once
 #include "options.h"
 #include "raylib.h"
+#include "updater.h"
 enum Screen { Home, Settings, Debug };
 struct Menu {
     Font title, ui;
     Options draft;
-    bool quit = false;
+    bool quit = false, restart = false; // restart: quit and open the updated game
+    Updater *updater = nullptr;
     void init();
     void close();
     // Returns true when the live options changed and must be applied.

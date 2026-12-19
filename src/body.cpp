@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstring>
 namespace {
 using V = Vector3;
 using Ring = std::array<int, 8>;
@@ -199,21 +198,34 @@ std::vector<unsigned short> Body::geometry() {
         v.normal = Vector3Normalize(v.normal);
     return faces;
 }
+const Clip *Body::clip(const std::string &name) const {
+    for (auto &c : clips)
+        if (c.name == name)
+            return &c;
+    return nullptr;
+}
 void Body::init() {
-    auto faces = geometry();
-    mesh.vertexCount = points.size();
-    mesh.triangleCount = faces.size() / 3;
-    mesh.vertices = (float *)MemAlloc(points.size() * sizeof(V));
-    mesh.colors = (unsigned char *)MemAlloc(points.size() * sizeof(Color));
-    mesh.indices = (unsigned short *)MemAlloc(faces.size() * sizeof(unsigned short));
-    memcpy(mesh.indices, faces.data(), faces.size() * sizeof(unsigned short));
-    memset(mesh.vertices, 0, points.size() * sizeof(V));
-    memset(mesh.colors, 255, points.size() * sizeof(Color));
-    UploadMesh(&mesh, true);
+    if (points.empty()) {
+        faces = geometry();
+        tints = {{"pele", {182, 182, 182, 255}},
+                 {"camisa", {150, 150, 150, 255}},
+                 {"calca", {111, 111, 111, 255}},
+                 {"botas", {65, 65, 65, 255}}};
+    }
     material = LoadMaterialDefault();
-    TraceLog(LOG_INFO, "Avatar: %i vertices, %i triangles", mesh.vertexCount, mesh.triangleCount);
+    if (image.data) {
+        Texture2D texture = LoadTextureFromImage(image);
+        SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+        material.maps[MATERIAL_MAP_DIFFUSE].texture = texture;
+        UnloadImage(image);
+        image = {};
+    }
+    TraceLog(LOG_INFO, "Avatar: %i vertices, %i triangles", int(points.size()), int(faces.size() / 3));
 }
 void Body::close() {
-    UnloadMesh(mesh);
     UnloadMaterial(material);
+    material = {};
+    if (image.data)
+        UnloadImage(image);
+    image = {};
 }

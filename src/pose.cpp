@@ -1,0 +1,344 @@
+#include "pose.h"
+#include <array>
+namespace {
+using V = Vector3;
+constexpr V up{0, 1, 0};
+V forward(float a) { return {sinf(a), 0, cosf(a)}; }
+Frame basis(V axis, V lateral) {
+    V y = Vector3Normalize(axis), z = Vector3Normalize(Vector3CrossProduct(lateral, y));
+    return Frame{Vector3CrossProduct(y, z), y, z, {}};
+}
+// Lateral axis of a rest segment. Arms raised sideways in the rest pose turn it with them.
+V restLateral(V axis) {
+    axis = Vector3Normalize(axis);
+    if (fabsf(axis.x) < .7f)
+        return {1, 0, 0};
+    return Vector3Normalize({-axis.y, axis.x, 0});
+}
+// Rotation that takes one basis to another.
+Frame between(const Frame &a, const Frame &b) {
+    return {b.rotate({a.x.x, a.y.x, a.z.x}), b.rotate({a.x.y, a.y.y, a.z.y}), b.rotate({a.x.z, a.y.z, a.z.z}), {}};
+}
+// Map a rest segment onto a posed segment with a stable lateral axis.
+Frame bone(V start, V end, V origin, V target, V right) {
+    Frame out = between(basis(end - start, restLateral(end - start)), basis(target - origin, right));
+    out.offset = origin - out.rotate(start);
+    return out;
+}
+V mirror(V v, float sign) { return {sign * v.x, v.y, v.z}; }
+// Periodic cubic interpolation keeps joint velocity continuous at the loop seam.
+float curve(float phase, const std::array<float, 8> &keys) {
+    float position = (phase + 2 * pi) * (4 / pi);
+    int i = int(position);
+    float t = position - i;
+    float a = keys[(i + 7) % 8], b = keys[i % 8], c = keys[(i + 1) % 8], d = keys[(i + 2) % 8];
+    return b + .5f * t * ((c - a) + t * ((2 * a - 5 * b + 4 * c - d) + t * (3 * b - 3 * c + d - a)));
+}
+// How far a leg may depart from its contact path. Fades out before landing.
+float freedom(const StepFoot &foot) {
+    return foot.planted ? 0.f : smooth(foot.progress * 6) * (1 - smooth((foot.progress - .72f) / .28f));
+}
+} // namespace
+void pose(const Player &p, const Rig &rig, Frame *bones) {
+    // Heights were authored for the built-in legs.
+    const float leg = (rig.thigh + rig.shin) / (.435f + .418f), sole = rig.ankle.y;
+    const float ballZ = rig.ball.z - rig.ankle.z, heelZ = rig.heel;
+    float m = p.move, r = p.run, t = p.phase;
+    float legs = p.angle + p.hipTurn;
+    V f = forward(legs), side = forward(legs + pi / 2), dir = {p.travelX, 0, p.travelZ};
+    float along = Vector3DotProduct(dir, f), across = Vector3DotProduct(dir, side);
+    float driveIn = smooth(p.launch);
+    float stride = cosf(t + .42f * r) * m;
+    float weight = sinf(t + .62f * r) * m;
+    float breath = sinf(p.time * 2.35f);
+    float shuffle = smooth((fabsf(across) - .72f) / .25f) * m;
+    float straight = r * smooth((along - .72f) / .25f);
+    float yaw = p.lowerYaw + (.06f + .075f * driveIn) * stride * along;
+    yaw += shuffle * (.16f * across + .083f * weight);
+    // The pelvis leads thoracic rotation. Phase zero is left foot contact.
+    float running = straight * driveIn;
+    float pelvicTurn = curve(t, {-.079f, -.105f, -.045f, .014f, .079f, .105f, .045f, -.014f});
+    yaw += running * (pelvicTurn - .135f * stride);
+    V hips = forward(yaw + pi / 2);
+    // Walking vaults over a planted leg. Running compresses it at mid-stance.
+    // The running arc matches free fall during flight at three steps per second.
+    float height = .930f - .010f * m - .016f * r - .017f * m * (1 - r) * cosf(2 * t - .62f) -
+                   .033f * r * cosf(2 * t - 1.63f);
+    height = .934f + (height - .934f) * (.42f + .58f * driveIn);
+    height += .002f * (1 - m);
+    // Crouched, the knees fold and the trunk leans over them to stay balanced.
+    float low = 1 - p.posture[Standing];
+    height -= .285f * low;
+    // An injured leg takes little weight: the body tips over it and leaves it early.
+    float hurtSide = copysignf(1.f, p.limp), slump = fabsf(p.limp);
+    float hurt = slump * m * smooth(-hurtSide * sinf(t));
+    height -= .010f * slump + .034f * hurt;
+    V hip = up * (height * leg) - side * (weight * (.033f - .016f * r) + .003f * breath);
+    hip += hips * (.012f * p.pivotWeight);
+    // Standing, the line of gravity falls in front of the ankles and the knees are nearly straight.
+    hip += f * (.030f * (1 - p.launch));
+    // Tilt about the hip sockets. Both femurs use the same rotating frame as the mesh.
+    float pitchHip = along * driveIn * (.033f * m + r * (.17f + .022f * sinf(2 * t)));
+    // Load the stance hip and allow a small drop on the opposite side.
+    float load = curve(t, {.26f, 1, .66f, .07f, -.26f, -1, -.66f, -.07f});
+    float drop = (.061f + .046f * r - .032f * shuffle) * weight;
+    drop += running * (.084f * load - drop);
+    pitchHip -= running * (.047f + .013f * cosf(2 * t - .45f));
+    pitchHip += .42f * low + .04f * slump;
+    V pelvisUp = up + f * pitchHip + hips * drop;
+    // The body falls into an acceleration: the pelvis moves ahead of the feet, then the chest.
+    hip += V{p.leanX, 0, p.leanZ} * .09f;
+    // A relaxed side step passes over a nearly extended support leg.
+    float quick = smooth((p.speed / p.scale - .80f) / 1.25f);
+    hip -= f * (.075f * low);
+    float sideHeight = .915f - .008f * cosf(2 * t) - .028f * quick - .285f * low;
+    hip.y += (sideHeight * leg - hip.y) * shuffle;
+    hip += side * (shuffle * .009f * sinf(t));
+    V socket = bone({}, up, {}, pelvisUp, hips).x * rig.hip.x;
+    V ankles[2];
+    for (int j = 0; j < 2; j++) {
+        const auto &foot = p.feet[j];
+        V delta = {foot.x - p.x / p.scale, 0, foot.z - p.z / p.scale};
+        // Roll about the heel or the ball of the foot, which stay fixed on the ground.
+        float pitch = foot.pitch, sine = sinf(pitch), drop = 1 - cosf(pitch);
+        float lever = pitch > 0 ? ballZ : heelZ; // Same pivots as ankleShift.
+        float clearance = lever * sine - sole * drop;
+        float gap = foot.lift - clearance;
+        float rise = .5f * (foot.lift + clearance + sqrtf(gap * gap + .02f * foot.lift));
+        ankles[j] = delta + up * (sole + std::max(rise, clearance)) +
+                    forward(foot.heading) * (lever * drop + sole * sine);
+        // Keep the legs on separate tracks when strafing or reversing direction.
+        float sign = j ? 1.f : -1.f;
+        V trackAxis = Vector3Lerp(hips, side, straight);
+        float separation = sign * Vector3DotProduct(delta, trackAxis);
+        float inward = .064f - .023f * straight - separation;
+        // A planted foot stays where it landed. Corrections belong to the swing.
+        float airborne = freedom(foot);
+        if (inward > 0)
+            ankles[j] += trackAxis * (sign * inward * airborne);
+        // Limit the outward reach of a lateral shuffle.
+        if (separation > .34f)
+            ankles[j] -= trackAxis * (sign * (separation - .34f) * airborne);
+        // Keep actual world contacts. Only the free leg arcs forward in recovery.
+        ankles[j] += (delta + up * ankles[j].y - ankles[j]) * (shuffle * airborne);
+        ankles[j] += f * (shuffle * foot.lift * (.64f + .2f * sign * across));
+        V offset = ankles[j] - hip - socket * sign;
+        offset.y = 0;
+        float distance = Vector3Length(offset);
+        // Release extreme reaches during abrupt pivots instead of stretching the shin.
+        float limit = (.60f - (.10f - .12f * straight) * airborne) * leg;
+        if (distance > limit)
+            ankles[j] -= offset * ((distance - limit) / distance);
+    }
+    // Keep the pelvis within reach of both planted feet.
+    float extension = (.852f - .002f * m) * leg;
+    for (int j = 0; j < 2; j++) {
+        V d = hip + socket * (j ? 1.f : -1.f) - ankles[j];
+        // Ease into full extension so the knee and pelvis never snap.
+        float maxHeight = ankles[j].y - socket.y * (j ? 1.f : -1.f) +
+                          sqrtf(std::max(0.f, extension * extension - d.x * d.x - d.z * d.z));
+        // Let the recovering leg absorb overreach instead of pulling the whole body down.
+        float over = hip.y - maxHeight + .0015f * m;
+        float excess = .5f * (over + sqrtf(over * over + .00001f + .00002f * m));
+        float recovery = r * freedom(p.feet[j]);
+        hip.y -= excess * (1 - recovery);
+        ankles[j].y += excess * recovery;
+    }
+    V lean = f * (.01f + along * (.019f * m + .068f * r) * (.42f + .58f * driveIn)) +
+             side * (across * (.021f * m + .058f * r)) + V{p.leanX, 0, p.leanZ} * .06f;
+    // Compression follows contact. Keep the waist mobile without bobbing the head.
+    lean += f * (running * (.009f * sinf(2 * t - .35f) - .012f));
+    lean += f * (.40f * low + .035f * slump) + side * (hurtSide * hurt * .085f);
+    float chestShift = .016f * r * m * sinf(t + .46f * r);
+    chestShift += running * (.021f * sinf(t + .16f) - chestShift);
+    // Bank into a change of travel, with a small counterbalance on the supporting side.
+    float cut = std::clamp(p.leanX * side.x + p.leanZ * side.z, -.5f, .5f);
+    V spine = Vector3Normalize(up * .5f + lean + side * (cut * .061f * m - chestShift));
+    V chest = hip + spine * ((rig.chest.y - rig.hip.y) + .004f * breath) + side * (.013f * weight * (1 - .68f * running));
+    float chestYaw =
+        yaw + std::clamp(wrap(p.angle - yaw), -.64f, .64f) + p.twist * .32f - .12f * stride * along;
+    chestYaw += running * (.12f * stride - .142f * cosf(t + .08f));
+    V right = forward(chestYaw + pi / 2);
+    right.y = -.042f * weight - .038f * cut * m;
+    bones[Pelvis] = bone({0, rig.hip.y, rig.hip.z}, V{0, rig.hip.y, rig.hip.z} + up, hip, hip + pelvisUp, hips);
+    bones[Spine] = bone(rig.chest, rig.chest + up, chest, chest + spine, right);
+    V neck = bones[Spine].point(rig.neck);
+    bones[Head] = bone(rig.neck, rig.neck + up, neck, neck + up + f * (.028f + .043f * r),
+                       forward(p.angle + p.twist + pi / 2));
+    for (int j = 0; j < 2; j++) {
+        float sign = j ? 1.f : -1.f;
+        int i = 5 * j;
+        const auto &foot = p.feet[j];
+        V root = hip + socket * sign, ankle = ankles[j];
+        V axis = Vector3Normalize(ankle - root);
+        float distance = Vector3Distance(root, ankle);
+        // Pelvic rotation moves the sockets, but the knees track the line of travel.
+        float outward = sign * (.095f - .075f * shuffle);
+        float kneeYaw = yaw + outward + wrap(foot.heading - yaw) * (.22f + .21f * shuffle);
+        kneeYaw += straight * wrap(legs - sign * .012f - kneeYaw);
+        V pole = forward(kneeYaw);
+        V bend = Vector3Normalize(pole - axis * Vector3DotProduct(pole, axis));
+        const float thigh = rig.thigh, shin = rig.shin;
+        float projection = (thigh * thigh - shin * shin + distance * distance) / (2 * distance);
+        V knee = root + axis * projection +
+                 bend * sqrtf(std::max(0.f, thigh * thigh - projection * projection));
+        V a = mirror(rig.hip, sign), b = mirror(rig.knee, sign), c = mirror(rig.ankle, sign);
+        bones[Thigh + i] = bone(a, b, root, knee, hips);
+        bones[Shin + i] = bone(c, b, ankle, knee, hips);
+        float toe = yaw + std::clamp(wrap(foot.heading - yaw), -.96f, .96f);
+        bones[Foot + i] =
+            bone(c, c + up, ankle, ankle + up * cosf(foot.pitch) + forward(toe) * sinf(foot.pitch),
+                 forward(toe + pi / 2));
+        // Toes stay flat while the heel peels off. They straighten as the ball rises.
+        float ball = ankle.y - sole * cosf(foot.pitch) - ballZ * sinf(foot.pitch);
+        float curl = foot.pitch - asinf(std::clamp(ball / .08f, 0.f, 1.f));
+        curl = std::clamp(curl, 0.f, 1.05f);
+        Frame &toes = bones[LeftToe + j], &sole = bones[Foot + i];
+        V hinge = mirror(rig.ball, sign);
+        toes = sole;
+        toes.y = sole.y * cosf(curl) - sole.z * sinf(curl);
+        toes.z = sole.z * cosf(curl) + sole.y * sinf(curl);
+        toes.offset = sole.point(hinge) - toes.rotate(hinge);
+        // Contact, compression, passing and recovery, sampled for each arm.
+        // The elbow leads the wrist. Keep hands near the ribs during a run.
+        float phase = t + (j ? 0.f : pi) + .105f * r;
+        float drive = std::clamp(along + .38f * fabsf(across), -1.f, 1.f);
+        float walk = curve(phase, {.225f, .12f, -.095f, -.365f, -.482f, -.39f, -.18f, .094f});
+        float sprint = curve(phase, {.12f, -.13f, -.51f, -.84f, -.91f, -.71f, -.29f, .068f});
+        float flexWalk = curve(phase, {.38f, .33f, .255f, .21f, .23f, .31f, .385f, .42f});
+        float flexRun = curve(phase - .16f, {1.57f, 1.44f, 1.31f, 1.26f, 1.34f, 1.48f, 1.57f, 1.61f});
+        float arm =
+            -.095f + m * (drive * (walk + .115f) + r * (drive * (sprint + .38f - walk - .115f) - .27f));
+        float balance = m * (1 - r) * (.18f * fabsf(across) + .14f * std::max(0.f, -along));
+        float fore = arm + .255f + m * (flexWalk - .255f + r * (flexRun - flexWalk)) + balance;
+        // Crouched, the forearms come forward over the knees.
+        arm += .16f * low;
+        fore += .72f * low;
+        V shoulderRest = mirror(rig.shoulder, sign), elbowRest = mirror(rig.elbow, sign),
+          handRest = mirror(rig.wrist, sign);
+        V shoulder = bones[Spine].point(shoulderRest);
+        V plane = forward(chestYaw + sign * (.038f - .13f * r));
+        V elbow =
+            shoulder + Vector3Normalize(right * (sign * (.161f + .062f * r + .045f * fabsf(across))) -
+                                        up * cosf(arm) + plane * sinf(arm)) *
+                           rig.upper;
+        V wrist = elbow + Vector3Normalize(plane * sinf(fore) - up * cosf(fore) -
+                                           right * (sign * (.063f + .152f * r))) *
+                              rig.fore;
+        bones[Arm + i] = bone(shoulderRest, elbowRest, shoulder, elbow, right);
+        bones[Forearm + i] = bone(elbowRest, handRest, elbow, wrist, right);
+        // Let the hand follow the forearm with a small relaxed wrist bend.
+        V handDir = Vector3Normalize(wrist - elbow - right * (sign * .035f * r) - up * (.024f * r));
+        bones[j ? RightHand : LeftHand] = bone(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + handDir, right);
+    }
+}
+Quaternion toQuaternion(const Frame &f) {
+    return QuaternionFromMatrix({f.x.x, f.y.x, f.z.x, 0, f.x.y, f.y.y, f.z.y, 0, f.x.z, f.y.z, f.z.z, 0, 0, 0, 0, 1});
+}
+Frame toFrame(Quaternion q) {
+    return {Vector3RotateByQuaternion({1, 0, 0}, q), Vector3RotateByQuaternion({0, 1, 0}, q),
+            Vector3RotateByQuaternion({0, 0, 1}, q), {}};
+}
+Frame turned(const Frame &a, const Frame &b) { return {a.rotate(b.x), a.rotate(b.y), a.rotate(b.z), {}}; }
+Frame inverse(const Frame &f) { return {{f.x.x, f.y.x, f.z.x}, {f.x.y, f.y.y, f.z.y}, {f.x.z, f.y.z, f.z.z}, {}}; }
+Frame restBasis(const Rig &rig, int bone) {
+    V axis = up;
+    float sign = -1;
+    if (bone == RightHand || bone == LeftHand) {
+        sign = bone == RightHand ? 1.f : -1.f;
+        axis = mirror(rig.hand, sign);
+    } else if (bone >= Thigh && bone < LeftHand) {
+        int part = bone >= Thigh + 5 ? bone - 5 : bone;
+        sign = part == bone ? -1.f : 1.f;
+        if (part != Foot)
+            axis = mirror(part == Thigh   ? rig.knee - rig.hip
+                          : part == Shin  ? rig.knee - rig.ankle
+                          : part == Arm   ? rig.elbow - rig.shoulder
+                                          : rig.wrist - rig.elbow,
+                          sign);
+    }
+    return basis(axis, restLateral(axis));
+}
+Pose mix(const Pose &a, const Pose &b, float t) {
+    Pose out{Vector3Lerp(a.hip, b.hip, t), Vector3Lerp(a.chest, b.chest, t), {}};
+    for (int i = 0; i < Bones; i++)
+        out.turn[i] = QuaternionSlerp(a.turn[i], b.turn[i], t);
+    return out;
+}
+Pose sample(const Clip &clip, float position) {
+    float at = std::clamp(position, 0.f, 1.f) * (clip.poses.size() - 1);
+    size_t i = std::min(size_t(at), clip.poses.size() - 1), j = std::min(i + 1, clip.poses.size() - 1);
+    return mix(clip.poses[i], clip.poses[j], at - i);
+}
+void play(const Pose &clip, const Clip &from, bool whole, float weight, float angle, const Rig &rig, Frame *bones) {
+    if (weight <= 0)
+        return;
+    const Frame facing{forward(angle + pi / 2), up, forward(angle), {}};
+    const V hipRest{0, rig.hip.y, rig.hip.z};
+    Frame goal[Bones], old[Bones];
+    for (int i = 0; i < Bones; i++) {
+        old[i] = bones[i];
+        goal[i] = turned(toFrame(clip.turn[i]), inverse(restBasis(rig, i)));
+    }
+    V hip = bones[Pelvis].point(hipRest), chest = bones[Spine].point(rig.chest);
+    const Frame torso = goal[Spine];
+    auto blend = [&](int i, const Frame &target) {
+        bones[i] = toFrame(QuaternionSlerp(toQuaternion(old[i]), toQuaternion(target), weight));
+    };
+    // Rotates about a joint that already has its final place.
+    auto attach = [&](int i, V rest, V place) { bones[i].offset = place - bones[i].rotate(rest); };
+    if (whole) {
+        for (int i = 0; i < Bones; i++)
+            blend(i, turned(facing, goal[i]));
+        V spine = Vector3Lerp(chest - hip, facing.rotate(clip.chest) * (rig.chest.y - rig.hip.y), weight);
+        // The simulation owns the place of the character. Its clip only moves around it.
+        hip = Vector3Lerp(hip, facing.rotate(clip.hip) * rig.hip.y, weight);
+        chest = hip + spine;
+        attach(Pelvis, hipRest, hip);
+    } else {
+        // The clip bends the torso on top of what it is doing.
+        Frame extra = turned(turned(facing, torso), inverse(facing));
+        blend(Spine, turned(extra, old[Spine]));
+    }
+    attach(Spine, rig.chest, chest);
+    attach(Head, rig.neck, bones[Spine].point(rig.neck));
+    for (int j = 0; j < 2; j++) {
+        float sign = j ? 1.f : -1.f;
+        int arm = Arm + 5 * j, fore = Forearm + 5 * j, hand = LeftHand + j;
+        if (!whole)
+            for (int i : {arm, fore, hand}) {
+                // Shoulders always follow the torso.
+                Frame carried = turned(turned(bones[Spine], inverse(old[Spine])), old[i]);
+                Frame local = turned(bones[Spine], turned(inverse(torso), goal[i]));
+                bones[i] = from.arms[j] ? toFrame(QuaternionSlerp(toQuaternion(carried), toQuaternion(local), weight))
+                                        : carried;
+            }
+        V shoulder = mirror(rig.shoulder, sign), elbow = mirror(rig.elbow, sign), wrist = mirror(rig.wrist, sign);
+        attach(arm, shoulder, bones[Spine].point(shoulder));
+        attach(fore, elbow, bones[arm].point(elbow));
+        attach(hand, wrist, bones[fore].point(wrist));
+        if (whole) {
+            int thigh = Thigh + 5 * j, shin = Shin + 5 * j, foot = Foot + 5 * j, toe = LeftToe + j;
+            V socket = mirror(rig.hip, sign), knee = mirror(rig.knee, sign), ankle = mirror(rig.ankle, sign),
+              ball = mirror(rig.ball, sign);
+            // Where the clip alone would put the ankle. Blending only angles would sink the feet.
+            V root = facing.rotate(clip.hip) * rig.hip.y + turned(facing, goal[Pelvis]).rotate(socket - hipRest);
+            V clipAnkle = root + turned(facing, goal[thigh]).rotate(knee - socket) +
+                          turned(facing, goal[shin]).rotate(ankle - knee);
+            root = bones[Pelvis].point(socket);
+            V target = Vector3Lerp(old[foot].point(ankle), clipAnkle, weight), line = target - root;
+            float reach = std::clamp(Vector3Length(line), .05f, rig.thigh + rig.shin - .0005f);
+            line = Vector3Normalize(line);
+            target = root + line * reach;
+            // The blended thigh still says where the knee points.
+            V bend = bones[thigh].rotate(knee - socket), side = bones[thigh].x;
+            bend = Vector3Normalize(bend - line * Vector3DotProduct(bend, line));
+            float along = (rig.thigh * rig.thigh - rig.shin * rig.shin + reach * reach) / (2 * reach);
+            V joint = root + line * along + bend * sqrtf(std::max(0.f, rig.thigh * rig.thigh - along * along));
+            bones[thigh] = bone(socket, knee, root, joint, side);
+            bones[shin] = bone(ankle, knee, target, joint, side);
+            attach(foot, ankle, target);
+            attach(toe, ball, bones[foot].point(ball));
+        }
+    }
+}

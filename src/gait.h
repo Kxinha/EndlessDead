@@ -47,6 +47,7 @@ struct Gait {
     bool braking = false, fastPivot = false;
     float pivotGoal = 0;
     float hipTurn = 0; // Pelvis and legs relative to the aim, see animate.
+    float limp = 0; // Follows Stats::limp.
     float launch = 0, sprintTime = 0, sprintBlend = 0;
 
     // Keeps both feet where they are in the world.
@@ -189,7 +190,8 @@ struct Gait {
         braking = true;
         lowerYaw = wrap(lowerYaw + std::clamp(wrap(angle - lowerYaw), -.115f, .115f));
         if (traveling) {
-            cycle += hz * dt;
+            // The injured leg leaves the ground sooner and the other one stays longer.
+            cycle += hz * (1 - .38f * limp * sinf(2 * pi * cycle)) * dt;
             cycle -= floorf(cycle);
         }
         for (int j = 0; j < 2; j++) {
@@ -241,7 +243,7 @@ struct Gait {
             }
             // Foot contact is stored in world space. During recovery, predict the next
             // heel strike and ease toward it, with a shorter step for a sideways shuffle.
-            float duration = settle ? .145f : foot.span / hz;
+            float duration = settle ? .145f : foot.span / (hz * (1 - sign * .24f * limp));
             // When slowing down, bring the swinging foot down before the
             // support leg reaches full extension.
             const auto &support = feet[1 - j];
@@ -326,7 +328,8 @@ struct Gait {
             lift += start * std::max(0.f, kneeLead - lift);
             // Measured ankles rise at up to about 1.3 m/s in a walk and 2.9 m/s in a run.
             float climb = .024f + guide * .013f * (std::max(run, start) - 1);
-            foot.lift += std::clamp(lift - foot.lift, -climb, climb);
+            // Rounding may end just below zero, which would break the pose for one frame.
+            foot.lift = std::max(0.f, foot.lift + std::clamp(lift - foot.lift, -climb, climb));
             float pitch = foot.landing * (1 - u) +
                           along * (wave * wave * ((.58f + run * .87f) * (1 - t) - .42f * t) - .13f * u);
             pitch += shuffle * (.36f + .64f * quick) *

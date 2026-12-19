@@ -102,12 +102,20 @@ int main(int count, char **args) {
     menu.updater = &updater;
     Screen screen = Home;
     Room room;
-    room.player.stats = launch.stats;
+    room.player.stats = launch.character.stats;
     room.open(launch.scene);
     Live live;
     live.folder = launch.dev;
     live.scene = launch.sceneFile;
-    room.body.init();
+    std::string error = room.cast.open(launch.assets);
+    std::string worse = room.become(launch.character);
+    error = error.empty() ? worse : error;
+    if (!room.avatar.body)
+        room.become({"padrao", "", launch.character.stats, {}});
+    if (!error.empty()) {
+        fprintf(stderr, "%s\n", error.c_str());
+        launch.code = testing ? 1 : 0;
+    }
     room.vision.init(room.world.limits);
     room.target = room.zoom = opts.zoom * .01f;
     room.apply(opts);
@@ -128,7 +136,8 @@ int main(int count, char **args) {
     if (launch.active)
         screen = Debug;
     if (testing) {
-        launch.code = takePhotos(launch, opts, room, menu, diagnostics) ? 0 : 1;
+        if (!takePhotos(launch, opts, room, menu, diagnostics))
+            launch.code = 1;
         menu.quit = true;
     }
     while (!menu.quit && !WindowShouldClose()) {
@@ -177,7 +186,8 @@ int main(int count, char **args) {
         launch.code = 1;
     diagnostics.stop();
     room.vision.close();
-    room.body.close();
+    room.avatar.close();
+    room.cast.close();
     menu.close();
     CloseWindow();
     if (menu.restart)

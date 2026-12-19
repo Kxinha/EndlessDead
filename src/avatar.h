@@ -1,9 +1,22 @@
 #pragma once
 #include "body.h"
 #include "motion.h"
-struct Skin {
-    Color skin = {182, 182, 182, 255}, shirt = {150, 150, 150, 255}, pants = {111, 111, 111, 255},
-          boots = {65, 65, 65, 255};
+// What one character on screen owns: its colours and its posed vertices. The body is shared.
+struct Avatar {
+    const Body *body = nullptr;
+    std::vector<Color> palette; // One colour per Body::tints.
+    Mesh mesh{};
+    // The shared body only lends its clips.
+    void wear(const Body &shape, const Body *shared = nullptr);
+    bool paint(const std::string &part, Color color); // False when the body has no such part.
+    // Poses the body. Returns the point between the eyes, in world metres.
+    Vector3 update(const Player &p);
+    void draw(const Player &p) const;
+    void close();
+
+  private:
+    const Body *library = nullptr;
+    const Clip *stances[Stances][2] = {}; // Still and moving.
+    const Clip *actions[Actions] = {};
+    void dress();
 };
-Vector3 updateAvatar(Body &, const Player &, const Skin &);
-void drawAvatar(Body &, const Player &);

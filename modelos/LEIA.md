@@ -1,0 +1,38 @@
+# Modelos e animações de personagem
+
+`base.glb` é o corpo atual do jogo com o esqueleto pronto. Comece por ele.
+
+## Novo personagem
+1. No Blender: **Arquivo > Importar > glTF 2.0** e abra `modelos/base.glb`.
+2. Mude a malha à vontade ou troque por outra. Para outra proporção, mova também os ossos no modo de edição, para ficarem nas juntas da malha.
+3. Exporte em **glTF 2.0**, formato **glTF Binary (.glb)**, para `assets/nome.glb`.
+4. Acrescente em `assets/personagens.txt`: `personagem nome nome.glb`. Abaixo, se quiser, altura, velocidades e cores.
+5. Veja no jogo: `./build-64/EndlessDead --dev . --tela jogo --personagem nome`. Cada vez que o Blender salvar por cima do arquivo, o jogo recarrega sozinho. Se houver erro, o motivo aparece no terminal.
+
+No jogo comum, a tecla **P** troca de personagem no Modo Debug.
+
+## Regras do modelo
+- Olhando para **-Y** no Blender (a vista frontal) e em pé. Os braços podem estar para baixo ou abertos, em pose T.
+- A altura da malha não importa: o jogo ajusta para a `altura` escrita em `personagens.txt`. Chapéu e salto contam na altura.
+- Ossos obrigatórios: `pelvis`, `spine`, `head` e, com `.L` e `.R`, `thigh`, `shin`, `foot`, `arm`, `forearm`, `hand`. `toe` é opcional. Também valem os nomes do Mixamo. Ossos extras, como dedos, acompanham o osso acima deles.
+- Todo vértice precisa de peso em algum osso.
+- Uma textura por personagem, dentro do arquivo. Acima de 1024 pixels, ela é reduzida. Sem textura, vale a cor do material.
+- O nome do material é a parte que `cor` pinta em `personagens.txt`: `pele`, `camisa`, `calca`, `botas`. Com textura, a cor multiplica a imagem.
+- Peso: até cerca de **1.500 triângulos e 1.000 vértices** para quem aparece em grupo. O custo vem dos vértices, e o Blender os duplica em arestas duras e emendas da textura. A medição está no README, e `bench_avatar` a repete.
+
+## Novas animações
+Ficam em `assets/animacoes.glb` e servem a todos os personagens, com qualquer proporção. Uma animação com o mesmo nome dentro do arquivo de um personagem vale só para ele.
+
+O nome da ação no Blender decide o uso:
+
+| Nome | Uso |
+|---|---|
+| `acenar`, `pegar` | ações da tabela `actionTable`, em `src/stance.h` |
+| `agachado_parado`, `agachado_andar` | trocam o agachar calculado pelo código |
+| `rastejando_parado`, `rastejando_andar` | ainda não existem. Sem elas, rastejar aparece como agachado |
+
+- Anime no lugar, sem sair do ponto: quem move o personagem é o jogo.
+- As de andar são um ciclo completo, dois passos. No primeiro quadro, o pé **direito** toca o chão.
+- Ação nova: uma linha em `Action` e em `actionTable`. Com `whole` falso, as pernas continuam andando, e o braço que a animação não mexe também.
+
+`gerar.py` criou os três arquivos de exemplo: `base.glb`, `mulher.glb` e `animacoes.glb`. Rodá-lo de novo sobrescreve os três.

@@ -16,6 +16,11 @@ Player sample(const Player &a, const Player &b, float t) {
     v.phase = a.phase + wrap(b.phase - a.phase) * t;
     v.scale = mix(a.scale, b.scale);
     v.launch = mix(a.launch, b.launch);
+    v.limp = mix(a.limp, b.limp);
+    for (int i = 0; i < Stances; i++)
+        v.posture[i] = mix(a.posture[i], b.posture[i]);
+    if (a.action == b.action)
+        v.actionTime = mix(a.actionTime, b.actionTime);
     v.leanX = mix(a.leanX, b.leanX);
     v.leanZ = mix(a.leanZ, b.leanZ);
     for (int i = 0; i < 2; i++) {
@@ -46,6 +51,14 @@ void Room::start(float x, float z, float aim) {
     cameraZ = previousZ = z;
     acc = 0;
 }
+std::string Room::become(const Character &character) {
+    std::string error = cast.dress(avatar, character);
+    if (avatar.body) {
+        who = character.name;
+        player.stats = resolve(character.stats, {});
+    }
+    return error;
+}
 void Room::apply(const Options &o) { vision.setLook(o.bubble * .01f, o.explored * .01f); }
 void Room::frame(float elapsed, const Options &options) {
     float w = GetScreenWidth(), h = GetScreenHeight();
@@ -62,6 +75,20 @@ void Room::frame(float elapsed, const Options &options) {
     if (!options.sprintToggle || (!inputX && !inputZ))
         sprinting = false;
     sprint = options.sprintToggle ? sprinting : sprint;
+    if (IsKeyPressed(KEY_C))
+        crouching = !crouching;
+    if (sprint && (inputX || inputZ))
+        crouching = false;
+    int action = IsKeyDown(KEY_G) ? Waving : IsKeyDown(KEY_E) ? PickUp : NoAction;
+    // Test key: the next character of the list.
+    if (IsKeyPressed(KEY_P))
+        for (size_t i = 0; i < cast.characters.size(); i++)
+            if (cast.characters[i].name == who) {
+                std::string error = become(cast.characters[(i + 1) % cast.characters.size()]);
+                if (!error.empty())
+                    TraceLog(LOG_WARNING, "%s", error.c_str());
+                break;
+            }
     zoom += (target - zoom) * (1 - expf(-12 * elapsed));
     float scale = h / 7.6f * zoom;
 
@@ -74,7 +101,7 @@ void Room::frame(float elapsed, const Options &options) {
         float dx = GetMouseX() - w / 2 - (p.x - cameraX) * scale;
         float dz = (GetMouseY() - h / 2) / tilt - (p.z - cameraZ) * scale;
         float aim = hypotf(dx, dz) > 10 ? atan2f(dx, dz) : p.angle;
-        Command c{float(inputX), float(inputZ), aim * 180 / pi, sprint};
+        Command c{float(inputX), float(inputZ), aim * 180 / pi, sprint, crouching ? Crouching : Standing, action};
         if (replay && !replay->next(c))
             replay = nullptr;
         if (record)
@@ -92,7 +119,7 @@ void Room::frame(float elapsed, const Options &options) {
     Player p = sample(previous, player, alpha);
     // World units are metres. The floor uses the same projection as the 3D pass.
     Camera2D floor = {{w / 2, h / 2 + .69f * scale}, {x, z * tilt}, 0, scale};
-    Vector3 eyes = updateAvatar(body, p, skin);
+    Vector3 eyes = avatar.update(p);
     float gaze = p.angle + p.twist;
     vision.update(world, eyes.x, eyes.z, gaze);
     BeginMode2D(floor);
@@ -171,6 +198,6 @@ void Room::frame(float elapsed, const Options &options) {
     Camera3D camera = {
         {x, tilt * 30, center + back * 30}, {x, 0, center}, {0, 1, 0}, h / scale, CAMERA_ORTHOGRAPHIC};
     BeginMode3D(camera);
-    drawAvatar(body, p);
+    avatar.draw(p);
     EndMode3D();
 }

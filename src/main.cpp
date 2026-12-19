@@ -52,7 +52,7 @@ int main() {
             // F3 must show something even when every row is off.
             if (opts.hudOn && !(opts.showFps || opts.showFrame || opts.showCpu || opts.showCores ||
                                 opts.showGpu || opts.showVram || opts.showRam || opts.showSysRam ||
-                                opts.showNames || opts.showPlayer))
+                                opts.showNames || opts.showPlayer || opts.showWorld || opts.showRender))
                 opts.showFps = 1;
             opts.save();
             active = opts;
@@ -70,7 +70,7 @@ int main() {
         drawBrightness(screen == Settings ? menu.draft.brightness : opts.brightness);
         // The indicators would cover the tabs.
         if (screen != Settings)
-            diagnostics.draw(menu.ui, opts, playing ? &room.player : nullptr);
+            diagnostics.draw(menu.ui, opts, playing ? &room : nullptr);
         EndDrawing();
         if (changed) {
             if (!opts.sameWindow(active))

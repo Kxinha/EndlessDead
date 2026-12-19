@@ -49,6 +49,8 @@ constexpr Field fields[] = {
     {"show_vram", &Options::showVram, 0, 1, Indicators},
     {"show_system_ram", &Options::showSysRam, 0, 1, Indicators},
     {"show_names", &Options::showNames, 0, 1, Indicators},
+    {"show_world", &Options::showWorld, 0, 1, Indicators},
+    {"show_render", &Options::showRender, 0, 1, Indicators},
 };
 } // namespace
 void Options::load() {

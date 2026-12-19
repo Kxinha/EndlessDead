@@ -1,12 +1,25 @@
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <vector>
 
 // Items and where they are. No Raylib and no input, so a server can run it too.
 enum Category : uint8_t { Food, Medical, Tool, Weapon, Ammo, Supply, Clothing, Bag, Categories };
-// Places on the body. Hands take any item, the others only items made for them.
-enum Slot : uint8_t { Hands, Cap, Torso, Coat, Legs, Feet, Back, Shoulder, Belt, Pouch, Slots, NoSlot = Slots };
+// Places on the body, one item in each. Hands take any item, the others only items made for them.
+enum Slot : uint8_t {
+    Hands, Cap, Torso, Coat, Legs, Feet, Back, Shoulder, Belt, Pouch, HeadUnder, HeadGear, Eyes, Mask, Neck,
+    TorsoUnder, Vest, VestGear, Gloves, GlovesUnder, LegsUnder, LegsOver, Socks, OverBelt, Slots, NoSlot = Slots
+};
+// Places worn on the same part of the body. The window shows the first one that is in use.
+struct WearGroup {
+    const char *name;
+    Slot slots[4]; // The main one first. NoSlot fills the rest.
+    int count() const { return int(std::find(slots, slots + 4, NoSlot) - slots); }
+    bool has(int slot) const { return slot != NoSlot && std::find(slots, slots + 4, slot) != slots + 4; }
+};
+constexpr int wearGroupCount = 12;
+extern const WearGroup wearGroups[wearGroupCount];
 struct ItemType {
     const char *id, *name; // The id is used by scene files.
     Category category;

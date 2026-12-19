@@ -3,6 +3,23 @@
 #include "motion.h"
 #include "route.h"
 
+// A character at rest, with both feet on the ground. Aim in degrees.
+inline Player standing(const Stats &stats, float x, float z, float aim) {
+    Player player;
+    player.stats = stats;
+    player.scale = stats.height / modelHeight;
+    player.x = x;
+    player.z = z;
+    player.angle = player.lowerYaw = player.lastAngle = wrap(aim * pi / 180);
+    for (int i : {0, 1}) {
+        auto &foot = player.feet[i];
+        float side = i ? .098f : -.098f;
+        foot.x = x / player.scale + side * cosf(player.angle);
+        foot.z = z / player.scale - side * sinf(player.angle);
+        foot.heading = player.angle;
+    }
+    return player;
+}
 // World and character without window, keyboard or drawing. The game and the tests use the same code.
 struct Simulation {
     World world;
@@ -13,20 +30,7 @@ struct Simulation {
 
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.
     void start(float x, float z, float aim) {
-        Stats stats = player.stats;
-        player = {};
-        player.stats = stats;
-        player.scale = stats.height / modelHeight;
-        player.x = x;
-        player.z = z;
-        player.angle = player.lowerYaw = player.lastAngle = wrap(aim * pi / 180);
-        for (int i : {0, 1}) {
-            auto &foot = player.feet[i];
-            float side = i ? .098f : -.098f;
-            foot.x = x / player.scale + side * cosf(player.angle);
-            foot.z = z / player.scale - side * sinf(player.angle);
-            foot.heading = player.angle;
-        }
+        player = standing(Stats(player.stats), x, z, aim);
     }
     void step(const Command &c) {
         before = player.speed;

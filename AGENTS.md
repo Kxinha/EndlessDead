@@ -80,7 +80,7 @@ Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR[@METROS] [correr] [guarda] [
 
 Nos inventários (`--tela paineis` ou `inventario`), `--rato` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
 ```sh
-scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,330; 0.1s 850,330 esq; 0.3s 220,312 esq; 0.1s 220,312; 2s 500,540"
+scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,330; 0.1s 850,330 esq; 0.3s 310,306 esq; 0.1s 310,306; 2s 500,540"
 ```
 
 ### Simular sem janela
@@ -124,6 +124,8 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Painéis do topo (inventário rápido): conteúdo, seleção, ordens | `src/panels.h`, `src/panels.cpp` |
 | Painéis do topo: desenho e cliques | `src/panels_draw.cpp` |
 | Janela completa do inventário (Tab) | `src/inventory.h`, `src/inventory.cpp` |
+| Retrato do personagem na janela (Tab) | `src/portrait.h`, `src/portrait.cpp` |
+| Lugares do corpo e suas camadas | `Slot` e `wearGroups` em `src/items.h` e `src/items.cpp` |
 | Menu do item, textos e medidas comuns aos dois | `src/itemui.h`, `src/itemui.cpp` |
 | Desenho de cada item | `src/icons.cpp` |
 | Cores, textos e botões comuns às telas | `src/canvas.h` |
@@ -155,6 +157,8 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 **Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`. Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. Posicione com uma linha na cena: `movel mesa 163 91`. Posições livres: nada precisa alinhar à grade do piso.
 
 **Novo item:** uma linha em `itemTypes` (`src/items.cpp`): nome, categoria, kg, litros e comprimento de uma unidade. Com `wear`, vai num lugar do corpo. Com capacidade e abertura, vira recipiente. Teste com `item nome X Z` na cena. O desenho dele é uma linha em `src/icons.cpp`. Sem ela, aparece um quadrado na cor da categoria.
+
+**Nova camada de roupa (um lugar do corpo a mais):** cada `Slot` guarda um item só. Vestir várias coisas na mesma parte (capacete e visão noturna, calça e calça por baixo, cinto e sobrecinto) é ter vários `Slot` no mesmo `wearGroups`. Já existem 24, quase todos ainda sem item: confira antes de criar. Para outro: o nome em `Slot`, uma linha em `slotNames`, a entrada no grupo (o principal vem primeiro) e o desenho cinza em `slotDrawings` (`src/icons.cpp`). A janela mostra o principal e abre as camadas com o mouse, sem mais código.
 
 **Móvel que guarda itens:** título, litros e abertura no fim da linha dele em `catalog`. Na cena, `dentro nome` logo abaixo do móvel. Antes de `world.remove`, esvazie-o: o ID pode ser reutilizado.
 
@@ -223,6 +227,8 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Tela cheia** em toda abertura, por padrão. Fundo do menu totalmente preto.
 - **Inventário híbrido:** lista, e não grade de encaixe. Peso (kg) é do corpo todo, até 45 kg, e a mochila não o reduz. Volume (L) e comprimento máximo são de cada recipiente. Mover leva tempo, maior para o que é pesado e grande. O jogo não pausa e o personagem anda com a janela aberta. Arrastar move, Ctrl+clique seleciona vários, um clique no título minimiza o recipiente, Shift+clique passa para o outro lado.
 - **Dois inventários**, com os mesmos itens e regras. Os painéis do topo copiam o funcionamento dos do Project Zomboid (dois painéis que abrem com o mouse, um recipiente por vez, ícones ao lado, clique duplo, botões embaixo). Não use arte nem código dele. A janela completa (Tab) já foi aprovada e não deve virar cópia dos painéis. Com ela aberta, eles somem.
+- **Corpo na janela completa:** retrato do personagem no meio, quadrados em volta e barra rápida embaixo. Arrastar o retrato gira 360°. Ele é uma foto (`Portrait`), refeita só quando muda o que está vestido, a aparência ou o ângulo: nunca a cada quadro. Cada quadrado mostra o item principal e só abre as camadas com o mouse em cima. As roupas ainda não aparecem no retrato porque não têm modelo 3D (seção 5). Quando `Avatar` as desenhar, o retrato as mostra sozinho.
+- **Visual dos inventários:** plano e translúcido, sem degradê, com o laranja só como destaque. A opacidade segue a opção do jogador nos dois.
 - **Barra rápida** guarda atalhos: o item fica no recipiente dele, e isso define o tempo para sacá-lo. A tecla põe nas mãos ou devolve.
 - **Sliders** andam de 1 em 1.
 

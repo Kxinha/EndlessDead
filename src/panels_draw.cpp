@@ -2,14 +2,14 @@
 #include "panels.h"
 
 namespace {
-constexpr float titleH = 19, headH = 18, rowH = 21, stripW = 32, footH = 9, controlsH = 22, textSize = 15;
-constexpr Color line{102, 102, 102, 255}, kindInk{153, 153, 204, 255}, unitInk{150, 190, 130, 255}, progress{102, 255, 77, 255};
+constexpr float titleH = 24, headH = 21, rowH = 22, stripW = 32, footH = 9, controlsH = 24, textSize = 15;
+constexpr float iconEnd = 42; // Arrow and picture, before the name.
+constexpr Color picked{246, 119, 70, 64}; // The accent, see-through.
 // Returns true when clicked.
 bool small(const Canvas &c, const char *text, Rectangle r) {
     bool over = c.hover(r.x, r.y, r.width, r.height);
-    DrawRectangleRec(r, over ? Color{90, 90, 90, 255} : Color{24, 24, 24, 255});
-    DrawRectangleLinesEx(r, 1, Fade(WHITE, .3f));
-    c.centered(text, r.x + r.width / 2, r.y + (r.height - 15) / 2, 14, paper);
+    DrawRectangleRec(r, over ? accent : Fade(WHITE, .07f));
+    c.centered(text, r.x + r.width / 2, r.y + (r.height - 15) / 2, 14, over ? BLACK : paper);
     return over && c.click;
 }
 const char *load(const char *now, float most, const char *unit) {
@@ -21,7 +21,6 @@ void arrow(float x, float y, bool open, Color color) {
     else
         DrawTriangle({x - 2, y - 4}, {x - 2, y + 4}, {x + 4, y}, color);
 }
-constexpr float iconEnd = titleH * 2 + 2; // Arrow and picture, before the name.
 } // namespace
 
 bool Panels::strong(int side) const {
@@ -58,8 +57,8 @@ void Panels::drawRow(const Simulation &game, const Canvas &c, const Side &s, con
         arrow(r.x + 10, r.y + r.height / 2, row.open, paper);
     drawIcon(item->type, ix, iy, r.height - 2);
     if (worn) { // Mark of what is in use.
-        DrawRectangleRec({ix + 12, iy + 12, 7, 7}, BLACK);
-        DrawRectangleRec({ix + 13, iy + 13, 5, 5}, {120, 220, 110, 255});
+        DrawCircleV({ix + 17, iy + 16}, 4, BLACK);
+        DrawCircleV({ix + 17, iy + 16}, 2.5f, accent);
     }
     for (int i = 0; i < Carrier::quickSlots; i++)
         if (seenQuick[i] == row.id && &s == &sides[0]) {
@@ -67,10 +66,10 @@ void Panels::drawRow(const Simulation &game, const Canvas &c, const Side &s, con
             c.label(TextFormat("%d", i + 1), ix + 12, iy + 8, 12, accent);
         }
     if (item->favorite)
-        star(ix + 2, iy + 15, {255, 214, 70, 255});
+        star(ix + 2, iy + 15, accent);
     const char *name = !unit && row.count > 1 ? TextFormat("%s (%d)", t.name, row.count) : t.name;
     float x = r.x + iconEnd + 7 + shift;
-    fitted(c, name, x, ty, textSize, (dragged ? r.x + r.width : split) - x - 4, unit ? unitInk : paper);
+    fitted(c, name, x, ty, textSize, (dragged ? r.x + r.width : split) - x - 4, unit ? muted : paper);
 }
 void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, float scale, bool matching) {
     Side &s = sides[side];
@@ -101,48 +100,42 @@ void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, flo
     }
     const Order *job = me.orders().empty() ? nullptr : &me.orders().front();
     clip(f.list, scale);
-    DrawRectangleRec({f.list.x, f.list.y, iconEnd, f.list.height}, {0, 0, 0, 150});
-    bool shade = false, divided = false;
+    bool divided = false;
     for (int i = 0; i < int(s.rows.size()); i++) {
         const Row &row = s.rows[i];
-        shade = row.unit < 0 ? !shade : shade;
         const Item *item = items.get(row.id);
         Rectangle r{f.list.x + 1, f.list.y + i * rowH - s.scroll, f.list.width - 1, rowH};
         const bool worn = item && item->place.kind == Place::Worn && side == 0;
         if (worn && !divided && i) // What is worn comes last, after a line.
-            DrawRectangleRec({r.x, r.y - 1, r.width, 1}, Fade(WHITE, .3f));
+            DrawRectangleRec({r.x, r.y - 1, r.width, 1}, Fade(WHITE, .14f));
         divided = divided || worn;
         if (!item || r.y + rowH < f.list.y || r.y > f.list.y + f.list.height)
             continue;
-        const bool picked = isPicked(s, row);
-        if (picked && drag == Holding && moved && from == side)
+        const bool chosen = isPicked(s, row);
+        if (chosen && drag == Holding && moved && from == side)
             continue; // Drawn under the mouse.
-        if (picked)
-            DrawRectangleRec(r, Fade(WHITE, .2f));
+        if (chosen)
+            DrawRectangleRec(r, picked);
         else if (s.over == i && mouse.at.x < f.split)
             DrawRectangleRec(r, Fade(WHITE, .07f));
-        else if (row.unit >= 0)
-            DrawRectangleRec(r, {0, 0, 0, 100});
-        else if (shade)
-            DrawRectangleRec({r.x + iconEnd, r.y, r.width, rowH}, Fade(WHITE, .03f));
         if (matching && !item->favorite && !worn && shares(game, side, item->type))
-            DrawRectangleRec(r, Fade(WHITE, .2f));
+            DrawRectangleRec(r, picked);
         bool working = false;
         if (job)
             for (int k = 0; k < row.size; k++)
                 working = working || (s.members[row.first + k] == job->item && !(row.unit >= 0 && job->count && row.unit >= job->count));
         working = working && !row.open;
         if (working)
-            DrawRectangleRec({r.x, r.y, r.width * me.progress(), rowH}, Fade(progress, .2f));
+            DrawRectangleRec({r.x, r.y + rowH - 3, r.width * me.progress(), 3}, accent);
         drawRow(game, c, s, row, r, f.split, false);
         const float ty = r.y + (rowH - 16) / 2;
         if (working) {
             const bool mine = items.onBody(item->place, me.who);
             const char *what = job->to.kind == Place::Worn ? (job->to.slot == Hands ? "Segurando" : "Vestindo") : !mine ? "Pegando"
                                : job->to.kind == Place::Floor ? "Largando" : "Guardando";
-            fitted(c, what, f.split + 7, ty, textSize, r.x + r.width - f.split - 12, {179, 179, 179, 255});
-        } else if (row.unit < 0)
-            fitted(c, categoryNames[itemTypes[item->type].category], f.split + 7, ty, textSize, r.x + r.width - f.split - 12, kindInk);
+            fitted(c, what, f.split + 7, ty, textSize, r.x + r.width - f.split - 12, accent);
+        } else if (row.unit < 0 && !(s.over == i && mouse.at.x >= f.split && !mouse.shift)) // Room for the buttons.
+            fitted(c, categoryNames[itemTypes[item->type].category], f.split + 7, ty, textSize, r.x + r.width - f.split - 12, muted);
     }
     // Buttons over the second column, for moving with one click.
     bool used = false;
@@ -185,7 +178,8 @@ void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, flo
     }
     if (drag == Boxing && from == side) {
         Rectangle box{std::min(grabbed.x, mouse.at.x), std::min(grabbed.y, mouse.at.y), fabsf(grabbed.x - mouse.at.x), fabsf(grabbed.y - mouse.at.y)};
-        DrawRectangleLinesEx(box, 1, {230, 230, 255, 130});
+        DrawRectangleRec(box, Fade(accent, .1f));
+        DrawRectangleLinesEx(box, 1, Fade(accent, .7f));
     }
     EndScissorMode();
     if (slides) {
@@ -197,8 +191,7 @@ void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, flo
         }
         if (drag == Scrolling && from == side)
             s.scroll = std::clamp((mouse.at.y - grabbed.y - f.list.y) / room, 0.f, 1.f) * (total - f.list.height);
-        DrawRectangleRec(rail, {0, 0, 0, 200});
-        DrawRectangleRec({rail.x + 2, y, 7, tall}, overRail || drag == Scrolling ? muted : faint);
+        DrawRectangleRec({rail.x + 6, y, 3, tall}, overRail || drag == Scrolling ? muted : faint);
     }
     if (used || !overList || overRail)
         return;
@@ -221,18 +214,17 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
     int &pinned = side ? o.lootPinned : o.packPinned;
     const Button &shownButton = s.buttons[s.current];
     const Rectangle body = s.collapsed ? f.title : f.all;
-    DrawRectangleRec(body, {0, 0, 0, 204});
-    DrawRectangleGradientV(int(f.title.x), int(f.title.y), int(f.title.width), int(f.title.height), {62, 62, 62, 255}, {26, 26, 26, 255});
+    DrawRectangleRec(body, Fade(BLACK, o.inventoryOpacity * .0085f)); // Lighter than the big window.
     // Title: close, help, name, load and pin.
-    const float b = titleH, right = f.title.x + f.title.width, ty = f.title.y + 2;
+    const float b = titleH, right = f.title.x + f.title.width, ty = f.title.y + 5;
     auto corner = [&](float x) { return c.hover(x, f.title.y, b, b); };
     const bool overClose = corner(f.title.x), overHelp = corner(f.title.x + b), overPin = corner(right - b);
     const float cx = f.title.x + b / 2, cy = f.title.y + b / 2;
-    DrawLineEx({cx - 4, cy - 4}, {cx + 4, cy + 4}, 2, overClose ? accent : paper);
-    DrawLineEx({cx + 4, cy - 4}, {cx - 4, cy + 4}, 2, overClose ? accent : paper);
-    DrawRing({cx + b, cy}, 6, 7, 0, 360, 24, overHelp || s.help ? accent : paper);
-    c.centered("i", cx + b, cy - 7, 14, overHelp || s.help ? accent : paper);
-    Color pin = overPin ? accent : paper;
+    DrawLineEx({cx - 4, cy - 4}, {cx + 4, cy + 4}, 2, overClose ? accent : muted);
+    DrawLineEx({cx + 4, cy - 4}, {cx - 4, cy + 4}, 2, overClose ? accent : muted);
+    DrawRing({cx + b, cy}, 6, 7, 0, 360, 24, overHelp || s.help ? accent : muted);
+    c.centered("i", cx + b, cy - 7, 14, overHelp || s.help ? accent : muted);
+    Color pin = overPin || pinned ? accent : muted;
     const float px = right - b / 2;
     if (pinned) { // Shrink again.
         DrawTriangle({px, cy - 5}, {px - 5, cy + 2}, {px + 5, cy + 2}, pin);
@@ -246,7 +238,12 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
     const char *text = load(number(shownButton.litres, 1), shownButton.capacity, body0 || ground ? "kg" : "L");
     const bool full = shownButton.capacity && shownButton.litres > shownButton.capacity * .95f;
     float loadW = c.width(text, textSize);
-    c.label(text, right - b - 6 - loadW, ty, textSize, full ? warning : paper);
+    c.label(text, right - b - 6 - loadW, ty, textSize, full ? warning : muted);
+    if (shownButton.capacity) { // How full it is, along the bottom of the title.
+        float part = std::min(1.f, shownButton.litres / shownButton.capacity);
+        DrawRectangleRec({f.title.x, f.title.y + titleH - 2, f.title.width, 2}, Fade(WHITE, .08f));
+        DrawRectangleRec({f.title.x, f.title.y + titleH - 2, f.title.width * part, 2}, full ? warning : muted);
+    }
     if (side == 0)
         fitted(c, shownButton.name, f.title.x + b * 2 + 6, ty, textSize, right - b * 3 - 24 - loadW - f.title.x, paper);
     else // The other panel writes its name by the load.
@@ -267,7 +264,6 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         }
     }
     if (s.collapsed) {
-        DrawRectangleLinesEx(f.title, 1, line);
         return;
     }
     // Edges for resizing come before the lists.
@@ -280,7 +276,7 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
     // Buttons below. "Equal items" lights up what it would move.
     bool matching = false;
     if (f.controls.height) {
-        float x = f.controls.x + 2, y = f.controls.y + 1;
+        float x = f.controls.x + 4, y = f.controls.y + 2;
         auto act = [&](const char *name, int what) {
             float w = c.width(name, 14) + 14;
             Rectangle r{x, y, w, controlsH - 2};
@@ -307,7 +303,6 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
             if (!ground)
                 act("Mover para o chão", 2);
         }
-        DrawRectangleRec({f.controls.x, f.controls.y - 1, f.controls.width, 1}, line);
     }
     // Columns: open or close every group, order by weight, names and categories.
     const Rectangle &h = f.head;
@@ -315,17 +310,18 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
     const bool overSplit = c.hover(f.split - 4, h.y, 8, h.height);
     const bool overName = !overSplit && c.hover(h.x + iconEnd, h.y, f.split - h.x - iconEnd, h.height);
     const bool overKind = !overSplit && c.hover(f.split, h.y, h.x + h.width - f.split, h.height);
-    DrawRectangleRec(h, BLACK);
-    for (auto &part : {Rectangle{h.x + iconEnd, h.y, f.split - h.x - iconEnd + 1, h.height}, Rectangle{f.split, h.y, h.x + h.width - f.split, h.height}}) {
-        bool over = part.x == f.split ? overKind : overName;
-        DrawRectangleRec(part, over ? Color{60, 60, 60, 255} : BLACK);
-        DrawRectangleLinesEx(part, 1, Fade(WHITE, .2f));
-    }
-    c.centered("Item", (h.x + iconEnd + f.split) / 2, h.y + 1, textSize, paper);
-    c.centered("Categoria", (f.split + h.x + h.width) / 2, h.y + 1, textSize, paper);
+    auto title = [&](const char *name, float x, bool over, bool sorted) {
+        c.label(name, x, h.y + 3, textSize, over ? WHITE : sorted ? paper : muted);
+        if (sorted)
+            DrawRectangleRec({x, h.y + headH - 2, c.width(name, textSize), 1}, accent);
+    };
+    title("Item", h.x + iconEnd + 7, overName, s.order <= NameDown);
+    title("Categoria", f.split + 7, overKind, s.order == KindUp || s.order == KindDown);
+    if (overSplit || (drag == Splitting && from == side))
+        DrawRectangleRec({f.split, h.y, 1, f.list.y + f.list.height - h.y}, accent);
     if (s.order < KgUp) {
         bool kind = s.order >= KindUp, up = s.order == NameUp || s.order == KindUp;
-        float ax = kind ? h.x + h.width - 10 : f.split - 11, ay = h.y + 9;
+        float ax = (kind ? f.split : h.x + iconEnd) + 18 + c.width(kind ? "Categoria" : "Item", textSize), ay = h.y + 11;
         if (up)
             DrawTriangle({ax, ay - 3}, {ax - 4, ay + 3}, {ax + 4, ay + 3}, muted);
         else
@@ -333,9 +329,9 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
     }
     const bool anyOpen = !s.opened.empty();
     for (float dy : {-3.f, 4.f})
-        arrow(h.x + headH / 2, h.y + headH / 2 + dy - .5f, anyOpen, overGroups ? accent : paper);
+        arrow(h.x + headH / 2, h.y + headH / 2 + dy - .5f, anyOpen, overGroups ? accent : muted);
     for (int i = 0; i < 3; i++)
-        DrawRectangleRec({h.x + headH + 4 + i * 1.5f, h.y + 5 + i * 4.f, 10 - i * 3.f, 2}, overSort || s.order >= KgUp ? accent : paper);
+        DrawRectangleRec({h.x + headH + 4 + i * 1.5f, h.y + 5 + i * 4.f, 10 - i * 3.f, 2}, overSort || s.order >= KgUp ? accent : muted);
     if (c.click && c.hover(h.x, h.y, h.width, h.height)) {
         c.click = false;
         if (overSplit)
@@ -356,7 +352,6 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         dirty = true;
     }
     // Strip of containers.
-    DrawRectangleRec(f.strip, {0, 0, 0, 204});
     clip(f.strip, scale);
     float shift = 0, tall = s.buttons.size() * stripW;
     if (tall > f.strip.height) // Keeps the one on show in sight.
@@ -365,9 +360,10 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         const Button button = s.buttons[i];
         Rectangle r{f.strip.x, f.strip.y + i * stripW - shift, stripW, stripW};
         const bool over = c.hover(f.strip.x, f.strip.y, stripW, f.strip.height) && CheckCollisionPointRec(mouse.at, r);
-        DrawRectangleRec(r, i == s.current ? Color{178, 178, 178, 255} : over ? Color{77, 77, 77, 255} : BLANK);
-        DrawRectangleLinesEx(r, 1, Fade({178, 178, 178, 255}, .35f));
-        drawIcon(button.icon, r.x + 3, r.y + 3, stripW - 6);
+        DrawRectangleRec(r, Fade(WHITE, i == s.current ? .12f : over ? .07f : 0));
+        if (i == s.current)
+            DrawRectangleRec({r.x, r.y, 2, r.height}, accent);
+        drawIcon(button.icon, r.x + 4, r.y + 3, stripW - 6, i == s.current || over ? 1 : .6f);
         if (!over)
             continue;
         tip = button.name;
@@ -383,18 +379,18 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
     EndScissorMode();
     if (!dirty) // A new container is listed first.
         drawRows(game, f, c, side, scale, matching);
-    DrawRectangleLinesEx({f.strip.x, f.strip.y, f.strip.width, f.strip.height}, 1, line);
-    DrawRectangleGradientV(int(f.foot.x), int(f.foot.y), int(f.foot.width), int(f.foot.height), {48, 48, 48, 255}, {22, 22, 22, 255});
     for (int i = 0; i < 2; i++)
-        DrawLineEx({right - 4 - i * 4.f, f.foot.y + footH - 2}, {right - 2, f.foot.y + footH - 4 - i * 4.f}, 1, overGrip ? accent : paper);
-    DrawRectangleLinesEx(f.all, 1, line);
+        DrawLineEx({right - 4 - i * 4.f, f.foot.y + footH - 2}, {right - 2, f.foot.y + footH - 4 - i * 4.f}, 1, overGrip ? accent : faint);
+    if (overFoot && !overGrip)
+        DrawRectangleRec({f.foot.x, f.foot.y + footH - 2, f.foot.width, 2}, accent);
+    DrawRectangleLinesEx(f.all, 1, Fade(WHITE, .12f));
     if (s.help) {
         static const char *const lines[] = {"Clique duplo: pegar, ou usar o que já é seu", "Arrastar: para o outro painel, um ícone ou o chão",
                                             "Ctrl ou Shift+clique: vários de uma vez", "Roda sobre os ícones, ou Ctrl+roda: outro recipiente",
                                             "Botão direito: mais opções", "Alfinete: manter o painel aberto"};
         Rectangle box{f.all.x, f.all.y + f.all.height + 2, f.all.width, 8 + 6 * 19};
-        DrawRectangleRec(box, {0, 0, 0, 230});
-        DrawRectangleLinesEx(box, 1, line);
+        DrawRectangleRec(box, {0, 0, 0, 215});
+        DrawRectangleLinesEx(box, 1, edge);
         for (int i = 0; i < 6; i++)
             fitted(c, lines[i], box.x + 8, box.y + 5 + i * 19, textSize, box.width - 14, paper);
     }
@@ -449,8 +445,9 @@ void Panels::drawHeld(const Simulation &game, const Canvas &c, const Options &o)
                 if (h.order.item == s.members[row.first + k] && h.why)
                     reason = h.why;
         why = why ? why : reason;
-        DrawRectangleRec(r, {0, 0, 0, 225});
-        DrawRectangleRec(r, reason ? Color{255, 0, 0, 70} : Fade(WHITE, .2f));
+        DrawRectangleRec(r, {0, 0, 0, 215});
+        DrawRectangleRec(r, reason ? Fade(warning, .3f) : Fade(WHITE, .1f));
+        DrawRectangleRec({r.x, r.y, 2, r.height}, reason ? warning : accent);
         drawRow(game, c, s, row, r, f.split, true);
         shown++;
     }
@@ -485,7 +482,7 @@ void Panels::drawTip(const Simulation &game, const Canvas &c) const {
         w = std::max(w, c.width(lines[i], textSize) + 16);
     float x = std::min(mouse.at.x + 18, width - w - 2), y = mouse.at.y + 18;
     DrawRectangleRec({x, y, w, n * 18.f + 8}, {0, 0, 0, 225});
-    DrawRectangleLinesEx({x, y, w, n * 18.f + 8}, 1, line);
+    DrawRectangleLinesEx({x, y, w, n * 18.f + 8}, 1, edge);
     for (int i = 0; i < n; i++)
         c.label(lines[i], x + 8, y + 4 + i * 18, textSize, i ? muted : paper);
 }
@@ -502,7 +499,7 @@ void Panels::drawSort(const Canvas &c) {
         if (over && mouse.pressed)
             sides[sortMenu].order = i ? KgDown : KgUp, dirty = true;
     }
-    DrawRectangleLinesEx({sortAt.x, sortAt.y, w, 48}, 1, line);
+    DrawRectangleLinesEx({sortAt.x, sortAt.y, w, 48}, 1, edge);
     if (mouse.pressed)
         sortMenu = -1;
 }

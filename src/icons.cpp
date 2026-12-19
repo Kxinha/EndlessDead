@@ -4,7 +4,7 @@
 
 namespace {
 struct Stroke { // In a square of 32 units.
-    char shape; // b: box x y w h, l: line x y x y thickness, c: circle x y radius.
+    char shape; // b: box x y w h, l: line x y x y thickness, c: circle x y radius, d: upper half of a circle.
     float a, b, c, d, e;
     Color color;
 };
@@ -21,11 +21,24 @@ const std::vector<Drawing> &drawings() {
         {"#corpo", {{'c', 16, 8, 4.5f, 0, 0, white}, {'b', 10, 13, 12, 10, 0, white}, {'l', 9, 14, 6, 23, 3, white}, {'l', 23, 14, 26, 23, 3, white}, {'b', 11, 22, 4.5f, 8, 0, white}, {'b', 16.5f, 22, 4.5f, 8, 0, white}}},
         {"#chao", {{'b', 3, 12, 12, 8, 0, {92, 100, 104, 255}}, {'b', 17, 12, 12, 8, 0, {74, 82, 86, 255}}, {'b', 3, 22, 12, 7, 0, {74, 82, 86, 255}}, {'b', 17, 22, 12, 7, 0, {92, 100, 104, 255}}, {'l', 16, 2, 16, 8, 2, white}, {'l', 12.5f, 5, 16, 9, 2, white}, {'l', 19.5f, 5, 16, 9, 2, white}}},
         {"#movel", {{'b', 5, 3, 22, 25, 0, leather}, {'b', 7, 5, 8.5f, 21, 0, wood}, {'b', 16.5f, 5, 8.5f, 21, 0, wood}, {'c', 14, 16, 1.2f, 0, 0, white}, {'c', 18, 16, 1.2f, 0, 0, white}, {'b', 7, 28, 3, 2, 0, leather}, {'b', 22, 28, 3, 2, 0, leather}}},
+        {"#mao", {{'b', 10, 14, 12, 13, 0, white}, {'l', 11.5f, 15, 11.5f, 7, 2.6f, white}, {'l', 14.5f, 15, 14.5f, 4, 2.6f, white}, {'l', 17.5f, 15, 17.5f, 4, 2.6f, white}, {'l', 20.5f, 15, 20.5f, 6, 2.6f, white}, {'l', 22, 22, 26, 14, 3, white}}},
+        {"#luva", {{'b', 9, 12, 12, 11, 0, white}, {'l', 10.5f, 13, 10.5f, 6, 3, white}, {'l', 15, 13, 15, 4, 3.4f, white}, {'l', 19.5f, 13, 19.5f, 6, 3, white}, {'l', 20, 20, 26, 13, 4, white}, {'b', 8, 24, 14, 5, 0, dark}}},
+        {"#capacete", {{'d', 16, 19, 11.5f, 0, 0, white}, {'b', 3, 19, 26, 3, 0, steel}, {'l', 8, 22, 12, 28, 1.5f, dark}, {'l', 24, 22, 20, 28, 1.5f, dark}}},
+        {"#touca", {{'d', 16, 19, 10, 0, 0, white}, {'b', 5, 19, 22, 6, 0, steel}}},
+        {"#visao", {{'b', 14, 4, 4, 10, 0, steel}, {'b', 7, 11, 18, 4, 0, white}, {'c', 10.5f, 19, 5.5f, 0, 0, white}, {'c', 21.5f, 19, 5.5f, 0, 0, white}, {'c', 10.5f, 19, 3, 0, 0, dark}, {'c', 21.5f, 19, 3, 0, 0, dark}}},
+        {"#oculos", {{'c', 9.5f, 17, 6, 0, 0, white}, {'c', 22.5f, 17, 6, 0, 0, white}, {'c', 9.5f, 17, 4, 0, 0, dark}, {'c', 22.5f, 17, 4, 0, 0, dark}, {'b', 14, 15, 4, 2, 0, white}}},
+        {"#mascara", {{'b', 8, 10, 16, 13, 0, white}, {'l', 3, 9, 9, 12, 1.5f, steel}, {'l', 29, 9, 23, 12, 1.5f, steel}, {'l', 10, 14, 22, 14, 1, dark}, {'l', 10, 18, 22, 18, 1, dark}}},
+        {"#colar", {{'l', 7, 5, 16, 20, 1.8f, white}, {'l', 25, 5, 16, 20, 1.8f, white}, {'c', 16, 22, 4, 0, 0, white}}},
+        {"#regata", {{'b', 9, 11, 14, 17, 0, white}, {'l', 11, 12, 11, 4, 3, white}, {'l', 21, 12, 21, 4, 3, white}}},
+        {"#colete", {{'b', 8, 10, 16, 17, 0, white}, {'l', 10.5f, 11, 10.5f, 4, 4, white}, {'l', 21.5f, 11, 21.5f, 4, 4, white}, {'b', 15.5f, 10, 1, 17, 0, dark}, {'b', 9.5f, 19, 5, 6, 0, steel}, {'b', 17.5f, 19, 5, 6, 0, steel}}},
+        {"#bolso", {{'b', 8, 10, 16, 16, 0, white}, {'b', 7, 8, 18, 6, 0, steel}, {'b', 14.5f, 12, 3, 4, 0, dark}}},
+        {"#calca_baixo", {{'b', 8, 7, 16, 8, 0, white}, {'l', 12, 13, 11, 23, 7, white}, {'l', 20, 13, 21, 23, 7, white}}},
+        {"#meia", {{'l', 14, 4, 14, 21, 8, white}, {'l', 12, 23, 24, 25, 7, white}, {'b', 10, 4, 8, 3, 0, steel}}},
         {"camiseta", {{'b', 9, 7, 14, 20, 0, white}, {'l', 10, 9, 4, 15, 5, white}, {'l', 22, 9, 28, 15, 5, white}, {'c', 16, 7, 3, 0, 0, dark}}},
         {"jaqueta", {{'b', 8, 6, 16, 21, 0, leather}, {'l', 9, 8, 4, 23, 5, leather}, {'l', 23, 8, 28, 23, 5, leather}, {'l', 16, 7, 16, 27, 1.5f, yellow}, {'b', 10, 18, 4, 1.5f, 0, dark}, {'b', 18, 18, 4, 1.5f, 0, dark}}},
         {"calca", {{'b', 9, 4, 14, 8, 0, denim}, {'l', 12, 10, 11, 29, 6, denim}, {'l', 20, 10, 21, 29, 6, denim}, {'b', 9, 4, 14, 2, 0, {46, 66, 106, 255}}}},
         {"botas", {{'b', 5, 6, 7, 16, 0, leather}, {'b', 5, 19, 11, 6, 0, leather}, {'b', 5, 25, 11, 2, 0, black}, {'b', 18, 6, 7, 16, 0, leather}, {'b', 18, 19, 11, 6, 0, leather}, {'b', 18, 25, 11, 2, 0, black}}},
-        {"bone", {{'c', 14, 17, 9, 0, 0, red}, {'b', 4, 17, 20, 10, 0, black}, {'b', 5, 16, 18, 4, 0, red}, {'b', 20, 17, 10, 3, 0, {140, 40, 34, 255}}}},
+        {"bone", {{'d', 14, 21, 10, 0, 0, red}, {'b', 14, 20, 16, 3, 0, {140, 40, 34, 255}}}},
         {"cinto", {{'b', 2, 10, 28, 5, 0, leather}, {'b', 13, 8, 6, 9, 0, yellow}, {'b', 4, 14, 7, 11, 0, wood}, {'b', 21, 14, 7, 11, 0, wood}}},
         {"pochete", {{'l', 2, 11, 30, 11, 2, dark}, {'b', 6, 10, 20, 14, 0, denim}, {'l', 8, 14, 24, 14, 1.5f, steel}, {'b', 10, 17, 12, 5, 0, {52, 74, 114, 255}}}},
         {"mochila", {{'b', 12, 2, 8, 4, 0, dark}, {'b', 7, 5, 18, 24, 0, olive}, {'b', 3, 15, 5, 11, 0, moss}, {'b', 24, 15, 5, 11, 0, moss}, {'b', 10, 16, 12, 10, 0, moss}, {'l', 7, 12, 25, 12, 1.5f, black}}},
@@ -55,7 +68,11 @@ const std::vector<Drawing> &drawings() {
     };
     return all;
 }
-// Place of each drawing: the three containers and then the item types.
+// In the order of Slot. Empty places borrow the drawing of an item when there is one.
+constexpr const char *slotDrawings[Slots] = {
+    "#mao", "#capacete", "camiseta", "jaqueta", "calca", "botas", "mochila", "espingarda", "cinto", "pochete", "#touca", "#visao",
+    "#oculos", "#mascara", "#colar", "#regata", "#colete", "#bolso", "#luva", "#luva", "#calca_baixo", "calca", "#meia", "cinto"};
+// Place of each drawing, from the lowest kind: places of the body, the three containers and the item types.
 const std::vector<int> &places() {
     static const std::vector<int> found = [] {
         std::vector<int> list;
@@ -67,6 +84,8 @@ const std::vector<int> &places() {
                     at = int(i);
             list.push_back(at);
         };
+        for (int slot = Slots - 1; slot >= 0; slot--)
+            add(slotDrawings[slot]);
         for (auto id : {"#movel", "#chao", "#corpo"})
             add(id);
         for (int i = 0; i < itemTypeCount; i++)
@@ -79,17 +98,22 @@ const std::vector<int> &places() {
 
 void drawIcon(int kind, float x, float y, float size, float alpha) {
     const float u = size / 32;
-    const int at = places()[kind + 3];
+    const int at = places()[kind + 3 + Slots];
     if (at < 0) {
         DrawRectangleRec({x + 6 * u, y + 6 * u, 20 * u, 20 * u}, Fade(tones[itemTypes[kind].category], alpha));
         return;
     }
     for (const Stroke &s : drawings()[at].strokes) {
-        Color color = Fade(s.color, alpha);
+        Color color = s.color;
+        if (kind <= slotIcon(0)) // Darker steps of grey keep the shape readable.
+            color.r = color.g = color.b = (unsigned char)(34 + (color.r + color.g + color.b) / 18);
+        color = Fade(color, alpha);
         if (s.shape == 'b')
             DrawRectangleRec({x + s.a * u, y + s.b * u, s.c * u, s.d * u}, color);
         else if (s.shape == 'l')
             DrawLineEx({x + s.a * u, y + s.b * u}, {x + s.c * u, y + s.d * u}, s.e * u, color);
+        else if (s.shape == 'd')
+            DrawCircleSector({x + s.a * u, y + s.b * u}, s.c * u, 180, 360, 12, color);
         else
             DrawCircleSector({x + s.a * u, y + s.b * u}, s.c * u, 0, 360, 16, color);
     }

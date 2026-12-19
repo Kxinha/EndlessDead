@@ -41,7 +41,7 @@ O botão do boneco reúne o que está no corpo, nas mãos e nos bolsos. Bolsas e
 
 ### Janela completa
 
-**Tab** abre e fecha (a tecla muda em Configurações, Controles). A janela tem três colunas: o que está vestido e na barra rápida, o que há em cada recipiente que você carrega e o que está ao alcance (móveis a 1,1 m, chão a 1,5 m). Dá para andar com ela aberta.
+**Tab** abre e fecha (a tecla muda em Configurações, Controles). A janela tem três colunas: o seu personagem com o que veste e a barra rápida, o que há em cada recipiente que você carrega e o que está ao alcance (móveis a 1,1 m, chão a 1,5 m). Dá para andar com ela aberta.
 
 | Ação | Como |
 |---|---|
@@ -51,10 +51,14 @@ O botão do boneco reúne o que está no corpo, nas mãos e nos bolsos. Bolsas e
 | Passar para o outro lado | Shift+clique ou clique duplo |
 | Mover metade da pilha | soltar segurando Shift, ou botão direito |
 | Vestir, segurar, largar, favoritar | botão direito, ou arrastar até o lugar |
+| Girar o personagem | arrastar sobre ele, ou as setas ao lado dos pés. Clique duplo volta para a frente |
+| Ver as camadas de uma parte do corpo | parar o mouse no quadrado dela: capacete, visão noturna e touca, calça e calça de baixo, cinto e sobrecinto |
 | Criar atalho | arrastar até a barra rápida, ou apertar 1 a 5 com o mouse no item. Botão direito tira |
 | Largar no chão | arrastar para fora da janela |
 | Ordenar | clicar em Nome, Qtd, kg ou L. Outro clique volta à ordem por tipo |
 | Mover e redimensionar a janela | pela barra do título e pelo canto inferior direito. Fica salvo |
+
+Cada quadrado em volta do personagem mostra o item principal daquela parte, e os outros vestidos ali aparecem pequenos ao lado. São 24 lugares em 12 quadrados, mas a maioria ainda não tem roupa para usar. O retrato é refeito só quando algo é vestido, tirado ou ele gira, então não pesa no jogo. As roupas ainda não aparecem nele, porque não têm modelo 3D.
 
 Cada item tem peso, volume e comprimento. O corpo leva até 45 kg ao todo. Cada recipiente tem litros e uma abertura: a espingarda, de 115 cm, não entra na mochila, e vai no ombro ou nas mãos. Uma mochila dentro de outra ocupa o próprio volume mais o do conteúdo. Mover leva de cerca de 0,4 s a 4 s: a conta, com peso, volume, comprimento e acesso ao recipiente, fica em `Carrier::seconds`. Afastar-se ou apertar Esc cancela. Ainda não há uso dos itens, e o peso ainda não muda o movimento.
 
@@ -92,7 +96,7 @@ Os vídeos em capturas/ documentam versões anteriores.
 - src/room.cpp interpola a câmera e a pose entre amostras de simulação, projeta o piso 2D, segue o jogador e desenha o corpo em câmera ortográfica. A memória visual vale para a sala durante a sessão. Tamanho da sala, móveis e ponto inicial vêm de assets/debug.txt.
 - src/world.h mantém tiles de piso, chunks e o índice espacial de objetos. src/cutaway.h consulta o campo visual e a linha de visão dos objetos.
 - src/scene.cpp lê as cenas em texto, descritas em assets/debug.txt. src/simulation.h reúne mundo e personagem sem janela, usado pelo jogo, pelos testes e por `--simular`.
-- src/items.cpp tem a lista de itens e as regras de espaço, src/carrier.cpp a fila de movimentos e a barra rápida, sem Raylib. src/panels.cpp e src/panels_draw.cpp fazem os painéis do topo, src/inventory.cpp a janela completa. Os dois só enviam ordens e dividem src/itemui.cpp e os desenhos de src/icons.cpp.
+- src/items.cpp tem a lista de itens e as regras de espaço, src/carrier.cpp a fila de movimentos e a barra rápida, sem Raylib. src/panels.cpp e src/panels_draw.cpp fazem os painéis do topo, src/inventory.cpp a janela completa, com o retrato de src/portrait.cpp. Os dois só enviam ordens e dividem src/itemui.cpp e os desenhos de src/icons.cpp.
 - src/look.def guarda os números visuais da bolha e da visão. src/shaders/ guarda os shaders. Os dois são embutidos na compilação, e src/live.cpp só os relê com `--dev`.
 - src/launch.cpp trata as opções de teste (`--ajuda`) e src/route.cpp, os trajetos gravados.
 - src/build.h é o catálogo e o posicionamento universal de móveis e construções. Cadastre peças novas nele.

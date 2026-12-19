@@ -45,6 +45,20 @@ int main() {
         assert(t.kg > 0 && t.litres > 0 && t.length && findItemType(t.id) == i);
         assert(!t.capacity == !t.opening);
     }
+    for (int slot = 0; slot < Slots; slot++) { // Every place appears once in the window.
+        int seen = 0;
+        for (auto &g : wearGroups)
+            seen += g.has(slot);
+        assert(seen == 1 && slotNames[slot]);
+    }
+    { // Layers: a coat over a shirt, a pouch with a belt, but never two of the same.
+        Game g("veste camiseta\nveste jaqueta\nveste cinto\nveste pochete\nitem camiseta 30 0\n");
+        ItemId other = g.find("camiseta"), old = g.items.worn(Torso);
+        g.stay({other, 0, Place::worn(Torso)});
+        assert(g.items.worn(Torso) == other && g.items.worn(Coat) && g.items.worn(Belt) && g.items.worn(Pouch));
+        assert(g.items.get(old)->place.kind != Place::Worn || g.items.get(old)->place.slot == Hands);
+        assert(!strcmp(g.items.refuse(old, 0, Place::worn(TorsoUnder)), "não se usa aí"));
+    }
     { // Mistakes in scenes.
         World w; Start s;
         for (auto bad : {"item nada 0 0", "item prego 0", "item prego 900 0", "item mochila 0 0 2", "dentro tabua 0",

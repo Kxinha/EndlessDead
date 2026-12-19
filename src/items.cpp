@@ -38,7 +38,25 @@ const ItemType itemTypes[] = {
     {"galao", "Galão de gasolina", Supply, 4.6f, 6.5f, 32},
 };
 const int itemTypeCount = sizeof(itemTypes) / sizeof(*itemTypes);
-const char *const slotNames[Slots] = {"Mãos", "Cabeça", "Tronco", "Casaco", "Pernas", "Pés", "Costas", "Ombro", "Cinto", "Pochete"};
+const char *const slotNames[Slots] = {"Nas mãos", "Cabeça", "Camisa", "Casaco", "Calça", "Calçado", "Costas", "Ombro",
+                                      "Cinto", "Pochete", "Touca", "Acessório da cabeça", "Olhos", "Máscara", "Pescoço",
+                                      "Camisa de baixo", "Colete", "Acessório do colete", "Luvas", "Luvas de baixo",
+                                      "Calça de baixo", "Calça de cima", "Meias", "Sobrecinto"};
+// The window draws them in this order: top, five on the left, five on the right, bottom.
+const WearGroup wearGroups[wearGroupCount] = {
+    {"Cabeça", {Cap, HeadGear, HeadUnder, NoSlot}},
+    {"Rosto", {Eyes, Mask, NoSlot, NoSlot}},
+    {"Tronco", {Torso, Coat, TorsoUnder, NoSlot}},
+    {"Colete", {Vest, VestGear, NoSlot, NoSlot}},
+    {"Luvas", {Gloves, GlovesUnder, NoSlot, NoSlot}},
+    {"Pernas", {Legs, LegsOver, LegsUnder, NoSlot}},
+    {"Pescoço", {Neck, NoSlot, NoSlot, NoSlot}},
+    {"Costas", {Back, NoSlot, NoSlot, NoSlot}},
+    {"Ombro", {Shoulder, NoSlot, NoSlot, NoSlot}},
+    {"Cintura", {Belt, OverBelt, Pouch, NoSlot}},
+    {"Mãos", {Hands, NoSlot, NoSlot, NoSlot}},
+    {"Pés", {Feet, Socks, NoSlot, NoSlot}},
+};
 const char *const categoryNames[Categories] = {"Comida", "Saúde", "Ferramenta", "Arma", "Munição", "Material", "Roupa", "Recipiente"};
 static constexpr float slack = .001f; // Litres and kilograms lost to rounding.
 

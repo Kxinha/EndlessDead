@@ -1,6 +1,7 @@
 #pragma once
 #include "itemui.h"
 #include "options.h"
+#include "portrait.h"
 
 // The inventory window and the quick bar. It only shows the items and sends orders to the Carrier.
 struct Inventory {
@@ -8,7 +9,8 @@ struct Inventory {
 
     // Keyboard and mouse of the frame. Returns true when the position or size must be saved.
     bool input(Simulation &game, Options &options, const Pointer &pointer, bool keyboard);
-    void draw(Simulation &game, Options &options, Font font);
+    void draw(Simulation &game, Avatar &avatar, Options &options, Font font);
+    void close() { portrait.close(); }
     // Esc: closes the menu, the search or the window. False when nothing was open.
     bool escape();
     bool covers() const { return open && (inside || dragging || moving || sizing || menu.item); }
@@ -41,6 +43,9 @@ struct Inventory {
     bool pressedCtrl = false;
     Vector2 grabbed{};
     ItemMenu menu;
+    Portrait portrait;
+    int expanded = -1;    // Group of wearGroups open under the mouse.
+    bool turning = false; // Spinning the portrait.
     double clickTime = -1;
     Place target;             // Under the mouse while dragging.
     unsigned seenItems = 0, seenWorld = 0;
@@ -58,6 +63,7 @@ struct Inventory {
     void press(Simulation &game, ItemId id);
     void release(Simulation &game);
     void drawWorn(Simulation &game, const Canvas &c, Rectangle area);
+    void drawCell(Simulation &game, const Canvas &c, Rectangle r, int icon, ItemId id, bool over);
     void drawPanel(Simulation &game, const Canvas &c, Panel &panel, Rectangle area, float scale);
     void drawFooter(Simulation &game, const Canvas &c, Rectangle area);
     void drawDrag(Simulation &game, const Canvas &c);

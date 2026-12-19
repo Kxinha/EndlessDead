@@ -70,7 +70,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         }
         if (holding) {
             panels.draw(room, opts, menu.ui);
-            inventory.draw(room, opts, menu.ui);
+            inventory.draw(room, room.avatar, opts, menu.ui);
             if (mouse.at.x >= 0) { // The photo has no cursor of its own.
                 DrawCircleV(mouse.at, 5, mouse.down ? ORANGE : WHITE);
                 DrawCircleLinesV(mouse.at, 5, BLACK);
@@ -91,6 +91,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         }
         EndDrawing();
     }
+    inventory.close();
     room.replay = nullptr;
     bool ok = ExportImage(sheet, launch.photo.c_str());
     UnloadImage(sheet);
@@ -212,7 +213,7 @@ int main(int count, char **args) {
             room.frame(run ? std::min(.1f, GetFrameTime()) : 0, opts);
             diagnostics.draw(menu.ui, opts, &room); // Under the inventories.
             panels.draw(room, opts, menu.ui);
-            inventory.draw(room, opts, menu.ui);
+            inventory.draw(room, room.avatar, opts, menu.ui);
             if (IsKeyPressed(KEY_ESCAPE) && !inventory.escape() && !panels.escape()) {
                 if (room.carrier.orders().empty())
                     screen = Home;
@@ -240,6 +241,7 @@ int main(int count, char **args) {
     if (room.record && !writeText(launch.record, recording.write()))
         launch.code = 1;
     diagnostics.stop();
+    inventory.close();
     room.vision.close();
     room.avatar.close();
     room.cast.close();

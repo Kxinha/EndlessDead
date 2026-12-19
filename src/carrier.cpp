@@ -3,7 +3,8 @@
 namespace {
 constexpr float stepTime = 1 / 120.f;
 // Bags first, then pockets, or the other way. Hands take what is too long for everything else.
-constexpr Slot packing[2][5] = {{Back, Pouch, Coat, Legs, Belt}, {Coat, Legs, Back, Pouch, Belt}};
+constexpr Slot packing[2][8] = {{Back, Pouch, Vest, Coat, Legs, LegsOver, OverBelt, Belt},
+                                  {Coat, Legs, LegsOver, Vest, Back, Pouch, OverBelt, Belt}};
 } // namespace
 void Carrier::order(const Order &o) {
     if (int(queue.size()) < longest)

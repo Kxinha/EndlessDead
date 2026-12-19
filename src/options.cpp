@@ -24,6 +24,18 @@ constexpr Field fields[] = {
     {"inventory_y", &Options::inventoryY, 0, 700, General},
     {"inventory_w", &Options::inventoryW, 980, 4000, General},
     {"inventory_h", &Options::inventoryH, 380, 720, General},
+    {"pack_x", &Options::packX, -1, 4000, General},
+    {"pack_y", &Options::packY, 0, 700, General},
+    {"pack_w", &Options::packW, 300, 1000, General},
+    {"pack_h", &Options::packH, 130, 690, General},
+    {"pack_split", &Options::packSplit, 120, 900, General},
+    {"pack_pinned", &Options::packPinned, 0, 1, General},
+    {"loot_x", &Options::lootX, -1, 4000, General},
+    {"loot_y", &Options::lootY, 0, 700, General},
+    {"loot_w", &Options::lootW, 300, 1000, General},
+    {"loot_h", &Options::lootH, 130, 690, General},
+    {"loot_split", &Options::lootSplit, 120, 900, General},
+    {"loot_pinned", &Options::lootPinned, 0, 1, General},
     {"monitor", &Options::monitor, 0, 31, Video},
     {"mode", &Options::mode, 0, 2, Video},
     {"resolution", &Options::res, 0, sizeCount - 1, Video},
@@ -37,6 +49,7 @@ constexpr Field fields[] = {
     {"zoom_speed", &Options::zoomSpeed, 25, 300, Controls},
     {"zoom_invert", &Options::zoomInvert, 0, 1, Controls},
     {"key_inventory", &Options::keyInventory, 32, 348, Controls},
+    {"key_quick", &Options::keyQuick, 32, 348, Controls},
     {"volume_ambient", &Options::ambient, 0, 100, Audio},
     {"volume_character", &Options::character, 0, 100, Audio},
     {"volume_steps", &Options::steps, 0, 100, Audio},
@@ -98,6 +111,8 @@ void Options::load() {
         this->*field.value = std::clamp(this->*field.value, field.low, field.high);
     if (!keyFree(keyInventory))
         keyInventory = Options().keyInventory;
+    if (!keyFree(keyQuick) || keyQuick == keyInventory)
+        keyQuick = keyInventory == KEY_I ? KEY_Q : KEY_I;
 }
 void Options::save() const {
     if (FILE *f = fopen("settings.ini", "w")) {

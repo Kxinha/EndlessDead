@@ -3,6 +3,7 @@
 
 #include <cmath>
 namespace {
+constexpr float tilt = .59f;
 // Draw between simulation samples, even when display refresh exceeds 120 Hz.
 Player sample(const Player &a, const Player &b, float t) {
     Player v = b;
@@ -43,6 +44,7 @@ std::string Room::open(const std::string &scene) {
     items = std::move(things);
     carrier = {};
     marked = 0;
+    outlined[0] = outlined[1] = 0;
     if (vision.shader.id)
         vision.resize(world.limits);
     start(entry.x, entry.z, entry.aim);
@@ -90,11 +92,34 @@ void Room::drawItems(const Box &view, float tilt) const {
         box(-.03f, -.008f, Fade(WHITE, .12f));
     });
 }
+ObjectId Room::pick(Vector2 screen) const {
+    if (!ground.zoom)
+        return 0;
+    Vector2 at = GetScreenToWorld2D(screen, ground);
+    at.y /= tilt;
+    ObjectId found = 0;
+    float front = -INFINITY;
+    world.visit({at.x, at.y, at.x, at.y + world.maxRise()}, [&](ObjectId id, const Fixture &o) {
+        if (o.seen && o.piece && at.y >= o.box.z - o.rise && at.y <= o.box.front && o.box.front > front)
+            found = id, front = o.box.front;
+    });
+    return found;
+}
+void Room::drawOutlines() const {
+    for (int i : {1, 0}) {
+        if (!outlined[i])
+            continue;
+        const Fixture &o = world.get(outlined[i]);
+        Rectangle r{o.box.x, (o.box.z - o.rise) * tilt, o.box.right - o.box.x, (o.box.front - o.box.z + o.rise) * tilt};
+        Color color = i ? WHITE : Color{246, 119, 70, 255};
+        DrawRectangleRec(r, Fade(color, .12f));
+        DrawRectangleLinesEx(r, 2.5f / ground.zoom, color);
+    }
+}
 void Room::frame(float elapsed, const Options &options) {
     float w = GetScreenWidth(), h = GetScreenHeight();
     if (w < 1 || h < 1)
         return;
-    constexpr float tilt = .59f;
     float wheel = (covered ? 0 : GetMouseWheelMove()) * (options.zoomInvert ? -.0016f : .0016f) * options.zoomSpeed;
     target = std::clamp(target + wheel, .55f, 3.15f);
     auto held = [&](int key) { return !typing && IsKeyDown(key); };
@@ -159,6 +184,7 @@ void Room::frame(float elapsed, const Options &options) {
     Vector3 eyes = avatar.update(p);
     float gaze = p.angle + p.twist;
     vision.update(world, eyes.x, eyes.z, gaze);
+    ground = floor;
     BeginMode2D(floor);
     auto rect = [](float a, float b, float width, float depth, Color c) {
         DrawRectangleRec({a, b * tilt, width, depth * tilt}, c);
@@ -230,6 +256,7 @@ void Room::frame(float elapsed, const Options &options) {
                               o.visual && o.visual <= sprites.size() ? sprites[o.visual - 1]
                                                                      : Texture2D{});
     }
+    drawOutlines();
     EndMode2D();
     float back = sqrtf(1 - tilt * tilt);
     float center = z - .69f / tilt;

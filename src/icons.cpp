@@ -1,0 +1,96 @@
+#include "icons.h"
+#include "itemui.h"
+#include <cstring>
+
+namespace {
+struct Stroke { // In a square of 32 units.
+    char shape; // b: box x y w h, l: line x y x y thickness, c: circle x y radius.
+    float a, b, c, d, e;
+    Color color;
+};
+struct Drawing {
+    const char *id;
+    std::vector<Stroke> strokes;
+};
+constexpr Color steel{168, 178, 188, 255}, dark{70, 76, 84, 255}, wood{170, 116, 66, 255}, red{196, 60, 50, 255},
+    white{226, 228, 224, 255}, denim{70, 98, 148, 255}, leather{120, 80, 48, 255}, olive{104, 124, 76, 255},
+    moss{76, 94, 56, 255}, yellow{224, 184, 64, 255}, water{110, 176, 220, 255}, black{34, 36, 40, 255};
+// One line per item of items.cpp. An item without a drawing shows the colour of its category.
+const std::vector<Drawing> &drawings() {
+    static const std::vector<Drawing> all = {
+        {"#corpo", {{'c', 16, 8, 4.5f, 0, 0, white}, {'b', 10, 13, 12, 10, 0, white}, {'l', 9, 14, 6, 23, 3, white}, {'l', 23, 14, 26, 23, 3, white}, {'b', 11, 22, 4.5f, 8, 0, white}, {'b', 16.5f, 22, 4.5f, 8, 0, white}}},
+        {"#chao", {{'b', 3, 12, 12, 8, 0, {92, 100, 104, 255}}, {'b', 17, 12, 12, 8, 0, {74, 82, 86, 255}}, {'b', 3, 22, 12, 7, 0, {74, 82, 86, 255}}, {'b', 17, 22, 12, 7, 0, {92, 100, 104, 255}}, {'l', 16, 2, 16, 8, 2, white}, {'l', 12.5f, 5, 16, 9, 2, white}, {'l', 19.5f, 5, 16, 9, 2, white}}},
+        {"#movel", {{'b', 5, 3, 22, 25, 0, leather}, {'b', 7, 5, 8.5f, 21, 0, wood}, {'b', 16.5f, 5, 8.5f, 21, 0, wood}, {'c', 14, 16, 1.2f, 0, 0, white}, {'c', 18, 16, 1.2f, 0, 0, white}, {'b', 7, 28, 3, 2, 0, leather}, {'b', 22, 28, 3, 2, 0, leather}}},
+        {"camiseta", {{'b', 9, 7, 14, 20, 0, white}, {'l', 10, 9, 4, 15, 5, white}, {'l', 22, 9, 28, 15, 5, white}, {'c', 16, 7, 3, 0, 0, dark}}},
+        {"jaqueta", {{'b', 8, 6, 16, 21, 0, leather}, {'l', 9, 8, 4, 23, 5, leather}, {'l', 23, 8, 28, 23, 5, leather}, {'l', 16, 7, 16, 27, 1.5f, yellow}, {'b', 10, 18, 4, 1.5f, 0, dark}, {'b', 18, 18, 4, 1.5f, 0, dark}}},
+        {"calca", {{'b', 9, 4, 14, 8, 0, denim}, {'l', 12, 10, 11, 29, 6, denim}, {'l', 20, 10, 21, 29, 6, denim}, {'b', 9, 4, 14, 2, 0, {46, 66, 106, 255}}}},
+        {"botas", {{'b', 5, 6, 7, 16, 0, leather}, {'b', 5, 19, 11, 6, 0, leather}, {'b', 5, 25, 11, 2, 0, black}, {'b', 18, 6, 7, 16, 0, leather}, {'b', 18, 19, 11, 6, 0, leather}, {'b', 18, 25, 11, 2, 0, black}}},
+        {"bone", {{'c', 14, 17, 9, 0, 0, red}, {'b', 4, 17, 20, 10, 0, black}, {'b', 5, 16, 18, 4, 0, red}, {'b', 20, 17, 10, 3, 0, {140, 40, 34, 255}}}},
+        {"cinto", {{'b', 2, 10, 28, 5, 0, leather}, {'b', 13, 8, 6, 9, 0, yellow}, {'b', 4, 14, 7, 11, 0, wood}, {'b', 21, 14, 7, 11, 0, wood}}},
+        {"pochete", {{'l', 2, 11, 30, 11, 2, dark}, {'b', 6, 10, 20, 14, 0, denim}, {'l', 8, 14, 24, 14, 1.5f, steel}, {'b', 10, 17, 12, 5, 0, {52, 74, 114, 255}}}},
+        {"mochila", {{'b', 12, 2, 8, 4, 0, dark}, {'b', 7, 5, 18, 24, 0, olive}, {'b', 3, 15, 5, 11, 0, moss}, {'b', 24, 15, 5, 11, 0, moss}, {'b', 10, 16, 12, 10, 0, moss}, {'l', 7, 12, 25, 12, 1.5f, black}}},
+        {"mochila_escolar", {{'b', 12, 3, 8, 4, 0, dark}, {'b', 7, 6, 18, 22, 0, red}, {'b', 10, 17, 12, 9, 0, {140, 40, 34, 255}}, {'l', 10, 12, 22, 12, 1.5f, white}}},
+        {"agua", {{'b', 13, 2, 6, 4, 0, denim}, {'b', 11, 7, 10, 23, 0, water}, {'b', 11, 14, 10, 8, 0, white}}},
+        {"feijao", {{'b', 8, 5, 16, 23, 0, steel}, {'b', 8, 9, 16, 15, 0, red}, {'c', 16, 16, 3.5f, 0, 0, leather}}},
+        {"barra", {{'l', 5, 24, 27, 8, 9, yellow}, {'l', 9, 21, 23, 11, 5, leather}}},
+        {"arroz", {{'b', 6, 5, 20, 24, 0, white}, {'b', 6, 3, 20, 3, 0, steel}, {'b', 9, 12, 14, 9, 0, denim}}},
+        {"bandagem", {{'c', 13, 16, 10, 0, 0, white}, {'c', 13, 16, 4, 0, 0, steel}, {'b', 13, 22, 16, 4, 0, white}}},
+        {"antisseptico", {{'b', 12, 3, 8, 5, 0, white}, {'b', 8, 9, 16, 20, 0, leather}, {'b', 8, 14, 16, 10, 0, white}, {'b', 14.5f, 15, 3, 8, 0, red}, {'b', 12, 17.5f, 8, 3, 0, red}}},
+        {"martelo", {{'l', 8, 28, 20, 10, 3.5f, wood}, {'l', 13, 5, 26, 13, 6, steel}}},
+        {"serrote", {{'l', 12, 18, 29, 5, 6, steel}, {'l', 4, 25, 12, 18, 8, wood}}},
+        {"chave_fenda", {{'l', 14, 18, 27, 5, 2.5f, steel}, {'l', 4, 28, 14, 18, 6, red}}},
+        {"lanterna", {{'l', 5, 27, 18, 14, 6, dark}, {'l', 18, 14, 23, 9, 10, dark}, {'l', 23, 9, 25, 7, 10, yellow}}},
+        {"pe_de_cabra", {{'l', 6, 27, 24, 7, 3, red}, {'l', 24, 7, 28, 10, 3, red}, {'l', 6, 27, 3, 25, 3, red}}},
+        {"machado", {{'l', 6, 29, 22, 6, 3, wood}, {'l', 18, 4, 27, 12, 9, red}, {'l', 23, 4, 30, 10, 3, steel}}},
+        {"faca", {{'l', 13, 18, 28, 4, 4, steel}, {'l', 5, 27, 13, 18, 4.5f, black}}},
+        {"taco", {{'l', 5, 28, 14, 18, 3, wood}, {'l', 14, 18, 27, 5, 6, wood}, {'c', 5, 28, 2.5f, 0, 0, leather}}},
+        {"espingarda", {{'l', 9, 22, 30, 5, 2.5f, dark}, {'l', 12, 21, 24, 11, 3, steel}, {'l', 2, 28, 11, 20, 5, wood}}},
+        {"cartucho", {{'b', 7, 6, 7, 14, 0, red}, {'b', 7, 20, 7, 6, 0, yellow}, {'b', 18, 6, 7, 14, 0, red}, {'b', 18, 20, 7, 6, 0, yellow}}},
+        {"prego", {{'l', 8, 8, 24, 26, 2, steel}, {'l', 5, 11, 11, 5, 2.5f, steel}, {'l', 18, 5, 14, 27, 2, steel}, {'l', 15, 4, 21, 5, 2.5f, steel}}},
+        {"tabua", {{'l', 4, 26, 28, 6, 8, wood}, {'l', 7, 24, 25, 9, 1, leather}}},
+        {"fita", {{'c', 16, 16, 12, 0, 0, steel}, {'c', 16, 16, 6, 0, 0, leather}, {'c', 16, 16, 4.5f, 0, 0, black}}},
+        {"pilha", {{'b', 13.5f, 4, 5, 3, 0, steel}, {'b', 10, 7, 12, 22, 0, black}, {'b', 10, 7, 12, 8, 0, yellow}}},
+        {"corda", {{'c', 16, 16, 12, 0, 0, wood}, {'c', 16, 16, 9, 0, 0, leather}, {'c', 16, 16, 7, 0, 0, wood}, {'c', 16, 16, 4, 0, 0, black}, {'l', 24, 24, 29, 29, 3, wood}}},
+        {"galao", {{'b', 6, 9, 20, 20, 0, red}, {'l', 9, 6, 19, 6, 3, red}, {'b', 22, 4, 5, 6, 0, yellow}, {'l', 10, 13, 22, 25, 2, {140, 40, 34, 255}}, {'l', 22, 13, 10, 25, 2, {140, 40, 34, 255}}}},
+    };
+    return all;
+}
+// Place of each drawing: the three containers and then the item types.
+const std::vector<int> &places() {
+    static const std::vector<int> found = [] {
+        std::vector<int> list;
+        auto add = [&](const char *id) {
+            const auto &all = drawings();
+            int at = -1;
+            for (size_t i = 0; i < all.size(); i++)
+                if (!strcmp(all[i].id, id))
+                    at = int(i);
+            list.push_back(at);
+        };
+        for (auto id : {"#movel", "#chao", "#corpo"})
+            add(id);
+        for (int i = 0; i < itemTypeCount; i++)
+            add(itemTypes[i].id);
+        return list;
+    }();
+    return found;
+}
+} // namespace
+
+void drawIcon(int kind, float x, float y, float size, float alpha) {
+    const float u = size / 32;
+    const int at = places()[kind + 3];
+    if (at < 0) {
+        DrawRectangleRec({x + 6 * u, y + 6 * u, 20 * u, 20 * u}, Fade(tones[itemTypes[kind].category], alpha));
+        return;
+    }
+    for (const Stroke &s : drawings()[at].strokes) {
+        Color color = Fade(s.color, alpha);
+        if (s.shape == 'b')
+            DrawRectangleRec({x + s.a * u, y + s.b * u, s.c * u, s.d * u}, color);
+        else if (s.shape == 'l')
+            DrawLineEx({x + s.a * u, y + s.b * u}, {x + s.c * u, y + s.d * u}, s.e * u, color);
+        else
+            DrawCircleSector({x + s.a * u, y + s.b * u}, s.c * u, 0, 360, 16, color);
+    }
+}

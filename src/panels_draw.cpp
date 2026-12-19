@@ -1,0 +1,535 @@
+#include "icons.h"
+#include "panels.h"
+
+namespace {
+constexpr float titleH = 19, headH = 18, rowH = 21, stripW = 32, footH = 9, controlsH = 22, textSize = 15;
+constexpr Color line{102, 102, 102, 255}, kindInk{153, 153, 204, 255}, unitInk{150, 190, 130, 255}, progress{102, 255, 77, 255};
+// Returns true when clicked.
+bool small(const Canvas &c, const char *text, Rectangle r) {
+    bool over = c.hover(r.x, r.y, r.width, r.height);
+    DrawRectangleRec(r, over ? Color{90, 90, 90, 255} : Color{24, 24, 24, 255});
+    DrawRectangleLinesEx(r, 1, Fade(WHITE, .3f));
+    c.centered(text, r.x + r.width / 2, r.y + (r.height - 15) / 2, 14, paper);
+    return over && c.click;
+}
+const char *load(const char *now, float most, const char *unit) {
+    return most ? TextFormat("%s / %s %s", now, number(most, most == int(most) ? 0 : 1), unit) : TextFormat("%s %s", now, unit);
+}
+void arrow(float x, float y, bool open, Color color) {
+    if (open)
+        DrawTriangle({x - 4, y - 2}, {x, y + 4}, {x + 4, y - 2}, color);
+    else
+        DrawTriangle({x - 2, y - 4}, {x - 2, y + 4}, {x + 4, y}, color);
+}
+constexpr float iconEnd = titleH * 2 + 2; // Arrow and picture, before the name.
+} // namespace
+
+bool Panels::strong(int side) const {
+    return !sides[side].members.empty() || (side == 0 && !sides[1].members.empty());
+}
+Panels::Frame Panels::frame(const Options &o, int side) const {
+    float scale = canvasScale(), width = GetScreenWidth() / scale, height = GetScreenHeight() / scale;
+    float w = std::min(width, float(side ? o.lootW : o.packW)), h = std::min(height, float(side ? o.lootH : o.packH));
+    int x = side ? o.lootX : o.packX, y = side ? o.lootY : o.packY;
+    float left = x >= 0 ? x : side ? width / 2 : width / 2 - w;
+    left = std::clamp(left, 0.f, width - w);
+    float top = std::clamp(float(y), 0.f, height - titleH), pane = w - stripW;
+    Frame f;
+    f.all = {left, top, w, h};
+    f.title = {left, top, w, titleH};
+    f.foot = {left, top + h - footH, w, footH};
+    float low = strong(side) ? controlsH : 0;
+    f.controls = {left, f.foot.y - low, w, low};
+    f.head = {left, top + titleH, pane, headH};
+    f.list = {left, top + titleH + headH, pane, f.controls.y - top - titleH - headH};
+    f.strip = {left + pane, top + titleH, stripW, f.controls.y - top - titleH};
+    f.split = left + std::clamp(float(side ? o.lootSplit : o.packSplit), iconEnd + 80, pane - 80);
+    return f;
+}
+void Panels::drawRow(const Simulation &game, const Canvas &c, const Side &s, const Row &row, Rectangle r, float split, bool dragged) const {
+    const Items &items = game.items;
+    const Item *item = items.get(row.id);
+    if (!item) // Gone in this very frame.
+        return;
+    const ItemType &t = itemTypes[item->type];
+    const bool unit = row.unit >= 0, worn = item->place.kind == Place::Worn && &s == &sides[0];
+    const float shift = unit ? 14 : 0, ix = r.x + 20 + shift, iy = r.y + 1, ty = r.y + (r.height - 16) / 2;
+    if (!unit && row.count > 1 && !dragged)
+        arrow(r.x + 10, r.y + r.height / 2, row.open, paper);
+    drawIcon(item->type, ix, iy, r.height - 2);
+    if (worn) { // Mark of what is in use.
+        DrawRectangleRec({ix + 12, iy + 12, 7, 7}, BLACK);
+        DrawRectangleRec({ix + 13, iy + 13, 5, 5}, {120, 220, 110, 255});
+    }
+    for (int i = 0; i < Carrier::quickSlots; i++)
+        if (seenQuick[i] == row.id && &s == &sides[0]) {
+            DrawRectangleRec({ix + 11, iy + 8, 8, 12}, BLACK);
+            c.label(TextFormat("%d", i + 1), ix + 12, iy + 8, 12, accent);
+        }
+    if (item->favorite)
+        star(ix + 2, iy + 15, {255, 214, 70, 255});
+    const char *name = !unit && row.count > 1 ? TextFormat("%s (%d)", t.name, row.count) : t.name;
+    float x = r.x + iconEnd + 7 + shift;
+    fitted(c, name, x, ty, textSize, (dragged ? r.x + r.width : split) - x - 4, unit ? unitInk : paper);
+}
+void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, float scale, bool matching) {
+    Side &s = sides[side];
+    const Items &items = game.items;
+    Carrier &me = game.carrier;
+    const float total = s.rows.size() * rowH;
+    s.scroll = std::clamp(s.scroll, 0.f, std::max(0.f, total - f.list.height));
+    s.over = -1;
+    const bool overList = c.hover(f.list.x, f.list.y, f.list.width, f.list.height);
+    const bool slides = total > f.list.height;
+    Rectangle rail{f.list.x + f.list.width - 10, f.list.y, 10, f.list.height};
+    const bool overRail = slides && c.hover(rail.x, rail.y, rail.width, rail.height);
+    if (drag == Holding && moved && overList) // Near the edges the list moves on its own.
+        s.scroll += (mouse.at.y > f.list.y + f.list.height - 14) * 4.f - (mouse.at.y < f.list.y + 14) * 4.f;
+    if (overList && !overRail && !drag) {
+        int at = int((mouse.at.y - f.list.y + s.scroll) / rowH);
+        s.over = at < int(s.rows.size()) ? at : -1;
+    }
+    if (drag == Boxing && from == side) {
+        float a = std::min(grabbed.y, mouse.at.y), b = std::max(grabbed.y, mouse.at.y);
+        s.picked.clear();
+        if (std::min(grabbed.x, mouse.at.x) < f.split)
+            for (int i = 0; i < int(s.rows.size()); i++) {
+                float y = f.list.y + i * rowH - s.scroll;
+                if (y < b && y + rowH > a)
+                    pick(s, i);
+            }
+    }
+    const Order *job = me.orders().empty() ? nullptr : &me.orders().front();
+    clip(f.list, scale);
+    DrawRectangleRec({f.list.x, f.list.y, iconEnd, f.list.height}, {0, 0, 0, 150});
+    bool shade = false, divided = false;
+    for (int i = 0; i < int(s.rows.size()); i++) {
+        const Row &row = s.rows[i];
+        shade = row.unit < 0 ? !shade : shade;
+        const Item *item = items.get(row.id);
+        Rectangle r{f.list.x + 1, f.list.y + i * rowH - s.scroll, f.list.width - 1, rowH};
+        const bool worn = item && item->place.kind == Place::Worn && side == 0;
+        if (worn && !divided && i) // What is worn comes last, after a line.
+            DrawRectangleRec({r.x, r.y - 1, r.width, 1}, Fade(WHITE, .3f));
+        divided = divided || worn;
+        if (!item || r.y + rowH < f.list.y || r.y > f.list.y + f.list.height)
+            continue;
+        const bool picked = isPicked(s, row);
+        if (picked && drag == Holding && moved && from == side)
+            continue; // Drawn under the mouse.
+        if (picked)
+            DrawRectangleRec(r, Fade(WHITE, .2f));
+        else if (s.over == i && mouse.at.x < f.split)
+            DrawRectangleRec(r, Fade(WHITE, .07f));
+        else if (row.unit >= 0)
+            DrawRectangleRec(r, {0, 0, 0, 100});
+        else if (shade)
+            DrawRectangleRec({r.x + iconEnd, r.y, r.width, rowH}, Fade(WHITE, .03f));
+        if (matching && !item->favorite && !worn && shares(game, side, item->type))
+            DrawRectangleRec(r, Fade(WHITE, .2f));
+        bool working = false;
+        if (job)
+            for (int k = 0; k < row.size; k++)
+                working = working || (s.members[row.first + k] == job->item && !(row.unit >= 0 && job->count && row.unit >= job->count));
+        working = working && !row.open;
+        if (working)
+            DrawRectangleRec({r.x, r.y, r.width * me.progress(), rowH}, Fade(progress, .2f));
+        drawRow(game, c, s, row, r, f.split, false);
+        const float ty = r.y + (rowH - 16) / 2;
+        if (working) {
+            const bool mine = items.onBody(item->place, me.who);
+            const char *what = job->to.kind == Place::Worn ? (job->to.slot == Hands ? "Segurando" : "Vestindo") : !mine ? "Pegando"
+                               : job->to.kind == Place::Floor ? "Largando" : "Guardando";
+            fitted(c, what, f.split + 7, ty, textSize, r.x + r.width - f.split - 12, {179, 179, 179, 255});
+        } else if (row.unit < 0)
+            fitted(c, categoryNames[itemTypes[item->type].category], f.split + 7, ty, textSize, r.x + r.width - f.split - 12, kindInk);
+    }
+    // Buttons over the second column, for moving with one click.
+    bool used = false;
+    if (s.over >= 0 && mouse.at.x >= f.split && !mouse.shift) {
+        const Row row = s.rows[s.over];
+        const bool bag = side == 0 && s.place.kind == Place::Inside, many = row.count > 1;
+        const Item *item = items.get(row.id);
+        const bool stuck = side == 0 && item && item->favorite;
+        struct {
+            const char *name;
+            Place to;
+            bool one;
+        } acts[3] = {};
+        int n = 0;
+        if (side == 1) {
+            acts[n++] = {many ? "Pegar tudo" : "Pegar", sides[0].place, false};
+            if (many)
+                acts[n++] = {"Pegar um", sides[0].place, true};
+        } else {
+            if (bag)
+                acts[n++] = {"Retirar", Place::pockets(), false};
+            if (!stuck)
+                acts[n++] = {many ? "Largar tudo" : "Largar", floorPlace, false};
+            if (!stuck && many)
+                acts[n++] = {"Largar um", floorPlace, true};
+        }
+        float x = f.split + 1, y = f.list.y + s.over * rowH - s.scroll;
+        for (int i = 0; i < n && item; i++) {
+            float w = c.width(acts[i].name, 14) + 12;
+            if (small(c, acts[i].name, {x, y, w, rowH})) {
+                std::vector<Order> orders;
+                gatherRow(game, s, s.over, orders);
+                if (acts[i].one)
+                    orders.resize(1), orders[0].count = items.get(orders[0].item)->count > 1 ? 1 : 0;
+                send(game, orders, acts[i].to);
+                used = true;
+            }
+            x += w + 1;
+        }
+    }
+    if (drag == Boxing && from == side) {
+        Rectangle box{std::min(grabbed.x, mouse.at.x), std::min(grabbed.y, mouse.at.y), fabsf(grabbed.x - mouse.at.x), fabsf(grabbed.y - mouse.at.y)};
+        DrawRectangleLinesEx(box, 1, {230, 230, 255, 130});
+    }
+    EndScissorMode();
+    if (slides) {
+        float tall = std::max(16.f, f.list.height * f.list.height / total), room = f.list.height - tall;
+        float y = f.list.y + s.scroll / (total - f.list.height) * room;
+        if (overRail && c.click) {
+            drag = Scrolling, from = side;
+            grabbed.y = mouse.at.y >= y && mouse.at.y < y + tall ? mouse.at.y - y : tall / 2;
+        }
+        if (drag == Scrolling && from == side)
+            s.scroll = std::clamp((mouse.at.y - grabbed.y - f.list.y) / room, 0.f, 1.f) * (total - f.list.height);
+        DrawRectangleRec(rail, {0, 0, 0, 200});
+        DrawRectangleRec({rail.x + 2, y, 7, tall}, overRail || drag == Scrolling ? muted : faint);
+    }
+    if (used || !overList || overRail)
+        return;
+    if (s.over >= 0 && mouse.at.x < f.split)
+        hovered = s.rows[s.over].id;
+    if (mouse.menu && s.over >= 0 && !drag)
+        openMenu(game, side, s.over, s.rows[s.over].id);
+    else if (c.click && s.over >= 0 && mouse.at.x < f.split)
+        press(game, side, s.over, mouse.at.x < f.list.x + iconEnd);
+    else if (c.click) {
+        if (!mouse.ctrl && !mouse.shift)
+            s.picked.clear(), s.anchor = -1;
+        drag = Boxing, from = side;
+        grabbed = mouse.at;
+    }
+}
+void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float scale) {
+    Side &s = sides[side];
+    const Frame f = frame(o, side);
+    int &pinned = side ? o.lootPinned : o.packPinned;
+    const Button &shownButton = s.buttons[s.current];
+    const Rectangle body = s.collapsed ? f.title : f.all;
+    DrawRectangleRec(body, {0, 0, 0, 204});
+    DrawRectangleGradientV(int(f.title.x), int(f.title.y), int(f.title.width), int(f.title.height), {62, 62, 62, 255}, {26, 26, 26, 255});
+    // Title: close, help, name, load and pin.
+    const float b = titleH, right = f.title.x + f.title.width, ty = f.title.y + 2;
+    auto corner = [&](float x) { return c.hover(x, f.title.y, b, b); };
+    const bool overClose = corner(f.title.x), overHelp = corner(f.title.x + b), overPin = corner(right - b);
+    const float cx = f.title.x + b / 2, cy = f.title.y + b / 2;
+    DrawLineEx({cx - 4, cy - 4}, {cx + 4, cy + 4}, 2, overClose ? accent : paper);
+    DrawLineEx({cx + 4, cy - 4}, {cx - 4, cy + 4}, 2, overClose ? accent : paper);
+    DrawRing({cx + b, cy}, 6, 7, 0, 360, 24, overHelp || s.help ? accent : paper);
+    c.centered("i", cx + b, cy - 7, 14, overHelp || s.help ? accent : paper);
+    Color pin = overPin ? accent : paper;
+    const float px = right - b / 2;
+    if (pinned) { // Shrink again.
+        DrawTriangle({px, cy - 5}, {px - 5, cy + 2}, {px + 5, cy + 2}, pin);
+        DrawRectangleRec({px - 5, cy + 4, 10, 2}, pin);
+    } else {
+        DrawRectangleRec({px - 3, cy - 6, 6, 6}, pin);
+        DrawRectangleRec({px - 5, cy, 10, 2}, pin);
+        DrawRectangleRec({px - .75f, cy + 2, 1.5f, 5}, pin);
+    }
+    const bool body0 = shownButton.place.kind == Place::Body, ground = shownButton.place.kind == Place::Floor;
+    const char *text = load(number(shownButton.litres, 1), shownButton.capacity, body0 || ground ? "kg" : "L");
+    const bool full = shownButton.capacity && shownButton.litres > shownButton.capacity * .95f;
+    float loadW = c.width(text, textSize);
+    c.label(text, right - b - 6 - loadW, ty, textSize, full ? warning : paper);
+    if (side == 0)
+        fitted(c, shownButton.name, f.title.x + b * 2 + 6, ty, textSize, right - b * 3 - 24 - loadW - f.title.x, paper);
+    else // The other panel writes its name by the load.
+        rightLabel(c, shownButton.name, right - b - 126, ty, textSize, paper);
+    if (c.click && c.hover(f.title.x, f.title.y, f.title.width, f.title.height)) {
+        c.click = false;
+        if (overClose) {
+            s.visible = false;
+            game.carrier.notice = TextFormat("Painel escondido: %s mostra de novo", keyName(o.keyQuick));
+            game.carrier.noticeTime = 4;
+        } else if (overHelp)
+            s.help = !s.help;
+        else if (overPin)
+            pinned = !pinned, s.away = 0, layoutChanged = true;
+        else {
+            drag = Moving, from = side;
+            grabbed = {mouse.at.x - f.all.x, mouse.at.y - f.all.y};
+        }
+    }
+    if (s.collapsed) {
+        DrawRectangleLinesEx(f.title, 1, line);
+        return;
+    }
+    // Edges for resizing come before the lists.
+    const bool overFoot = c.hover(f.foot.x, f.foot.y, f.foot.width, f.foot.height), overGrip = overFoot && mouse.at.x > right - 16;
+    if (overFoot && c.click) {
+        c.click = false;
+        drag = overGrip ? Sizing : Stretching, from = side;
+        grabbed = {right - mouse.at.x, f.all.y + f.all.height - mouse.at.y};
+    }
+    // Buttons below. "Equal items" lights up what it would move.
+    bool matching = false;
+    if (f.controls.height) {
+        float x = f.controls.x + 2, y = f.controls.y + 1;
+        auto act = [&](const char *name, int what) {
+            float w = c.width(name, 14) + 14;
+            Rectangle r{x, y, w, controlsH - 2};
+            x += w + 4;
+            if (what == 1)
+                matching = c.hover(r.x, r.y, r.width, r.height);
+            if (small(c, name, r)) {
+                transfer(game, side, what);
+                c.click = false;
+            }
+        };
+        const bool other = !sides[1 - side].members.empty(), any = !s.members.empty();
+        if (side == 0) {
+            if (any)
+                act("Transferir tudo", 0);
+            if (any && other)
+                act("Mesmo tipo", 1);
+            if (any)
+                act("Mesmo tipo, todos perto", 2);
+        } else if (any) {
+            act("Pegar tudo", 0);
+            if (other)
+                act("Mesmo tipo", 1);
+            if (!ground)
+                act("Mover para o chão", 2);
+        }
+        DrawRectangleRec({f.controls.x, f.controls.y - 1, f.controls.width, 1}, line);
+    }
+    // Columns: open or close every group, order by weight, names and categories.
+    const Rectangle &h = f.head;
+    const bool overGroups = c.hover(h.x, h.y, headH, h.height), overSort = c.hover(h.x + headH, h.y, headH, h.height);
+    const bool overSplit = c.hover(f.split - 4, h.y, 8, h.height);
+    const bool overName = !overSplit && c.hover(h.x + iconEnd, h.y, f.split - h.x - iconEnd, h.height);
+    const bool overKind = !overSplit && c.hover(f.split, h.y, h.x + h.width - f.split, h.height);
+    DrawRectangleRec(h, BLACK);
+    for (auto &part : {Rectangle{h.x + iconEnd, h.y, f.split - h.x - iconEnd + 1, h.height}, Rectangle{f.split, h.y, h.x + h.width - f.split, h.height}}) {
+        bool over = part.x == f.split ? overKind : overName;
+        DrawRectangleRec(part, over ? Color{60, 60, 60, 255} : BLACK);
+        DrawRectangleLinesEx(part, 1, Fade(WHITE, .2f));
+    }
+    c.centered("Item", (h.x + iconEnd + f.split) / 2, h.y + 1, textSize, paper);
+    c.centered("Categoria", (f.split + h.x + h.width) / 2, h.y + 1, textSize, paper);
+    if (s.order < KgUp) {
+        bool kind = s.order >= KindUp, up = s.order == NameUp || s.order == KindUp;
+        float ax = kind ? h.x + h.width - 10 : f.split - 11, ay = h.y + 9;
+        if (up)
+            DrawTriangle({ax, ay - 3}, {ax - 4, ay + 3}, {ax + 4, ay + 3}, muted);
+        else
+            DrawTriangle({ax - 4, ay - 3}, {ax, ay + 3}, {ax + 4, ay - 3}, muted);
+    }
+    const bool anyOpen = !s.opened.empty();
+    for (float dy : {-3.f, 4.f})
+        arrow(h.x + headH / 2, h.y + headH / 2 + dy - .5f, anyOpen, overGroups ? accent : paper);
+    for (int i = 0; i < 3; i++)
+        DrawRectangleRec({h.x + headH + 4 + i * 1.5f, h.y + 5 + i * 4.f, 10 - i * 3.f, 2}, overSort || s.order >= KgUp ? accent : paper);
+    if (c.click && c.hover(h.x, h.y, h.width, h.height)) {
+        c.click = false;
+        if (overSplit)
+            drag = Splitting, from = side;
+        else if (overGroups) {
+            if (anyOpen)
+                s.opened.clear();
+            else
+                for (const Row &row : s.rows)
+                    if (row.count > 1)
+                        s.opened.push_back(row.key);
+        } else if (overSort)
+            sortMenu = side, sortAt = {h.x + headH, h.y + h.height};
+        else if (overName)
+            s.order = s.order == NameUp ? NameDown : NameUp;
+        else if (overKind)
+            s.order = s.order == KindUp ? KindDown : KindUp;
+        dirty = true;
+    }
+    // Strip of containers.
+    DrawRectangleRec(f.strip, {0, 0, 0, 204});
+    clip(f.strip, scale);
+    float shift = 0, tall = s.buttons.size() * stripW;
+    if (tall > f.strip.height) // Keeps the one on show in sight.
+        shift = std::clamp((s.current + .5f) * stripW - f.strip.height / 2, 0.f, tall - f.strip.height);
+    for (int i = 0; i < int(s.buttons.size()); i++) {
+        const Button button = s.buttons[i];
+        Rectangle r{f.strip.x, f.strip.y + i * stripW - shift, stripW, stripW};
+        const bool over = c.hover(f.strip.x, f.strip.y, stripW, f.strip.height) && CheckCollisionPointRec(mouse.at, r);
+        DrawRectangleRec(r, i == s.current ? Color{178, 178, 178, 255} : over ? Color{77, 77, 77, 255} : BLANK);
+        DrawRectangleLinesEx(r, 1, Fade({178, 178, 178, 255}, .35f));
+        drawIcon(button.icon, r.x + 3, r.y + 3, stripW - 6);
+        if (!over)
+            continue;
+        tip = button.name;
+        if (button.place.kind == Place::Furniture)
+            under = button.place.id;
+        else if (button.place.kind == Place::Inside)
+            hovered = button.place.id;
+        if (c.click)
+            show(side, i);
+        if (mouse.menu && !drag && button.place.kind == Place::Inside)
+            openMenu(game, side, -1, button.place.id);
+    }
+    EndScissorMode();
+    if (!dirty) // A new container is listed first.
+        drawRows(game, f, c, side, scale, matching);
+    DrawRectangleLinesEx({f.strip.x, f.strip.y, f.strip.width, f.strip.height}, 1, line);
+    DrawRectangleGradientV(int(f.foot.x), int(f.foot.y), int(f.foot.width), int(f.foot.height), {48, 48, 48, 255}, {22, 22, 22, 255});
+    for (int i = 0; i < 2; i++)
+        DrawLineEx({right - 4 - i * 4.f, f.foot.y + footH - 2}, {right - 2, f.foot.y + footH - 4 - i * 4.f}, 1, overGrip ? accent : paper);
+    DrawRectangleLinesEx(f.all, 1, line);
+    if (s.help) {
+        static const char *const lines[] = {"Clique duplo: pegar, ou usar o que já é seu", "Arrastar: para o outro painel, um ícone ou o chão",
+                                            "Ctrl ou Shift+clique: vários de uma vez", "Roda sobre os ícones, ou Ctrl+roda: outro recipiente",
+                                            "Botão direito: mais opções", "Alfinete: manter o painel aberto"};
+        Rectangle box{f.all.x, f.all.y + f.all.height + 2, f.all.width, 8 + 6 * 19};
+        DrawRectangleRec(box, {0, 0, 0, 230});
+        DrawRectangleLinesEx(box, 1, line);
+        for (int i = 0; i < 6; i++)
+            fitted(c, lines[i], box.x + 8, box.y + 5 + i * 19, textSize, box.width - 14, paper);
+    }
+}
+// The lines that follow the mouse, red where they do not fit.
+void Panels::drawHeld(const Simulation &game, const Canvas &c, const Options &o) {
+    target = {};
+    bool over = false;
+    for (int i : {0, 1}) {
+        if (!sides[i].visible)
+            continue;
+        Frame f = frame(o, i);
+        if (!CheckCollisionPointRec(mouse.at, f.all))
+            continue;
+        over = true;
+        if (c.hover(f.strip.x, f.strip.y, f.strip.width, f.strip.height)) {
+            for (const Button &b : sides[i].buttons)
+                if (tip == b.name && (b.place.kind != Place::Furniture || b.place.id == under) && (b.place.kind != Place::Inside || b.place.id == hovered))
+                    target = b.place;
+        } else if (mouse.at.y >= f.head.y && mouse.at.y < f.controls.y)
+            target = sides[i].place;
+    }
+    const bool quick = quickUnder(mouse.at) >= 0;
+    if (!over && !quick)
+        target = floorPlace;
+    if (!heldFor.same(target) || heldVersion != game.items.version()) {
+        heldFor = target, heldVersion = game.items.version();
+        std::vector<Order> orders;
+        gather(game, sides[from], orders);
+        prepare(game, orders, target);
+    }
+    const Side &s = sides[from];
+    const Frame f = frame(o, from);
+    const char *why = nullptr;
+    int shown = 0, left = 0;
+    for (int i = 0; i < int(s.rows.size()); i++) {
+        const Row &row = s.rows[i];
+        if (!isPicked(s, row))
+            continue;
+        if (shown >= 12) {
+            left += row.unit < 0 || !row.open;
+            continue;
+        }
+        // Keeps the place under the mouse that was pressed.
+        float y = f.list.y + pressed * rowH - s.scroll;
+        Rectangle r{f.all.x + mouse.at.x - grabbed.x, y + mouse.at.y - grabbed.y + (i - pressed) * rowH, f.split - f.all.x, rowH};
+        if (abs(i - pressed) > 11)
+            continue;
+        const char *reason = nullptr;
+        for (const Held &h : held)
+            for (int k = 0; k < row.size; k++)
+                if (h.order.item == s.members[row.first + k] && h.why)
+                    reason = h.why;
+        why = why ? why : reason;
+        DrawRectangleRec(r, {0, 0, 0, 225});
+        DrawRectangleRec(r, reason ? Color{255, 0, 0, 70} : Fade(WHITE, .2f));
+        drawRow(game, c, s, row, r, f.split, true);
+        shown++;
+    }
+    if (why || left) {
+        const char *text = why ? why : TextFormat("e mais %d", left);
+        float w = c.width(text, textSize) + 14;
+        DrawRectangleRec({mouse.at.x + 14, mouse.at.y - 26, w, 20}, {8, 8, 8, 240});
+        c.label(text, mouse.at.x + 21, mouse.at.y - 24, textSize, why ? warning : paper);
+    }
+}
+void Panels::drawTip(const Simulation &game, const Canvas &c) const {
+    const Items &items = game.items;
+    const float width = GetScreenWidth() / canvasScale();
+    char lines[5][80];
+    int n = 0;
+    if (tip)
+        snprintf(lines[n++], 80, "%s", tip);
+    else if (const Item *item = items.get(hovered)) {
+        const ItemType &t = itemTypes[item->type];
+        snprintf(lines[n++], 80, "%s", t.name);
+        snprintf(lines[n++], 80, "Peso: %s kg", amount(items.kg(hovered, t.capacity ? 0 : 1)));
+        snprintf(lines[n++], 80, "Volume: %s L, %d cm", amount(items.litres(hovered, t.capacity ? 0 : 1)), t.length);
+        if (item->count > 1)
+            snprintf(lines[n++], 80, "Total: %s kg", amount(items.kg(hovered)));
+        if (t.capacity)
+            snprintf(lines[n++], 80, "Cabe: %s de %s L, até %d cm", number(items.held(Place::inside(hovered)), 1), number(t.capacity, 0), t.opening);
+    }
+    if (!n)
+        return;
+    float w = 0;
+    for (int i = 0; i < n; i++)
+        w = std::max(w, c.width(lines[i], textSize) + 16);
+    float x = std::min(mouse.at.x + 18, width - w - 2), y = mouse.at.y + 18;
+    DrawRectangleRec({x, y, w, n * 18.f + 8}, {0, 0, 0, 225});
+    DrawRectangleLinesEx({x, y, w, n * 18.f + 8}, 1, line);
+    for (int i = 0; i < n; i++)
+        c.label(lines[i], x + 8, y + 4 + i * 18, textSize, i ? muted : paper);
+}
+void Panels::drawSort(const Canvas &c) {
+    const char *names[] = {"Peso: do menor para o maior", "Peso: do maior para o menor"};
+    const float w = c.width(names[0], textSize) + 24;
+    DrawRectangleRec({sortAt.x, sortAt.y, w, 48}, {8, 8, 8, 250});
+    for (int i : {0, 1}) {
+        Rectangle r{sortAt.x, sortAt.y + i * 24, w, 24};
+        bool over = CheckCollisionPointRec(mouse.at, r);
+        if (over)
+            DrawRectangleRec(r, accent);
+        c.label(names[i], r.x + 12, r.y + 4, textSize, over ? BLACK : paper);
+        if (over && mouse.pressed)
+            sides[sortMenu].order = i ? KgDown : KgUp, dirty = true;
+    }
+    DrawRectangleLinesEx({sortAt.x, sortAt.y, w, 48}, 1, line);
+    if (mouse.pressed)
+        sortMenu = -1;
+}
+void Panels::draw(Simulation &game, Options &o, Font font) {
+    hovered = 0, under = 0, tip = nullptr;
+    if (!on)
+        return;
+    rebuild(game); // The simulation ran after the input.
+    const float scale = canvasScale();
+    const bool menuOpen = menu.item, sortOpen = sortMenu >= 0, busy = menuOpen || sortOpen;
+    int *unused = nullptr;
+    Canvas c{font, mouse.at, mouse.pressed && !busy, busy, unused};
+    BeginMode2D({{0, 0}, {0, 0}, 0, scale});
+    for (int i : {0, 1})
+        if (sides[i].visible)
+            drawSide(game, o, c, i, scale);
+    if (drag == Holding && moved) {
+        drawHeld(game, c, o);
+        tip = nullptr;
+        hovered = 0;
+    } else if (!drag && !busy)
+        drawTip(game, c);
+    if (mouse.released)
+        release(game);
+    if (menuOpen)
+        menu.draw(game, c, mouse);
+    if (sortOpen)
+        drawSort(c);
+    EndMode2D();
+}

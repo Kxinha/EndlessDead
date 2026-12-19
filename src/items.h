@@ -31,10 +31,11 @@ struct Place {
     // Body and Nearby are only for orders: "anywhere that fits", on the character or around it.
     enum Kind : uint8_t { None, Worn, Inside, Furniture, Floor, Body, Nearby };
     Kind kind = None;
-    uint8_t slot = 0; // Worn
+    uint8_t slot = 0; // Worn. In an order to the Body, 1 tries the pockets before the bags.
     uint32_t id = 0;  // Worn: character number. Inside: ItemId. Furniture: ObjectId.
     float x = 0, z = 0; // Floor, in metres.
     static Place worn(Slot slot, uint32_t who = 0) { return {Worn, slot, who, 0, 0}; }
+    static Place pockets() { return {Body, 1, 0, 0, 0}; }
     static Place inside(ItemId item) { return {Inside, 0, item, 0, 0}; }
     static Place furniture(uint32_t object) { return {Furniture, 0, object, 0, 0}; }
     static Place floor(float x, float z) { return {Floor, 0, 0, x, z}; }

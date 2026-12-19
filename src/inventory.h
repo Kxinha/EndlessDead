@@ -1,7 +1,6 @@
 #pragma once
+#include "itemui.h"
 #include "options.h"
-#include "pointer.h"
-#include "simulation.h"
 
 // The inventory window and the quick bar. It only shows the items and sends orders to the Carrier.
 struct Inventory {
@@ -12,7 +11,7 @@ struct Inventory {
     void draw(Simulation &game, Options &options, Font font);
     // Esc: closes the menu, the search or the window. False when nothing was open.
     bool escape();
-    bool covers() const { return open && (inside || dragging || moving || sizing || menuItem); }
+    bool covers() const { return open && (inside || dragging || moving || sizing || menu.item); }
     bool writing() const { return open && typing; }
     ItemId pointed() const { return open ? hovered : 0; }
 
@@ -37,10 +36,11 @@ struct Inventory {
     Sort sort = ByKind;
     char search[32] = "", wanted[32] = ""; // Typed, and without accents or capitals.
     bool typing = false, inside = false, dragging = false, moving = false, sizing = false;
-    ItemId hovered = 0, pressed = 0, menuItem = 0, lastClick = 0;
+    ItemId hovered = 0, pressed = 0, lastClick = 0;
     int pressedQuick = -1, targetQuick = -1; // Shortcut being dragged and under the mouse.
     bool pressedCtrl = false;
-    Vector2 grabbed{}, menuAt{};
+    Vector2 grabbed{};
+    ItemMenu menu;
     double clickTime = -1;
     Place target;             // Under the mouse while dragging.
     unsigned seenItems = 0, seenWorld = 0;
@@ -53,13 +53,13 @@ struct Inventory {
     bool matches(const ItemType &type) const;
     bool chosen(ItemId id) const;
     void send(Simulation &game, Place to, bool half);
+    void openMenu(ItemId id);
     void quickMove(Simulation &game, ItemId id);
     void press(Simulation &game, ItemId id);
     void release(Simulation &game);
-    void drawWorn(Simulation &game, const struct Canvas &c, Rectangle area);
-    void drawPanel(Simulation &game, const struct Canvas &c, Panel &panel, Rectangle area, float scale);
-    void drawFooter(Simulation &game, const struct Canvas &c, Rectangle area);
-    void drawMenu(Simulation &game, const struct Canvas &c);
-    void drawDrag(Simulation &game, const struct Canvas &c);
-    void drawQuick(Simulation &game, const struct Canvas &c, float width);
+    void drawWorn(Simulation &game, const Canvas &c, Rectangle area);
+    void drawPanel(Simulation &game, const Canvas &c, Panel &panel, Rectangle area, float scale);
+    void drawFooter(Simulation &game, const Canvas &c, Rectangle area);
+    void drawDrag(Simulation &game, const Canvas &c);
+    void drawQuick(Simulation &game, const Canvas &c, float width);
 };

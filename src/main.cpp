@@ -3,6 +3,7 @@
 #include "launch.h"
 #include "live.h"
 #include "menu.h"
+#include "panels.h"
 #include "rlgl.h"
 #include "room.h"
 // Blending over the finished frame keeps black pixels black and needs no extra buffer.
@@ -20,6 +21,19 @@ static void drawBrightness(int percent) {
     DrawRectangle(0, 0, w, h, {gain, gain, gain, 255});
     EndBlendMode();
 }
+// Both inventories. Returns true when the layout must be saved.
+static bool readInventory(Inventory &inventory, Panels &panels, Room &room, Options &opts, const Pointer &mouse, float elapsed, bool keyboard) {
+    bool save = inventory.input(room, opts, mouse, keyboard);
+    save |= panels.input(room, opts, mouse, elapsed, !inventory.open, keyboard);
+    room.covered = inventory.covers() || panels.covers();
+    room.typing = inventory.writing();
+    if (mouse.pressed && !inventory.open && !room.covered)
+        panels.reveal(room.pick(mouse.at));
+    room.marked = inventory.open ? inventory.pointed() : panels.pointed();
+    room.outlined[0] = panels.shown();
+    room.outlined[1] = panels.touched();
+    return save;
+}
 // Runs the route at a fixed pace, as fast as possible, and saves one image or a contact sheet.
 static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Diagnostics &diagnostics) {
     constexpr int pace = 4; // Simulation steps per drawn frame.
@@ -30,8 +44,9 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     const char *tabs[] = {"geral", "video", "controles", "som", "debug"};
     Inventory inventory;
     inventory.open = launch.screen == "inventario";
-    const bool holding = inventory.open;
-    Screen screen = launch.screen == "jogo" || inventory.open ? Debug : launch.screen == "inicio" ? Home : Settings;
+    Panels panels;
+    const bool holding = inventory.open || launch.screen == "paineis";
+    Screen screen = launch.screen == "jogo" || holding ? Debug : launch.screen == "inicio" ? Home : Settings;
     for (int i = 0; i < TabCount; i++)
         if (launch.screen == tabs[i])
             menu.open(Tab(i), opts);
@@ -43,13 +58,19 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     for (int frame = 0; frame <= frames; frame++) {
         BeginDrawing();
         ClearBackground(BLACK);
-        if (screen == Debug)
-            room.frame(frame ? pace * dt : 0, opts);
+        const float elapsed = frame ? pace * dt : 0;
+        Pointer mouse;
         if (holding) {
-            Pointer mouse = launch.pointer.next(frame ? pace * dt : 0);
-            inventory.input(room, opts, mouse, false);
+            mouse = launch.pointer.next(elapsed);
+            readInventory(inventory, panels, room, opts, mouse, elapsed, false);
+        }
+        if (screen == Debug) {
+            room.frame(elapsed, opts);
+            diagnostics.draw(menu.ui, opts, &room);
+        }
+        if (holding) {
+            panels.draw(room, opts, menu.ui);
             inventory.draw(room, opts, menu.ui);
-            room.marked = inventory.pointed();
             if (mouse.at.x >= 0) { // The photo has no cursor of its own.
                 DrawCircleV(mouse.at, 5, mouse.down ? ORANGE : WHITE);
                 DrawCircleLinesV(mouse.at, 5, BLACK);
@@ -58,8 +79,8 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         if (screen != Debug)
             menu.draw(screen, opts);
         drawBrightness(opts.brightness);
-        if (screen != Settings)
-            diagnostics.draw(menu.ui, opts, screen == Debug ? &room : nullptr);
+        if (screen != Settings && screen != Debug)
+            diagnostics.draw(menu.ui, opts, nullptr);
         while (taken < n && frame == (n == 1 ? frames : frames * taken / (n - 1))) {
             rlDrawRenderBatchActive();
             Image shot = LoadImageFromScreen();
@@ -126,6 +147,7 @@ int main(int count, char **args) {
     room.player.stats = launch.character.stats;
     room.open(launch.scene);
     Inventory inventory;
+    Panels panels;
     Live live;
     live.folder = launch.dev;
     live.scene = launch.sceneFile;
@@ -183,24 +205,27 @@ int main(int count, char **args) {
         live.poll(room);
         if (playing) {
             bool run = focused || !opts.pauseAway;
-            if (inventory.input(room, opts, Pointer::read(), true)) {
+            if (readInventory(inventory, panels, room, opts, Pointer::read(), GetFrameTime(), true)) {
                 opts.save();
                 active = opts;
             }
-            room.covered = inventory.covers();
-            room.typing = inventory.writing();
-            room.marked = inventory.pointed();
             room.frame(run ? std::min(.1f, GetFrameTime()) : 0, opts);
+            diagnostics.draw(menu.ui, opts, &room); // Under the inventories.
+            panels.draw(room, opts, menu.ui);
             inventory.draw(room, opts, menu.ui);
-            if (IsKeyPressed(KEY_ESCAPE) && !inventory.escape())
-                screen = Home;
+            if (IsKeyPressed(KEY_ESCAPE) && !inventory.escape() && !panels.escape()) {
+                if (room.carrier.orders().empty())
+                    screen = Home;
+                else
+                    room.carrier.cancel();
+            }
         } else
             changed = menu.draw(screen, opts);
         // Brightness previews while its slider moves.
         drawBrightness(screen == Settings ? menu.draft.brightness : opts.brightness);
         // The indicators would cover the tabs.
-        if (screen != Settings)
-            diagnostics.draw(menu.ui, opts, playing ? &room : nullptr);
+        if (screen != Settings && !playing)
+            diagnostics.draw(menu.ui, opts, nullptr);
         EndDrawing();
         if (changed) {
             if (!opts.sameWindow(active))

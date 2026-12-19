@@ -35,6 +35,12 @@ mulher-guarda --personagem mulher --trajeto "inicio 3 3 60; 0.6s - 60 agachado; 
 olhar-parado --trajeto "inicio 3 3 0; 0.5s - 0@4; 0.5s - 0@0.6; 0.5s - 60@1; 0.5s - 100@3; 0.5s - 250@1.2; 0.5s - 250@1 agachado; 0.5s - 300@1 guarda" --fotos 16 --tamanho 480x400 --zoom 315
 olhar-correndo --personagem mulher --trajeto "inicio -6 3 90; 0.8s d 90@3 correr; 0.6s d 20@2 correr; 0.6s d 160@2 correr; 0.6s d 270@2 correr; 0.4s d 40@1 correr" --fotos 16 --tamanho 480x400 --zoom 315
 itens-no-chao --pos -3.4,-0.6 --olhar 0 --zoom 120
+paineis --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.2s 640,400; 0.3s 500,8; 0.2s 500,100; 0.2s 900,8; 0.2s 800,100"
+paineis-pegar --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 800,8; 0.2s 800,110; 0.1s 720,110 esq; 0.3s 624,130 esq; 0.2s 624,130 esq; 0.1s 624,130; 2s 624,135; 0.1s 624,135 esq; 0.1s 500,60"
+paineis-grupo --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,110; 0.1s 652,68; 0.1s 652,68 esq; 0.1s 700,89; 0.1s 700,89 esq; 0.1s 700,131; 0.1s 700,131 esq shift; 0.1s 700,131 shift"
+paineis-recusa --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,110; 0.1s 700,131; 0.1s 700,131 esq; 0.1s 700,47 ctrl; 0.1s 700,47 esq ctrl; 0.3s 560,300 esq; 0.2s 624,100 esq"
+paineis-menu --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,110; 0.1s 700,131 dir; 0.2s 730,160"
+paineis-chao --tela paineis --pos -3.4,0.3 --olhar 0 --tamanho 1920x1080 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --rato "0.2s 1200,130"
 inventario --tela inventario --pos -3.4,-1.4 --olhar 180
 inventario-chao --tela inventario --pos -3.4,0.3 --olhar 0 --opcao inventory_opacity=50
 inventario-varios --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 850,155; 0.1s 850,155 esq ctrl; 0.1s 850,180 ctrl; 0.1s 850,180 esq ctrl; 0.1s 850,255 ctrl; 0.1s 850,255 esq ctrl; 0.4s 500,180 esq; 0.2s 500,180 esq; 0.1s 500,180; 3s 640,560"

@@ -1,72 +1,12 @@
 #include "inventory.h"
-#include "canvas.h"
+#include "itemui.h"
 #include <cstring>
 
 namespace {
-constexpr float rowH = 25, titleH = 34, headH = 40, footH = 44, wornW = 262, quickH = 36, quickW = 132;
-constexpr Color tones[Categories] = {{196, 92, 70, 255}, {214, 222, 222, 255}, {222, 160, 60, 255}, {150, 162, 176, 255},
-                                     {190, 70, 64, 255}, {164, 122, 80, 255}, {96, 128, 176, 255}, {112, 146, 92, 255}};
-constexpr Color warning = {232, 84, 70, 255};
-const Place bodyPlace{Place::Body, 0, 0, 0, 0}, nearbyPlace{Place::Nearby, 0, 0, 0, 0}, floorPlace{Place::Floor, 0, 0, 0, 0};
+constexpr float rowH = 25, titleH = 34, headH = 40, footH = 44, wornW = 262;
 const char *const slotWhere[Slots] = {"nas mãos", "cabeça", "tronco", "casaco", "pernas", "pés", "costas", "ombro", "cinto", "cintura"};
 
-bool sameContainer(const Place &a, const Place &b) { return a.kind == b.kind && (a.kind == Place::Floor || a.same(b)); }
 uint64_t foldKey(const Place &p) { return uint64_t(p.kind) << 32 | p.id; }
-const char *number(float v, int digits) {
-    char text[32];
-    snprintf(text, sizeof text, "%.*f", digits, v);
-    if (char *dot = strchr(text, '.'))
-        *dot = ',';
-    return TextFormat("%s", text);
-}
-// Small things need more digits: one nail weighs 4 g.
-const char *amount(float v) { return number(v, v < .0095f ? 3 : v < 99.95f ? 2 : 1); }
-// Lower case without accents, for the search. Only Latin-1 letters appear in the names.
-void fold(const char *in, char *out, size_t size) {
-    static const char plain[] = "aaaaaaaceeeeiiiidnooooo/ouuuuypsaaaaaaaceeeeiiiidnooooo/ouuuuypy";
-    size_t n = 0;
-    while (*in && n + 1 < size) {
-        unsigned char c = *in++;
-        if (c == 0xC3 && *in)
-            out[n++] = plain[(unsigned char)(*in++) & 0x3f];
-        else
-            out[n++] = char(c >= 'A' && c <= 'Z' ? c + 32 : c);
-    }
-    out[n] = 0;
-}
-void clip(Rectangle r, float scale) {
-    BeginScissorMode(int(r.x * scale), int(r.y * scale), int(ceilf(r.width * scale)), int(ceilf(r.height * scale)));
-}
-// Cuts the text with dots when it does not fit.
-void fitted(const Canvas &c, const char *text, float x, float y, float size, float width, Color color) {
-    if (c.width(text, size) <= width) {
-        c.label(text, x, y, size, color);
-        return;
-    }
-    char cut[96];
-    snprintf(cut, sizeof cut - 4, "%s", text);
-    size_t n = strlen(cut);
-    do {
-        do
-            n--;
-        while (n && (cut[n] & 0xC0) == 0x80); // Never half a letter.
-        strcpy(cut + n, "...");
-    } while (n > 1 && c.width(cut, size) > width);
-    c.label(cut, x, y, size, color);
-}
-void rightLabel(const Canvas &c, const char *text, float right, float y, float size, Color color) {
-    c.label(text, right - c.width(text, size), y, size, color);
-}
-void bar(float x, float y, float w, float part) {
-    DrawRectangleRec({x, y, w, 4}, edge);
-    DrawRectangleRec({x, y, w * std::clamp(part, 0.f, 1.f), 4}, part > .95f ? warning : part > .75f ? Color{222, 160, 60, 255} : muted);
-}
-void star(float x, float y, Color color) {
-    for (int i = 0; i < 5; i++) { // Five thin triangles.
-        float a = i * 72 * DEG2RAD, b = a + 144 * DEG2RAD;
-        DrawLineEx({x + sinf(a) * 5.5f, y - cosf(a) * 5.5f}, {x + sinf(b) * 5.5f, y - cosf(b) * 5.5f}, 1.4f, color);
-    }
-}
 struct Columns { // Right edges of the numbers.
     float count, kg, litres, name;
     explicit Columns(Rectangle a) {
@@ -171,8 +111,8 @@ void Inventory::rebuild(const Simulation &game) {
         return !items.get(id) || !me.reaches(items, game.world, items.get(id)->place);
     };
     selection.erase(std::remove_if(selection.begin(), selection.end(), gone), selection.end());
-    if (menuItem && gone(menuItem))
-        menuItem = 0;
+    if (menu.item && gone(menu.item))
+        menu.item = 0;
     if (pressed && gone(pressed))
         pressed = 0, dragging = false;
 }
@@ -182,6 +122,14 @@ void Inventory::send(Simulation &game, Place to, bool half) {
     for (size_t i = 0; i < n; i++)
         if (const Item *item = game.items.get(selection[i]))
             game.carrier.order({selection[i], half && item->count > 1 ? (item->count + 1) / 2 : 0, to});
+}
+void Inventory::openMenu(ItemId id) {
+    menu.open(id, mouse.at);
+    if (chosen(id))
+        for (ItemId each : selection)
+            menu.picks.push_back({each, 0, {}});
+    else
+        menu.picks.push_back({id, 0, {}});
 }
 void Inventory::quickMove(Simulation &game, ItemId id) {
     game.carrier.order({id, 0, game.items.onBody(game.items.get(id)->place, game.carrier.who) ? nearbyPlace : bodyPlace});
@@ -237,8 +185,8 @@ void Inventory::release(Simulation &game) {
 bool Inventory::escape() {
     if (!open)
         return false;
-    if (menuItem || dragging)
-        menuItem = pressed = 0, pressedQuick = -1, dragging = false;
+    if (menu.item || dragging)
+        menu.item = pressed = 0, pressedQuick = -1, dragging = false;
     else if (typing)
         typing = false;
     else
@@ -246,7 +194,7 @@ bool Inventory::escape() {
     return true;
 }
 bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, bool keyboard) {
-    float w = GetScreenWidth(), h = GetScreenHeight(), scale = std::max(.01f, std::min(w / 1280, h / 720));
+    float w = GetScreenWidth(), h = GetScreenHeight(), scale = canvasScale();
     float width = w / scale, height = h / scale;
     mouse = pointer;
     mouse.at = {pointer.at.x / scale, pointer.at.y / scale};
@@ -291,7 +239,7 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, bool
     if (!open) {
         if (was) {
             typing = dragging = inside = false;
-            menuItem = pressed = hovered = 0;
+            menu.item = pressed = hovered = 0;
             pressedQuick = -1;
             selection.clear();
             save = moving || sizing;
@@ -356,7 +304,7 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
             if (mouse.menu && quick)
                 me.assign(items, index, 0);
             else if (mouse.menu && id)
-                menuItem = id, menuAt = mouse.at;
+                openMenu(id);
         }
         y += step;
     };
@@ -482,9 +430,9 @@ void Inventory::drawPanel(Simulation &game, const Canvas &c, Panel &panel, Recta
             if (c.click)
                 press(game, l.item);
             if (mouse.menu) {
-                menuItem = l.item, menuAt = mouse.at;
                 if (!chosen(l.item))
                     selection.assign(1, l.item);
+                openMenu(l.item);
             }
         }
     }
@@ -537,70 +485,6 @@ void Inventory::drawFooter(Simulation &game, const Canvas &c, Rectangle a) {
                              t.length, t.capacity ? TextFormat(" · aceita até %d cm", t.opening) : ""), x, y, 18, room, muted);
     } else
         fitted(c, "Arraste para mover · Ctrl+clique seleciona vários · Shift+clique passa para o outro lado · Botão direito: opções", x, y, 16, room, muted);
-}
-void Inventory::drawMenu(Simulation &game, const Canvas &c) {
-    Items &items = game.items;
-    Carrier &me = game.carrier;
-    const Item item = *items.get(menuItem);
-    const ItemType &t = itemTypes[item.type];
-    bool mine = items.onBody(item.place, me.who), worn = item.place.kind == Place::Worn && item.place.slot != Hands;
-    bool many = selection.size() > 1 && chosen(menuItem);
-    enum { Wear, Hold, Other, Half, One, Drop, Quick, Star, Count };
-    const char *names[Count] = {};
-    if (!many) {
-        if (t.wear != NoSlot && !worn)
-            names[Wear] = t.category == Clothing ? "Vestir" : "Equipar";
-        if (!item.place.same(Place::worn(Hands, me.who)))
-            names[Hold] = "Segurar nas mãos";
-        if (item.count > 1)
-            names[Half] = mine ? "Guardar metade perto" : "Pegar metade", names[One] = mine ? "Guardar 1 perto" : "Pegar 1";
-        if (mine)
-            names[Quick] = "Pôr na barra rápida";
-    }
-    names[Other] = mine ? (worn ? "Tirar e guardar com você" : "Guardar perto") : "Pegar";
-    if (item.place.kind != Place::Floor)
-        names[Drop] = "Largar no chão";
-    names[Star] = item.favorite ? "Tirar dos favoritos" : "Favoritar (fica fora das ações em grupo)";
-    int n = 0;
-    float w = 0;
-    for (auto name : names)
-        if (name)
-            n++, w = std::max(w, c.width(name, 17) + 28);
-    Vector2 corner = {GetScreenWidth() / float(std::min(GetScreenWidth() / 1280.f, GetScreenHeight() / 720.f)), 720};
-    float x = std::min(menuAt.x, corner.x - w - 4), y = std::min(menuAt.y, corner.y - n * 28.f - 4);
-    DrawRectangleRec({x, y, w, n * 28.f}, {8, 8, 8, 250});
-    for (int i = 0, k = 0; i < Count; i++) {
-        if (!names[i])
-            continue;
-        Rectangle r{x, y + k++ * 28, w, 28};
-        bool over = CheckCollisionPointRec(mouse.at, r);
-        if (over)
-            DrawRectangleRec(r, accent);
-        c.label(names[i], r.x + 12, r.y + 5, 17, over ? BLACK : paper);
-        if (!over || !mouse.pressed)
-            continue;
-        if (!many)
-            selection.assign(1, menuItem);
-        Place away = mine ? nearbyPlace : bodyPlace;
-        int free = 0;
-        while (free < Carrier::quickSlots - 1 && items.get(me.quick[free]))
-            free++;
-        switch (i) {
-        case Wear: send(game, Place::worn(t.wear, me.who), false); break;
-        case Hold: send(game, Place::worn(Hands, me.who), false); break;
-        case Other: send(game, worn ? bodyPlace : away, false); break;
-        case Half: send(game, away, true); break;
-        case One: me.order({menuItem, 1, away}); break;
-        case Drop: send(game, floorPlace, false); break;
-        case Quick: me.assign(items, free, menuItem); break;
-        case Star:
-            for (ItemId id : selection)
-                items.favorite(id, !item.favorite);
-        }
-    }
-    DrawRectangleLinesEx({x, y, w, n * 28.f}, 1, faint);
-    if (mouse.pressed)
-        menuItem = 0;
 }
 // What is being carried by the mouse, and whether it may be dropped here.
 void Inventory::drawDrag(Simulation &game, const Canvas &c) {
@@ -666,10 +550,10 @@ void Inventory::drawQuick(Simulation &game, const Canvas &c, float width) {
         c.centered(me.notice.c_str(), width / 2, y - 26, 17, Fade(warning, std::min(1.f, me.noticeTime)));
 }
 void Inventory::draw(Simulation &game, Options &o, Font font) {
-    float w = GetScreenWidth(), h = GetScreenHeight(), scale = std::max(.01f, std::min(w / 1280, h / 720)), width = w / scale;
+    float w = GetScreenWidth(), h = GetScreenHeight(), scale = canvasScale(), width = w / scale;
     int *unused = nullptr;
     // An open menu takes the click.
-    Canvas c{font, mouse.at, mouse.pressed && !menuItem, menuItem != 0, unused};
+    Canvas c{font, mouse.at, mouse.pressed && !menu.item, menu.item != 0, unused};
     BeginMode2D({{0, 0}, {0, 0}, 0, scale});
     hovered = 0;
     targetQuick = -1;
@@ -733,8 +617,8 @@ void Inventory::draw(Simulation &game, Options &o, Font font) {
             open = inside = typing = false;
     }
     drawQuick(game, c, width);
-    if (open && menuItem)
-        drawMenu(game, c);
+    if (open && menu.item)
+        menu.draw(game, c, mouse);
     if (open && dragging)
         drawDrag(game, c);
     if (open && mouse.released)

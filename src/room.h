@@ -19,6 +19,7 @@ struct Room : Simulation {
     // Set by the inventory window: the mouse is over it, or the keyboard is writing in it.
     bool covered = false, typing = false;
     ItemId marked = 0; // Item on the floor to outline.
+    ObjectId outlined[2] = {}; // Furniture: the container on show and the one under the mouse.
     Route *replay = nullptr, *record = nullptr; // Non-owning. Replay replaces the live input until it ends.
     // Replaces the world with a scene. On error keeps the current one and returns the reason.
     std::string open(const std::string &scene);
@@ -26,9 +27,12 @@ struct Room : Simulation {
     // Changes the character in the game, with its look and stats. On error keeps the current look.
     std::string become(const Character &character);
     void apply(const Options &);
+    ObjectId pick(Vector2 screen) const; // Furniture drawn at a point. Zero if none.
     void frame(float elapsed, const Options &);
 
   private:
+    Camera2D ground{};
     float heldAim = 0, heldReach = 0; // Degrees and metres, kept while the mouse is covered.
+    void drawOutlines() const;
     void drawItems(const Box &view, float tilt) const;
 };

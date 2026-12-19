@@ -14,10 +14,10 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em cinco abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário com peso, volume, recipientes e barra rápida, personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em cinco abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
-Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, troca das outras teclas (só a do inventário muda) e níveis de qualidade gráfica.
+Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, troca das outras teclas (só as dos inventários mudam) e níveis de qualidade gráfica.
 
 ### Visão futura (não é autorização para fazer agora)
 Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks, LOD, veículos, roupas e armas no personagem, modos de jogo e persistência. Faça só o que for pedido. Não amplie uma tarefa por causa desta lista.
@@ -78,7 +78,7 @@ As fotos saem idênticas a cada execução. `fotos.sh` diz quais mudaram: rode a
 
 Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR[@METROS] [correr] [guarda] [agachado] [acenar]`, separados por `;` ou linha: `1.5s sd 200 correr`. `200@1.5` olha para um ponto a 1,5 m, e sem `@` o ponto é distante. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--gravar rota.txt`, e a IA repete com `--trajeto rota.txt`.
 
-No inventário, `--rato` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
+Nos inventários (`--tela paineis` ou `inventario`), `--rato` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
 ```sh
 scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,330; 0.1s 850,330 esq; 0.3s 220,312 esq; 0.1s 220,312; 2s 500,540"
 ```
@@ -121,7 +121,11 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Recarga com o jogo aberto | `src/live.cpp` |
 | Itens: lista, peso, volume, regras do que cabe onde | `src/items.h`, `src/items.cpp` |
 | Fila de movimentos, tempos, alcance, barra rápida | `src/carrier.h`, `src/carrier.cpp` |
-| Janela do inventário | `src/inventory.h`, `src/inventory.cpp` |
+| Painéis do topo (inventário rápido): conteúdo, seleção, ordens | `src/panels.h`, `src/panels.cpp` |
+| Painéis do topo: desenho e cliques | `src/panels_draw.cpp` |
+| Janela completa do inventário (Tab) | `src/inventory.h`, `src/inventory.cpp` |
+| Menu do item, textos e medidas comuns aos dois | `src/itemui.h`, `src/itemui.cpp` |
+| Desenho de cada item | `src/icons.cpp` |
 | Cores, textos e botões comuns às telas | `src/canvas.h` |
 | Mouse real ou roteirizado | `src/pointer.h`, `src/pointer.cpp` |
 | Se um objeto está à vista | `src/cutaway.h` |
@@ -150,11 +154,11 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`. Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. Posicione com uma linha na cena: `movel mesa 163 91`. Posições livres: nada precisa alinhar à grade do piso.
 
-**Novo item:** uma linha em `itemTypes` (`src/items.cpp`): nome, categoria, kg, litros e comprimento de uma unidade. Com `wear`, vai num lugar do corpo. Com capacidade e abertura, vira recipiente. Teste com `item nome X Z` na cena.
+**Novo item:** uma linha em `itemTypes` (`src/items.cpp`): nome, categoria, kg, litros e comprimento de uma unidade. Com `wear`, vai num lugar do corpo. Com capacidade e abertura, vira recipiente. Teste com `item nome X Z` na cena. O desenho dele é uma linha em `src/icons.cpp`. Sem ela, aparece um quadrado na cor da categoria.
 
 **Móvel que guarda itens:** título, litros e abertura no fim da linha dele em `catalog`. Na cena, `dentro nome` logo abaixo do móvel. Antes de `world.remove`, esvazie-o: o ID pode ser reutilizado.
 
-**Mover item pelo código:** nunca mude `Item::place` direto. Envie uma `Order` a `carrier.order`, que respeita tempo, alcance e espaço. A janela faz só isso, e a rede fará o mesmo. `Place::Body` e `Place::Nearby` significam "onde couber". `ItemId` guardado pode deixar de existir (pilhas se juntam): confira com `items.get`.
+**Mover item pelo código:** nunca mude `Item::place` direto. Envie uma `Order` a `carrier.order`, que respeita tempo, alcance e espaço. Os painéis e a janela fazem só isso, e a rede fará o mesmo. `Place::Body` e `Place::Nearby` significam "onde couber". `ItemId` guardado pode deixar de existir (pilhas se juntam): confira com `items.get`.
 
 **Mudar a sala:** edite `assets/debug.txt`, que explica o próprio formato. Não precisa recompilar. Para testar outra ideia, copie o arquivo e abra com `--cena arquivo.txt`.
 
@@ -218,6 +222,7 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Ângulo livre** só para móveis, veículos e entulho. Paredes ficam retas.
 - **Tela cheia** em toda abertura, por padrão. Fundo do menu totalmente preto.
 - **Inventário híbrido:** lista, e não grade de encaixe. Peso (kg) é do corpo todo, até 45 kg, e a mochila não o reduz. Volume (L) e comprimento máximo são de cada recipiente. Mover leva tempo, maior para o que é pesado e grande. O jogo não pausa e o personagem anda com a janela aberta. Arrastar move, Ctrl+clique seleciona vários, um clique no título minimiza o recipiente, Shift+clique passa para o outro lado.
+- **Dois inventários**, com os mesmos itens e regras. Os painéis do topo copiam o funcionamento dos do Project Zomboid (dois painéis que abrem com o mouse, um recipiente por vez, ícones ao lado, clique duplo, botões embaixo). Não use arte nem código dele. A janela completa (Tab) já foi aprovada e não deve virar cópia dos painéis. Com ela aberta, eles somem.
 - **Barra rápida** guarda atalhos: o item fica no recipiente dele, e isso define o tempo para sacá-lo. A tecla põe nas mãos ou devolve.
 - **Sliders** andam de 1 em 1.
 

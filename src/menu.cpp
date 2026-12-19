@@ -174,35 +174,42 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.group("Zoom", left, y + 106, col, 128);
             c.percent("Sensibilidade da roda do mouse", a, y + 128, row, o.zoomSpeed, 25, 300);
             c.check("Inverter a direção da roda", a, y + 198, o.zoomInvert);
-            c.group("Tecla do inventário", left, y + 264, col, 92);
-            if (c.button(binding ? "Aperte a nova tecla, ou Esc" : keyName(o.keyInventory), a, y + 288, 260, true, binding))
-                binding = !binding;
-            else if (binding) {
+            c.group("Teclas do inventário", left, y + 264, col, 132);
+            int *const bound[] = {&o.keyQuick, &o.keyInventory};
+            bool asked = false;
+            for (int i : {0, 1}) {
+                float by = y + 286 + i * 48;
+                c.label(i ? "Janela completa" : "Painéis do topo", a, by + 7, 19, muted);
+                if (c.button(binding == i + 1 ? "Nova tecla, ou Esc" : keyName(*bound[i]), a + 160, by, 190, true, binding == i + 1))
+                    binding = binding == i + 1 ? 0 : i + 1, asked = true;
+            }
+            if (!asked && binding) {
                 int key = GetKeyPressed();
                 if (key == KEY_ESCAPE || c.click)
-                    binding = false;
-                else if (key && keyFree(key)) {
-                    o.keyInventory = key;
-                    binding = false;
+                    binding = 0;
+                else if (key && keyFree(key) && key != *bound[2 - binding]) {
+                    *bound[binding - 1] = key;
+                    binding = 0;
                 } else if (key)
                     taken = key;
             }
             if (!binding)
                 taken = 0;
             if (taken)
-                c.label(TextFormat("%s já tem uso.", keyName(taken)), a + 276, y + 295, 19, accent);
+                c.label(TextFormat("%s já tem uso.", keyName(taken)), a + 160, y + 372, 19, accent);
             const char *keys[][2] = {{"W A S D", "Andar"},     {"Shift", "Correr"},    {"Mouse", "Olhar"},
                                      {"Botão direito", "Segurar: postura de combate"},
                                      {"C", "Agachar ou levantar"}, {"E", "Pegar (só o gesto)"},
-                                     {keyName(o.keyInventory), "Abrir ou fechar o inventário"},
+                                     {keyName(o.keyQuick), "Painéis do topo: inventário rápido"},
+                                     {keyName(o.keyInventory), "Inventário completo"},
                                      {"1 a 5", "Barra rápida: pegar ou guardar"},
                                      {"G", "Acenar"}, {"P", "Trocar personagem (teste)"},
                                      {"Roda", "Zoom"}, {"Esc", "Voltar ao menu"},
-                                     {"F3", "Mostrar ou esconder o painel"}};
+                                     {"F3", "Painel de desempenho"}};
             c.group("Comandos", right, y, col, 434);
-            for (int i = 0; i < 13; i++) {
-                c.label(keys[i][0], b, y + 20 + i * 32, 19, paper);
-                c.label(keys[i][1], b + 190, y + 20 + i * 32, 19, muted);
+            for (int i = 0; i < 14; i++) {
+                c.label(keys[i][0], b, y + 18 + i * 30, 19, paper);
+                c.label(keys[i][1], b + 190, y + 18 + i * 30, 19, muted);
             }
         } else if (tab == Audio) {
             c.group("Volume", left, y, col, 276);

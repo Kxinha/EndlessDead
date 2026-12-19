@@ -2,8 +2,8 @@
 
 namespace {
 constexpr float stepTime = 1 / 120.f;
-// Bags first, then pockets. Hands take what is too long for everything else.
-constexpr Slot packing[] = {Back, Pouch, Coat, Legs, Belt};
+// Bags first, then pockets, or the other way. Hands take what is too long for everything else.
+constexpr Slot packing[2][5] = {{Back, Pouch, Coat, Legs, Belt}, {Coat, Legs, Back, Pouch, Belt}};
 } // namespace
 void Carrier::order(const Order &o) {
     if (int(queue.size()) < longest)
@@ -58,9 +58,11 @@ Place Carrier::choose(const Items &items, const World &world, const Order &o, co
     if (o.to.kind == Place::Floor)
         return spot(world);
     if (o.to.kind == Place::Body) {
-        for (Slot slot : packing)
+        // Taking something out of a bag must not put it in another one.
+        const bool out = o.to.slot && item->place.kind == Place::Inside && items.onBody(item->place, who);
+        for (Slot slot : packing[o.to.slot != 0])
             if (ItemId bag = items.worn(slot, who))
-                if (items.type(bag).capacity) {
+                if (items.type(bag).capacity && !(out && items.type(bag).category == Bag)) {
                     const char *reason = items.refuse(o.item, o.count, Place::inside(bag));
                     if (!reason)
                         return Place::inside(bag);

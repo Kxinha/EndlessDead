@@ -120,6 +120,15 @@ int main() {
         g.step({});
         assert(!g.carrier.quick[3] && g.carrier.quick[1] == knife);
     }
+    { // Pockets before bags. Taking out of a bag never ends in another bag.
+        Game g(outfit + "item prego 30 0 5\nitem mochila_escolar 30 0\nveste pochete\n");
+        ItemId bag = g.items.worn(Back), nails = g.find("prego"), small = g.find("mochila_escolar");
+        g.stay({nails, 0, Place::pockets()});
+        assert(g.items.get(nails)->place.same(Place::inside(g.items.worn(Legs))));
+        g.stay({small, 0, Place::inside(bag)});
+        g.stay({small, 0, Place::pockets()}); // Too big for pockets.
+        assert(g.items.get(small)->place.same(Place::worn(Hands)));
+    }
     // Any order, from anywhere, while walking: nothing appears, vanishes or breaks a rule.
     for (unsigned seed = 1; seed <= 60; seed++) {
         std::mt19937 rng(seed);

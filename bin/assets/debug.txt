@@ -1,0 +1,14 @@
+# Sala do Modo Debug. Mude, salve e abra o jogo: não precisa recompilar.
+# Medidas em centímetros inteiros. X cresce para a direita e Z para baixo na tela.
+#
+#   sala X Z X Z                      canto superior esquerdo e canto inferior direito, múltiplos de 50
+#   inicio X Z OLHAR                  onde o personagem começa. 0 baixo, 90 direita, 180 cima, 270 esquerda
+#   piso X Z LARGURA PROFUNDIDADE TOM tom de cinza de 1 a 240, 0 sem piso. Múltiplos de 50
+#   movel NOME X Z [GIRO [LARGURA PROFUNDIDADE]]     canto superior esquerdo, giro de 0 a 3 quartos de volta
+#   girado NOME X Z GRAUS [LARGURA PROFUNDIDADE]     centro do móvel, qualquer ângulo
+#
+# Nomes: coluna, parede, mesa, armario (catálogo em src/build.h). Parede e coluna não aceitam ângulo livre.
+
+sala -1000 -800 1000 800
+inicio -350 0 90
+movel coluna -50 -50

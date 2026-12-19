@@ -1,5 +1,4 @@
 #include "room.h"
-#include "build.h"
 #include "cutaway.h"
 
 #include <cmath>
@@ -27,26 +26,20 @@ Player sample(const Player &a, const Player &b, float t) {
     return v;
 }
 } // namespace
-Room::Room() {
-    world.limits = {-10, -8, 10, 8};
-    for (int j = 0; j < 32; j++)
-        for (int i = 0; i < 40; i++)
-            world.setTile(i - 20, j - 16, 84 + (i / 2 * 13 + j / 2 * 57 + i / 2 * j / 2 * 7) % 8);
-    place(world, Column, -50, -50);
-    start(-3.5f, 0, 90);
+std::string Room::open(const std::string &scene) {
+    World fresh;
+    Start entry;
+    std::string error = readScene(scene, fresh, entry);
+    if (!error.empty())
+        return error;
+    world = std::move(fresh);
+    if (vision.shader.id)
+        vision.resize(world.limits);
+    start(entry.x, entry.z, entry.aim);
+    return {};
 }
 void Room::start(float x, float z, float aim) {
-    player = {};
-    player.x = x;
-    player.z = z;
-    player.angle = player.lowerYaw = player.lastAngle = wrap(aim * pi / 180);
-    for (int i : {0, 1}) {
-        auto &foot = player.feet[i];
-        float side = i ? .098f : -.098f;
-        foot.x = x / bodyScale + side * cosf(player.angle);
-        foot.z = z / bodyScale - side * sinf(player.angle);
-        foot.heading = player.angle;
-    }
+    Simulation::start(x, z, aim);
     previous = player;
     cameraX = previousX = x;
     cameraZ = previousZ = z;
@@ -85,7 +78,7 @@ void Room::frame(float elapsed, const Options &options) {
             replay = nullptr;
         if (record)
             record->add(c);
-        p.step(c.x, c.z, c.aim * pi / 180, c.run, &world);
+        step(c);
         // Tighten camera damping at high magnification to keep the full body visible.
         float follow = .088f + .075f * std::max(0.f, zoom - 2);
         follow = std::min(1.f, follow * options.cameraSpeed * .01f);
@@ -105,17 +98,24 @@ void Room::frame(float elapsed, const Options &options) {
     auto rect = [](float a, float b, float width, float depth, Color c) {
         DrawRectangleRec({a, b * tilt, width, depth * tilt}, c);
     };
-    rect(-10.18f, -9.65f, 20.36f, 17.81f, {30, 36, 39, 255});
-    rect(-10, -9.5f, 20, 1.5f, {56, 66, 70, 255});
-    for (int i = -10; i < 10; i++) {
-        rect(i, -9.5f, .021f, 1.5f, {40, 49, 51, 255});
-        if (i % 4 == 0) {
-            rect(i - .44f, -9.38f, .88f, .09f, {200, 227, 223, 255});
-            rect(i - .48f, -9.29f, .96f, 1.28f, {166, 222, 220, 17});
+    // The floor and the walls around it follow the limits of the scene.
+    const Box &room = world.limits;
+    float wide = room.right - room.x, deep = room.front - room.z;
+    Box outside{room.x - .18f, room.z - 1.65f, room.right + .18f, room.front + .16f};
+    rect(outside.x, outside.z, wide + .36f, deep + 1.81f, {30, 36, 39, 255});
+    rect(room.x, room.z - 1.5f, wide, 1.5f, {56, 66, 70, 255});
+    for (int k = 0; k < wide; k++) {
+        float i = room.x + k;
+        rect(i, room.z - 1.5f, .021f, 1.5f, {40, 49, 51, 255});
+        if (k % 4 == 2) {
+            rect(i - .44f, room.z - 1.38f, .88f, .09f, {200, 227, 223, 255});
+            rect(i - .48f, room.z - 1.29f, .96f, 1.28f, {166, 222, 220, 17});
         }
     }
-    rect(-10, -8.28f, 20, .12f, {177, 118, 62, 255});
-    rect(-10, -8, 20, 16, {42, 49, 52, 255});
+    rect(room.x, room.z - .28f, wide, .12f, {177, 118, 62, 255});
+    rect(room.x, room.z, wide, deep, {42, 49, 52, 255});
+    int firstX = int(lroundf(room.x / World::tile)), firstZ = int(lroundf(room.z / World::tile));
+    int countX = int(lroundf(wide / World::tile)), countZ = int(lroundf(deep / World::tile));
     float extentX = w / (2 * scale), extentZ = h / (2 * scale * tilt);
     Box cameraBox{x - extentX, z - .69f / tilt - extentZ, x + extentX, z - .69f / tilt + extentZ};
     for (int tz = int(floorf(cameraBox.z / World::tile));
@@ -125,23 +125,23 @@ void Room::frame(float elapsed, const Options &options) {
             int tone = world.tileAt(tx, tz);
             if (!tone)
                 continue;
-            int i = tx + 20, j = tz + 16;
+            int i = tx - firstX, j = tz - firstZ;
             float a = tx * World::tile, b = tz * World::tile;
             Color tile = {(unsigned char)tone, (unsigned char)(tone + 10), (unsigned char)(tone + 12),
                           255};
             rect(a, b, .5f - (i % 2) * .012f, .5f - (j % 2) * .012f, tile);
             Color stripe = {193, 153, 83, 255};
-            if (i == 1 || i == 38)
+            if (i == 1 || i == countX - 2)
                 rect(a + .215f, b, .07f, .5f, stripe);
-            if (j == 1 || j == 30)
+            if (j == 1 || j == countZ - 2)
                 rect(a, b + .215f, .5f, .07f, stripe);
             if (i % 4 == 0 && j % 4 == 0) {
                 rect(a, b, .14f, .022f, LIGHTGRAY);
                 rect(a, b, .022f, .14f, LIGHTGRAY);
             }
         }
-    vision.draw(tilt, {-10.18f, -9.65f, 10.18f, 8.16f});
-    GroundView view{eyes.x, eyes.z, sinf(gaze), cosf(gaze)};
+    vision.draw(tilt, outside);
+    GroundView view{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
     visible.ids.clear();
     Box query = cameraBox;
     query.front += world.maxRise();
@@ -150,9 +150,9 @@ void Room::frame(float elapsed, const Options &options) {
             visible.ids.push_back(id);
     });
     visible.sort(world);
-    Bubble bubble(p.x, p.z, tilt, vision.bubbleScale);
+    Bubble bubble(p.x, p.z, tilt, vision.bubbleScale, vision.look);
     vision.setBubble(tilt, bubble);
-    float ease = 1 - expf(-Bubble::rate * elapsed);
+    float ease = 1 - expf(-vision.look.bubbleRate * elapsed);
     for (auto id : visible.ids) {
         auto &o = world.get(id);
         bool lit = view.sees(world, id);

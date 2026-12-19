@@ -1,0 +1,12 @@
+# Cena de teste com tudo o que o formato aceita. Veja assets/debug.txt.
+sala -600 -500 600 500
+inicio 0 300 180
+piso -600 -500 400 300 120
+movel parede -200 -500 0 10 300     # 10 cm de espessura
+movel parede -600 -200 0 250 20     # 20 cm, deixa uma passagem
+movel mesa -500 -400
+movel armario -300 -480 1
+movel mesa 100 -100 0 142 68
+girado mesa 350 150 45
+girado armario -350 200 30
+movel coluna 300 -400

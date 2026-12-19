@@ -1,0 +1,9 @@
+// Visual numbers, with their allowed range. The compiler embeds this file and "--dev" reloads it
+// while the game runs, so there is only one place to change. Keep one LOOK per line.
+// Bubble radii are screen metres. The standing body spans about .73 each way from its centre.
+LOOK(bubbleClear, .85f, .1f, 4.f)   // Fully clear inside this radius.
+LOOK(bubbleOuter, 1.25f, .2f, 5.f)  // Untouched outside this one.
+LOOK(bubbleMiddle, .72f, 0.f, 2.f)  // Centre above the feet.
+LOOK(bubbleRate, 14.f, 1.f, 100.f)  // Opening and closing speed, per second.
+LOOK(sight, 190.f, 20.f, 340.f)     // Field of view in degrees.
+LOOK(softness, .12f, .01f, 1.f)     // Soft edge of shadows and view, in metres.

@@ -8,16 +8,24 @@
 struct Launch {
     bool active = false, stop = false; // stop: leave now with the code below.
     int code = 0;
-    bool placed = false, zoomed = false, routed = false;
+    bool placed = false, aimed = false, zoomed = false, routed = false;
     float x = 0, z = 0, aim = 90, zoom = 100;
+    bool headless = false, seeded = false;
+    unsigned seed = 0;
+    float seconds = 60;
     int width = 1280, height = 720, photos = 1;
-    std::string photo, record, screen = "jogo";
+    std::string photo, record, dev, screen = "jogo";
     std::vector<std::string> settings; // "key=value" pairs.
     Route route;
+    std::string scene, sceneFile; // Text and where it came from.
 
     Launch(int count, char **args);
     // Photos use the default options, never the player's file, so they are repeatable.
     void applySettings(Options &options);
+    // Reads the scene. Call from the game folder. Only an explicit --cena can stop the game.
+    void loadScene();
+    // Runs without a window and prints a log. Returns the exit code.
+    int simulate();
 
   private:
     void fail(const std::string &why);

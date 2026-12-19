@@ -27,6 +27,8 @@ struct Route {
     std::string write() const;
     void add(const Command &c); // Joins equal neighbours.
     int steps() const;
+    // Walks, runs, stops and turns at random. The same seed always gives the same route.
+    static Route random(unsigned seed, int steps);
     // Cursor for playback. Returns false after the last step.
     bool next(Command &out);
 

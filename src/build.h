@@ -5,6 +5,7 @@
 // centimetres, independent of floor tiles, so map data stays integer and exact.
 enum Kind : uint8_t { Column, Wall, Table, Cabinet, KindCount };
 struct Piece {
+    const char *name;      // Used by scene files.
     uint16_t width, depth; // Centimetres before rotation.
     float rise;            // Metres.
     unsigned flags;
@@ -13,10 +14,10 @@ struct Piece {
 };
 // Add new furniture here. Collision, sight, shots and cutaway follow from the flags.
 constexpr Piece catalog[KindCount] = {
-    {100, 100, 1.65f, Solid | Opaque | StopsShot | Cutaway}, // Column
-    {100, 10, 1.65f, Solid | Opaque | StopsShot | Cutaway},  // Wall
-    {150, 75, .6f, Solid | Cutaway, true},                   // Table
-    {100, 50, 1.5f, Solid | Opaque | StopsShot | Cutaway, true}, // Cabinet
+    {"coluna", 100, 100, 1.65f, Solid | Opaque | StopsShot | Cutaway}, // Column
+    {"parede", 100, 10, 1.65f, Solid | Opaque | StopsShot | Cutaway},  // Wall
+    {"mesa", 150, 75, .6f, Solid | Cutaway, true},                   // Table
+    {"armario", 100, 50, 1.5f, Solid | Opaque | StopsShot | Cutaway, true}, // Cabinet
 };
 // Optional alignment for editors: nearest multiple of step, also for negative values.
 inline int snap(int cm, int step) { return int(std::floor(float(cm) / step + .5f)) * step; }

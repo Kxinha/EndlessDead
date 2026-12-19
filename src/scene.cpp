@@ -1,0 +1,91 @@
+#include "scene.h"
+#include <sstream>
+
+std::string readScene(const std::string &text, World &world, Start &start) {
+    constexpr int step = 50; // Floor tile in centimetres.
+    std::istringstream lines(text);
+    std::string line;
+    bool room = false, entry = false;
+    int x0 = 0, z0 = 0, x1 = 0, z1 = 0;
+    for (int number = 1; std::getline(lines, line); number++) {
+        auto fail = [&](const std::string &why) { return "cena, linha " + std::to_string(number) + ": " + why; };
+        std::istringstream in(line.substr(0, line.find('#')));
+        std::string word, name;
+        if (!(in >> word))
+            continue;
+        if (!room && word != "sala")
+            return fail("a primeira linha deve ser sala X Z X Z");
+        if (word == "sala") {
+            if (room)
+                return fail("sala repetida");
+            if (!(in >> x0 >> z0 >> x1 >> z1))
+                return fail("use sala X Z X Z");
+            if (x0 % step || z0 % step || x1 % step || z1 % step)
+                return fail("os limites da sala devem ser múltiplos de 50");
+            // The view mask covers the whole room in one texture.
+            if (x1 - x0 < 200 || z1 - z0 < 200 || x1 - x0 > 10000 || z1 - z0 > 10000)
+                return fail("cada lado da sala deve ter de 2 a 100 m");
+            world.limits = {x0 * .01f, z0 * .01f, x1 * .01f, z1 * .01f};
+            for (int j = 0; j < (z1 - z0) / step; j++)
+                for (int i = 0; i < (x1 - x0) / step; i++)
+                    world.setTile(x0 / step + i, z0 / step + j,
+                                  84 + (i / 2 * 13 + j / 2 * 57 + i / 2 * j / 2 * 7) % 8);
+            room = true;
+        } else if (word == "inicio") {
+            float x, z, aim;
+            if (!(in >> x >> z >> aim))
+                return fail("use inicio X Z OLHAR");
+            if (x < x0 + 32 || x > x1 - 32 || z < z0 + 32 || z > z1 - 32)
+                return fail("inicio fora da sala");
+            start = {x * .01f, z * .01f, aim};
+            entry = true;
+        } else if (word == "piso") {
+            int x, z, w, d, tone;
+            if (!(in >> x >> z >> w >> d >> tone))
+                return fail("use piso X Z LARGURA PROFUNDIDADE TOM");
+            if (x % step || z % step || w % step || d % step || w <= 0 || d <= 0 || tone < 0 || tone > 240)
+                return fail("piso usa múltiplos de 50 e tom de 0 a 240");
+            if (x < x0 || z < z0 || x + w > x1 || z + d > z1)
+                return fail("piso fora da sala");
+            for (int j = 0; j < d / step; j++)
+                for (int i = 0; i < w / step; i++)
+                    world.setTile(x / step + i, z / step + j, tone);
+        } else if (word == "movel" || word == "girado") {
+            int x, z, width = 0, depth = 0;
+            float turn = 0;
+            if (!(in >> name >> x >> z))
+                return fail("use " + word + " NOME X Z [GIRO [LARGURA PROFUNDIDADE]]");
+            if (in >> turn)
+                if (in >> width && !(in >> depth))
+                    return fail("falta a profundidade");
+            if (width < 0 || depth < 0 || width > 10000 || depth > 10000)
+                return fail("medida inválida");
+            int kind = 0;
+            while (kind < KindCount && name != catalog[kind].name)
+                kind++;
+            if (kind == KindCount)
+                return fail("móvel desconhecido '" + name + "'");
+            bool angled = word == "girado";
+            if (!angled && (turn != int(turn) || turn < 0 || turn > 3))
+                return fail("movel usa giro de 0 a 3 quartos de volta. Use girado para outros ângulos");
+            auto id = angled ? placeAngled(world, Kind(kind), x, z, turn, width, depth)
+                             : place(world, Kind(kind), x, z, int(turn), width, depth);
+            if (!id)
+                return fail("o lugar está ocupado ou este móvel não aceita o ângulo");
+            auto b = world.get(id).box;
+            constexpr float slack = .001f;
+            if (b.x < world.limits.x - slack || b.z < world.limits.z - slack ||
+                b.right > world.limits.right + slack || b.front > world.limits.front + slack)
+                return fail("móvel fora da sala");
+        } else
+            return fail("palavra desconhecida '" + word + "'");
+        in.clear();
+        if (in >> word)
+            return fail("sobrou '" + word + "'");
+    }
+    if (!room)
+        return "cena sem sala";
+    if (!entry)
+        return "cena sem inicio";
+    return {};
+}

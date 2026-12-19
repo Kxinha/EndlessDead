@@ -157,7 +157,33 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Shader:** GLSL 120, OpenGL 2.1. Nada de `in`/`out`, `texture()` ou laços dinâmicos caros. Mantenha a primeira e a última linha dos arquivos em `src/shaders/`: elas os embutem no executável.
 
-## 5. Decisões já tomadas (não desfazer sem pedido)
+## 5. Personagens: o que está pronto e o que falta
+
+A base aceita novos personagens humanos, tamanhos, velocidades e animações, inclusive mudando no meio do jogo. Use estes caminhos em vez de criar outro sistema.
+
+| Para... | Faça | Programar? |
+|---|---|---|
+| Novo personagem | `.glb` em `assets/` e uma linha em `assets/personagens.txt` (`modelos/LEIA.md`) | não |
+| Altura, velocidades ou cores de um personagem | linhas abaixo dele em `personagens.txt` | não |
+| Trait, skill ou ferimento | um `Effect` e `player.stats = resolve(base, {efeitos})` | sim, pouco |
+| Trocar o agachar por uma animação | clipes `agachado_parado` e `agachado_andar` em `assets/animacoes.glb` | não |
+| Nova ação (golpe, cair, beber) | o clipe, uma linha em `Action` e em `actionTable` (`src/stance.h`) e quem a dispara | sim, pouco |
+| Rastejar | clipes `rastejando_parado` e `rastejando_andar` e uma tecla em `Room::frame`. Velocidade e raio já existem | só a tecla |
+
+### Modificações que ainda serão necessárias
+Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.
+
+- **Regras:** não há vida, dano, ferimentos, lista de traits nem escolha de personagem no menu. O personagem sabe mancar, mas nada o fere. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
+- **Outro jeito de andar em pé (zumbi):** andar e correr são calculados em `gait.h` e `pose.cpp`, iguais para todos. `Avatar::update` só procura clipes a partir de `Crouching`. A extensão é permitir clipes de andar em pé por personagem, presos a `phase`, como já ocorre no agachar.
+- **Ações simultâneas:** cada personagem toca uma por vez (`Player::action`), e ela não pode ser interrompida. Um golpe recebido durante outra ação vai precisar de prioridade.
+- **Roupas, mochilas e armas separadas:** cada personagem é um modelo inteiro, com uma malha e uma textura. Hoje só a cor das partes muda (`Avatar::paint`). Peças rígidas podem seguir a transformação de um osso, que `Avatar::update` calcula e ainda não guarda. Roupas precisam de outra malha com os mesmos ossos.
+- **Vários personagens na tela:** `Cast` e `Avatar` já aceitam muitos, com o corpo compartilhado, e `bench_avatar` mede 40. Mas `Room` e `Simulation` têm um `Player` só, e não há colisão entre personagens nem ordem de desenho entre eles e os móveis.
+- **Agachar e visão:** a visão é 2D e ignora alturas. Esconder-se atrás de móveis baixos ou enxergar menos agachado ainda precisa ser criado.
+
+### Limites atuais
+Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas entre 75% e 130% da proporção do modelo base. Criança pequena, animal ou quatro patas pedem outro movimento. Falta medir tudo em um PC antigo real.
+
+## 6. Decisões já tomadas (não desfazer sem pedido)
 
 - **Velocidades:** o personagem padrão anda a 1,85 m/s, de costas 1,85, de lado 1,50, e corre a 4,60. Altura de 1,75 m. Os demais vão de 1,50 a 2,10 m, com o mesmo raio de colisão, para todos passarem nas mesmas portas. Fontes no README.
 - **Corrida:** com Shift, corpo e olhar seguem o WASD, não o mouse. É intencional.
@@ -172,7 +198,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 - **Tela cheia** em toda abertura, por padrão. Fundo do menu totalmente preto.
 - **Sliders** andam de 1 em 1.
 
-## 6. Regras de código
+## 7. Regras de código
 
 - Solução mais simples que resolva. Structs, funções e vetores. Sem herança profunda, templates complicados, ECS ou abstração sem uso.
 - Arquivos pequenos, um assunto por arquivo, mudanças localizadas. Siga o estilo do arquivo (4 espaços, cerca de 110 colunas).
@@ -182,7 +208,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 - Dependência nova só com aprovação. Não edite `vendor/`.
 - Otimize com medição, não por palpite. Comentários explicam o porquê.
 
-## 7. Trabalhando em dupla com IAs
+## 8. Trabalhando em dupla com IAs
 
 1. `git pull` antes de começar.
 2. Um assunto por ramo e commits pequenos com mensagem clara.
@@ -193,13 +219,13 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 Antes de um pedido grande ou ambíguo, confirme com a pessoa o que ela quer ver no jogo.
 
-## 8. Limitações e próximos passos possíveis
+## 9. Limitações e próximos passos possíveis
 
 - Cada cena é uma sala retangular de até 100 m por lado. Não há portas, itens nem andares no formato. Outra parede externa ou janela ainda é desenhada em `Room::frame`.
 - A textura da visão cobre uma região local (`Vision::init`). Num mundo grande ela precisa acompanhar a câmera, e a exploração deve ser salva por chunk.
 - `World::unload` existe, mas não há carregamento automático nem gravação de chunks.
 - Os quatro volumes são salvos, mas não há áudio.
-- Agachar ainda não muda o campo de visão nem o que fica escondido: a visão é 2D e ignora alturas.
+- O que falta nos personagens está na seção 5.
 - MSAA só muda ao reiniciar.
 - Falta testar em Intel HD 4000 real e trocar a resolução em tela cheia em monitores variados.
 - Ideias oferecidas e ainda sem resposta: pôr móveis na sala de teste e um trote de costas a cerca de 2,1 m/s.

@@ -120,7 +120,7 @@ int main() {
         Player p;
         auto walk = [&](bool ready, Stance stance) {
             for (int i = 0; i < 240; i++)
-                p.step(1, 0, 0, true, nullptr, {stance, NoAction, ready});
+                p.step(1, 0, 0, true, nullptr, {stance, NoAction, 0, ready});
         };
         walk(false, Standing);
         assert(p.speed > 4.5f && p.ready == 0);

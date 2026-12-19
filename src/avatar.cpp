@@ -61,6 +61,7 @@ Vector3 Avatar::update(const Player &p) {
     if (const Clip *clip = actions[p.action])
         play(sample(*clip, p.actionTime / actionTable[p.action].seconds), *clip, actionTable[p.action].whole,
              p.actionBlend(), p.angle, body->rig, frames);
+    look(p, body->rig, frames);
     for (int i = 0; i < mesh.vertexCount; i++) {
         const auto &v = body->points[i];
         auto &a = frames[v.a];

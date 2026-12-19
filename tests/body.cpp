@@ -153,6 +153,60 @@ static void checkGuard() {
         }
     }
 }
+// The head follows the pointer in any movement, inside the reach of the neck, and nothing else moves.
+static void checkLook() {
+    Body own;
+    own.geometry();
+    const Rig &rig = own.rig;
+    auto yaw = [](Vector3 v) { return atan2f(v.x, v.z); };
+    for (unsigned seed = 1; seed <= 20; seed++) {
+        Simulation game;
+        game.world.limits = {-10, -8, 10, 8};
+        game.start(0, 0, 0);
+        Route route = Route::random(seed, 120 * 30);
+        Command c;
+        Vector3 last{};
+        while (route.next(c)) {
+            float before = game.player.lookTurn, angle = game.player.angle, drop = game.player.lookDrop;
+            game.step(c);
+            const Player &p = game.player;
+            assert(fabsf(wrap(p.angle + p.lookTurn - angle - before)) < .12f && fabsf(p.lookDrop - drop) < .031f);
+            Frame a[Bones], b[Bones];
+            pose(p, rig, a);
+            std::copy(a, a + Bones, b);
+            look(p, rig, b);
+            checkBody(rig, b, 0);
+            for (int i = 0; i < Bones; i++)
+                assert(i == Head || far(a[i].offset, b[i].offset) == 0);
+            Vector3 side = b[Spine].x;
+            assert(fabsf(wrap(yaw(b[Head].z) - atan2f(-side.z, side.x))) < 1.40f && b[Head].z.y > -.8f);
+            if (last.x || last.z)
+                assert(far(b[Head].z, last) < .16f);
+            last = b[Head].z;
+        }
+    }
+    // Running to the right: aside, the head reaches the pointer. Behind, it returns to the front.
+    for (auto &[aim, head] : {std::pair{1.f, 1.f}, {2.4f, 2.4f}, {-pi / 2 + .05f, pi / 2}}) {
+        Player p;
+        for (int i = 0; i < 400; i++)
+            p.step(1, 0, aim, true, nullptr, {});
+        assert(p.speed > 4.5f && fabsf(wrap(p.angle - pi / 2)) < .01f);
+        assert(fabsf(wrap(p.angle + p.lookTurn - head)) < .02f);
+    }
+    // Standing, the line of the eyes passes through the pointer.
+    for (Stance stance : {Standing, Crouching}) {
+        Player p;
+        for (int i = 0; i < 400; i++)
+            p.step(0, 0, .8f, false, nullptr, {stance, NoAction, 2.f});
+        Frame f[Bones];
+        pose(p, rig, f);
+        look(p, rig, f);
+        Vector3 eye = f[Head].point(rig.eyes) * p.scale, line = f[Head].z;
+        float along = 2 - hypotf(eye.x, eye.z);
+        assert(fabsf(wrap(yaw(line) - .8f)) < .02f);
+        assert(fabsf(eye.y + line.y / hypotf(line.x, line.z) * along - Player::aimHeight) < .25f);
+    }
+}
 static void checkCharacters() {
     std::string text;
     std::vector<Character> list;
@@ -168,6 +222,7 @@ static void checkCharacters() {
 int main() {
     checkModels();
     checkGuard();
+    checkLook();
     checkCharacters();
     Body body;
     auto faces = body.geometry();

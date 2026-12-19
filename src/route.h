@@ -10,13 +10,15 @@ struct Command {
     bool run = false;
     Stance stance = Standing;
     int action = NoAction;
+    float reach = 0;    // Metres to the pointer. Zero is far away.
     bool ready = false; // Combat stance.
     bool operator==(const Command &o) const { return x == o.x && z == o.z && aim == o.aim && run == o.run &&
-                                                  stance == o.stance && action == o.action && ready == o.ready; }
+                                                  stance == o.stance && action == o.action && reach == o.reach && ready == o.ready; }
 };
 // A recorded or handwritten walk, the same every time it runs. One item per line or ";":
 //   inicio -3.5 0 90       start in metres and where to look (optional)
-//   1.5s sd 200 correr     time, keys ("-" for none), aim in degrees and optional words:
+//   1.5s sd 200 correr     time, keys ("-" for none), aim in degrees, with @metres for a near point
+//                          (200@1.5), and optional words:
 //                          correr, guarda (combat stance), a stance (agachado) or an action (acenar)
 // Time without "s" counts simulation steps of 1/120 s.
 struct Route {

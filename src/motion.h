@@ -10,6 +10,9 @@ struct Player : Gait {
           run = 0, travelX = 0, travelZ = 0;
     float turnVelocity = 0, turnLoad = 0, accelX = 0, accelZ = 0;
     float posture[Stances] = {1, 0, 0}; // Share of each stance. The sum is 1.
+    // The head follows the pointer by itself: turn from the body, and downward tilt.
+    static constexpr float neckTurn = 1.2f, neckDrop = .7f, aimHeight = .85f;
+    float lookTurn = 0, lookDrop = 0;
     float ready = 0; // Combat stance, from 0 to 1.
     int action = NoAction, asked = NoAction;
     float actionTime = 0;
@@ -25,8 +28,23 @@ struct Player : Gait {
     float actionBlend() const {
         return smooth(std::min(actionTime / .18f, (actionTable[action].seconds - actionTime) / .25f));
     }
+    // Within the reach of the neck. When the body does not turn to the pointer, the head gives up on
+    // what is behind and eases back to the front, so it never swings from one shoulder to the other.
+    void look(float pointer, float reach, float rotation, bool bodyFollows) {
+        float away = wrap(pointer - angle), ahead = bodyFollows ? 1.f : 1 - smooth((fabsf(away) - 1.75f) / 1.1f);
+        // The mouse points at the plane of the waist, the one that also turns the body.
+        float eyes = scale * (1.69f - .42f * (1 - posture[Standing]));
+        float drop = reach > 0 ? std::clamp(atan2f(eyes - aimHeight, reach), 0.f, neckDrop) : 0.f;
+        if (actionTable[action].whole)
+            drop = 0; // The action already bends the neck.
+        float turn = std::clamp(away, -neckTurn, neckTurn) * ahead;
+        lookTurn = std::clamp(lookTurn - rotation, -neckTurn, neckTurn);
+        lookTurn += std::clamp((turn - lookTurn) * (bodyFollows ? .30f : .10f), -.06f, .06f);
+        lookDrop += std::clamp((drop * ahead - lookDrop) * .09f, -.03f, .03f);
+    }
     void step(float dx, float dz, float aim, bool sprint, const World *world = nullptr, Intent intent = {}) {
         time += dt;
+        const float pointer = aim;
         if (action && (actionTime += dt) >= actionTable[action].seconds)
             action = NoAction;
         if (intent.action != asked && intent.action && !action) {
@@ -102,6 +120,7 @@ struct Player : Gait {
         twist += .135f * (std::clamp(delta, -.47f, .47f) - twist);
         if (stationary)
             twist = std::clamp(twist, std::min(0.f, delta - rotation), std::max(0.f, delta - rotation));
+        look(pointer, intent.reach, rotation, !running && !actionTable[action].whole);
         float facing = dx * sinf(angle) + dz * cosf(angle);
         float alignment = (vx * dx + vz * dz) / std::max(.1f, speed);
         // A runner bends the path through turns of up to about 45 degrees without slowing down.

@@ -8,7 +8,7 @@ Player sample(const Player &a, const Player &b, float t) {
     Player v = b;
     auto mix = [t](float x, float y) { return x + (y - x) * t; };
     for (auto key : {&Player::x, &Player::z, &Player::time, &Player::move, &Player::run,
-                     &Player::travelX, &Player::travelZ, &Player::twist, &Player::ready})
+                     &Player::travelX, &Player::travelZ, &Player::twist, &Player::lookTurn, &Player::lookDrop, &Player::ready})
         v.*key = mix(a.*key, b.*key);
     v.angle = a.angle + wrap(b.angle - a.angle) * t;
     v.lowerYaw = a.lowerYaw + wrap(b.lowerYaw - a.lowerYaw) * t;
@@ -103,7 +103,7 @@ void Room::frame(float elapsed, const Options &options) {
         float dz = (GetMouseY() - h / 2) / tilt - (p.z - cameraZ) * scale;
         float aim = hypotf(dx, dz) > 10 ? atan2f(dx, dz) : p.angle;
         Command c{float(inputX), float(inputZ), aim * 180 / pi, sprint, crouching ? Crouching : Standing, action,
-                  ready};
+                  hypotf(dx, dz) / scale, ready};
         if (replay && !replay->next(c))
             replay = nullptr;
         if (record)

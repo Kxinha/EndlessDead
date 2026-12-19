@@ -53,7 +53,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | Teste | Cobre |
 |---|---|
 | `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
-| `check_body` | malha fechada, guarda de boxe, leitura dos GLB, `personagens.txt` e ossos ligados em qualquer movimento, em todo modelo listado e em corpos de outras proporções |
+| `check_body` | malha fechada, guarda de boxe, cabeça no mouse, leitura dos GLB, `personagens.txt` e ossos ligados em qualquer movimento, em todo modelo listado e em corpos de outras proporções |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
 | `check_simulation` | cenas, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
 | `check_updater` | hash Git dos arquivos usado pela atualização |
@@ -75,7 +75,7 @@ scripts/fotos.sh                                                              # 
 
 As fotos saem idênticas a cada execução. `fotos.sh` diz quais mudaram: rode antes e depois da sua mudança e olhe só essas (a versão anterior fica em `build-64/fotos-antes`). Se nada visual deveria mudar, nenhuma pode mudar. Ao criar algo visual, inclua uma linha em `tests/fotos.txt`.
 
-Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR [correr] [guarda] [agachado] [acenar]`, separados por `;` ou linha: `1.5s sd 200 correr`. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--gravar rota.txt`, e a IA repete com `--trajeto rota.txt`.
+Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR[@METROS] [correr] [guarda] [agachado] [acenar]`, separados por `;` ou linha: `1.5s sd 200 correr`. `200@1.5` olha para um ponto a 1,5 m, e sem `@` o ponto é distante. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--gravar rota.txt`, e a IA repete com `--trajeto rota.txt`.
 
 ### Simular sem janela
 ```sh
@@ -187,7 +187,8 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 ## 6. Decisões já tomadas (não desfazer sem pedido)
 
 - **Velocidades:** o personagem padrão anda a 1,85 m/s, de costas 1,85, de lado 1,50, e corre a 4,60. Altura de 1,75 m. Os demais vão de 1,50 a 2,10 m, com o mesmo raio de colisão, para todos passarem nas mesmas portas. Fontes no README.
-- **Corrida:** com Shift, corpo e olhar seguem o WASD, não o mouse. É intencional.
+- **Corrida:** com Shift, corpo e campo de visão seguem o WASD, não o mouse. É intencional. Só a cabeça continua no mouse.
+- **Cabeça segue o mouse** em todos os movimentos, para os lados e para baixo, sem mexer no resto do corpo (`Player::look` na simulação, `look` em `src/pose.cpp`, aplicado depois dos clipes). Limites: 69° do corpo, 75° do peito e 40° para baixo. Correndo com o mouse atrás, ela volta para a frente. O campo de visão não segue a cabeça.
 - **Curvas na corrida:** mudar até 45° (apertar ou soltar uma tecla) mantém a velocidade máxima e faz uma curva curta. De 90° em diante, o personagem freia.
 - **Pés apoiados não deslizam**, o quadril não vai para a frente do tronco ao arrancar e a pose de corrida não parece "sentada". Esses defeitos já existiram e foram corrigidos.
 - **Agachar** com C, a 55% da velocidade de andar. Correr levanta o personagem. De mãos vazias, os braços ficam em guarda de boxe, um pouco baixa e aberta (`guard`, em `src/pose.cpp`). Quando existirem itens e armas, cada um terá sua pose de braços, e a guarda continua sendo a das mãos vazias.

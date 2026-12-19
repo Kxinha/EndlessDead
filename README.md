@@ -2,7 +2,7 @@
 
 Vai desenvolver, com ou sem IA? Comece por [AGENTS.md](AGENTS.md).
 
-No Linux, execute ./Jogar.sh ou abra bin/EndlessDead64. Em Linux x86 de 32 bits, use bin/EndlessDead32. No Windows de 64 bits, abra bin/EndlessDead64.exe (testado só com Wine, ainda não em um Windows real). Ao copiar o jogo, leve junto a pasta bin/assets. A pasta do executável deve permitir gravar settings.ini. Remover esse arquivo restaura os padrões.
+No Linux, execute ./Jogar.sh ou abra bin/EndlessDead64. Em Linux x86 de 32 bits, use bin/EndlessDead32. No Windows de 64 bits, abra bin/EndlessDead64.exe (testado no Windows 11 em máquina virtual, menu e atualização). Ao copiar o jogo, leve junto a pasta bin/assets. A pasta do executável deve permitir gravar settings.ini. Remover esse arquivo restaura os padrões.
 
 Escolha **Modo Debug**. Use **WASD** para se mover, **Shift** para correr e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. **Esc** volta ao menu. Para fechar, escolha **Sair** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
 

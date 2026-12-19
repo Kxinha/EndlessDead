@@ -2,11 +2,10 @@
 #include "raylib.h"
 #include "bubble.h"
 #include "world.h"
+#include <string>
 
 // Local render region. Long-range queries use World directly.
 struct Vision {
-    static constexpr float halfAngle = 95.f * DEG2RAD;
-    static constexpr float softness = .12f;  // Edge ramp in metres.
     static constexpr float remembered = .6f; // Default light on explored places out of view.
     RenderTexture2D memory{}, shadow{};
     int shadowLoc, depthLoc;
@@ -17,7 +16,12 @@ struct Vision {
     Box area{};
     const World *source = nullptr;
     float bubbleScale = 1, explored = remembered;
+    Look look; // Call prepare after changing it.
     void init(Box area);
+    void resize(Box area); // For a new scene. Forgets what was explored.
+    // Empty folder: the shaders built into the game. Returns false and keeps the old ones on error.
+    bool loadShaders(const std::string &folder = {});
+    void prepare();
     // Player preferences: bubble size and light left on explored places.
     void setLook(float bubble, float light);
     void update(const World &world, float x, float z, float angle);

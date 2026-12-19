@@ -1,5 +1,6 @@
 #undef NDEBUG
 #include "cutaway.h"
+#include "route.h"
 #include <cassert>
 #include <cmath>
 #include <initializer_list>
@@ -210,6 +211,23 @@ int main() {
     UnloadImage(shape);
     turnedView.close();
     world.remove(diagonal);
+    // Reloading: the project files work, and a broken or missing one keeps the previous shaders.
+    const std::string files = std::string(SOURCE_DIR) + "/src/shaders", copy = "shaders-teste";
+    assert(col.loadShaders(files));
+    unsigned int kept = col.shader.id, keptObstacle = col.obstacle.id;
+    MakeDirectory(copy.c_str());
+    for (std::string name : {"common", "floor", "object"}) {
+        std::string text;
+        assert(readText(files + "/" + name + ".glsl", text));
+        if (name == "floor")
+            text.insert(text.find("void main"), "void broken(\n");
+        assert(writeText(copy + "/" + name + ".glsl", text));
+    }
+    assert(!col.loadShaders(copy) && !col.loadShaders("nada"));
+    assert(col.shader.id == kept && col.obstacle.id == keptObstacle);
+    BeginDrawing();
+    col.update(world, 0, 0, 1);
+    EndDrawing();
     col.close();
     CloseWindow();
 }

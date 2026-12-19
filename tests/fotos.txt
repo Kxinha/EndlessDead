@@ -14,3 +14,4 @@ controles --tela controles
 som --tela som
 debug --tela debug
 sala-direita --trajeto "inicio 5 2 270; 0.5s - 90; 0.5s - 0; 0.5s - 200" --zoom 55 --tamanho 1600x900
+moveis --cena tests/cenas/moveis.txt --zoom 45 --tamanho 1600x900

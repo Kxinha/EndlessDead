@@ -1,9 +1,12 @@
 #include "launch.h"
+#include "scene.h"
+#include "simulation.h"
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 
 static const char help[] = R"(EndlessDead, opções de teste:
+  --cena NOME          assets/NOME.txt ou o caminho de um arquivo de cena
   --pos X,Z            começa nesta posição, em metros
   --olhar GRAUS        0 baixo, 90 direita, 180 cima, 270 esquerda
   --zoom N             zoom em %, de 55 a 315
@@ -14,6 +17,10 @@ static const char help[] = R"(EndlessDead, opções de teste:
   --fotos N            junta N momentos do trajeto na mesma imagem
   --tamanho LxA        tamanho da foto, padrão 1280x720
   --tela NOME          jogo, inicio, geral, video, controles, som ou debug
+  --simular            sem janela: roda o trajeto e escreve o que aconteceu
+  --semente N          com --simular, anda ao acaso. A mesma semente repete tudo
+  --tempo S            duração do passeio ao acaso, padrão 60
+  --dev PASTA          pasta do projeto: recarrega cena, shaders e look.def ao salvar
 )";
 void Launch::fail(const std::string &why) {
     if (stop)
@@ -31,11 +38,16 @@ Launch::Launch(int count, char **args) {
             stop = true;
             return;
         }
+        if (name == "--simular") {
+            headless = true;
+            continue;
+        }
         if (i + 1 >= count) {
             fail("Opção desconhecida ou sem valor: " + name);
             return;
         }
         std::string value = args[++i];
+        float *none = nullptr;
         // Paths are relative to where the command runs. The game later moves to its own folder.
         auto path = [&] { return std::filesystem::absolute(value).string(); };
         auto numbers = [&](const char *format, auto *a, auto *b) {
@@ -44,13 +56,27 @@ Launch::Launch(int count, char **args) {
             if (sscanf(value.c_str(), (std::string(format) + "%c").c_str(), a, b ? (void *)b : &extra, &extra) != want)
                 fail("Valor inválido em " + name + ": " + value);
         };
-        float *none = nullptr;
-        if (name == "--pos") {
+        if (name == "--cena") {
+            sceneFile = std::filesystem::is_regular_file(value) ? path() : "assets/" + value + ".txt";
+        } else if (name == "--dev") {
+            dev = path();
+            if (!std::filesystem::is_directory(dev + "/src/shaders"))
+                fail("--dev precisa da pasta do projeto: " + value);
+        } else if (name == "--semente") {
+            unsigned *single = nullptr;
+            numbers("%u", &seed, single);
+            seeded = true;
+        } else if (name == "--tempo") {
+            numbers("%f", &seconds, none);
+            if (!stop && !(seconds > 0 && seconds < 1e6f))
+                fail("Tempo inválido");
+        } else if (name == "--pos") {
             numbers("%f,%f", &x, &z);
             placed = true;
-        } else if (name == "--olhar")
+        } else if (name == "--olhar") {
             numbers("%f", &aim, none);
-        else if (name == "--zoom") {
+            aimed = true;
+        } else if (name == "--zoom") {
             numbers("%f", &zoom, none);
             zoomed = true;
         } else if (name == "--tamanho") {
@@ -98,4 +124,61 @@ void Launch::applySettings(Options &options) {
         if (at == std::string::npos || !options.set(pair.substr(0, at).c_str(), atoi(pair.c_str() + at + 1)))
             return fail("Opção do settings.ini desconhecida: " + pair);
     }
+}
+void Launch::loadScene() {
+    bool chosen = !sceneFile.empty();
+    if (!chosen)
+        sceneFile = dev.empty() ? "assets/debug.txt" : dev + "/assets/debug.txt";
+    World probe;
+    Start entry;
+    std::string error = readText(sceneFile, scene) ? readScene(scene, probe, entry) : "não abriu";
+    if (error.empty())
+        return;
+    if (chosen || headless || !photo.empty())
+        return fail(sceneFile + ": " + error);
+    // A player with a damaged file still gets a room.
+    fprintf(stderr, "%s: %s\n", sceneFile.c_str(), error.c_str());
+    scene = "sala -1000 -800 1000 800\ninicio -350 0 90\nmovel coluna -50 -50\n";
+}
+int Launch::simulate() {
+    Simulation game;
+    Start entry;
+    readScene(scene, game.world, entry);
+    if (placed)
+        entry = {x, z, aim};
+    else if (aimed)
+        entry.aim = aim;
+    game.start(entry.x, entry.z, entry.aim);
+    if (seeded)
+        route = Route::random(seed, int(seconds * 120));
+    else if (!routed)
+        route.legs.push_back({int(seconds * 120), {0, 0, entry.aim, false}});
+    auto &p = game.player;
+    int total = route.steps(), now = 0;
+    float walked = 0, top = 0;
+    auto log = [&](const char *note) {
+        float facing = p.angle * 180 / pi;
+        printf("passo %d  t %.2f  x %.3f  z %.3f  vel %.2f  olhar %.0f  pes %s%s%s\n", now, now * dt, p.x, p.z,
+               p.speed, facing < 0 ? facing + 360 : facing, p.feet[0].planted ? "e" : "-",
+               p.feet[1].planted ? "d" : "-", note);
+    };
+    log("");
+    Command c;
+    while (route.next(c)) {
+        float oldX = p.x, oldZ = p.z;
+        game.step(c);
+        now++;
+        walked += hypotf(p.x - oldX, p.z - oldZ);
+        top = std::max(top, p.speed);
+        std::string error = game.check();
+        if (!error.empty()) {
+            log(("  ERRO: " + error).c_str());
+            return 1;
+        }
+        if (now % 60 == 0 || now == total)
+            log("");
+    }
+    printf("fim  andou %.2f m  velocidade maxima %.2f m/s  objetos %zu  sem erros\n", walked, top,
+           game.world.countObjects());
+    return 0;
 }

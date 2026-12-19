@@ -26,11 +26,15 @@ Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks,
 
 ```sh
 bash scripts/testar.sh     # compila em build/ e roda os testes. Use após cada mudança.
+scripts/pronto.sh rapido   # o mesmo no container, com o teste de imagem. Não muda bin/.
+scripts/pronto.sh          # antes de publicar: 3 sistemas, todos os testes e bin/ atualizada.
 ./build/EndlessDead        # joga a versão recém-compilada
 ./Jogar.sh                 # joga os executáveis prontos de bin/
 ```
 
-Dependências no Linux:
+Os scripts `pronto.sh`, `foto.sh` e `fotos.sh` só precisam de Podman ou Docker: o resto vem no container (`scripts/Containerfile`), criado na primeira vez.
+
+Dependências para compilar direto no Linux:
 
 ```sh
 # Debian/Ubuntu
@@ -41,7 +45,7 @@ sudo dnf install cmake gcc-c++ libX11-devel libXrandr-devel libXi-devel libXcurs
 
 Windows: instale CMake e o Visual Studio com C++ e rode `cmake -S . -B build-win` e `cmake --build build-win --config Release`. A plataforma de desenvolvimento é Linux. No Windows, só a compilação cruzada com MinGW de 64 bits foi conferida. O resultado abriu e funcionou no Wine, mas ainda não foi testado em um Windows real.
 
-Executáveis em `bin/`: `EndlessDead64` e `EndlessDead32` (Linux, feitos num container Debian 12, exigem glibc 2.35 ou mais nova) e `EndlessDead64.exe` (Windows). **Eles não se recompilam sozinhos.** Depois de uma mudança pronta, recompile e copie o novo para `bin/`: é de lá que o botão Atualizar dos jogadores baixa. Binário compilado em distribuição muito nova pode não abrir em outra mais velha.
+Executáveis em `bin/`: `EndlessDead64` e `EndlessDead32` (Linux, feitos num container Debian 12, exigem glibc 2.36 ou mais nova) e `EndlessDead64.exe` (Windows). **Eles não se recompilam sozinhos.** Depois de uma mudança pronta, rode `scripts/pronto.sh`, que os recompila e copia junto com `assets/`: é de lá que o botão Atualizar dos jogadores baixa. Binário compilado em distribuição muito nova pode não abrir em outra mais velha.
 
 O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.ini` é pessoal e não vai para o Git.
 
@@ -51,24 +55,35 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
 | `check_body` | malha única e fechada, limite de triângulos |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
+| `check_simulation` | cenas, erros de cena, trajetos e 50 passeios ao acaso sem atravessar nada |
 | `check_updater` | hash Git dos arquivos usado pela atualização |
 | `check_hwstats` | leituras de CPU, GPU e RAM dentro dos limites |
-| `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte e bolha |
+| `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte, bolha e recarga de shaders |
 | `bench_grid` (opcional) | desempenho da grade |
 
 ### Ver o jogo sem atrapalhar quem usa o PC
-Menu, animação e visão precisam ser **olhados**, não só testados. Use uma tela virtual:
+Menu, animação e visão precisam ser **olhados**, não só testados. O jogo abre direto na situação pedida, tira a foto e fecha, sem janela na tela do usuário:
 
 ```sh
-Xvfb :87 -screen 0 1920x1080x24 &
-cd build && DISPLAY=:87 LIBGL_ALWAYS_SOFTWARE=1 ./EndlessDead &
-DISPLAY=:87 xdotool mousemove 300 585 mousedown 1 sleep .1 mouseup 1   # abre o Modo Debug
-DISPLAY=:87 xdotool keydown s sleep 1
-DISPLAY=:87 import -window root tela.png                               # ImageMagick
-DISPLAY=:87 xdotool keyup s
+scripts/foto.sh build-64/a.png --pos 1.4,-1.3 --olhar 220 --zoom 150          # uma situação
+scripts/foto.sh build-64/b.png --trajeto "inicio 2 0 270; 1s a 270" --fotos 9 # 9 momentos na mesma imagem
+scripts/foto.sh build-64/c.png --tela video                                   # uma aba das configurações
+scripts/fotos.sh                                                              # todas as de tests/fotos.txt
+./build-64/EndlessDead --ajuda                                                # todas as opções
 ```
 
-Segure teclas e cliques por pelo menos 0,1 s. Toques instantâneos podem cair entre dois quadros e parecer defeito do jogo. Renderização por software não serve para medir FPS real.
+As fotos saem idênticas a cada execução. `fotos.sh` diz quais mudaram: rode antes e depois da sua mudança e olhe só essas (a versão anterior fica em `build-64/fotos-antes`). Se nada visual deveria mudar, nenhuma pode mudar. Ao criar algo visual, inclua uma linha em `tests/fotos.txt`.
+
+Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR [correr]`, separados por `;` ou linha: `1.5s sd 200 correr`. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--gravar rota.txt`, e a IA repete com `--trajeto rota.txt`.
+
+### Simular sem janela
+```sh
+./build-64/EndlessDead --simular --cena debug --semente 7 --tempo 600
+```
+Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com erro se o personagem sair da sala, entrar num objeto ou passar da velocidade máxima. A mesma semente repete tudo.
+
+### Ajustar com o jogo aberto
+`./build-64/EndlessDead --dev . --tela jogo` relê `src/look.def`, `src/shaders/` e a cena sempre que são salvos. Se houver erro, avisa no terminal e mantém o anterior. Compile no fim: a versão dos jogadores leva números e shaders embutidos.
 
 ## 3. Mapa do código
 
@@ -85,7 +100,13 @@ Segure teclas e cliques por pelo menos 0,1 s. Toques instantâneos podem cair en
 | Passos, apoio dos pés, ritmo das pernas | `src/gait.h` (`animate`, `pivot`, `swingKey`) |
 | Pose dos ossos, braços, tronco, cores | `src/avatar.cpp`, `src/avatar.h` (`Skin`) |
 | Formato do corpo | `src/body.cpp` |
-| Cone de visão, sombras, memória, shaders | `src/vision.cpp` |
+| Cone de visão, sombras, memória | `src/vision.cpp` |
+| Shaders | `src/shaders/*.glsl` |
+| Números da bolha e da visão | `src/look.def` |
+| Sala, piso, móveis e ponto inicial | `assets/debug.txt`, lido por `src/scene.cpp` |
+| Mundo e personagem sem janela, regras conferidas | `src/simulation.h` |
+| Opções de teste e trajetos | `src/launch.cpp`, `src/route.cpp` |
+| Recarga com o jogo aberto | `src/live.cpp` |
 | Se um objeto está à vista | `src/cutaway.h` |
 | Abertura em volta do personagem | `src/bubble.h` |
 | Chunks, colisão, tiros (`trace`), consultas | `src/world.h` |
@@ -108,7 +129,11 @@ Segure teclas e cliques por pelo menos 0,1 s. Toques instantâneos podem cair en
 
 ## 4. Receitas
 
-**Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`. Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. Posicione em `Room::Room()` com `place(world, Table, 163, 91)`. Posições livres: nada precisa alinhar à grade do piso.
+**Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`. Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. Posicione com uma linha na cena: `movel mesa 163 91`. Posições livres: nada precisa alinhar à grade do piso.
+
+**Mudar a sala:** edite `assets/debug.txt`, que explica o próprio formato. Não precisa recompilar. Para testar outra ideia, copie o arquivo e abra com `--cena arquivo.txt`.
+
+**Ajustar bolha ou visão:** mude o número em `src/look.def`. Número novo: uma linha `LOOK(...)` lá e o uso no código.
 
 **Nova opção:** campo `int` em `Options`, uma linha em `fields` (`src/options.cpp`) e o controle na aba, em `src/menu.cpp`. Salvar, carregar, limitar e restaurar saem da tabela. Aplique o efeito onde for usado. Não mostre opção que não faz nada.
 
@@ -116,7 +141,7 @@ Segure teclas e cliques por pelo menos 0,1 s. Toques instantâneos podem cair en
 
 **Nova tela:** inclua em `Screen` (`src/menu.h`) e trate em `main.cpp`.
 
-**Shader:** GLSL 120, OpenGL 2.1. Nada de `in`/`out`, `texture()` ou laços dinâmicos caros.
+**Shader:** GLSL 120, OpenGL 2.1. Nada de `in`/`out`, `texture()` ou laços dinâmicos caros. Mantenha a primeira e a última linha dos arquivos em `src/shaders/`: elas os embutem no executável.
 
 ## 5. Decisões já tomadas (não desfazer sem pedido)
 
@@ -154,7 +179,7 @@ Antes de um pedido grande ou ambíguo, confirme com a pessoa o que ela quer ver 
 
 ## 8. Limitações e próximos passos possíveis
 
-- A sala é fixa (20 × 16 m) e parte do desenho dela está em `Room::frame`. Para mapas maiores, mova isso para dados.
+- Cada cena é uma sala retangular de até 100 m por lado. Não há portas, itens nem andares no formato. Outra parede externa ou janela ainda é desenhada em `Room::frame`.
 - A textura da visão cobre uma região local (`Vision::init`). Num mundo grande ela precisa acompanhar a câmera, e a exploração deve ser salva por chunk.
 - `World::unload` existe, mas não há carregamento automático nem gravação de chunks.
 - Os quatro volumes são salvos, mas não há áudio.

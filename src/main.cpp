@@ -1,5 +1,6 @@
 #include "diagnostics.h"
 #include "launch.h"
+#include "live.h"
 #include "menu.h"
 #include "rlgl.h"
 #include "room.h"
@@ -23,7 +24,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     constexpr int pace = 4; // Simulation steps per drawn frame.
     // Without a route, half a second lets the pose and the bubble settle.
     if (!launch.routed)
-        launch.route.legs.push_back({60, {0, 0, launch.aim, false}});
+        launch.route.legs.push_back({60, {0, 0, room.player.angle * 180 / pi, false}});
     room.replay = &launch.route;
     const char *tabs[] = {"geral", "video", "controles", "som", "debug"};
     Screen screen = launch.screen == "jogo" ? Debug : launch.screen == "inicio" ? Home : Settings;
@@ -68,6 +69,11 @@ int main(int count, char **args) {
         return launch.code;
     bool testing = !launch.photo.empty();
     ChangeDirectory(GetApplicationDirectory());
+    launch.loadScene();
+    if (launch.stop)
+        return launch.code;
+    if (launch.headless)
+        return launch.simulate();
     Updater::cleanup();
     Options opts;
     if (!testing)
@@ -96,18 +102,24 @@ int main(int count, char **args) {
     menu.updater = &updater;
     Screen screen = Home;
     Room room;
+    room.open(launch.scene);
+    Live live;
+    live.folder = launch.dev;
+    live.scene = launch.sceneFile;
     room.body.init();
     room.vision.init(room.world.limits);
     room.target = room.zoom = opts.zoom * .01f;
     room.apply(opts);
     if (launch.placed)
         room.start(launch.x, launch.z, launch.aim);
+    else if (launch.aimed)
+        room.start(room.player.x, room.player.z, launch.aim);
     if (launch.zoomed)
         room.target = room.zoom = std::clamp(launch.zoom * .01f, .55f, 3.15f);
     Route recording;
     if (!launch.record.empty()) {
         recording.placed = true;
-        recording.x = room.player.x, recording.z = room.player.z, recording.aim = launch.placed ? launch.aim : 90;
+        recording.x = room.player.x, recording.z = room.player.z, recording.aim = room.player.angle * 180 / pi;
         room.record = &recording;
     }
     if (launch.routed)
@@ -136,6 +148,7 @@ int main(int count, char **args) {
         }
         BeginDrawing();
         ClearBackground(BLACK);
+        live.poll(room);
         if (playing) {
             bool run = focused || !opts.pauseAway;
             room.frame(run ? std::min(.1f, GetFrameTime()) : 0, opts);

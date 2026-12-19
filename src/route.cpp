@@ -1,7 +1,9 @@
 #include "route.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <random>
 #include <sstream>
 
 std::string Route::parse(const std::string &text) {
@@ -73,6 +75,18 @@ void Route::add(const Command &c) {
         legs.back().steps++;
     else
         legs.push_back({1, c});
+}
+Route Route::random(unsigned seed, int steps) {
+    Route out;
+    std::mt19937 dice(seed); // Its raw output is the same on every system, unlike the distributions.
+    while (steps > 0) {
+        Leg item;
+        item.steps = std::min(steps, int(12 + dice() % 170));
+        item.command = {float(int(dice() % 3) - 1), float(int(dice() % 3) - 1), float(dice() % 360), dice() % 2 == 0};
+        out.legs.push_back(item);
+        steps -= item.steps;
+    }
+    return out;
 }
 int Route::steps() const {
     int total = 0;

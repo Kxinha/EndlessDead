@@ -41,6 +41,13 @@ constexpr Field fields[] = {
     {"corner", &Options::corner, 0, 3, Indicators},
     {"hud_scale", &Options::hudScale, 75, 200, Indicators},
     {"hud_opacity", &Options::hudOpacity, 0, 100, Indicators},
+    {"hud_on", &Options::hudOn, 0, 1, Indicators},
+    {"show_cpu", &Options::showCpu, 0, 1, Indicators},
+    {"show_cores", &Options::showCores, 0, 1, Indicators},
+    {"show_gpu", &Options::showGpu, 0, 1, Indicators},
+    {"show_vram", &Options::showVram, 0, 1, Indicators},
+    {"show_system_ram", &Options::showSysRam, 0, 1, Indicators},
+    {"show_names", &Options::showNames, 0, 1, Indicators},
 };
 } // namespace
 void Options::load() {
@@ -105,7 +112,7 @@ void Options::applyWindow() {
     monitor = std::clamp(monitor, 0, std::max(0, GetMonitorCount() - 1));
     if (IsWindowFullscreen())
         ToggleFullscreen();
-    ClearWindowState(FLAG_WINDOW_UNDECORATED);
+    ClearWindowState(FLAG_WINDOW_UNDECORATED | FLAG_WINDOW_RESIZABLE);
     int fullW = GetMonitorWidth(monitor), fullH = GetMonitorHeight(monitor);
     int width = sizes[res][0], height = sizes[res][1];
     if (mode == 1 || !res)
@@ -114,6 +121,9 @@ void Options::applyWindow() {
         width = width * 3 / 4, height = height * 3 / 4;
     if (mode == 1)
         SetWindowState(FLAG_WINDOW_UNDECORATED);
+    // A normal window can be resized and maximized; every frame reads the current screen size.
+    if (mode == 0)
+        SetWindowState(FLAG_WINDOW_RESIZABLE);
     SetWindowSize(width, height);
     if (mode == 1) {
         Vector2 pos = GetMonitorPosition(monitor);

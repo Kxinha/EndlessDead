@@ -251,9 +251,10 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.percent("Sensibilidade da roda do mouse", a, y + 128, row, o.zoomSpeed, 25, 300);
             c.check("Inverter a direção da roda", a, y + 198, o.zoomInvert);
             const char *keys[][2] = {{"W A S D", "Andar"},     {"Shift", "Correr"},    {"Mouse", "Olhar"},
-                                     {"Roda", "Zoom"}, {"Esc", "Voltar ao menu"}};
-            c.group("Comandos", right, y, col, 234);
-            for (int i = 0; i < 5; i++) {
+                                     {"Roda", "Zoom"}, {"Esc", "Voltar ao menu"},
+                                     {"F3", "Mostrar ou esconder o painel"}};
+            c.group("Comandos", right, y, col, 274);
+            for (int i = 0; i < 6; i++) {
                 c.label(keys[i][0], b, y + 28 + i * 40, 19, paper);
                 c.label(keys[i][1], b + 190, y + 28 + i * 40, 19, muted);
             }
@@ -267,11 +268,23 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.label("O jogo ainda não tem sons.", b, y + 24, 19, muted);
             c.label("Os volumes ficam salvos para quando tiver.", b, y + 50, 19, muted);
         } else {
-            c.group("Mostrar na tela", left, y, col, 182);
-            c.check("FPS", a, y + 28, o.showFps);
-            c.check("Tempo de quadro", a, y + 66, o.showFrame);
-            c.check("Uso de RAM", a, y + 104, o.showRam);
-            c.check("Posição e velocidade do personagem", a, y + 142, o.showPlayer);
+            c.group("Mostrar na tela", left, y, col, 410);
+            struct {
+                const char *name;
+                int &value;
+            } items[] = {{"Painel ligado (tecla F3)", o.hudOn},
+                         {"FPS", o.showFps},
+                         {"Tempo de quadro", o.showFrame},
+                         {"Uso da CPU, clock e temperatura", o.showCpu},
+                         {"Uso de cada núcleo", o.showCores},
+                         {"Uso da GPU, temperatura e energia", o.showGpu},
+                         {"VRAM", o.showVram},
+                         {"RAM usada pelo jogo", o.showRam},
+                         {"RAM do computador", o.showSysRam},
+                         {"Nome da CPU e da GPU", o.showNames},
+                         {"Posição e velocidade do personagem", o.showPlayer}};
+            for (int i = 0; i < 11; i++)
+                c.check(items[i].name, a, y + 28 + 34 * i, items[i].value);
             c.group("Painel", right, y, col, 252);
             c.percent("Tamanho", b, y + 22, row, o.hudScale, 75, 200);
             c.percent("Opacidade do fundo", b, y + 84, row, o.hudOpacity, 0, 100);

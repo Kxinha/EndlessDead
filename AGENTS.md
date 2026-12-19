@@ -14,7 +14,7 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em cinco abas, uma sala de teste ("Modo Debug") com uma coluna, personagem animado, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em cinco abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, personagem animado, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
 Zumbis, combate, armas, inventário, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, importação de modelos, troca de teclas e níveis de qualidade gráfica.
@@ -51,6 +51,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
 | `check_body` | malha única e fechada, limite de triângulos |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
+| `check_hwstats` | leituras de CPU, GPU e RAM dentro dos limites |
 | `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte e bolha |
 | `bench_grid` (opcional) | desempenho da grade |
 
@@ -75,7 +76,8 @@ Segure teclas e cliques por pelo menos 0,1 s. Toques instantâneos podem cair en
 | Laço principal, troca de telas, brilho | `src/main.cpp` |
 | Tela inicial, abas, botões, sliders | `src/menu.cpp` |
 | Opções, valores padrão, `settings.ini`, janela | `src/options.h`, `src/options.cpp` |
-| FPS, RAM e posição na tela | `src/diagnostics.cpp`, `src/memory.cpp` |
+| Painel de desempenho (F3) na tela | `src/diagnostics.cpp`, `src/memory.cpp` |
+| Leitura de CPU, GPU, VRAM e RAM | `src/hwstats.cpp` (NVML, /proc, sysfs, Windows) |
 | Teclado, câmera, zoom, chão, ordem do quadro | `src/room.cpp` |
 | Velocidade, aceleração, giro do personagem | `src/motion.h` (`Player::step`) |
 | Passos, apoio dos pés, ritmo das pernas | `src/gait.h` (`animate`, `pivot`, `swingKey`) |

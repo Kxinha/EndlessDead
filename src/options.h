@@ -13,8 +13,10 @@ struct Options {
     // Sound
     int ambient = 80, character = 80, steps = 80, music = 60;
     // Indicators. Corners: top left, top right, bottom left, bottom right.
+    // hudOn is the F3 switch for the whole panel; the others pick its rows.
     int showFps = 0, showFrame = 0, showRam = 0, showPlayer = 0, corner = 0, hudScale = 100,
-        hudOpacity = 85;
+        hudOpacity = 85, hudOn = 1, showCpu = 0, showCores = 0, showGpu = 0, showVram = 0, showSysRam = 0,
+        showNames = 0;
 
     void load();
     void save() const;

@@ -27,6 +27,7 @@ int main() {
     opts.applyTiming(focused);
     Options active = opts;
     Diagnostics diagnostics;
+    diagnostics.start();
     Menu menu;
     menu.init();
     Screen screen = Home;
@@ -41,6 +42,16 @@ int main() {
             opts.applyTiming(focused);
         }
         bool changed = false, playing = screen == Debug;
+        if (screen != Settings && IsKeyPressed(KEY_F3)) {
+            opts.hudOn = !opts.hudOn;
+            // F3 must show something even when every row is off.
+            if (opts.hudOn && !(opts.showFps || opts.showFrame || opts.showCpu || opts.showCores ||
+                                opts.showGpu || opts.showVram || opts.showRam || opts.showSysRam ||
+                                opts.showNames || opts.showPlayer))
+                opts.showFps = 1;
+            opts.save();
+            active = opts;
+        }
         BeginDrawing();
         ClearBackground(BLACK);
         if (playing) {
@@ -66,6 +77,7 @@ int main() {
             active = opts;
         }
     }
+    diagnostics.stop();
     room.vision.close();
     room.body.close();
     menu.close();

@@ -19,6 +19,11 @@ constexpr Field fields[] = {
     {"pause_away", &Options::pauseAway, 0, 1, General},
     {"menu_scale", &Options::menuScale, 70, 110, General},
     {"check_updates", &Options::checkUpdates, 0, 1, General},
+    {"inventory_opacity", &Options::inventoryOpacity, 30, 100, General},
+    {"inventory_x", &Options::inventoryX, -1, 4000, General},
+    {"inventory_y", &Options::inventoryY, 0, 700, General},
+    {"inventory_w", &Options::inventoryW, 980, 4000, General},
+    {"inventory_h", &Options::inventoryH, 380, 720, General},
     {"monitor", &Options::monitor, 0, 31, Video},
     {"mode", &Options::mode, 0, 2, Video},
     {"resolution", &Options::res, 0, sizeCount - 1, Video},
@@ -31,6 +36,7 @@ constexpr Field fields[] = {
     {"sprint_toggle", &Options::sprintToggle, 0, 1, Controls},
     {"zoom_speed", &Options::zoomSpeed, 25, 300, Controls},
     {"zoom_invert", &Options::zoomInvert, 0, 1, Controls},
+    {"key_inventory", &Options::keyInventory, 32, 348, Controls},
     {"volume_ambient", &Options::ambient, 0, 100, Audio},
     {"volume_character", &Options::character, 0, 100, Audio},
     {"volume_steps", &Options::steps, 0, 100, Audio},
@@ -90,6 +96,8 @@ void Options::load() {
     fclose(f);
     for (auto &field : fields)
         this->*field.value = std::clamp(this->*field.value, field.low, field.high);
+    if (!keyFree(keyInventory))
+        keyInventory = Options().keyInventory;
 }
 void Options::save() const {
     if (FILE *f = fopen("settings.ini", "w")) {
@@ -148,4 +156,25 @@ void Options::applyTiming(bool focused) const {
     else
         ClearWindowState(FLAG_VSYNC_HINT);
     SetTargetFPS(saveAway && !focused ? 30 : caps[cap]);
+}
+const char *keyName(int key) {
+    static const struct {
+        int key;
+        const char *name;
+    } special[] = {{KEY_TAB, "Tab"}, {KEY_SPACE, "Espaço"}, {KEY_BACKSPACE, "Backspace"}, {KEY_INSERT, "Insert"},
+                   {KEY_DELETE, "Delete"}, {KEY_HOME, "Home"}, {KEY_END, "End"}, {KEY_PAGE_UP, "Page Up"},
+                   {KEY_PAGE_DOWN, "Page Down"}, {KEY_CAPS_LOCK, "Caps Lock"}, {KEY_LEFT_ALT, "Alt"}};
+    for (auto &s : special)
+        if (s.key == key)
+            return s.name;
+    if (key >= KEY_F1 && key <= KEY_F12)
+        return TextFormat("F%d", key - KEY_F1 + 1);
+    if ((key >= KEY_A && key <= KEY_Z) || (key >= KEY_ZERO && key <= KEY_NINE))
+        return TextFormat("%c", key);
+    return "Essa tecla";
+}
+bool keyFree(int key) {
+    if (key == KEY_F3 || (key < 128 && strchr("WASDCEGP12345", key)))
+        return false;
+    return strcmp(keyName(key), "Essa tecla") != 0;
 }

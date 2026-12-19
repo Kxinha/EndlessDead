@@ -16,6 +16,9 @@ struct Room : Simulation {
     DrawOrder visible;
     bool sprinting = false; // Only for the Shift toggle.
     bool crouching = false;
+    // Set by the inventory window: the mouse is over it, or the keyboard is writing in it.
+    bool covered = false, typing = false;
+    ItemId marked = 0; // Item on the floor to outline.
     Route *replay = nullptr, *record = nullptr; // Non-owning. Replay replaces the live input until it ends.
     // Replaces the world with a scene. On error keeps the current one and returns the reason.
     std::string open(const std::string &scene);
@@ -24,4 +27,8 @@ struct Room : Simulation {
     std::string become(const Character &character);
     void apply(const Options &);
     void frame(float elapsed, const Options &);
+
+  private:
+    float heldAim = 0, heldReach = 0; // Degrees and metres, kept while the mouse is covered.
+    void drawItems(const Box &view, float tilt) const;
 };

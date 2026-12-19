@@ -24,6 +24,7 @@ struct Fixture {
     // Only for free angles, see turnedBox. Zero half sizes mean a straight box.
     float halfW = 0, halfD = 0, c = 1, s = 0;
     float open = 0; // Drawing only: 1 lets the bubble around the player cut through.
+    uint8_t piece = 0; // Catalog entry plus one, see build.h. Zero is something else.
 
     bool turned() const { return halfW > 0; }
     Ground center() const { return {(box.x + box.right) / 2, (box.z + box.front) / 2}; }

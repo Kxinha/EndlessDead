@@ -1,7 +1,11 @@
 #include "scene.h"
+#include "carrier.h"
 #include <sstream>
 
-std::string readScene(const std::string &text, World &world, Start &start) {
+std::string readScene(const std::string &text, World &world, Start &start, Items *items) {
+    Items unused;
+    Items &things = items ? *items : unused;
+    Place holder; // Where "dentro" puts things.
     constexpr int step = 50; // Floor tile in centimetres.
     std::istringstream lines(text);
     std::string line;
@@ -77,6 +81,34 @@ std::string readScene(const std::string &text, World &world, Start &start) {
             if (b.x < world.limits.x - slack || b.z < world.limits.z - slack ||
                 b.right > world.limits.right + slack || b.front > world.limits.front + slack)
                 return fail("móvel fora da sala");
+            holder = Place::furniture(id);
+        } else if (word == "item" || word == "veste" || word == "dentro") {
+            int count = 1;
+            float x = 0, z = 0;
+            if (!(in >> name) || (word == "item" && !(in >> x >> z)))
+                return fail(word == "item" ? "use item NOME X Z [QUANTIDADE]" : "use " + word + " NOME [QUANTIDADE]");
+            int type = findItemType(name);
+            if (type < 0)
+                return fail("item desconhecido '" + name + "'");
+            if (!(in >> count))
+                in.clear(), count = 1;
+            const ItemType &t = itemTypes[type];
+            if (count < 1 || count > (t.stacks() ? Items::maxCount : 1))
+                return fail("quantidade inválida");
+            if (word == "item" && (x < x0 || x > x1 || z < z0 || z > z1))
+                return fail("item fora da sala");
+            if (word == "dentro" && !holder.kind)
+                return fail("dentro vem depois de um móvel ou recipiente");
+            // It starts on the floor and then follows the same rules as in the game.
+            ItemId id = things.add(type, count, Place::floor(x * .01f, z * .01f));
+            if (word != "item") {
+                Place to = word == "veste" ? Place::worn(t.wear == NoSlot ? Hands : t.wear) : holder;
+                if (const char *why = things.refuse(id, 0, to, Carrier::storage(world, to)))
+                    return fail(name + ": " + why);
+                things.put(id, 0, to);
+            }
+            if (t.capacity)
+                holder = Place::inside(id);
         } else
             return fail("palavra desconhecida '" + word + "'");
         in.clear();

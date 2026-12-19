@@ -35,10 +35,14 @@ Player sample(const Player &a, const Player &b, float t) {
 std::string Room::open(const std::string &scene) {
     World fresh;
     Start entry;
-    std::string error = readScene(scene, fresh, entry);
+    Items things;
+    std::string error = readScene(scene, fresh, entry, &things);
     if (!error.empty())
         return error;
     world = std::move(fresh);
+    items = std::move(things);
+    carrier = {};
+    marked = 0;
     if (vision.shader.id)
         vision.resize(world.limits);
     start(entry.x, entry.z, entry.aim);
@@ -47,6 +51,8 @@ std::string Room::open(const std::string &scene) {
 void Room::start(float x, float z, float aim) {
     Simulation::start(x, z, aim);
     previous = player;
+    heldAim = aim;
+    heldReach = 0;
     cameraX = previousX = x;
     cameraZ = previousZ = z;
     acc = 0;
@@ -60,29 +66,55 @@ std::string Room::become(const Character &character) {
     return error;
 }
 void Room::apply(const Options &o) { vision.setLook(o.bubble * .01f, o.explored * .01f); }
+// A simple shape per category until the items have their own pictures.
+void Room::drawItems(const Box &view, float tilt) const {
+    static constexpr Color tones[Categories] = {{196, 92, 70, 255}, {214, 222, 222, 255}, {222, 160, 60, 255},
+                                                {120, 132, 146, 255}, {170, 60, 56, 255}, {164, 122, 80, 255},
+                                                {86, 112, 150, 255}, {92, 116, 78, 255}};
+    items.each([&](ItemId id, const Item &item) {
+        const Place &p = item.place;
+        if (p.kind != Place::Floor || p.x < view.x - 1 || p.x > view.right + 1 || p.z < view.z - 1 || p.z > view.front + 1)
+            return;
+        const ItemType &t = itemTypes[item.type];
+        // Length and a width that gives the right volume for something a few centimetres tall.
+        float length = std::max(.12f, t.length * .01f), width = std::clamp(t.litres * .001f / length / .06f, .05f, .42f);
+        // The ID picks an angle that never changes while the item lies there.
+        float turn = t.wear == NoSlot || t.wear == Shoulder ? float(id % 1024 * 47 % 150) - 75 : 0;
+        Vector2 at{p.x, p.z * tilt};
+        auto box = [&](float grow, float down, Color c) {
+            Rectangle r{at.x, at.y + down, length + grow, (width + grow) * .8f};
+            DrawRectanglePro(r, {r.width / 2, r.height / 2}, turn, c);
+        };
+        box(.05f, .015f, id == marked ? Color{246, 119, 70, 255} : Color{12, 14, 15, 190});
+        box(0, 0, tones[t.category]);
+        box(-.03f, -.008f, Fade(WHITE, .12f));
+    });
+}
 void Room::frame(float elapsed, const Options &options) {
     float w = GetScreenWidth(), h = GetScreenHeight();
     if (w < 1 || h < 1)
         return;
     constexpr float tilt = .59f;
-    float wheel = GetMouseWheelMove() * (options.zoomInvert ? -.0016f : .0016f) * options.zoomSpeed;
+    float wheel = (covered ? 0 : GetMouseWheelMove()) * (options.zoomInvert ? -.0016f : .0016f) * options.zoomSpeed;
     target = std::clamp(target + wheel, .55f, 3.15f);
-    int inputX = IsKeyDown(KEY_D) - IsKeyDown(KEY_A), inputZ = IsKeyDown(KEY_S) - IsKeyDown(KEY_W);
+    auto held = [&](int key) { return !typing && IsKeyDown(key); };
+    auto hit = [&](int key) { return !typing && IsKeyPressed(key); };
+    int inputX = held(KEY_D) - held(KEY_A), inputZ = held(KEY_S) - held(KEY_W);
     bool sprint = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
     if (IsKeyPressed(KEY_LEFT_SHIFT) || IsKeyPressed(KEY_RIGHT_SHIFT))
         sprinting = !sprinting;
     // Stopping ends a toggled run.
     if (!options.sprintToggle || (!inputX && !inputZ))
         sprinting = false;
-    bool ready = IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
+    bool ready = !covered && IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
     sprint = (options.sprintToggle ? sprinting : sprint) && !ready;
-    if (IsKeyPressed(KEY_C))
+    if (hit(KEY_C))
         crouching = !crouching;
     if (sprint && (inputX || inputZ))
         crouching = false;
-    int action = IsKeyDown(KEY_G) ? Waving : IsKeyDown(KEY_E) ? PickUp : NoAction;
+    int action = held(KEY_G) ? Waving : held(KEY_E) ? PickUp : NoAction;
     // Test key: the next character of the list.
-    if (IsKeyPressed(KEY_P))
+    if (hit(KEY_P))
         for (size_t i = 0; i < cast.characters.size(); i++)
             if (cast.characters[i].name == who) {
                 std::string error = become(cast.characters[(i + 1) % cast.characters.size()]);
@@ -101,9 +133,12 @@ void Room::frame(float elapsed, const Options &options) {
         previousZ = cameraZ;
         float dx = GetMouseX() - w / 2 - (p.x - cameraX) * scale;
         float dz = (GetMouseY() - h / 2) / tilt - (p.z - cameraZ) * scale;
-        float aim = hypotf(dx, dz) > 10 ? atan2f(dx, dz) : p.angle;
-        Command c{float(inputX), float(inputZ), aim * 180 / pi, sprint, crouching ? Crouching : Standing, action,
-                  hypotf(dx, dz) / scale, ready};
+        if (!covered) {
+            heldAim = (hypotf(dx, dz) > 10 ? atan2f(dx, dz) : p.angle) * 180 / pi;
+            heldReach = hypotf(dx, dz) / scale;
+        }
+        Command c{float(inputX), float(inputZ), heldAim, sprint, crouching ? Crouching : Standing, action, heldReach,
+                  ready};
         if (replay && !replay->next(c))
             replay = nullptr;
         if (record)
@@ -170,6 +205,7 @@ void Room::frame(float elapsed, const Options &options) {
                 rect(a, b, .022f, .14f, LIGHTGRAY);
             }
         }
+    drawItems(cameraBox, tilt); // Under the darkness, like the floor.
     vision.draw(tilt, outside);
     GroundView view{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
     visible.ids.clear();

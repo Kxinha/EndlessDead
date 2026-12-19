@@ -6,11 +6,13 @@ struct Options {
     // General
     int zoom = 100, cameraSpeed = 100, bubble = 100, explored = 60, pauseAway = 1, menuScale = 100,
         checkUpdates = 1;
+    // Inventory window in its 720-line canvas. X of -1 centres it.
+    int inventoryOpacity = 78, inventoryX = -1, inventoryY = 40, inventoryW = 1120, inventoryH = 590;
     // Video. Resolution zero follows the monitor.
     int monitor = 0, mode = 2, res = 0, startFull = 1, vsync = 1, cap = 3, saveAway = 1, msaa = 1,
         brightness = 100;
     // Controls
-    int sprintToggle = 0, zoomSpeed = 100, zoomInvert = 0;
+    int sprintToggle = 0, zoomSpeed = 100, zoomInvert = 0, keyInventory = 258; // Raylib key code, Tab.
     // Sound
     int ambient = 80, character = 80, steps = 80, music = 60;
     // Indicators. Corners: top left, top right, bottom left, bottom right.
@@ -36,3 +38,5 @@ constexpr int capCount = sizeof(caps) / sizeof(*caps);
 constexpr int sizes[][2] = {{0, 0},      {800, 600},  {1024, 768},  {1280, 720}, {1366, 768},
                             {1600, 900}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
 constexpr int sizeCount = sizeof(sizes) / sizeof(*sizes);
+const char *keyName(int key); // In Portuguese. Valid until a few calls later.
+bool keyFree(int key);        // Not used by another command and known by name.

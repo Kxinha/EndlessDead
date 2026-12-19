@@ -1,113 +1,10 @@
 #include "menu.h"
+#include "canvas.h"
 #include <algorithm>
 #include <cmath>
 namespace {
 const char *tabs[] = {"Geral", "Vídeo", "Controles", "Som", "Debug"};
-// AMOLED: the background stays at pure black, so those pixels are off.
-constexpr Color accent = {246, 119, 70, 255}, paper = {236, 236, 236, 255}, muted = {150, 150, 150, 255},
-                faint = {84, 84, 84, 255}, edge = {42, 42, 42, 255}, fill = {20, 20, 20, 255};
 const char *resolutionName(int i) { return i ? TextFormat("%d x %d", sizes[i][0], sizes[i][1]) : "Automática"; }
-
-// Mouse state and widgets in the 1280 x 720 menu canvas.
-struct Canvas {
-    Font font;
-    Vector2 mouse;
-    bool click, blocked;
-    int *&drag;
-
-    bool hover(float x, float y, float w, float h) const {
-        return !blocked && CheckCollisionPointRec(mouse, {x, y, w, h});
-    }
-    float width(const char *text, float size) const { return MeasureTextEx(font, text, size, .5f).x; }
-    void label(const char *text, float x, float y, float size, Color c) const {
-        DrawTextEx(font, text, {x, y}, size, .5f, c);
-    }
-    void centered(const char *text, float x, float y, float size, Color c) const {
-        label(text, x - width(text, size) / 2, y, size, c);
-    }
-    bool button(const char *text, float x, float y, float w, bool enabled = true, bool strong = false) const {
-        bool over = enabled && hover(x, y, w, 34);
-        DrawRectangleRec({x, y, w, 34}, over ? accent : fill);
-        DrawRectangleLinesEx({x, y, w, 34}, 1, strong && enabled ? accent : edge);
-        centered(text, x + w / 2, y + 7, 19, over ? BLACK : enabled ? paper : faint);
-        return over && click;
-    }
-    void group(const char *name, float x, float y, float w, float h) const {
-        float gap = width(name, 18) + 16;
-        DrawRectangleRec({x, y, 18, 1}, edge);
-        DrawRectangleRec({x + 18 + gap, y, w - 18 - gap, 1}, edge);
-        DrawRectangleRec({x, y, 1, h}, edge);
-        DrawRectangleRec({x + w - 1, y, 1, h}, edge);
-        DrawRectangleRec({x, y + h, w, 1}, edge);
-        label(name, x + 26, y - 10, 18, accent);
-    }
-    void check(const char *name, float x, float y, int &value) const {
-        bool over = hover(x - 4, y - 4, 36 + width(name, 19), 28);
-        DrawRectangleRec({x, y, 19, 19}, fill);
-        DrawRectangleLinesEx({x, y, 19, 19}, 1, over ? accent : faint);
-        if (value) {
-            DrawLineEx({x + 4, y + 9}, {x + 8, y + 14}, 2.5f, accent);
-            DrawLineEx({x + 7.5f, y + 14}, {x + 15, y + 5}, 2.5f, accent);
-        }
-        label(name, x + 30, y, 19, over ? WHITE : paper);
-        if (over && click)
-            value = !value;
-    }
-    void radio(const char *name, float x, float y, int &value, int option) const {
-        bool over = hover(x - 4, y - 4, 34 + width(name, 19), 28);
-        DrawRing({x + 9, y + 10}, 7.5f, 9, 0, 360, 32, over ? accent : faint);
-        if (value == option)
-            DrawCircleV({x + 9, y + 10}, 4.5f, accent);
-        label(name, x + 28, y, 19, over ? WHITE : paper);
-        if (over && click)
-            value = option;
-    }
-    // One unit per step. Drag, wheel or the side buttons. Marks are evenly spaced stops.
-    void slider(const char *name, float x, float y, float w, int &value, int low, int high,
-                const char *text, int marks = 5) {
-        float span = w - 156, at = span * (value - low) / (high - low), line = y + 37;
-        label(name, x, y, 19, muted);
-        bool over = hover(x - 8, line - 13, span + 16, 26);
-        if (over && click)
-            drag = &value;
-        int change = over && !drag ? int(GetMouseWheelMove()) : 0;
-        for (int i = 0; i < marks; i++)
-            DrawRectangleRec({x + span * i / (marks - 1) - 1, line - 10, 2, 5}, faint);
-        DrawRectangleRec({x, line - 1, span, 3}, edge);
-        DrawRectangleRec({x, line - 1, at, 3}, accent);
-        DrawRectangleRec({x + at - 4, line - 9, 8, 19}, over || drag == &value ? WHITE : paper);
-        DrawRectangleRec({x + at - .5f, line - 5, 1, 11}, BLACK);
-        for (int d : {-1, 1}) {
-            float left = d < 0 ? x + w - 134 : x + w - 24;
-            bool on = hover(left, line - 12, 24, 24);
-            DrawRectangleLinesEx({left, line - 12, 24, 24}, 1, on ? accent : edge);
-            DrawRectangleRec({left + 7, line - 1, 10, 2}, on ? accent : paper);
-            if (d > 0)
-                DrawRectangleRec({left + 11, line - 5, 2, 10}, on ? accent : paper);
-            if (on && click)
-                change = d;
-        }
-        centered(text, x + w - 67, line - 10, 19, paper);
-        if (drag == &value)
-            value = int(roundf(low + (mouse.x - x) / span * (high - low)));
-        value = std::clamp(value + change, low, high);
-    }
-    void percent(const char *name, float x, float y, float w, int &value, int low, int high) {
-        slider(name, x, y, w, value, low, high, TextFormat("%d%%", value));
-    }
-    // Draws the closed box. Returns true when clicked.
-    bool dropdown(const char *name, const char *text, Rectangle box, bool enabled = true) const {
-        bool over = enabled && hover(box.x, box.y, box.width, box.height);
-        label(name, box.x, box.y - 25, 19, muted);
-        DrawRectangleRec(box, fill);
-        DrawRectangleLinesEx(box, 1, over ? accent : edge);
-        label(text, box.x + 12, box.y + 6, 19, enabled ? paper : faint);
-        float ax = box.x + box.width - 19, ay = box.y + box.height / 2;
-        Color c = over ? accent : enabled ? muted : faint;
-        DrawTriangle({ax - 6, ay - 3}, {ax, ay + 4}, {ax + 6, ay - 3}, c);
-        return over && click;
-    }
-};
 } // namespace
 void Menu::init() {
     title = LoadFontEx("assets/title.ttf", 144, nullptr, 224);
@@ -137,7 +34,9 @@ bool Menu::draw(Screen &screen, Options &live) {
     if (screen == Settings)
         scale *= live.menuScale * .01f;
     Camera2D camera = {{w / 2, h / 2}, {640, 360}, 0, scale};
-    bool asking = deadline > 0, esc = IsKeyPressed(KEY_ESCAPE), changed = false;
+    if (screen != Settings || tab != Controls)
+        binding = false;
+    bool asking = deadline > 0, esc = IsKeyPressed(KEY_ESCAPE) && !binding, changed = false;
     if (!IsMouseButtonDown(0))
         drag = nullptr;
     Canvas c{ui, GetScreenToWorld2D(GetMousePosition(), camera), IsMouseButtonPressed(0),
@@ -204,7 +103,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             leave = over && c.click;
         }
         constexpr float bar = py + 88;
-        if (!c.blocked && IsKeyPressed(KEY_TAB))
+        if (!c.blocked && !binding && IsKeyPressed(KEY_TAB))
             tab = Tab((tab + (IsKeyDown(KEY_LEFT_SHIFT) ? TabCount - 1 : 1)) % TabCount);
         DrawRectangleRec({px, bar, pw, 1}, edge);
         float tx = px + 12;
@@ -245,6 +144,8 @@ bool Menu::draw(Screen &screen, Options &live) {
             y += 122;
             c.group("Atualização", left, y, col, 76);
             c.check("Procurar atualização no GitHub ao abrir", a, y + 30, o.checkUpdates);
+            c.group("Inventário", right, y, col, 92);
+            c.percent("Opacidade do fundo", b, y + 22, row, o.inventoryOpacity, 30, 100);
         } else if (tab == Video) {
             c.group("Tela", left, y, col, 252);
             const char *modes[] = {"Janela", "Sem bordas", "Tela cheia"};
@@ -273,16 +174,35 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.group("Zoom", left, y + 106, col, 128);
             c.percent("Sensibilidade da roda do mouse", a, y + 128, row, o.zoomSpeed, 25, 300);
             c.check("Inverter a direção da roda", a, y + 198, o.zoomInvert);
+            c.group("Tecla do inventário", left, y + 264, col, 92);
+            if (c.button(binding ? "Aperte a nova tecla, ou Esc" : keyName(o.keyInventory), a, y + 288, 260, true, binding))
+                binding = !binding;
+            else if (binding) {
+                int key = GetKeyPressed();
+                if (key == KEY_ESCAPE || c.click)
+                    binding = false;
+                else if (key && keyFree(key)) {
+                    o.keyInventory = key;
+                    binding = false;
+                } else if (key)
+                    taken = key;
+            }
+            if (!binding)
+                taken = 0;
+            if (taken)
+                c.label(TextFormat("%s já tem uso.", keyName(taken)), a + 276, y + 295, 19, accent);
             const char *keys[][2] = {{"W A S D", "Andar"},     {"Shift", "Correr"},    {"Mouse", "Olhar"},
                                      {"Botão direito", "Segurar: postura de combate"},
                                      {"C", "Agachar ou levantar"}, {"E", "Pegar (só o gesto)"},
+                                     {keyName(o.keyInventory), "Abrir ou fechar o inventário"},
+                                     {"1 a 5", "Barra rápida: pegar ou guardar"},
                                      {"G", "Acenar"}, {"P", "Trocar personagem (teste)"},
                                      {"Roda", "Zoom"}, {"Esc", "Voltar ao menu"},
                                      {"F3", "Mostrar ou esconder o painel"}};
             c.group("Comandos", right, y, col, 434);
-            for (int i = 0; i < 11; i++) {
-                c.label(keys[i][0], b, y + 26 + i * 37, 19, paper);
-                c.label(keys[i][1], b + 190, y + 26 + i * 37, 19, muted);
+            for (int i = 0; i < 13; i++) {
+                c.label(keys[i][0], b, y + 20 + i * 32, 19, paper);
+                c.label(keys[i][1], b + 190, y + 20 + i * 32, 19, muted);
             }
         } else if (tab == Audio) {
             c.group("Volume", left, y, col, 276);

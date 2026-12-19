@@ -18,7 +18,9 @@ static const char help[] = R"(EndlessDead, opções de teste:
   --foto ARQUIVO.png   roda o trajeto, salva a imagem e fecha
   --fotos N            junta N momentos do trajeto na mesma imagem
   --tamanho LxA        tamanho da foto, padrão 1280x720
-  --tela NOME          jogo, inicio, geral, video, controles, som ou debug
+  --tela NOME          jogo, inventario, inicio, geral, video, controles, som ou debug
+  --rato T             com --tela inventario, mouse da foto: "0.2s 300,200; 0.3s 700,300 esq"
+                       palavras: esq, dir, ctrl, shift, roda+, roda-
   --simular            sem janela: roda o trajeto e escreve o que aconteceu
   --semente N          com --simular, anda ao acaso. A mesma semente repete tudo
   --tempo S            duração do passeio ao acaso, padrão 60
@@ -110,7 +112,11 @@ Launch::Launch(int count, char **args) {
             record = path();
         else if (name == "--tela")
             screen = value;
-        else if (name == "--opcao")
+        else if (name == "--rato") {
+            std::string error = pointer.parse(value);
+            if (!error.empty())
+                fail(error);
+        } else if (name == "--opcao")
             settings.push_back(value);
         else if (name == "--trajeto") {
             std::string text;
@@ -127,7 +133,7 @@ Launch::Launch(int count, char **args) {
         } else
             fail("Opção desconhecida: " + name);
     }
-    const char *screens[] = {"jogo", "inicio", "geral", "video", "controles", "som", "debug"};
+    const char *screens[] = {"jogo", "inventario", "inicio", "geral", "video", "controles", "som", "debug"};
     bool known = false;
     for (auto name : screens)
         known = known || screen == name;

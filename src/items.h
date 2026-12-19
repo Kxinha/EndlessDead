@@ -1,0 +1,91 @@
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+
+// Items and where they are. No Raylib and no input, so a server can run it too.
+enum Category : uint8_t { Food, Medical, Tool, Weapon, Ammo, Supply, Clothing, Bag, Categories };
+// Places on the body. Hands take any item, the others only items made for them.
+enum Slot : uint8_t { Hands, Cap, Torso, Coat, Legs, Feet, Back, Shoulder, Belt, Pouch, Slots, NoSlot = Slots };
+struct ItemType {
+    const char *id, *name; // The id is used by scene files.
+    Category category;
+    float kg, litres; // Of one unit, empty.
+    uint16_t length;  // Longest side in centimetres.
+    Slot wear = NoSlot;
+    // Containers only. An item fits when there is volume left and it is not longer than the opening.
+    float capacity = 0;
+    uint16_t opening = 0;
+    float access = 0; // Seconds to reach inside.
+    bool stacks() const { return wear == NoSlot && !capacity; }
+};
+extern const ItemType itemTypes[];
+extern const int itemTypeCount;
+extern const char *const slotNames[Slots];
+extern const char *const categoryNames[Categories];
+int findItemType(const std::string &id); // -1 if unknown.
+
+// Index and generation, so an old ID never points to a newer item. Zero means none.
+using ItemId = uint32_t;
+struct Place {
+    // Body and Nearby are only for orders: "anywhere that fits", on the character or around it.
+    enum Kind : uint8_t { None, Worn, Inside, Furniture, Floor, Body, Nearby };
+    Kind kind = None;
+    uint8_t slot = 0; // Worn
+    uint32_t id = 0;  // Worn: character number. Inside: ItemId. Furniture: ObjectId.
+    float x = 0, z = 0; // Floor, in metres.
+    static Place worn(Slot slot, uint32_t who = 0) { return {Worn, slot, who, 0, 0}; }
+    static Place inside(ItemId item) { return {Inside, 0, item, 0, 0}; }
+    static Place furniture(uint32_t object) { return {Furniture, 0, object, 0, 0}; }
+    static Place floor(float x, float z) { return {Floor, 0, 0, x, z}; }
+    bool same(const Place &o) const {
+        return kind == o.kind && slot == o.slot && id == o.id && x == o.x && z == o.z;
+    }
+};
+struct Item {
+    uint16_t type = 0, count = 0; // Count zero is a free entry.
+    bool favorite = false;        // Bulk moves leave it alone.
+    uint16_t generation = 0;
+    Place place;
+};
+struct Storage { // Of a piece of furniture.
+    float litres = 0;
+    int opening = 0;
+};
+// One list for the whole world. The window caches what it shows and only asks again after a change.
+struct Items {
+    static constexpr float carryLimit = 45; // Kilograms, everything on the body.
+    static constexpr int maxCount = 9999;
+
+    ItemId add(int type, int count, Place place); // No rules: for scenes and tests.
+    const Item *get(ItemId id) const; // Null if it no longer exists.
+    const ItemType &type(ItemId id) const { return itemTypes[get(id)->type]; }
+    void favorite(ItemId id, bool on);
+    unsigned version() const { return revision; }
+    template <class F> void each(F fn) const {
+        for (size_t i = 0; i < list.size(); i++)
+            if (list[i].count)
+                fn(idAt(i), list[i]);
+    }
+    float kg(ItemId id, int count = 0) const;     // With contents. Count zero is the whole stack.
+    float litres(ItemId id, int count = 0) const; // Bags are soft: they take what they hold plus the fabric.
+    float held(Place place) const;                // Litres inside.
+    float heldKg(Place place) const;
+    ItemId worn(Slot slot, uint32_t who = 0) const;
+    float carried(uint32_t who = 0) const { return heldKg({Place::Body, 0, who, 0, 0}); }
+    Place root(Place place) const; // Outside every bag.
+    bool onBody(Place place, uint32_t who = 0) const;
+    // Why this cannot go there, in Portuguese, or null.
+    const char *refuse(ItemId id, int count, Place to, Storage storage = {}) const;
+    // Moves, splitting and joining stacks. Returns the item now in the new place.
+    ItemId put(ItemId id, int count, Place to);
+    std::string check() const; // Rules that must always hold. Empty text or what broke.
+
+  private:
+    std::vector<Item> list;
+    std::vector<uint32_t> spare;
+    unsigned revision = 1;
+    ItemId idAt(size_t i) const { return (ItemId(list[i].generation) << 20) | ItemId(i + 1); }
+    Item *edit(ItemId id) { return const_cast<Item *>(get(id)); }
+    void erase(ItemId id);
+};

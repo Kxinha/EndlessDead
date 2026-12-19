@@ -1,4 +1,5 @@
 #include "diagnostics.h"
+#include "inventory.h"
 #include "launch.h"
 #include "live.h"
 #include "menu.h"
@@ -24,10 +25,13 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     constexpr int pace = 4; // Simulation steps per drawn frame.
     // Without a route, half a second lets the pose and the bubble settle.
     if (!launch.routed)
-        launch.route.legs.push_back({60, {0, 0, room.player.angle * 180 / pi, false}});
+        launch.route.legs.push_back({std::max(60, int(launch.pointer.seconds() * 120)), {0, 0, room.player.angle * 180 / pi, false}});
     room.replay = &launch.route;
     const char *tabs[] = {"geral", "video", "controles", "som", "debug"};
-    Screen screen = launch.screen == "jogo" ? Debug : launch.screen == "inicio" ? Home : Settings;
+    Inventory inventory;
+    inventory.open = launch.screen == "inventario";
+    const bool holding = inventory.open;
+    Screen screen = launch.screen == "jogo" || inventory.open ? Debug : launch.screen == "inicio" ? Home : Settings;
     for (int i = 0; i < TabCount; i++)
         if (launch.screen == tabs[i])
             menu.open(Tab(i), opts);
@@ -41,7 +45,17 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         ClearBackground(BLACK);
         if (screen == Debug)
             room.frame(frame ? pace * dt : 0, opts);
-        else
+        if (holding) {
+            Pointer mouse = launch.pointer.next(frame ? pace * dt : 0);
+            inventory.input(room, opts, mouse, false);
+            inventory.draw(room, opts, menu.ui);
+            room.marked = inventory.pointed();
+            if (mouse.at.x >= 0) { // The photo has no cursor of its own.
+                DrawCircleV(mouse.at, 5, mouse.down ? ORANGE : WHITE);
+                DrawCircleLinesV(mouse.at, 5, BLACK);
+            }
+        }
+        if (screen != Debug)
             menu.draw(screen, opts);
         drawBrightness(opts.brightness);
         if (screen != Settings)
@@ -61,6 +75,13 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     UnloadImage(sheet);
     auto &p = room.player;
     printf("foto %s  posição %.2f,%.2f  velocidade %.2f\n", ok ? launch.photo.c_str() : "FALHOU", p.x, p.z, p.speed);
+    if (holding) // Where everything ended, to check a script without looking.
+        room.items.each([&](ItemId id, const Item &item) {
+            const Place &at = item.place;
+            const char *where = at.kind == Place::Worn ? slotNames[at.slot] : at.kind == Place::Inside ? room.items.type(at.id).name
+                                : at.kind == Place::Furniture ? "Armário" : "Chão";
+            printf("%s: %s x%d%s\n", where, room.items.type(id).name, item.count, item.favorite ? " *" : "");
+        });
     return ok;
 }
 int main(int count, char **args) {
@@ -104,6 +125,7 @@ int main(int count, char **args) {
     Room room;
     room.player.stats = launch.character.stats;
     room.open(launch.scene);
+    Inventory inventory;
     Live live;
     live.folder = launch.dev;
     live.scene = launch.sceneFile;
@@ -161,8 +183,16 @@ int main(int count, char **args) {
         live.poll(room);
         if (playing) {
             bool run = focused || !opts.pauseAway;
+            if (inventory.input(room, opts, Pointer::read(), true)) {
+                opts.save();
+                active = opts;
+            }
+            room.covered = inventory.covers();
+            room.typing = inventory.writing();
+            room.marked = inventory.pointed();
             room.frame(run ? std::min(.1f, GetFrameTime()) : 0, opts);
-            if (IsKeyPressed(KEY_ESCAPE))
+            inventory.draw(room, opts, menu.ui);
+            if (IsKeyPressed(KEY_ESCAPE) && !inventory.escape())
                 screen = Home;
         } else
             changed = menu.draw(screen, opts);

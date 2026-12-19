@@ -1,0 +1,158 @@
+#undef NDEBUG
+#include "../src/scene.h"
+#include "../src/simulation.h"
+#include <cassert>
+#include <cstring>
+#include <map>
+#include <random>
+static int T(const char *id) { int t = findItemType(id); assert(t >= 0); return t; }
+static const char *room = "sala -500 -500 500 500\ninicio 0 0 90\nmovel armario -50 -120\n";
+struct Game : Simulation {
+    ObjectId cabinet = 0;
+    Game(const std::string &extra = "") {
+        Start s;
+        std::string error = readScene(room + extra, world, s, &items);
+        if (!error.empty()) printf("%s\n", error.c_str());
+        assert(error.empty());
+        start(0, 0, 90);
+        world.visit({-1, -2, 1, 0}, [&](ObjectId id, const Fixture &) { cabinet = id; });
+        assert(cabinet);
+        step({});
+    }
+    ItemId find(const char *id) {
+        ItemId found = 0;
+        items.each([&](ItemId i, const Item &o) { if (o.type == T(id)) found = i; });
+        return found;
+    }
+    int settle() { // Steps until the queue ends.
+        int n = 0;
+        for (; !carrier.orders().empty(); n++) { step({}); assert(n < 100000); }
+        assert(items.check().empty());
+        return n;
+    }
+    void stay(const Order &o) { carrier.order(o); settle(); }
+    std::map<int, int> census() {
+        std::map<int, int> all;
+        items.each([&](ItemId, const Item &o) { all[o.type] += o.count; });
+        return all;
+    }
+};
+int main() {
+    const std::string outfit = "veste calca\nveste cinto\nveste mochila\n";
+    const Place body{Place::Body, 0, 0, 0, 0}, nearby{Place::Nearby, 0, 0, 0, 0};
+    for (int i = 0; i < itemTypeCount; i++) {
+        auto &t = itemTypes[i];
+        assert(t.kg > 0 && t.litres > 0 && t.length && findItemType(t.id) == i);
+        assert(!t.capacity == !t.opening);
+    }
+    { // Mistakes in scenes.
+        World w; Start s;
+        for (auto bad : {"item nada 0 0", "item prego 0", "item prego 900 0", "item mochila 0 0 2", "dentro tabua 0",
+                         "item prego 0 0 0", "dentro galao 99"})
+            assert(!readScene(std::string(room) + bad, w = World(), s).empty());
+    }
+    { // Capacity, length, weight and bags inside bags.
+        Game g(outfit + "item espingarda 30 0\nitem arroz 30 0 12\nitem mochila_escolar 30 10\n");
+        ItemId bag = g.items.worn(Back), gun = g.find("espingarda"), rice = g.find("arroz"), small = g.find("mochila_escolar");
+        assert(!strcmp(g.items.refuse(gun, 0, Place::inside(bag)), "não cabe pelo comprimento"));
+        assert(!strcmp(g.items.refuse(bag, 0, Place::inside(bag)), "não cabe dentro de si mesmo"));
+        assert(!strcmp(g.items.refuse(rice, 6, Place::inside(bag)), "sem espaço"));
+        assert(!g.items.refuse(rice, 5, Place::inside(bag)));
+        assert(!strcmp(g.items.refuse(rice, 12, Place::worn(Hands)), "peso demais para carregar"));
+        assert(!strcmp(g.items.refuse(gun, 0, Place::worn(Cap)), "não se usa aí"));
+        g.stay({small, 0, Place::inside(bag)});
+        assert(!strcmp(g.items.refuse(bag, 0, Place::inside(small)), "não cabe dentro de si mesmo"));
+        g.stay({rice, 2, Place::inside(small)}); // The outer bag grows with it.
+        assert(g.items.held(Place::inside(bag)) == 16 && g.items.get(rice)->count == 10);
+        g.stay({rice, 3, Place::inside(bag)});
+        assert(!strcmp(g.items.refuse(rice, 1, Place::inside(small)), "sem espaço")); // Full outside, not inside.
+        float kg = g.items.carried();
+        assert(fabsf(kg - (.7f + .5f + 1.4f + .7f + 25)) < .01f);
+        g.stay({gun, 0, body}); // Too long for bags: the hands.
+        assert(g.items.worn(Hands) == gun);
+        g.stay({gun, 0, Place::worn(Shoulder)});
+        assert(g.items.worn(Shoulder) == gun && !g.items.worn(Hands));
+        g.stay({gun, 0, nearby});
+        assert(g.items.get(gun)->place.same(Place::furniture(g.cabinet)));
+    }
+    { // Stacks split and join. Times grow with weight and size. Distance stops a move.
+        Game g(outfit + "item prego 30 0 60\nitem galao 30 10\nitem agua 30 0\n");
+        ItemId nails = g.find("prego"), fuel = g.find("galao"), bag = g.items.worn(Back);
+        float quickOne = Carrier::seconds(g.items, nails, 1, Place::inside(bag));
+        float heavy = Carrier::seconds(g.items, fuel, 0, Place::inside(bag));
+        assert(quickOne > .3f && quickOne < .9f && heavy > quickOne + .3f && heavy < 2);
+        g.stay({nails, 20, Place::inside(bag)});
+        assert(g.items.get(nails)->count == 40);
+        int steps = 0;
+        g.carrier.order({nails, 0, Place::inside(bag)});
+        steps = g.settle();
+        assert(steps > 40 && !g.items.get(nails) && g.items.get(g.find("prego"))->count == 60);
+        g.carrier.order({fuel, 0, body});
+        g.step({});
+        g.start(4, 4, 0);
+        g.settle();
+        assert(g.items.get(fuel)->place.kind == Place::Floor && g.carrier.notice.find("longe") != std::string::npos);
+        g.stay({g.find("prego"), 0, {Place::Floor, 0, 0, 0, 0}});
+        Place p = g.items.get(g.find("prego"))->place;
+        assert(p.kind == Place::Floor && hypotf(p.x - 4, p.z - 4) < 1);
+    }
+    { // Clothes swap places. Shortcuts draw, put back, and vanish with the item.
+        Game g(outfit + "item mochila_escolar 30 0\nitem martelo 30 0\nitem faca 30 0\n");
+        ItemId old = g.items.worn(Back), fresh = g.find("mochila_escolar"), hammer = g.find("martelo"), knife = g.find("faca");
+        g.stay({fresh, 0, Place::worn(Back)});
+        assert(g.items.worn(Back) == fresh && !g.items.onBody(g.items.get(old)->place));
+        g.carrier.assign(g.items, 0, hammer);
+        assert(!g.carrier.quick[0]);
+        ItemId belt = g.items.worn(Belt);
+        g.stay({hammer, 0, Place::inside(belt)});
+        g.stay({knife, 0, Place::inside(belt)});
+        g.carrier.assign(g.items, 0, hammer);
+        g.carrier.assign(g.items, 1, knife);
+        g.carrier.use(g.items, 0), g.settle();
+        assert(g.items.worn(Hands) == hammer);
+        g.carrier.use(g.items, 1), g.settle(); // Puts the hammer back on its own.
+        assert(g.items.worn(Hands) == knife && g.items.get(hammer)->place.same(Place::inside(belt)));
+        g.carrier.use(g.items, 1), g.settle();
+        assert(!g.items.worn(Hands) && g.items.get(knife)->place.same(Place::inside(belt)));
+        g.carrier.assign(g.items, 3, hammer); // Moved, not copied.
+        assert(!g.carrier.quick[0] && g.carrier.quick[3] == hammer);
+        g.stay({hammer, 0, nearby});
+        g.step({});
+        assert(!g.carrier.quick[3] && g.carrier.quick[1] == knife);
+    }
+    // Any order, from anywhere, while walking: nothing appears, vanishes or breaks a rule.
+    for (unsigned seed = 1; seed <= 60; seed++) {
+        std::mt19937 rng(seed);
+        Game g(outfit + "dentro pochete\ndentro pilha 9\nveste jaqueta\nitem prego 30 0 300\nitem arroz 20 20 9\nitem tabua -30 0 3\n"
+                        "item mochila_escolar 0 30\ndentro fita 4\nitem espingarda 10 10\nitem machado 0 0\nitem mochila -20 20\n"
+                        "item jaqueta 10 -10\nitem galao 20 -20 4\nitem cinto 0 20\n");
+        auto before = g.census();
+        std::vector<ItemId> all;
+        for (int i = 0; i < 4000; i++) {
+            if (i % 7 == 0) {
+                all.clear();
+                g.items.each([&](ItemId id, const Item &) { all.push_back(id); });
+                auto any = [&] { return all[rng() % all.size()]; };
+                Order o{any(), int(rng() % 4), {}};
+                switch (rng() % 7) {
+                case 0: o.to = Place::worn(Slot(rng() % Slots)); break;
+                case 1: o.to = Place::furniture(g.cabinet); break;
+                case 2: o.to = body; break;
+                case 3: o.to = nearby; break;
+                case 4: o.to = {Place::Floor, 0, 0, 0, 0}; break;
+                default: o.to = Place::inside(any());
+                }
+                g.carrier.order(o);
+                g.carrier.assign(g.items, rng() % 5, any());
+                if (rng() % 3 == 0) g.carrier.use(g.items, rng() % 5);
+                if (rng() % 40 == 0) g.carrier.cancel();
+            }
+            g.step({float(int(rng() % 200 == 0)), 0, 0, false});
+            if (g.carrier.orders().size() > 20) for (int k = 0; k < 40; k++) g.step({});
+            std::string error = g.items.check();
+            if (!error.empty()) { printf("semente %u passo %d: %s\n", seed, i, error.c_str()); return 1; }
+        }
+        assert(g.census() == before);
+        assert(g.items.held(Place::furniture(g.cabinet)) <= 250.01f);
+    }
+}

@@ -1,4 +1,5 @@
 #pragma once
+#include "carrier.h"
 #include "motion.h"
 #include "route.h"
 
@@ -6,6 +7,8 @@
 struct Simulation {
     World world;
     Player player;
+    Items items;
+    Carrier carrier; // What the player does with them.
     float before = 0; // Speed before the last step.
 
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.
@@ -28,6 +31,7 @@ struct Simulation {
     void step(const Command &c) {
         before = player.speed;
         player.step(c.x, c.z, c.aim * pi / 180, c.run, &world, {c.stance, c.action, c.reach, c.ready});
+        carrier.step(items, world, player.x, player.z, player.angle);
     }
     // Rules that must hold after every step. Returns an empty text or what broke.
     std::string check() const {

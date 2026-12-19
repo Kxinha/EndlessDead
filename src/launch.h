@@ -1,6 +1,7 @@
 #pragma once
 #include "cast.h"
 #include "options.h"
+#include "pointer.h"
 #include "route.h"
 #include <string>
 #include <vector>
@@ -18,6 +19,7 @@ struct Launch {
     std::string photo, record, dev, screen = "jogo";
     std::vector<std::string> settings; // "key=value" pairs.
     Route route;
+    PointerScript pointer; // Mouse of the photos of the inventory.
     Character character{"padrao", "", {}, {}};
     std::string assets = "assets";
     std::string scene, sceneFile; // Text and where it came from.

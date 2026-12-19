@@ -14,10 +14,10 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em cinco abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em cinco abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário com peso, volume, recipientes e barra rápida, personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
-Zumbis, combate, armas, inventário, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, troca de teclas e níveis de qualidade gráfica.
+Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, troca das outras teclas (só a do inventário muda) e níveis de qualidade gráfica.
 
 ### Visão futura (não é autorização para fazer agora)
 Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks, LOD, veículos, roupas e armas no personagem, modos de jogo e persistência. Faça só o que for pedido. Não amplie uma tarefa por causa desta lista.
@@ -56,6 +56,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_body` | malha fechada, guarda de boxe, cabeça no mouse, leitura dos GLB, `personagens.txt` e ossos ligados em qualquer movimento, em todo modelo listado e em corpos de outras proporções |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
 | `check_simulation` | cenas, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
+| `check_items` | peso, volume, comprimento, pilhas, atalhos, tempos e 60 sequências de ordens ao acaso sem sumir nem duplicar item |
 | `check_updater` | hash Git dos arquivos usado pela atualização |
 | `check_hwstats` | leituras de CPU, GPU e RAM dentro dos limites |
 | `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte, bolha e recarga de shaders |
@@ -76,6 +77,11 @@ scripts/fotos.sh                                                              # 
 As fotos saem idênticas a cada execução. `fotos.sh` diz quais mudaram: rode antes e depois da sua mudança e olhe só essas (a versão anterior fica em `build-64/fotos-antes`). Se nada visual deveria mudar, nenhuma pode mudar. Ao criar algo visual, inclua uma linha em `tests/fotos.txt`.
 
 Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR[@METROS] [correr] [guarda] [agachado] [acenar]`, separados por `;` ou linha: `1.5s sd 200 correr`. `200@1.5` olha para um ponto a 1,5 m, e sem `@` o ponto é distante. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--gravar rota.txt`, e a IA repete com `--trajeto rota.txt`.
+
+No inventário, `--rato` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
+```sh
+scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,330; 0.1s 850,330 esq; 0.3s 220,312 esq; 0.1s 220,312; 2s 500,540"
+```
 
 ### Simular sem janela
 ```sh
@@ -113,6 +119,11 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Mundo e personagem sem janela, regras conferidas | `src/simulation.h` |
 | Opções de teste e trajetos | `src/launch.cpp`, `src/route.cpp` |
 | Recarga com o jogo aberto | `src/live.cpp` |
+| Itens: lista, peso, volume, regras do que cabe onde | `src/items.h`, `src/items.cpp` |
+| Fila de movimentos, tempos, alcance, barra rápida | `src/carrier.h`, `src/carrier.cpp` |
+| Janela do inventário | `src/inventory.h`, `src/inventory.cpp` |
+| Cores, textos e botões comuns às telas | `src/canvas.h` |
+| Mouse real ou roteirizado | `src/pointer.h`, `src/pointer.cpp` |
 | Se um objeto está à vista | `src/cutaway.h` |
 | Abertura em volta do personagem | `src/bubble.h` |
 | Chunks, colisão, tiros (`trace`), consultas | `src/world.h` |
@@ -123,7 +134,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 1. `main.cpp` chama `Menu::draw` ou `Room::frame`.
 2. `Room::frame` lê a entrada e avança a simulação em passos fixos de 1/120 s (`dt`), guardando `previous` e `player`.
 3. A pose desenhada é interpolada entre os dois (`sample`). Campo novo de `Player` que apareça no desenho precisa entrar em `sample`, senão treme.
-4. Ordem do desenho: chão, escuridão da visão, objetos ordenados e, por último, o corpo 3D.
+4. Ordem do desenho: chão, itens no chão, escuridão da visão, objetos ordenados e, por último, o corpo 3D.
 
 ### Convenções que causam erros se ignoradas
 - Mundo em **metros**, no plano XZ. X cresce para a direita e Z para baixo na tela. Ângulo 0 aponta para +Z.
@@ -138,6 +149,12 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 ## 4. Receitas
 
 **Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`. Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. Posicione com uma linha na cena: `movel mesa 163 91`. Posições livres: nada precisa alinhar à grade do piso.
+
+**Novo item:** uma linha em `itemTypes` (`src/items.cpp`): nome, categoria, kg, litros e comprimento de uma unidade. Com `wear`, vai num lugar do corpo. Com capacidade e abertura, vira recipiente. Teste com `item nome X Z` na cena.
+
+**Móvel que guarda itens:** título, litros e abertura no fim da linha dele em `catalog`. Na cena, `dentro nome` logo abaixo do móvel. Antes de `world.remove`, esvazie-o: o ID pode ser reutilizado.
+
+**Mover item pelo código:** nunca mude `Item::place` direto. Envie uma `Order` a `carrier.order`, que respeita tempo, alcance e espaço. A janela faz só isso, e a rede fará o mesmo. `Place::Body` e `Place::Nearby` significam "onde couber". `ItemId` guardado pode deixar de existir (pilhas se juntam): confira com `items.get`.
 
 **Mudar a sala:** edite `assets/debug.txt`, que explica o próprio formato. Não precisa recompilar. Para testar outra ideia, copie o arquivo e abra com `--cena arquivo.txt`.
 
@@ -200,6 +217,8 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **A grade não limita a construção.** Paredes podem ter 5, 10 ou 20 cm, e móveis têm qualquer medida. Parede longa é um objeto só.
 - **Ângulo livre** só para móveis, veículos e entulho. Paredes ficam retas.
 - **Tela cheia** em toda abertura, por padrão. Fundo do menu totalmente preto.
+- **Inventário híbrido:** lista, e não grade de encaixe. Peso (kg) é do corpo todo, até 45 kg, e a mochila não o reduz. Volume (L) e comprimento máximo são de cada recipiente. Mover leva tempo, maior para o que é pesado e grande. O jogo não pausa e o personagem anda com a janela aberta. Arrastar move, Ctrl+clique seleciona vários, um clique no título minimiza o recipiente, Shift+clique passa para o outro lado.
+- **Barra rápida** guarda atalhos: o item fica no recipiente dele, e isso define o tempo para sacá-lo. A tecla põe nas mãos ou devolve.
 - **Sliders** andam de 1 em 1.
 
 ## 7. Regras de código
@@ -207,7 +226,7 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - Solução mais simples que resolva. Structs, funções e vetores. Sem herança profunda, templates complicados, ECS ou abstração sem uso.
 - Arquivos pequenos, um assunto por arquivo, mudanças localizadas. Siga o estilo do arquivo (4 espaços, cerca de 110 colunas).
 - Nada de alocação por quadro, estado global mutável ou consulta ao mundo inteiro. Use `world.visit` com uma área.
-- Simulação (`stats.h`, `stance.h`, `motion.h`, `gait.h`, `world.h`, `build.h`) não inclui Raylib nem lê entrada. Isso permite testar sem janela e, depois, rodar num servidor.
+- Simulação (`stats.h`, `stance.h`, `motion.h`, `gait.h`, `world.h`, `build.h`, `items`, `carrier`) não inclui Raylib nem lê entrada. Isso permite testar sem janela e, depois, rodar num servidor.
 - Aleatório ou procedural sempre com semente fixa.
 - Dependência nova só com aprovação. Não edite `vendor/`.
 - Otimize com medição, não por palpite. Comentários explicam o porquê.
@@ -225,8 +244,9 @@ Antes de um pedido grande ou ambíguo, confirme com a pessoa o que ela quer ver 
 
 ## 9. Limitações e próximos passos possíveis
 
-- Cada cena é uma sala retangular de até 100 m por lado. Não há portas, itens nem andares no formato. Outra parede externa ou janela ainda é desenhada em `Room::frame`.
+- Cada cena é uma sala retangular de até 100 m por lado. Não há portas nem andares no formato. Outra parede externa ou janela ainda é desenhada em `Room::frame`.
 - A textura da visão cobre uma região local (`Vision::init`). Num mundo grande ela precisa acompanhar a câmera, e a exploração deve ser salva por chunk.
+- `Items` é uma lista única e cada consulta percorre todos. Serve para uma sala. Num mundo grande, separe por chunk, como os objetos.
 - `World::unload` existe, mas não há carregamento automático nem gravação de chunks.
 - Os quatro volumes são salvos, mas não há áudio.
 - O que falta nos personagens está na seção 5.

@@ -1,4 +1,5 @@
 #include "diagnostics.h"
+#include "launch.h"
 #include "menu.h"
 #include "rlgl.h"
 #include "room.h"
@@ -17,20 +18,78 @@ static void drawBrightness(int percent) {
     DrawRectangle(0, 0, w, h, {gain, gain, gain, 255});
     EndBlendMode();
 }
-int main() {
+// Runs the route at a fixed pace, as fast as possible, and saves one image or a contact sheet.
+static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Diagnostics &diagnostics) {
+    constexpr int pace = 4; // Simulation steps per drawn frame.
+    // Without a route, half a second lets the pose and the bubble settle.
+    if (!launch.routed)
+        launch.route.legs.push_back({60, {0, 0, launch.aim, false}});
+    room.replay = &launch.route;
+    const char *tabs[] = {"geral", "video", "controles", "som", "debug"};
+    Screen screen = launch.screen == "jogo" ? Debug : launch.screen == "inicio" ? Home : Settings;
+    for (int i = 0; i < TabCount; i++)
+        if (launch.screen == tabs[i])
+            menu.open(Tab(i), opts);
+    int frames = std::max(1, (launch.route.steps() + pace - 1) / pace), n = launch.photos, columns = 1;
+    while (columns * columns < n)
+        columns++;
+    int w = launch.width, h = launch.height, taken = 0;
+    Image sheet = GenImageColor(w * columns, h * ((n + columns - 1) / columns), BLACK);
+    for (int frame = 0; frame <= frames; frame++) {
+        BeginDrawing();
+        ClearBackground(BLACK);
+        if (screen == Debug)
+            room.frame(frame ? pace * dt : 0, opts);
+        else
+            menu.draw(screen, opts);
+        drawBrightness(opts.brightness);
+        if (screen != Settings)
+            diagnostics.draw(menu.ui, opts, screen == Debug ? &room : nullptr);
+        while (taken < n && frame == (n == 1 ? frames : frames * taken / (n - 1))) {
+            rlDrawRenderBatchActive();
+            Image shot = LoadImageFromScreen();
+            ImageDraw(&sheet, shot, {0, 0, float(w), float(h)},
+                      {float(taken % columns * w), float(taken / columns * h), float(w), float(h)}, WHITE);
+            UnloadImage(shot);
+            taken++;
+        }
+        EndDrawing();
+    }
+    room.replay = nullptr;
+    bool ok = ExportImage(sheet, launch.photo.c_str());
+    UnloadImage(sheet);
+    auto &p = room.player;
+    printf("foto %s  posição %.2f,%.2f  velocidade %.2f\n", ok ? launch.photo.c_str() : "FALHOU", p.x, p.z, p.speed);
+    return ok;
+}
+int main(int count, char **args) {
+    Launch launch(count, args);
+    if (launch.stop)
+        return launch.code;
+    bool testing = !launch.photo.empty();
     ChangeDirectory(GetApplicationDirectory());
     Updater::cleanup();
     Options opts;
-    opts.load();
-    opts.openWindow("EndlessDead");
+    if (!testing)
+        opts.load();
+    launch.applySettings(opts);
+    if (launch.stop)
+        return launch.code;
+    if (testing) {
+        SetTraceLogLevel(LOG_WARNING);
+        SetConfigFlags((opts.msaa ? FLAG_MSAA_4X_HINT : 0) | FLAG_WINDOW_UNDECORATED);
+        InitWindow(launch.width, launch.height, "EndlessDead");
+    } else
+        opts.openWindow("EndlessDead");
     SetExitKey(KEY_NULL);
     bool focused = true;
-    opts.applyTiming(focused);
+    if (!testing)
+        opts.applyTiming(focused);
     Options active = opts;
     Diagnostics diagnostics;
     diagnostics.start();
     Updater updater;
-    if (opts.checkUpdates)
+    if (opts.checkUpdates && !launch.active)
         updater.check(); // only looks; installing always waits for a click
     Menu menu;
     menu.init();
@@ -41,7 +100,25 @@ int main() {
     room.vision.init(room.world.limits);
     room.target = room.zoom = opts.zoom * .01f;
     room.apply(opts);
-    while (!WindowShouldClose() && !menu.quit) {
+    if (launch.placed)
+        room.start(launch.x, launch.z, launch.aim);
+    if (launch.zoomed)
+        room.target = room.zoom = std::clamp(launch.zoom * .01f, .55f, 3.15f);
+    Route recording;
+    if (!launch.record.empty()) {
+        recording.placed = true;
+        recording.x = room.player.x, recording.z = room.player.z, recording.aim = launch.placed ? launch.aim : 90;
+        room.record = &recording;
+    }
+    if (launch.routed)
+        room.replay = &launch.route;
+    if (launch.active)
+        screen = Debug;
+    if (testing) {
+        launch.code = takePhotos(launch, opts, room, menu, diagnostics) ? 0 : 1;
+        menu.quit = true;
+    }
+    while (!menu.quit && !WindowShouldClose()) {
         if (focused != IsWindowFocused()) {
             focused = !focused;
             opts.applyTiming(focused);
@@ -82,6 +159,8 @@ int main() {
             active = opts;
         }
     }
+    if (room.record && !writeText(launch.record, recording.write()))
+        launch.code = 1;
     diagnostics.stop();
     room.vision.close();
     room.body.close();
@@ -89,4 +168,5 @@ int main() {
     CloseWindow();
     if (menu.restart)
         updater.relaunch();
+    return launch.code;
 }

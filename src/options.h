@@ -19,6 +19,8 @@ struct Options {
         hudOpacity = 85, hudOn = 1, showCpu = 0, showCores = 0, showGpu = 0, showVram = 0, showSysRam = 0,
         showNames = 0, showWorld = 0, showRender = 0;
 
+    // Changes one value by its settings.ini name, inside its limits. False if unknown.
+    bool set(const char *key, int value);
     void load();
     void save() const;
     void reset(Tab tab);

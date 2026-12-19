@@ -98,18 +98,28 @@ int main() {
     for (int y = 185; y <= 195; ++y) // No seam at the collision boundary.
         assert(red(whole, 320, y) == red(whole, 320, 200));
     assert(red(whole, 320, 120) < 180 && red(cut, 320, 120) > 220); // Upper part opens.
-    Image low = sample(id, 1, 0, -.3f); // Reaches the base: a dark plate, opaque over any floor.
-    assert(red(low, 320, 200) > 40 && red(low, 320, 200) < 80);
+    Image low = sample(id, 1, 0, -.3f); // The base keeps its colour inside the bubble.
+    for (int y = 196; y < 320; y++)
+        assert(red(low, 320, y) == red(whole, 320, y));
     UnloadImage(low);
     assert(red(cut, 320, 315) == red(whole, 320, 315));             // Beyond the bubble.
-    for (int y = 225, last = red(cut, 320, 224); y < 280; last = red(cut, 320, y++))
-        assert(abs(red(cut, 320, y) - last) < 12); // Soft border.
-    // Seen from behind, the cutaway works alone and yields near an active bubble.
+    assert(red(cut, 320, 188) < red(cut, 320, 160) - 20); // The bubble closes gradually.
+    for (int y = 161; y <= 190; y++)
+        assert(abs(red(cut, 320, y) - red(cut, 320, y - 1)) < 12);
+    // Seen from behind, the cutaway works alone and the bubble only adds to it.
     col.update(world, 0, -3, 0);
     Image alone = sample(id, 0, 0, -.8f), apart = sample(id, 1, 5, -.8f), both = sample(id, 1, 0, .6f);
     assert(red(alone, 320, 120) > 220 && red(alone, 320, 200) < 180);
     assert(red(apart, 320, 120) == red(alone, 320, 120));
-    assert(red(both, 320, 70) < 180);
+    assert(red(both, 320, 70) > 220);
+    // Walking up to the object never makes a clear part solid again.
+    for (float z = 3; z > -1; z -= .25f) {
+        Image step = sample(id, 1, 0, z);
+        for (int y = 20; y < 190; y += 2) // Above the solid base.
+            if (red(alone, 320, y) > 220)
+                assert(red(step, 320, y) >= red(alone, 320, y) - 2);
+        UnloadImage(step);
+    }
     UnloadImage(alone);
     UnloadImage(apart);
     UnloadImage(both);

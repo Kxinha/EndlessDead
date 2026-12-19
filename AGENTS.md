@@ -125,7 +125,7 @@ Segure teclas e cliques por pelo menos 0,1 s. Toques instantâneos podem cair en
 - **Pés apoiados não deslizam**, o quadril não vai para a frente do tronco ao arrancar e a pose de corrida não parece "sentada". Esses defeitos já existiram e foram corrigidos.
 - **Giro de 180° parado** em cerca de 0,5 s, com reposicionamento dos pés.
 - **Visão:** 190°, bordas suaves. Preto puro só no que nunca foi visto. Áreas lembradas ficam levemente escuras.
-- **Bolha e recorte convivem.** A bolha mostra sempre o personagem atrás de objetos. O recorte corta objetos que tapam piso visível longe dele. Remover um ao mexer no outro já foi um erro.
+- **Bolha e recorte convivem.** A bolha mostra sempre o personagem atrás de objetos. O recorte abre objetos que tapam piso visível, perto ou longe. Vale sempre o mais transparente dos dois: aproximar-se nunca pode deixar sólida uma parte já transparente. A base do objeto nunca abre nem escurece: o corpo é desenhado por cima dela. Remover um ao mexer no outro já foi um erro.
 - **A grade não limita a construção.** Paredes podem ter 5, 10 ou 20 cm, e móveis têm qualquer medida. Parede longa é um objeto só.
 - **Ângulo livre** só para móveis, veículos e entulho. Paredes ficam retas.
 - **Tela cheia** em toda abertura, por padrão. Fundo do menu totalmente preto.

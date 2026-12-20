@@ -20,8 +20,8 @@ struct Options {
     int healthX = -1, healthY = 8, healthPinned = 0;
     // Small windows of status bars and of effects (src/statushud.h). X of -1 keeps them by the figure.
     // Hidden: one bit for each bar of src/condition.h. Dropped: only bars below their first section.
-    int barsX = -1, barsY = 152, barsPinned = 0, barsHidden = 0, barsDropped = 0;
-    int moodsX = -1, moodsY = 8, moodsPinned = 0, moodsHidden = 0;
+    int barsX = -1, barsY = 8, barsPinned = 0, barsHidden = 0, barsDropped = 0;
+    int moodsX = -1, moodsY = 154, moodsPinned = 0, moodsHidden = 0;
     // Video. Resolution zero follows the monitor.
     int monitor = 0, mode = 2, res = 0, startFull = 1, vsync = 1, cap = 3, saveAway = 1, msaa = 1,
         brightness = 100;

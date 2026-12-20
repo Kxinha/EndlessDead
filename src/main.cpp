@@ -33,8 +33,10 @@ struct Hud {
     // Returns true when the layout must be saved.
     bool input(Room &room, Options &opts, const Pointer &mouse, float elapsed, bool keyboard) {
         bool save = inventory.input(room, opts, mouse, elapsed, keyboard);
-        save |= mini.input(opts, mouse, !inventory.covers() && !panels.covers());
-        save |= status.input(room, opts, mini.covers() ? Pointer{} : mouse, !inventory.covers() && !panels.covers());
+        // In the combat stance the small windows ignore the mouse: passing over them must not drop it.
+        const bool free = !inventory.covers() && !panels.covers() && !room.aiming;
+        save |= mini.input(opts, mouse, free);
+        save |= status.input(room, opts, mini.covers() ? Pointer{} : mouse, free);
         if (mini.clicked() || status.clicked())
             inventory.toggle(Inventory::BodyPage);
         const bool small = mini.covers() || status.covers();

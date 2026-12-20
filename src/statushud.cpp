@@ -2,7 +2,10 @@
 #include "healthpage.h"
 
 namespace {
-constexpr float pinSize = 18, barsW = 130, rowH = 9, cell = 34, gap = 4, moodsW = cell + 8;
+constexpr float pinSize = 18, barsW = 130, cell = 34, gap = 4, moodsW = cell + 8;
+
+// Height of a bar row: the whole list fits in the height of the small human figure.
+float rowOf(int count) { return std::min(16.f, (miniHealthH - 6) / std::max(1, count)); }
 
 void pin(float x, float y, Color color) {
     DrawRectangleRec({x - 3, y - 6, 6, 6}, color);
@@ -28,21 +31,26 @@ void StatusHud::choose(const Simulation &game, const Options &o) {
     });
 }
 Rectangle StatusHud::barsBox(const Options &o) const {
-    const float scale = canvasScale(o), x = o.barsX < 0 ? GetScreenWidth() / scale - barsW - 8 : o.barsX;
-    return {x, float(o.barsY), barsW, std::max(barCount * rowH + 6, pinSize + 2)};
+    // By default, left of the small human figure and as tall as it.
+    const float scale = canvasScale(o), x = o.barsX < 0 ? GetScreenWidth() / scale - miniHealthW - barsW - 13 : o.barsX;
+    return {x, float(o.barsY), barsW, std::max(barCount * rowOf(barCount) + 6, pinSize + 2)};
 }
 Rectangle StatusHud::moodsBox(const Options &o) const {
-    const float scale = canvasScale(o), x = o.moodsX < 0 ? GetScreenWidth() / scale - std::max(barsW, miniHealthW) - moodsW - 14 : o.moodsX;
+    // By default, under the small human figure, at the edge of the screen.
+    const float scale = canvasScale(o), x = o.moodsX < 0 ? GetScreenWidth() / scale - moodsW - 8 : o.moodsX;
     return {x, float(o.moodsY), moodsW, pinSize + moodCount * (cell + gap) + 2};
 }
-bool StatusHud::move(Window &w, int &x, int &y, int &pinned, Rectangle box, Vector2 at, const Pointer &mouse, bool enabled) {
+bool StatusHud::move(Window &w, int &x, int &y, int &pinned, Rectangle box, bool wide, Vector2 at, const Pointer &mouse, bool enabled) {
     bool save = false;
     if (w.held && w.moving) {
         x = int(std::max(0.f, at.x - w.grabbed.x)), y = int(std::max(0.f, at.y - w.grabbed.y));
         box.x = float(x), box.y = float(y);
     }
     w.inside = enabled && box.height > 10 && CheckCollisionPointRec(at, box);
-    w.overPin = w.inside && CheckCollisionPointRec(at, {box.x + box.width - pinSize, box.y, pinSize, pinSize});
+        // The pin of the narrow column of effects is centred on its top, so the whole top strip takes it.
+    const Rectangle pinBox = wide ? Rectangle{box.x + box.width - pinSize, box.y, pinSize, pinSize}
+                                  : Rectangle{box.x, box.y, box.width, pinSize};
+    w.overPin = w.inside && CheckCollisionPointRec(at, pinBox);
     if (w.inside && mouse.pressed) {
         if (w.overPin)
             pinned = !pinned, save = true;
@@ -63,8 +71,8 @@ bool StatusHud::input(const Simulation &game, Options &o, const Pointer &mouse, 
     at = {mouse.at.x / scale, mouse.at.y / scale};
     chosen = false;
     choose(game, o);
-    bool save = move(bars, o.barsX, o.barsY, o.barsPinned, barsBox(o), at, mouse, enabled && barCount);
-    save |= move(moods, o.moodsX, o.moodsY, o.moodsPinned, moodsBox(o), at, mouse, enabled && moodCount && !bars.held);
+    bool save = move(bars, o.barsX, o.barsY, o.barsPinned, barsBox(o), true, at, mouse, enabled && barCount);
+    save |= move(moods, o.moodsX, o.moodsY, o.moodsPinned, moodsBox(o), false, at, mouse, enabled && moodCount && !bars.held);
     // Kept on the screen, whatever its size.
     const Rectangle b = barsBox(o), m = moodsBox(o);
     if (o.barsX >= 0)
@@ -92,8 +100,8 @@ void StatusHud::draw(const Simulation &game, const Options &o, Font font) {
         float overY = 0;
         for (int k = 0; k < barCount; k++) {
             const int i = shownBars[k];
-            const float y = box.y + 3 + k * rowH;
-            needBar({box.x + 5, y + 1.5f, box.width - pinSize - 8, 6}, condition.level[i], needTint(i));
+            const float rowH = rowOf(barCount), y = box.y + 3 + k * rowH;
+            needBar({box.x + 5, y + 1.5f, box.width - pinSize - 8, std::min(8.f, rowH - 3)}, condition.level[i], needTint(i));
             if (bars.inside && !bars.held && !bars.overPin && at.y >= y && at.y < y + rowH)
                 over = i, overY = y;
         }

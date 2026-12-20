@@ -27,5 +27,5 @@ struct StatusHud {
     void choose(const Simulation &game, const Options &options);
     Rectangle barsBox(const Options &options) const;
     Rectangle moodsBox(const Options &options) const;
-    bool move(Window &w, int &x, int &y, int &pinned, Rectangle box, Vector2 at, const Pointer &mouse, bool enabled);
+    bool move(Window &w, int &x, int &y, int &pinned, Rectangle box, bool wide, Vector2 at, const Pointer &mouse, bool enabled);
 };

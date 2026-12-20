@@ -80,7 +80,7 @@ Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR[@METROS] [correr] [guarda] [
 
 Nos inventários (`--tela paineis` ou `inventario`), `--rato` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
 ```sh
-scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,330; 0.1s 850,330 esq; 0.3s 310,306 esq; 0.1s 310,306; 2s 500,540"
+scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 850,330; 0.1s 850,330 esq; 0.3s 310,306 esq; 0.1s 310,306; 2s 500,540"
 ```
 
 ### Simular sem janela
@@ -170,6 +170,8 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Nova opção:** campo `int` em `Options`, uma linha em `fields` (`src/options.cpp`) e o controle na aba, em `src/menu.cpp`. Salvar, carregar, limitar e restaurar saem da tabela. Aplique o efeito onde for usado. Não mostre opção que não faz nada.
 
+**Nova HUD (qualquer coisa desenhada sobre o jogo):** precisa seguir o tamanho escolhido pelo jogador (Small, Normal, Large). Desenhe dentro de `BeginMode2D` com zoom `canvasScale(options)`, em unidades, e divida o mouse pela mesma escala (modelo: `Panels::draw`). A área tem no mínimo 1280 x 720 unidades e cresce nos tamanhos menores: encoste nas bordas com `GetScreenWidth() / escala`, nunca com 1280 fixo. Linhas finas usam `Canvas::line`, senão somem no Small. Janela que o jogador move entra em `Options::resizeHud`. Inclua fotos com `--opcao hud_size=0`, `1` e `2`.
+
 **Novo modelo ou animação:** siga `modelos/LEIA.md`. O arquivo vai em `assets/`, sem subpasta, porque a atualização dos jogadores só lê arquivos soltos. A animação usa as medidas do esqueleto: nunca escreva tamanho de perna ou braço fixo em `pose.cpp`, use `rig`.
 
 **Nova postura ou ação:** uma linha na tabela de `src/stance.h`. O nome dela é o nome da animação e a palavra do trajeto. A tecla fica em `Room::frame`.
@@ -229,6 +231,7 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Dois inventários**, com os mesmos itens e regras. Os painéis do topo copiam o funcionamento dos do Project Zomboid (dois painéis que abrem com o mouse, um recipiente por vez, ícones ao lado, clique duplo, botões embaixo). Não use arte nem código dele. A janela completa (Tab) já foi aprovada e não deve virar cópia dos painéis. Com ela aberta, eles somem.
 - **Corpo na janela completa:** retrato do personagem no meio, quadrados em volta e barra rápida embaixo. Arrastar o retrato gira 360°. Ele é uma foto (`Portrait`), refeita só quando muda o que está vestido, a aparência ou o ângulo: nunca a cada quadro. Cada quadrado mostra o item principal e só abre as camadas com o mouse em cima. As roupas ainda não aparecem no retrato porque não têm modelo 3D (seção 5). Quando `Avatar` as desenhar, o retrato as mostra sozinho.
 - **Visual dos inventários:** plano e translúcido, sem degradê, com o laranja só como destaque. A opacidade segue a opção do jogador nos dois.
+- **Tamanho da HUD:** três opções, Small (70%), Normal (85%, padrão) e Large (100%), em Configurações, Geral (`hudSizes` em `src/options.h`). Os nomes em inglês foram pedidos assim. Toda HUD nova segue isso. Menu e configurações não são HUD. Em telas pequenas a redução para em 0,7 pixel por unidade, para o texto continuar legível.
 - **Barra rápida** guarda atalhos: o item fica no recipiente dele, e isso define o tempo para sacá-lo. A tecla põe nas mãos ou devolve.
 - **Sliders** andam de 1 em 1.
 

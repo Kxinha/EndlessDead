@@ -261,7 +261,7 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
         return;
 
     // Plain text only: white letters on the panel's dark backing, two aligned columns.
-    float s = std::max(1.f, GetScreenHeight() / 720.f) * o.hudScale * .01f;
+    float s = hudScaled(std::max(1.f, GetScreenHeight() / 720.f) * o.hudScale * .01f, o.hudSize);
     float size, step, gap, pad, names, values, titles, height, column, width;
     // Everything scales with s, so a panel taller than the window shrinks to fit in one more pass.
     for (int pass = 0; pass < 2; pass++) {

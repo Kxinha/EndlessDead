@@ -20,11 +20,10 @@ void fitted(const Canvas &c, const char *text, float x, float y, float size, flo
 void rightLabel(const Canvas &c, const char *text, float right, float y, float size, Color color);
 void bar(float x, float y, float w, float part);
 void star(float x, float y, Color color);
-float canvasScale(); // Screen pixels per unit of the 720-line canvas.
 
 constexpr float quickH = 36, quickW = 132; // One place of the quick bar, at the bottom of the screen.
-Rectangle quickPlace(int slot);
-int quickUnder(Vector2 at); // -1 outside the bar.
+Rectangle quickPlace(int slot, float scale);
+int quickUnder(Vector2 at, float scale); // -1 outside the bar.
 
 // Menu of the right button. It only sends orders.
 struct ItemMenu {
@@ -39,7 +38,7 @@ struct ItemMenu {
     bool strict = false; // Favourites never leave the body.
 
     void open(ItemId id, Vector2 at);
-    void draw(Simulation &game, const Canvas &c, const Pointer &mouse);
+    void draw(Simulation &game, const Canvas &c, const Pointer &mouse, float scale);
 
   private:
     Vector2 corner{};

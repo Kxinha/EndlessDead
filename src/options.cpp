@@ -1,6 +1,7 @@
 #include "options.h"
 #include "raylib.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <iterator>
@@ -18,22 +19,23 @@ constexpr Field fields[] = {
     {"explored", &Options::explored, 20, 90, General},
     {"pause_away", &Options::pauseAway, 0, 1, General},
     {"menu_scale", &Options::menuScale, 70, 110, General},
+    {"hud_size", &Options::hudSize, 0, 2, General},
     {"check_updates", &Options::checkUpdates, 0, 1, General},
     {"inventory_opacity", &Options::inventoryOpacity, 30, 100, General},
     {"inventory_x", &Options::inventoryX, -1, 4000, General},
-    {"inventory_y", &Options::inventoryY, 0, 700, General},
+    {"inventory_y", &Options::inventoryY, 0, 1000, General},
     {"inventory_w", &Options::inventoryW, 980, 4000, General},
-    {"inventory_h", &Options::inventoryH, 380, 720, General},
+    {"inventory_h", &Options::inventoryH, 380, 1030, General},
     {"pack_x", &Options::packX, -1, 4000, General},
-    {"pack_y", &Options::packY, 0, 700, General},
+    {"pack_y", &Options::packY, 0, 1000, General},
     {"pack_w", &Options::packW, 300, 1000, General},
-    {"pack_h", &Options::packH, 130, 690, General},
+    {"pack_h", &Options::packH, 130, 1000, General},
     {"pack_split", &Options::packSplit, 120, 900, General},
     {"pack_pinned", &Options::packPinned, 0, 1, General},
     {"loot_x", &Options::lootX, -1, 4000, General},
-    {"loot_y", &Options::lootY, 0, 700, General},
+    {"loot_y", &Options::lootY, 0, 1000, General},
     {"loot_w", &Options::lootW, 300, 1000, General},
-    {"loot_h", &Options::lootH, 130, 690, General},
+    {"loot_h", &Options::lootH, 130, 1000, General},
     {"loot_split", &Options::lootSplit, 120, 900, General},
     {"loot_pinned", &Options::lootPinned, 0, 1, General},
     {"monitor", &Options::monitor, 0, 31, Video},
@@ -84,6 +86,9 @@ void Options::load() {
     FILE *f = fopen("settings.ini", "r");
     if (!f)
         return;
+    const int wanted = hudSize;
+    hudSize = 2; // Files from before this option hold positions of the Large size.
+    bool sized = false;
     int old[12], count = 0;
     while (count < 12 && fscanf(f, "%d", &old[count]) == 1)
         count++;
@@ -103,12 +108,16 @@ void Options::load() {
         char line[128], key[64];
         int value;
         while (fgets(line, sizeof line, f))
-            if (sscanf(line, "%63[a-z_] = %d", key, &value) == 2)
+            if (sscanf(line, "%63[a-z_] = %d", key, &value) == 2) {
                 set(key, value);
+                sized = sized || !strcmp(key, "hud_size");
+            }
     }
     fclose(f);
     for (auto &field : fields)
         this->*field.value = std::clamp(this->*field.value, field.low, field.high);
+    if (!sized)
+        resizeHud(wanted);
     if (!keyFree(keyInventory))
         keyInventory = Options().keyInventory;
     if (!keyFree(keyQuick) || keyQuick == keyInventory)
@@ -126,6 +135,21 @@ void Options::reset(Tab tab) {
     for (auto &field : fields)
         if (field.tab == tab)
             this->*field.value = defaults.*field.value;
+}
+void Options::resizeHud(int size) {
+    const float k = hudSizes[hudSize] / hudSizes[size];
+    hudSize = size;
+    const struct {
+        int &x, &y, w;
+    } windows[] = {{inventoryX, inventoryY, inventoryW}, {packX, packY, packW}, {lootX, lootY, lootW}};
+    for (auto &at : windows) {
+        if (at.x >= 0) // Not centred.
+            at.x = std::max(0, int(roundf((at.x + at.w * .5f) * k - at.w * .5f)));
+        at.y = int(roundf(at.y * k));
+    }
+}
+float canvasScale(const Options &o) {
+    return hudScaled(std::max(.01f, std::min(GetScreenWidth() / 1280.f, GetScreenHeight() / 720.f)), o.hudSize);
 }
 bool Options::operator==(const Options &o) const {
     return std::all_of(std::begin(fields), std::end(fields),

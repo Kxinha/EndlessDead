@@ -6,7 +6,7 @@ passos --trajeto "inicio 5 3 0; 0.6s s 0; 0.6s w 0; 0.6s d 0; 0.6s sa 0; 0.6s - 
 canto-nw --pos -9,-7 --olhar 225 --zoom 55
 canto-se --pos 9,7 --olhar 0 --zoom 55
 sala --trajeto "inicio -3.5 0 90; 0.5s - 270; 0.5s - 0; 0.5s - 90" --zoom 55 --tamanho 1600x900
-painel --opcao show_player=1 --opcao show_world=1 --opcao brightness=140 --olhar 45
+painel --opcao show_player=1 --opcao show_world=1 --opcao brightness=140 --olhar 45 --opcao hud_size=2
 inicio --tela inicio
 geral --tela geral
 video --tela video
@@ -35,18 +35,29 @@ mulher-guarda --personagem mulher --trajeto "inicio 3 3 60; 0.6s - 60 agachado; 
 olhar-parado --trajeto "inicio 3 3 0; 0.5s - 0@4; 0.5s - 0@0.6; 0.5s - 60@1; 0.5s - 100@3; 0.5s - 250@1.2; 0.5s - 250@1 agachado; 0.5s - 300@1 guarda" --fotos 16 --tamanho 480x400 --zoom 315
 olhar-correndo --personagem mulher --trajeto "inicio -6 3 90; 0.8s d 90@3 correr; 0.6s d 20@2 correr; 0.6s d 160@2 correr; 0.6s d 270@2 correr; 0.4s d 40@1 correr" --fotos 16 --tamanho 480x400 --zoom 315
 itens-no-chao --pos -3.4,-0.6 --olhar 0 --zoom 120
-paineis --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.2s 640,400; 0.3s 500,8; 0.2s 500,100; 0.2s 900,8; 0.2s 800,100"
-paineis-pegar --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 720,121 esq; 0.3s 624,136 esq; 0.2s 624,136 esq; 0.1s 624,136; 2s 624,141; 0.1s 624,141 esq; 0.1s 500,60"
-paineis-grupo --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 652,77; 0.1s 652,77 esq; 0.1s 700,99; 0.1s 700,99 esq; 0.1s 700,143; 0.1s 700,143 esq shift; 0.1s 700,143 shift"
-paineis-recusa --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 700,143; 0.1s 700,143 esq; 0.1s 700,55 ctrl; 0.1s 700,55 esq ctrl; 0.3s 560,300 esq; 0.2s 624,104 esq"
-paineis-menu --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 700,143 dir; 0.2s 730,170"
-paineis-chao --tela paineis --pos -3.4,0.3 --olhar 0 --tamanho 1920x1080 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --rato "0.2s 1200,130"
-inventario --tela inventario --pos -3.4,-1.4 --olhar 180
-inventario-camadas --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 112,240; 0.35s 112,240; 0.1s 310,372; 0.3s 310,372; 0.1s 212,130; 0.25s 212,130"
-inventario-girar --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.2s 212,270; 0.1s 212,270 esq; 0.6s 330,270 esq; 0.1s 330,270; 0.2s 212,500"
-inventario-vestir --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 850,380; 0.1s 850,380 esq; 0.4s 212,130 esq; 0.2s 212,130 esq; 0.1s 212,130; 2s 600,580"
-inventario-chao --tela inventario --pos -3.4,0.3 --olhar 0 --opcao inventory_opacity=50
-inventario-varios --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 850,155; 0.1s 850,155 esq ctrl; 0.1s 850,180 ctrl; 0.1s 850,180 esq ctrl; 0.1s 850,255 ctrl; 0.1s 850,255 esq ctrl; 0.4s 500,180 esq; 0.2s 500,180 esq; 0.1s 500,180; 3s 640,560"
-inventario-recusa --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,330; 0.1s 850,330 esq; 0.3s 500,180 esq; 0.2s 500,180 esq"
-inventario-menu --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,155; 0.1s 850,155 dir; 0.2s 870,215"
-inventario-estreito --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao inventory_w=980 --opcao inventory_h=400 --rato "0.1s 600,120; 0.1s 600,120 esq; 0.2s 600,160"
+paineis --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.2s 640,400; 0.3s 500,8; 0.2s 500,100; 0.2s 900,8; 0.2s 800,100" --opcao hud_size=2
+paineis-pegar --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 720,121 esq; 0.3s 624,136 esq; 0.2s 624,136 esq; 0.1s 624,136; 2s 624,141; 0.1s 624,141 esq; 0.1s 500,60" --opcao hud_size=2
+paineis-grupo --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 652,77; 0.1s 652,77 esq; 0.1s 700,99; 0.1s 700,99 esq; 0.1s 700,143; 0.1s 700,143 esq shift; 0.1s 700,143 shift" --opcao hud_size=2
+paineis-recusa --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 700,143; 0.1s 700,143 esq; 0.1s 700,55 ctrl; 0.1s 700,55 esq ctrl; 0.3s 560,300 esq; 0.2s 624,104 esq" --opcao hud_size=2
+paineis-menu --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 700,143 dir; 0.2s 730,170" --opcao hud_size=2
+paineis-chao --tela paineis --pos -3.4,0.3 --olhar 0 --tamanho 1920x1080 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --rato "0.2s 1200,130" --opcao hud_size=2
+inventario --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2
+inventario-camadas --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 112,240; 0.35s 112,240; 0.1s 310,372; 0.3s 310,372; 0.1s 212,130; 0.25s 212,130" --opcao hud_size=2
+inventario-girar --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.2s 212,270; 0.1s 212,270 esq; 0.6s 330,270 esq; 0.1s 330,270; 0.2s 212,500" --opcao hud_size=2
+inventario-vestir --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 850,380; 0.1s 850,380 esq; 0.4s 212,130 esq; 0.2s 212,130 esq; 0.1s 212,130; 2s 600,580" --opcao hud_size=2
+inventario-chao --tela inventario --pos -3.4,0.3 --olhar 0 --opcao inventory_opacity=50 --opcao hud_size=2
+inventario-varios --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 850,155; 0.1s 850,155 esq ctrl; 0.1s 850,180 ctrl; 0.1s 850,180 esq ctrl; 0.1s 850,255 ctrl; 0.1s 850,255 esq ctrl; 0.4s 500,180 esq; 0.2s 500,180 esq; 0.1s 500,180; 3s 640,560" --opcao hud_size=2
+inventario-recusa --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,330; 0.1s 850,330 esq; 0.3s 500,180 esq; 0.2s 500,180 esq" --opcao hud_size=2
+inventario-menu --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,155; 0.1s 850,155 dir; 0.2s 870,215" --opcao hud_size=2
+inventario-estreito --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao inventory_w=980 --opcao inventory_h=400 --rato "0.1s 600,120; 0.1s 600,120 esq; 0.2s 600,160" --opcao hud_size=2
+hud-small-1366x768 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=0 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
+hud-small-1920x1080 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=0 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
+hud-small-tab --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=0
+hud-normal-1366x768 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=1 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
+hud-normal-1920x1080 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=1 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
+hud-normal-tab --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=1
+hud-large-1366x768 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=2 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
+hud-large-1920x1080 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
+hud-large-tab --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=2
+hud-small-janela --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1024x768 --opcao hud_size=0
+hud-small-mover --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=0 --rato "0.1s 765,266; 0.1s 765,266 esq; 0.3s 340,93 esq; 0.5s 340,93 esq; 0.1s 340,93; 1.2s 500,108; 0.1s 500,108 dir; 0.3s 520,140"

@@ -68,7 +68,7 @@ O item **Atualizar** do menu compara os arquivos prontos de `bin/` na branch `ma
 
 ## Configurações
 
-- **Geral**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, opacidade do inventário, pausa ao perder o foco e busca de atualização ao abrir.
+- **Geral**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, tamanho da HUD (Small, Normal ou Large: inventários, barra rápida, menus do item e painel de desempenho), opacidade do inventário, pausa ao perder o foco e busca de atualização ao abrir.
 - **Vídeo**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
 - **Controles**: correr segurando ou alternando Shift, sensibilidade e direção da roda teclas dos dois inventários e lista de comandos. No modo alternado, parar encerra a corrida.
 - **Som**: quatro volumes guardados para a futura integração de áudio. Ainda não há reprodução.

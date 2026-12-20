@@ -54,14 +54,13 @@ void star(float x, float y, Color color) {
         DrawLineEx({x + sinf(a) * 5.5f, y - cosf(a) * 5.5f}, {x + sinf(b) * 5.5f, y - cosf(b) * 5.5f}, 1.4f, color);
     }
 }
-float canvasScale() { return std::max(.01f, std::min(GetScreenWidth() / 1280.f, GetScreenHeight() / 720.f)); }
-Rectangle quickPlace(int slot) {
-    float scale = canvasScale(), left = (GetScreenWidth() / scale - quickW * Carrier::quickSlots) / 2;
+Rectangle quickPlace(int slot, float scale) {
+    float left = (GetScreenWidth() / scale - quickW * Carrier::quickSlots) / 2;
     return {left + slot * quickW + 2, GetScreenHeight() / scale - quickH - 8, quickW - 4, quickH};
 }
-int quickUnder(Vector2 at) {
+int quickUnder(Vector2 at, float scale) {
     for (int i = 0; i < Carrier::quickSlots; i++)
-        if (CheckCollisionPointRec(at, quickPlace(i)))
+        if (CheckCollisionPointRec(at, quickPlace(i, scale)))
             return i;
     return -1;
 }
@@ -78,7 +77,7 @@ void ItemMenu::send(Simulation &game, Place to, bool half) {
         if (const Item *it = game.items.get(picks[i].item))
             game.carrier.order({picks[i].item, half ? (it->count + 1) / 2 : picks[i].count, to});
 }
-void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse) {
+void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, float scale) {
     Items &items = game.items;
     Carrier &me = game.carrier;
     if (!items.get(item)) {
@@ -120,7 +119,6 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse) {
     for (int i = 0; i < most; i++)
         if (names[i])
             n++, w = std::max(w, c.width(names[i], 17) + (i >= Count ? lead : 0) + 28);
-    float scale = canvasScale();
     float x = std::min(corner.x, GetScreenWidth() / scale - w - 4), y = std::min(corner.y, GetScreenHeight() / scale - n * row - 4);
     DrawRectangleRec({x, y, w, n * row}, {8, 8, 8, 250});
     int picked = -1;
@@ -137,7 +135,7 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse) {
         if (over && mouse.pressed)
             picked = i;
     }
-    DrawRectangleLinesEx({x, y, w, n * row}, 1, faint);
+    DrawRectangleLinesEx({x, y, w, n * row}, c.line, faint);
     Place there = mine ? away : take;
     int free = 0;
     while (free < Carrier::quickSlots - 1 && items.get(me.quick[free]))

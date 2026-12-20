@@ -27,7 +27,7 @@ bool Panels::strong(int side) const {
     return !sides[side].members.empty() || (side == 0 && !sides[1].members.empty());
 }
 Panels::Frame Panels::frame(const Options &o, int side) const {
-    float scale = canvasScale(), width = GetScreenWidth() / scale, height = GetScreenHeight() / scale;
+    float scale = canvasScale(o), width = GetScreenWidth() / scale, height = GetScreenHeight() / scale;
     float w = std::min(width, float(side ? o.lootW : o.packW)), h = std::min(height, float(side ? o.lootH : o.packH));
     int x = side ? o.lootX : o.packX, y = side ? o.lootY : o.packY;
     float left = x >= 0 ? x : side ? width / 2 : width / 2 - w;
@@ -107,7 +107,7 @@ void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, flo
         Rectangle r{f.list.x + 1, f.list.y + i * rowH - s.scroll, f.list.width - 1, rowH};
         const bool worn = item && item->place.kind == Place::Worn && side == 0;
         if (worn && !divided && i) // What is worn comes last, after a line.
-            DrawRectangleRec({r.x, r.y - 1, r.width, 1}, Fade(WHITE, .14f));
+            DrawRectangleRec({r.x, r.y - 1, r.width, c.line}, Fade(WHITE, .14f));
         divided = divided || worn;
         if (!item || r.y + rowH < f.list.y || r.y > f.list.y + f.list.height)
             continue;
@@ -179,7 +179,7 @@ void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, flo
     if (drag == Boxing && from == side) {
         Rectangle box{std::min(grabbed.x, mouse.at.x), std::min(grabbed.y, mouse.at.y), fabsf(grabbed.x - mouse.at.x), fabsf(grabbed.y - mouse.at.y)};
         DrawRectangleRec(box, Fade(accent, .1f));
-        DrawRectangleLinesEx(box, 1, Fade(accent, .7f));
+        DrawRectangleLinesEx(box, c.line, Fade(accent, .7f));
     }
     EndScissorMode();
     if (slides) {
@@ -313,12 +313,12 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
     auto title = [&](const char *name, float x, bool over, bool sorted) {
         c.label(name, x, h.y + 3, textSize, over ? WHITE : sorted ? paper : muted);
         if (sorted)
-            DrawRectangleRec({x, h.y + headH - 2, c.width(name, textSize), 1}, accent);
+            DrawRectangleRec({x, h.y + headH - 2, c.width(name, textSize), c.line}, accent);
     };
     title("Item", h.x + iconEnd + 7, overName, s.order <= NameDown);
     title("Categoria", f.split + 7, overKind, s.order == KindUp || s.order == KindDown);
     if (overSplit || (drag == Splitting && from == side))
-        DrawRectangleRec({f.split, h.y, 1, f.list.y + f.list.height - h.y}, accent);
+        DrawRectangleRec({f.split, h.y, c.line, f.list.y + f.list.height - h.y}, accent);
     if (s.order < KgUp) {
         bool kind = s.order >= KindUp, up = s.order == NameUp || s.order == KindUp;
         float ax = (kind ? f.split : h.x + iconEnd) + 18 + c.width(kind ? "Categoria" : "Item", textSize), ay = h.y + 11;
@@ -383,14 +383,14 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         DrawLineEx({right - 4 - i * 4.f, f.foot.y + footH - 2}, {right - 2, f.foot.y + footH - 4 - i * 4.f}, 1, overGrip ? accent : faint);
     if (overFoot && !overGrip)
         DrawRectangleRec({f.foot.x, f.foot.y + footH - 2, f.foot.width, 2}, accent);
-    DrawRectangleLinesEx(f.all, 1, Fade(WHITE, .12f));
+    DrawRectangleLinesEx(f.all, c.line, Fade(WHITE, .12f));
     if (s.help) {
         static const char *const lines[] = {"Clique duplo: pegar, ou usar o que já é seu", "Arrastar: para o outro painel, um ícone ou o chão",
                                             "Ctrl ou Shift+clique: vários de uma vez", "Roda sobre os ícones, ou Ctrl+roda: outro recipiente",
                                             "Botão direito: mais opções", "Alfinete: manter o painel aberto"};
         Rectangle box{f.all.x, f.all.y + f.all.height + 2, f.all.width, 8 + 6 * 19};
         DrawRectangleRec(box, {0, 0, 0, 215});
-        DrawRectangleLinesEx(box, 1, edge);
+        DrawRectangleLinesEx(box, c.line, edge);
         for (int i = 0; i < 6; i++)
             fitted(c, lines[i], box.x + 8, box.y + 5 + i * 19, textSize, box.width - 14, paper);
     }
@@ -413,7 +413,7 @@ void Panels::drawHeld(const Simulation &game, const Canvas &c, const Options &o)
         } else if (mouse.at.y >= f.head.y && mouse.at.y < f.controls.y)
             target = sides[i].place;
     }
-    const bool quick = quickUnder(mouse.at) >= 0;
+    const bool quick = quickUnder(mouse.at, canvasScale(o)) >= 0;
     if (!over && !quick)
         target = floorPlace;
     if (!heldFor.same(target) || heldVersion != game.items.version()) {
@@ -458,9 +458,9 @@ void Panels::drawHeld(const Simulation &game, const Canvas &c, const Options &o)
         c.label(text, mouse.at.x + 21, mouse.at.y - 24, textSize, why ? warning : paper);
     }
 }
-void Panels::drawTip(const Simulation &game, const Canvas &c) const {
+void Panels::drawTip(const Simulation &game, const Canvas &c, float scale) const {
     const Items &items = game.items;
-    const float width = GetScreenWidth() / canvasScale();
+    const float width = GetScreenWidth() / scale;
     char lines[5][80];
     int n = 0;
     if (tip)
@@ -482,7 +482,7 @@ void Panels::drawTip(const Simulation &game, const Canvas &c) const {
         w = std::max(w, c.width(lines[i], textSize) + 16);
     float x = std::min(mouse.at.x + 18, width - w - 2), y = mouse.at.y + 18;
     DrawRectangleRec({x, y, w, n * 18.f + 8}, {0, 0, 0, 225});
-    DrawRectangleLinesEx({x, y, w, n * 18.f + 8}, 1, edge);
+    DrawRectangleLinesEx({x, y, w, n * 18.f + 8}, c.line, edge);
     for (int i = 0; i < n; i++)
         c.label(lines[i], x + 8, y + 4 + i * 18, textSize, i ? muted : paper);
 }
@@ -499,7 +499,7 @@ void Panels::drawSort(const Canvas &c) {
         if (over && mouse.pressed)
             sides[sortMenu].order = i ? KgDown : KgUp, dirty = true;
     }
-    DrawRectangleLinesEx({sortAt.x, sortAt.y, w, 48}, 1, edge);
+    DrawRectangleLinesEx({sortAt.x, sortAt.y, w, 48}, c.line, edge);
     if (mouse.pressed)
         sortMenu = -1;
 }
@@ -508,10 +508,10 @@ void Panels::draw(Simulation &game, Options &o, Font font) {
     if (!on)
         return;
     rebuild(game); // The simulation ran after the input.
-    const float scale = canvasScale();
+    const float scale = canvasScale(o);
     const bool menuOpen = menu.item, sortOpen = sortMenu >= 0, busy = menuOpen || sortOpen;
     int *unused = nullptr;
-    Canvas c{font, mouse.at, mouse.pressed && !busy, busy, unused};
+    Canvas c{font, mouse.at, mouse.pressed && !busy, busy, unused, std::max(1.f, 1 / scale)};
     BeginMode2D({{0, 0}, {0, 0}, 0, scale});
     for (int i : {0, 1})
         if (sides[i].visible)
@@ -521,11 +521,11 @@ void Panels::draw(Simulation &game, Options &o, Font font) {
         tip = nullptr;
         hovered = 0;
     } else if (!drag && !busy)
-        drawTip(game, c);
+        drawTip(game, c, scale);
     if (mouse.released)
-        release(game);
+        release(game, scale);
     if (menuOpen)
-        menu.draw(game, c, mouse);
+        menu.draw(game, c, mouse, scale);
     if (sortOpen)
         drawSort(c);
     EndMode2D();

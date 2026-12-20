@@ -102,7 +102,7 @@ struct Panels {
     void send(Simulation &game, std::vector<Order> &orders, Place to);
     void press(Simulation &game, int side, int row, bool arrow);
     void twice(Simulation &game, int side, int row);
-    void release(Simulation &game);
+    void release(Simulation &game, float scale);
     void openMenu(const Simulation &game, int side, int row, ItemId item);
     bool shares(const Simulation &game, int side, int type) const;
     void transfer(Simulation &game, int side, int what);
@@ -110,6 +110,6 @@ struct Panels {
     void drawRows(Simulation &game, const Frame &f, Canvas &c, int side, float scale, bool matching);
     void drawRow(const Simulation &game, const Canvas &c, const Side &side, const Row &row, Rectangle r, float split, bool dragged) const;
     void drawHeld(const Simulation &game, const Canvas &c, const Options &options);
-    void drawTip(const Simulation &game, const Canvas &c) const;
+    void drawTip(const Simulation &game, const Canvas &c, float scale) const;
     void drawSort(const Canvas &c);
 };

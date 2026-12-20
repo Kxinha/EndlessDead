@@ -347,7 +347,7 @@ void Panels::press(Simulation &game, int side, int i, bool arrow) {
     heldFor = {};
     heldVersion = 0;
 }
-void Panels::release(Simulation &game) {
+void Panels::release(Simulation &game, float scale) {
     Side &s = sides[from];
     if (drag == Holding && !moved && !mouse.ctrl && !mouse.shift && pressedPicked && pressed >= 0 && pressed < int(s.rows.size())) {
         s.picked.clear();
@@ -355,7 +355,7 @@ void Panels::release(Simulation &game) {
     } else if (drag == Holding && moved) {
         std::vector<Order> orders;
         gather(game, s, orders);
-        int quick = quickUnder(mouse.at);
+        int quick = quickUnder(mouse.at, scale);
         if (quick >= 0 && !orders.empty())
             game.carrier.assign(game.items, quick, orders[0].item);
         else if (target.kind && !orders.empty() && !target.same(s.place))
@@ -444,7 +444,7 @@ bool Panels::escape() {
 }
 bool Panels::input(Simulation &game, Options &o, const Pointer &pointer, float elapsed, bool enabled, bool keyboard) {
     clock += elapsed;
-    float scale = canvasScale();
+    float scale = canvasScale(o);
     mouse = pointer;
     mouse.at = {pointer.at.x / scale, pointer.at.y / scale};
     bool save = layoutChanged;
@@ -514,7 +514,7 @@ bool Panels::input(Simulation &game, Options &o, const Pointer &pointer, float e
             w = std::clamp(int(mouse.at.x - f.all.x + grabbed.x), 300, 1000);
         }
         if (drag == Sizing || drag == Stretching)
-            h = std::clamp(int(mouse.at.y - f.all.y + grabbed.y), 130, 690);
+            h = std::clamp(int(mouse.at.y - f.all.y + grabbed.y), 130, 1000);
         if (drag == Splitting)
             split = int(mouse.at.x - f.all.x);
     }

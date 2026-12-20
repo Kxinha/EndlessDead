@@ -198,7 +198,7 @@ bool Inventory::escape() {
     return true;
 }
 bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, bool keyboard) {
-    float w = GetScreenWidth(), h = GetScreenHeight(), scale = canvasScale();
+    float w = GetScreenWidth(), h = GetScreenHeight(), scale = canvasScale(o);
     float width = w / scale, height = h / scale;
     mouse = pointer;
     mouse.at = {pointer.at.x / scale, pointer.at.y / scale};
@@ -264,7 +264,7 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, bool
         o.inventoryW = int(mouse.at.x - o.inventoryX + grabbed.x), o.inventoryH = int(mouse.at.y - o.inventoryY + grabbed.y);
     // Always whole on the screen, also after the resolution changes.
     o.inventoryW = std::clamp(o.inventoryW, 980, std::max(980, int(width)));
-    o.inventoryH = std::clamp(o.inventoryH, 380, 720);
+    o.inventoryH = std::clamp(o.inventoryH, 380, std::max(380, int(height)));
     o.inventoryX = std::clamp(o.inventoryX, 0, std::max(0, int(width) - o.inventoryW));
     o.inventoryY = std::clamp(o.inventoryY, 0, std::max(0, int(height) - o.inventoryH));
     Rectangle window{float(o.inventoryX), float(o.inventoryY), float(o.inventoryW), float(o.inventoryH)};
@@ -281,7 +281,7 @@ void Inventory::drawCell(Simulation &game, const Canvas &c, Rectangle r, int ico
     const Carrier &me = game.carrier;
     const Item *item = game.items.get(id);
     DrawRectangleRec(r, id && chosen(id) ? Fade(accent, .25f) : Fade(WHITE, over ? .12f : item ? .07f : .03f));
-    DrawRectangleLinesEx(r, 1, over ? accent : item ? Fade(accent, .5f) : edge);
+    DrawRectangleLinesEx(r, c.line, over ? accent : item ? Fade(accent, .5f) : edge);
     const float gap = r.width * .1f;
     if (item || icon < 0)
         drawIcon(item ? item->type : icon, r.x + gap, r.y + gap, r.width - 2 * gap);
@@ -400,7 +400,7 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
     float left = std::min(begin.x, end.x), right = std::max(begin.x, end.x) + size;
     if (count > 1) {
         DrawRectangleRec({left - 4, begin.y - 4, right - left + 8, size + 8}, {10, 10, 10, 235});
-        DrawRectangleLinesEx({left - 4, begin.y - 4, right - left + 8, size + 8}, 1, faint);
+        DrawRectangleLinesEx({left - 4, begin.y - 4, right - left + 8, size + 8}, c.line, faint);
     }
     Slot at = group.slots[0];
     for (int k = 0; k < count; k++) {
@@ -444,7 +444,7 @@ void Inventory::drawPanel(Simulation &game, const Canvas &c, Panel &panel, Recta
         bool title = &head == heads, over = c.hover(head.x - 5, a.y, head.w + 10, 22);
         c.label(head.name, head.x, a.y + 3, 16, title ? accent : over ? WHITE : sort == head.sort ? paper : muted);
         if (!title && sort == head.sort)
-            DrawRectangleRec({head.x, a.y + 21, head.w, 1}, accent);
+            DrawRectangleRec({head.x, a.y + 21, head.w, c.line}, accent);
         if (over && c.click) // A second click returns to the order by kind.
             sort = sort == head.sort ? ByKind : head.sort, dirty = true;
     }
@@ -631,7 +631,7 @@ void Inventory::drawDrag(Simulation &game, const Canvas &c) {
         snprintf(line + n, sizeof line - n, ": %s", why);
     float w = c.width(line, 17) + 46, x = mouse.at.x + 14, y = mouse.at.y + 12;
     DrawRectangleRec({x, y, w, 27}, {8, 8, 8, 240});
-    DrawRectangleLinesEx({x, y, w, 27}, 1, why ? warning : accent);
+    DrawRectangleLinesEx({x, y, w, 27}, c.line, why ? warning : accent);
     drawIcon(item->type, x + 7, y + 2, 23);
     c.label(line, x + 36, y + 5, 17, why ? warning : paper);
 }
@@ -645,7 +645,7 @@ void Inventory::drawQuick(Simulation &game, const Canvas &c, float width) {
         ItemId id = items.get(me.quick[i]) ? me.quick[i] : 0;
         bool over = open && c.hover(r.x, r.y, r.width, r.height), held = id && id == hands;
         DrawRectangleRec(r, {0, 0, 0, (unsigned char)(id || open ? 130 : 60)});
-        DrawRectangleLinesEx(r, 1, held || over ? accent : Fade(WHITE, id ? .22f : .1f));
+        DrawRectangleLinesEx(r, c.line, held || over ? accent : Fade(WHITE, id ? .22f : .1f));
         c.label(TextFormat("%d", i + 1), r.x + 7, r.y + 9, 16, held ? accent : faint);
         if (id) {
             drawIcon(items.get(id)->type, r.x + 18, r.y + 5, 26);
@@ -669,10 +669,10 @@ void Inventory::drawQuick(Simulation &game, const Canvas &c, float width) {
 void Inventory::draw(Simulation &game, Avatar &avatar, Options &o, Font font) {
     if (open)
         portrait.refresh(avatar, game);
-    float w = GetScreenWidth(), h = GetScreenHeight(), scale = canvasScale(), width = w / scale;
+    float w = GetScreenWidth(), h = GetScreenHeight(), scale = canvasScale(o), width = w / scale;
     int *unused = nullptr;
     // An open menu takes the click.
-    Canvas c{font, mouse.at, mouse.pressed && !menu.item, menu.item != 0, unused};
+    Canvas c{font, mouse.at, mouse.pressed && !menu.item, menu.item != 0, unused, std::max(1.f, 1 / scale)};
     BeginMode2D({{0, 0}, {0, 0}, 0, scale});
     hovered = 0;
     targetQuick = -1;
@@ -692,7 +692,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, Options &o, Font font) {
         Rectangle box{right - 300, win.y + 6, 240, 28};
         bool overBox = c.hover(box.x, box.y, box.width, box.height), overX = c.hover(right - 42, win.y + 4, 34, 32);
         DrawRectangleRec(box, {0, 0, 0, 160});
-        DrawRectangleLinesEx(box, 1, typing ? accent : overBox ? muted : edge);
+        DrawRectangleLinesEx(box, c.line, typing ? accent : overBox ? muted : edge);
         bool blink = typing && int(GetTime() * 2) % 2 == 0;
         if (search[0] || typing)
             c.label(TextFormat("%s%s", search, blink ? "|" : ""), box.x + 10, box.y + 5, 17, paper);
@@ -724,20 +724,20 @@ void Inventory::draw(Simulation &game, Avatar &avatar, Options &o, Font font) {
         drawWorn(game, c, {win.x + 4, top, wornW - 8, tall});
         drawPanel(game, c, panels[0], {win.x + wornW + 4, top, half, tall}, scale);
         drawPanel(game, c, panels[1], {win.x + wornW + half + 10, top, half, tall}, scale);
-        DrawRectangleRec({win.x + wornW, top, 1, tall}, edge);
-        DrawRectangleRec({win.x + wornW + half + 7, top, 1, tall}, edge);
+        DrawRectangleRec({win.x + wornW, top, c.line, tall}, edge);
+        DrawRectangleRec({win.x + wornW + half + 7, top, c.line, tall}, edge);
         float foot = win.y + win.height - footH;
-        DrawRectangleRec({win.x, foot, win.width, 1}, edge);
+        DrawRectangleRec({win.x, foot, win.width, c.line}, edge);
         drawFooter(game, c, {win.x, foot, win.width, footH});
         for (int i = 0; i < 3; i++)
             DrawLineEx({end.x - 5 - i * 4.f, end.y - 3}, {end.x - 3, end.y - 5 - i * 4.f}, 1, overCorner || sizing ? accent : faint);
-        DrawRectangleLinesEx(win, 1, edge);
+        DrawRectangleLinesEx(win, c.line, edge);
         if (overX && c.click)
             open = inside = typing = false;
     }
     drawQuick(game, c, width);
     if (open && menu.item)
-        menu.draw(game, c, mouse);
+        menu.draw(game, c, mouse, scale);
     if (open && dragging)
         drawDrag(game, c);
     if (open && mouse.released)

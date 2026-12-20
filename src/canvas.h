@@ -13,6 +13,7 @@ struct Canvas {
     Vector2 mouse;
     bool click, blocked;
     int *&drag;
+    float line = 1; // Width of a thin line: one unit, or one pixel where a unit is smaller.
 
     bool hover(float x, float y, float w, float h) const {
         return !blocked && CheckCollisionPointRec(mouse, {x, y, w, h});
@@ -27,7 +28,7 @@ struct Canvas {
     bool button(const char *text, float x, float y, float w, bool enabled = true, bool strong = false) const {
         bool over = enabled && hover(x, y, w, 34);
         DrawRectangleRec({x, y, w, 34}, over ? accent : fill);
-        DrawRectangleLinesEx({x, y, w, 34}, 1, strong && enabled ? accent : edge);
+        DrawRectangleLinesEx({x, y, w, 34}, line, strong && enabled ? accent : edge);
         centered(text, x + w / 2, y + 7, 19, over ? BLACK : enabled ? paper : faint);
         return over && click;
     }

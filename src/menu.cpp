@@ -137,13 +137,19 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.percent("Tamanho da bolha", b, y + 22, row, o.bubble, 90, 180);
             c.percent("Luz das áreas já exploradas", b, y + 84, row, o.explored, 20, 90);
             y += 182;
-            c.group("Interface", left, y, col, 92);
+            c.group("Interface", left, y, col, 152);
             c.percent("Tamanho das configurações", a, y + 22, row, o.menuScale, 70, 110);
+            c.label("Tamanho da HUD no jogo", a, y + 88, 19, muted);
+            int size = o.hudSize;
+            for (int i = 0; i < 3; i++)
+                c.radio(hudNames[i], a + i * 156, y + 118, size, i);
+            if (size != o.hudSize)
+                o.resizeHud(size);
             c.group("Jogo", right, y, col, 92);
             c.check("Pausar quando a janela perder o foco", b, y + 36, o.pauseAway);
+            c.group("Atualização", left, y + 182, col, 76);
+            c.check("Procurar atualização no GitHub ao abrir", a, y + 212, o.checkUpdates);
             y += 122;
-            c.group("Atualização", left, y, col, 76);
-            c.check("Procurar atualização no GitHub ao abrir", a, y + 30, o.checkUpdates);
             c.group("Inventário", right, y, col, 92);
             c.percent("Opacidade do fundo", b, y + 22, row, o.inventoryOpacity, 30, 100);
         } else if (tab == Video) {

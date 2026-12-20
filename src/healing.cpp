@@ -1,27 +1,55 @@
 #include "icons.h"
 #include "inventory.h"
 
-// Health page of the window: every healing item you carry or can reach, whatever container it is in.
+// Health page of the window: what treats the character, carried or within reach, whatever container it is in.
 void Inventory::findHealing(const Simulation &game) {
     const Items &items = game.items;
     const Carrier &me = game.carrier;
     healing.clear();
     items.each([&](ItemId id, const Item &item) {
-        if (itemTypes[item.type].category == Medical && me.reaches(items, game.world, item.place))
+        const int why = urgency.reason(itemTypes[item.type]);
+        if (why >= 0 && (everything || urgency.of[why]) && me.reaches(items, game.world, item.place))
             healing.push_back(id);
     });
     std::sort(healing.begin(), healing.end(), [&](ItemId a, ItemId b) {
         const Item &p = *items.get(a), &q = *items.get(b);
         const bool mine = items.onBody(p.place, me.who), other = items.onBody(q.place, me.who);
-        return mine != other ? mine : p.type != q.type ? p.type < q.type : a < b;
+        const int s = urgency.of[urgency.reason(itemTypes[p.type])], r = urgency.of[urgency.reason(itemTypes[q.type])];
+        return mine != other ? mine : s != r ? s > r : p.type != q.type ? p.type < q.type : a < b;
     });
 }
-void Inventory::drawHealing(Simulation &game, const Canvas &c, Rectangle a, float scale) {
+void Inventory::drawHealing(Simulation &game, const Canvas &c, Options &o, Rectangle a, float scale) {
     const Items &items = game.items;
     const Carrier &me = game.carrier;
     constexpr float rowH = 36, headH = 24;
-    c.label("ITENS DE CURA", a.x + 8, a.y + 3, 16, c.accent);
-    const Rectangle list{a.x, a.y + 24, a.width, a.height - 24};
+    c.label("ITENS DE TRATAMENTO", a.x + 8, a.y + 3, 16, c.accent);
+    float x = a.x + 8;
+    for (int all : {0, 1}) {
+        const char *name = all ? "Todos" : "Em necessidade";
+        const Rectangle r{x, a.y + 24, c.width(name, 15) + 14, 22};
+        const bool over = c.hover(r.x, r.y, r.width, r.height), on = o.treatAll == all;
+        DrawRectangleRec(r, on ? Fade(c.accent, .22f) : Fade(WHITE, over ? .1f : .04f));
+        DrawRectangleLinesEx(r, c.line, on || over ? c.accent : edge);
+        c.label(name, r.x + 7, r.y + 3, 15, on || over ? paper : muted);
+        if (over && c.click && !on) {
+            o.treatAll = all;
+            changed = true;
+            healingScroll = 0;
+            selection.clear(); // Nothing hidden stays selected.
+        }
+        x += r.width + 5;
+    }
+    const Urgency now(game.condition, game.health);
+    if (!(now == urgency) || everything != bool(o.treatAll)) {
+        urgency = now, everything = o.treatAll;
+        findHealing(game);
+    }
+    const Rectangle list{a.x, a.y + 52, a.width, a.height - 52};
+    if (!everything && !urgency.any()) {
+        fitted(c, "Nada para tratar agora", list.x + 10, list.y + 6, 17, list.width - 20, muted);
+        healingScroll = 0;
+        return;
+    }
     const bool overList = c.hover(list.x, list.y, list.width, list.height);
     const float total = 2 * headH + rowH * float(std::max<size_t>(healing.size(), 1)) + rowH;
     if (overList)
@@ -62,10 +90,13 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Rectangle a, floa
             const float room = r.width - 50 - c.width(count, 17);
             fitted(c, itemTypes[item.type].name, r.x + 38, r.y + 1, 17, room, waiting ? muted : paper);
             rightLabel(c, count, r.x + r.width - 8, r.y + 3, 17, muted);
+            const int why = urgency.reason(itemTypes[item.type]);
+            const char *reason = why < need::Count ? needNames[why] : "Ferimento";
             const Place &at = item.place;
             const char *where = at.kind == Place::Worn ? slotNames[at.slot] : at.kind == Place::Inside ? items.type(at.id).name
                                 : at.kind == Place::Furniture ? catalog[game.world.get(at.id).piece - 1].title : "Chão";
-            fitted(c, where, r.x + 38, r.y + 18, 14, r.width - 48, muted);
+            fitted(c, where, r.x + 38, r.y + 18, 14, r.width - 56 - c.width(reason, 14), muted);
+            rightLabel(c, reason, r.x + r.width - 8, r.y + 18, 14, urgency.of[why] ? needTint(why) : faint);
             if (!over)
                 continue;
             hovered = id;

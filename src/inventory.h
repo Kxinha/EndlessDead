@@ -4,6 +4,7 @@
 #include "options.h"
 #include "portrait.h"
 #include "selection.h"
+#include "treatment.h"
 
 // The inventory window and the quick bar. It only shows the items and sends orders to the Carrier.
 struct Inventory {
@@ -55,6 +56,8 @@ struct Inventory {
     std::vector<ItemId> opened; // Stacks showing their units.
     HealthPage health;
     float healingScroll = 0;
+    Urgency urgency;      // Of the list of treatment items.
+    bool everything = false, changed = false; // That list shows all of them. An option must be saved.
     std::vector<uint64_t> folded;
     Pointer mouse; // In canvas units.
     Sort sort = ByKind;
@@ -92,7 +95,7 @@ struct Inventory {
     void drawCell(Simulation &game, const Canvas &c, Rectangle r, int icon, ItemId id, bool over);
     void drawPanel(Simulation &game, const Canvas &c, Panel &panel, Rectangle area, float scale);
     void findHealing(const Simulation &game);
-    void drawHealing(Simulation &game, const Canvas &c, Rectangle area, float scale);
+    void drawHealing(Simulation &game, const Canvas &c, Options &options, Rectangle area, float scale);
     void drawTabs(const Canvas &c, const Options &options, Rectangle window);
     void drawItemsHead(const Canvas &c, Rectangle window);
     void leave(); // Drops what was being done in the page.

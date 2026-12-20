@@ -23,5 +23,6 @@ struct HealthPage {
     void drawBody(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, Rectangle a);
     void drawWounds(Simulation &game, const Canvas &c, const Pointer &mouse, Rectangle a, float scale);
 };
+Color needTint(int need); // Of the bar, or of the wounds.
 float healthPulse(const Simulation &game); // From 0 to 1 and back, for what must call attention.
 void lifeBar(Rectangle r, float life, float line); // Upright or lying down, by the larger side.

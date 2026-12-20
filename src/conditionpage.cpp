@@ -21,6 +21,8 @@ void sections(Rectangle r, float level, Color tint) {
 }
 } // namespace
 
+Color needTint(int need) { return need < need::Count ? tints[need] : warning; }
+
 void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer &mouse, Rectangle a, float scale) {
     Condition &condition = game.condition;
     c.label("STATUS", a.x + 8, a.y + 3, 16, c.accent);

@@ -2,6 +2,7 @@
 #include "../src/scene.h"
 #include "../src/selection.h"
 #include "../src/simulation.h"
+#include "../src/treatment.h"
 #include <cassert>
 #include <cstring>
 #include <map>
@@ -61,8 +62,31 @@ static void selectUnits() {
     s.remove(cans, 1, 4);
     assert(s.items.empty() && s.units.empty());
 }
+static void treatments() {
+    Condition c;
+    Health h;
+    auto &water = itemTypes[T("agua")], &pills = itemTypes[T("analgesico")], &gauze = itemTypes[T("gaze")];
+    assert(!Urgency(c, h).any() && Urgency(c, h).reason(itemTypes[T("martelo")]) == -1);
+    for (int n = 0; n <= need::Count; n++) { // Every need has something for it, except the weight carried.
+        int found = 0;
+        for (int i = 0; i < itemTypeCount; i++)
+            found += (itemTypes[i].treats & need::bit(n)) != 0;
+        assert(!found == (n == need::Load));
+    }
+    c.level[need::Water] = 80; // Still no effect.
+    assert(!Urgency(c, h).any());
+    c.level[need::Water] = 45, c.level[need::Feverless] = 30;
+    Urgency u(c, h);
+    assert(u.reason(water) == need::Water && u.of[need::Water] == 55 && u.reason(pills) == need::Feverless);
+    assert(u.reason(gauze) == need::Wounds && !u.of[need::Wounds]);
+    c.level[need::Painless] = 10; // The worst of the two.
+    h.hurt(BoneLayer, bone::Skull, .5f);
+    u = Urgency(c, h);
+    assert(u.reason(pills) == need::Painless && u.of[need::Wounds] == 50);
+}
 int main() {
     selectUnits();
+    treatments();
     const std::string outfit = "veste calca\nveste cinto\nveste mochila\n";
     const Place body{Place::Body, 0, 0, 0, 0}, nearby{Place::Nearby, 0, 0, 0, 0};
     for (int i = 0; i < itemTypeCount; i++) {

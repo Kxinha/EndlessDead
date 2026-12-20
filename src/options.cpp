@@ -41,6 +41,7 @@ constexpr Field fields[] = {
     {"loot_h", &Options::lootH, 130, 1000, Interface},
     {"loot_split", &Options::lootSplit, 120, 900, Interface},
     {"loot_pinned", &Options::lootPinned, 0, 1, Interface},
+    {"treatment_all", &Options::treatAll, 0, 1, Interface},
     {"health_x", &Options::healthX, -1, 4000, Interface},
     {"health_y", &Options::healthY, 0, 1000, Interface},
     {"health_pinned", &Options::healthPinned, 0, 1, Interface},

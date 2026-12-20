@@ -273,7 +273,8 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, floa
     float width = w / scale, height = h / scale;
     mouse = pointer;
     mouse.at = {pointer.at.x / scale, pointer.at.y / scale};
-    bool was = open, save = false;
+    bool was = open, save = changed;
+    changed = false;
     // Letters go to the search while it is active. Other keys still close the window.
     auto asked = [&](int key) { return keyboard && IsKeyPressed(key) && (!typing || key >= 256); };
     if (asked(o.keyInventory))
@@ -316,7 +317,7 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, floa
     if (!open) {
         if (was) {
             leave();
-            save = moving || sizing;
+            save |= moving || sizing;
             moving = sizing = false;
         }
         return save;
@@ -876,7 +877,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
         if (page == BodyPage) {
             const float items = std::clamp(win.width * .24f, 236.f, 380.f), body = win.width - items - 14;
             health.draw(game, c, anatomy, mouse, {win.x + 4, top, body, tall}, scale);
-            drawHealing(game, c, {win.x + body + 10, top, items, tall}, scale);
+            drawHealing(game, c, o, {win.x + body + 10, top, items, tall}, scale);
             DrawRectangleRec({win.x + body + 6, top, c.line, tall}, edge);
         } else {
             const float line = top + filterH - 4; // The three columns start below the tabs.

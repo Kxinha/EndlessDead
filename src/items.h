@@ -30,6 +30,7 @@ struct ItemType {
     float capacity = 0;
     uint16_t opening = 0;
     float access = 0; // Seconds to reach inside.
+    uint16_t treats = 0; // need::bit of each thing it helps with. Shown in the health page.
     bool stacks() const { return wear == NoSlot && !capacity; }
 };
 extern const ItemType itemTypes[];

@@ -15,6 +15,7 @@ struct Options {
     // The two panels at the top, yours and around you. Split is where the second column starts.
     int packX = -1, packY = 0, packW = 426, packH = 240, packSplit = 250, packPinned = 0;
     int lootX = -1, lootY = 0, lootW = 426, lootH = 240, lootSplit = 250, lootPinned = 0;
+    int treatAll = 0; // Health page: every treatment item, or only the ones needed now.
     // Small human figure. X of -1 keeps it in the top right corner.
     int healthX = -1, healthY = 8, healthPinned = 0;
     // Video. Resolution zero follows the monitor.

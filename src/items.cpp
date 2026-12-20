@@ -1,7 +1,12 @@
 #include "items.h"
+#include "condition.h"
 #include <algorithm>
 #include <cmath>
 
+static constexpr ItemType treating(ItemType type, uint16_t needs) {
+    type.treats = needs;
+    return type;
+}
 // Add new items here. Weights and sizes are rounded from real products.
 const ItemType itemTypes[] = {
     // id, name, category, kg, litres, length cm, worn on, capacity L, opening cm, access s
@@ -14,16 +19,25 @@ const ItemType itemTypes[] = {
     {"pochete", "Pochete", Bag, .3f, 1, 28, Pouch, 3, 24, .1f},
     {"mochila", "Mochila de trilha", Bag, 1.4f, 8, 60, Back, 35, 60, .35f},
     {"mochila_escolar", "Mochila escolar", Bag, .7f, 4, 45, Back, 18, 42, .3f},
-    {"agua", "Garrafa de água", Food, 1.05f, 1.1f, 28},
-    {"feijao", "Feijão enlatado", Food, .46f, .45f, 11},
-    {"barra", "Barra de cereal", Food, .03f, .05f, 12},
-    {"arroz", "Saco de arroz", Food, 5, 6, 38},
-    {"bandagem", "Bandagem", Medical, .04f, .15f, 8},
-    {"gaze", "Gaze", Medical, .02f, .08f, 10},
-    {"atadura", "Atadura", Medical, .05f, .2f, 12},
-    {"torniquete", "Torniquete", Medical, .08f, .2f, 17},
-    {"tala", "Tala", Medical, .12f, .5f, 23},
-    {"antisseptico", "Antisséptico", Medical, .25f, .3f, 15},
+    treating({"agua", "Garrafa de água", Food, 1.05f, 1.1f, 28}, need::bit(need::Water)),
+    treating({"feijao", "Feijão enlatado", Food, .46f, .45f, 11}, need::bit(need::Food)),
+    treating({"barra", "Barra de cereal", Food, .03f, .05f, 12}, need::bit(need::Food)),
+    treating({"arroz", "Saco de arroz", Food, 5, 6, 38}, need::bit(need::Food)),
+    treating({"bandagem", "Bandagem", Medical, .04f, .15f, 8}, need::bit(need::Wounds)),
+    treating({"gaze", "Gaze", Medical, .02f, .08f, 10}, need::bit(need::Wounds)),
+    treating({"atadura", "Atadura", Medical, .05f, .2f, 12}, need::bit(need::Wounds)),
+    treating({"torniquete", "Torniquete", Medical, .08f, .2f, 17}, need::bit(need::Wounds)),
+    treating({"tala", "Tala", Medical, .12f, .5f, 23}, need::bit(need::Wounds)),
+    treating({"antisseptico", "Antisséptico", Medical, .25f, .3f, 15}, need::bit(need::Wounds)),
+    treating({"analgesico", "Analgésico", Medical, .03f, .1f, 11}, need::bit(need::Painless) | need::bit(need::Feverless)),
+    treating({"betabloqueador", "Betabloqueador", Medical, .03f, .1f, 11}, need::bit(need::Courage)),
+    treating({"sonifero", "Remédio para dormir", Medical, .03f, .1f, 11}, need::bit(need::Sleep) | need::bit(need::Breath)),
+    treating({"calmante", "Calmante", Medical, .05f, .1f, 10}, need::bit(need::Calm)),
+    treating({"antidepressivo", "Antidepressivo", Medical, .03f, .1f, 11}, need::bit(need::Mood)),
+    treating({"antibiotico", "Antibiótico", Medical, .03f, .1f, 11}, need::bit(need::Immunity)),
+    treating({"antiemetico", "Remédio para enjoo", Medical, .03f, .1f, 11}, need::bit(need::Stomach)),
+    treating({"manta", "Manta térmica", Medical, .06f, .3f, 12}, need::bit(need::Warmth)),
+    treating({"toalha", "Toalha", Supply, .4f, 2, 30}, need::bit(need::Dryness)),
     {"martelo", "Martelo", Tool, .9f, 1.2f, 33},
     {"serrote", "Serrote", Tool, .5f, 1.5f, 50},
     {"chave_fenda", "Chave de fenda", Tool, .15f, .2f, 22},

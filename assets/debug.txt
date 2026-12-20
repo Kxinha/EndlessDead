@@ -40,6 +40,15 @@ item tala -240 -120
 item mochila_escolar -410 120
 dentro fita 2
 dentro pilha 8
+dentro analgesico 2
+dentro betabloqueador
+dentro sonifero
+dentro calmante 3
+dentro antidepressivo
+dentro antibiotico
+dentro antiemetico
+dentro manta
+dentro toalha
 
 veste camiseta
 veste calca

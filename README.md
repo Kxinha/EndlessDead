@@ -73,7 +73,7 @@ Cada item tem peso, volume e comprimento. O corpo leva até 45 kg ao todo. Cada 
 - **Status**: 14 barras de 5 secções, em porcentagem (100% é sempre bom, então a Fome cheia é alguém alimentado). Abaixo de 80% aparece embaixo o quadrado do efeito, na cor da barra, com 1 a 4 traços de intensidade. Os mais graves vêm primeiro. O mouse mostra o nome, e a roda rola a coluna. Nada no jogo muda as barras ainda: para experimentar, clique numa delas.
 - **Corpo**: esqueleto com 53 ossos ou grupos de ossos e 13 órgãos, com os nomes ao passar o mouse. O osso quebrado ou o órgão danificado pisca com contorno vermelho. Embaixo fica a vida.
 - **Ferimentos**: dos mais graves, dos mais leves ou dos recentes. Passar o mouse mostra o lugar no corpo.
-- **Itens de cura**: tudo o que está com você ou ao alcance, em qualquer recipiente. Arrastar, clique duplo e botão direito funcionam como no inventário.
+- **Itens de tratamento**: o que está com você ou ao alcance, em qualquer recipiente. **Em necessidade** mostra só o que trata um efeito ativo ou um ferimento (comida com fome, água com sede, bandagem ferido, analgésico com dor), do mais urgente para o menos. **Todos** mostra o resto também. A escolha fica salva. Arrastar, clique duplo e botão direito funcionam como no inventário.
 
 Ainda não há dano nem tratamento. Para experimentar, o botão direito no corpo cria um ferimento, e na lista ele é retirado. A queda da vida nesse teste é provisória.
 

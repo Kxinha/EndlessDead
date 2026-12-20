@@ -12,6 +12,7 @@ struct Panels {
     bool escape();              // Closes a menu or stops a drag. False when there was nothing.
     void reveal(ObjectId id);   // Clicked in the scenery: opens the panel with that container.
     bool covers() const { return on && (inside || drag || menu.item || sortMenu >= 0); }
+    bool writing() const { return on && typing >= 0; } // Keys go to a search box.
     ItemId pointed() const { return on ? hovered : 0; }
     // Furniture to outline: the container on show and the one under the mouse in the strip.
     ObjectId shown() const;
@@ -20,7 +21,7 @@ struct Panels {
     int around(ObjectId *out, int most) const;
 
   private:
-    enum Sorting { NameUp, NameDown, KindUp, KindDown, KgUp, KgDown };
+    enum Sorting { NameUp, NameDown, KindUp, KindDown, KgUp, KgDown, LitresUp, LitresDown };
     enum Drag { Nothing, Moving, Sizing, Stretching, Splitting, Scrolling, Boxing, Holding };
     struct Button { // Of the strip of containers.
         Place place;
@@ -49,6 +50,7 @@ struct Panels {
         int current = 0, anchor = -1, over = -1; // Button, first line of a Shift range, line under the mouse.
         Sorting order = NameUp;
         float scroll = 0, away = 0; // away: seconds since the mouse left.
+        char search[32] = "", wanted[32] = ""; // Typed, and folded for comparing.
         bool visible = true, collapsed = true, help = false;
     } sides[2]; // Yours and around you.
     struct Frame {
@@ -61,7 +63,7 @@ struct Panels {
     };
     Pointer mouse; // In canvas units.
     ItemMenu menu;
-    int sortMenu = -1;
+    int sortMenu = -1, typing = -1; // typing: side whose search box takes the keys.
     Vector2 sortAt{}, grabbed{};
     bool on = false, inside = false, moved = false, dirty = true, pressedPicked = false;
     bool layoutChanged = false;        // Pinned while drawing: saved in the next frame.
@@ -80,7 +82,7 @@ struct Panels {
     struct Group {
         uint32_t key;
         int first, size, count;
-        float kg;
+        float kg, litres;
     };
     std::vector<Group> groups;
     ItemId seenQuick[Carrier::quickSlots] = {};

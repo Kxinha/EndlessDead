@@ -4,6 +4,7 @@
 namespace {
 constexpr float titleH = 24, headH = 21, rowH = 22, stripW = 32, footH = 9, controlsH = 24, textSize = 15;
 constexpr float iconEnd = 42; // Arrow and picture, before the name.
+constexpr float numW = 44, railW = 12; // Columns of kg and L, at the right of the list, and room for its rail.
 // Returns true when clicked.
 bool small(const Canvas &c, const char *text, Rectangle r) {
     bool over = c.hover(r.x, r.y, r.width, r.height);
@@ -41,7 +42,7 @@ Panels::Frame Panels::frame(const Options &o, int side) const {
     f.head = {left, top + titleH, pane, headH};
     f.list = {left, top + titleH + headH, pane, f.controls.y - top - titleH - headH};
     f.strip = {left + pane, top + titleH, stripW, f.controls.y - top - titleH};
-    f.split = left + std::clamp(float(side ? o.lootSplit : o.packSplit), iconEnd + 80, pane - 80);
+    f.split = left + std::clamp(float(side ? o.lootSplit : o.packSplit), iconEnd + 80, pane - 60 - 2 * numW - railW);
     return f;
 }
 void Panels::drawRow(const Simulation &game, const Canvas &c, const Side &s, const Row &row, Rectangle r, float split, bool dragged) const {
@@ -133,8 +134,19 @@ void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, flo
             const char *what = job->to.kind == Place::Worn ? (job->to.slot == Hands ? "Segurando" : "Vestindo") : !mine ? "Pegando"
                                : job->to.kind == Place::Floor ? "Largando" : "Guardando";
             fitted(c, what, f.split + 7, ty, textSize, r.x + r.width - f.split - 12, c.accent);
-        } else if (row.unit < 0 && !(s.over == i && mouse.at.x >= f.split && !mouse.shift)) // Room for the buttons.
-            fitted(c, categoryNames[itemTypes[item->type].category], f.split + 7, ty, textSize, r.x + r.width - f.split - 12, muted);
+        } else if (!(s.over == i && mouse.at.x >= f.split && !mouse.shift)) { // Room for the buttons.
+            const float kgX = r.x + r.width - railW - 2 * numW;
+            if (row.unit < 0)
+                fitted(c, categoryNames[itemTypes[item->type].category], f.split + 7, ty, textSize, kgX - f.split - 10, muted);
+            float kg = 0, litres = 0;
+            if (row.unit >= 0)
+                kg = items.kg(row.id, 1), litres = items.litres(row.id, 1);
+            else
+                for (int k = 0; k < row.size; k++)
+                    kg += items.kg(s.members[row.first + k]), litres += items.litres(s.members[row.first + k]);
+            rightLabel(c, amount(kg), kgX + numW - 4, ty, textSize, row.unit < 0 ? muted : faint);
+            rightLabel(c, amount(litres), kgX + 2 * numW - 4, ty, textSize, row.unit < 0 ? muted : faint);
+        }
     }
     // Buttons over the second column, for moving with one click.
     bool used = false;
@@ -243,10 +255,30 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         DrawRectangleRec({f.title.x, f.title.y + titleH - 2, f.title.width, 2}, Fade(WHITE, .08f));
         DrawRectangleRec({f.title.x, f.title.y + titleH - 2, f.title.width * part, 2}, full ? warning : muted);
     }
-    if (side == 0)
-        fitted(c, shownButton.name, f.title.x + b * 2 + 6, ty, textSize, right - b * 3 - 24 - loadW - f.title.x, paper);
-    else // The other panel writes its name by the load.
-        rightLabel(c, shownButton.name, right - b - 126, ty, textSize, paper);
+    // Name at the left, then the search box in the room left before the load.
+    const float nameX = f.title.x + b * 2 + 6, nameW = std::min(c.width(shownButton.name, textSize) + 2, 130.f);
+    fitted(c, shownButton.name, nameX, ty, textSize, nameW, paper);
+    const Rectangle box{nameX + nameW + 10, f.title.y + 3, right - b - 16 - loadW - (nameX + nameW + 10), titleH - 6};
+    if (box.width > 50) {
+        const bool overBox = c.hover(box.x, box.y, box.width, box.height), active = typing == side;
+        const bool clear = s.search[0] && c.hover(box.x + box.width - 18, box.y, 18, box.height);
+        DrawRectangleRec(box, {0, 0, 0, 150});
+        DrawRectangleLinesEx(box, c.line, active ? c.accent : overBox ? muted : edge);
+        const bool blink = active && int(GetTime() * 2) % 2 == 0;
+        if (s.search[0] || active)
+            fitted(c, TextFormat("%s%s", s.search, blink ? "|" : ""), box.x + 6, box.y + 1, 14, box.width - 26, paper);
+        else
+            fitted(c, "Procurar", box.x + 6, box.y + 1, 14, box.width - 12, faint);
+        if (s.search[0])
+            c.label("x", box.x + box.width - 13, box.y, 15, clear ? c.accent : muted);
+        if (c.click && overBox) {
+            c.click = false;
+            if (clear)
+                s.search[0] = s.wanted[0] = 0, dirty = true, typing = -1;
+            else
+                typing = side;
+        }
+    }
     if (c.click && c.hover(f.title.x, f.title.y, f.title.width, f.title.height)) {
         c.click = false;
         if (overClose) {
@@ -308,7 +340,9 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
     const bool overGroups = c.hover(h.x, h.y, headH, h.height), overSort = c.hover(h.x + headH, h.y, headH, h.height);
     const bool overSplit = c.hover(f.split - 4, h.y, 8, h.height);
     const bool overName = !overSplit && c.hover(h.x + iconEnd, h.y, f.split - h.x - iconEnd, h.height);
-    const bool overKind = !overSplit && c.hover(f.split, h.y, h.x + h.width - f.split, h.height);
+    const float kgX = h.x + h.width - railW - 2 * numW;
+    const bool overKind = !overSplit && c.hover(f.split, h.y, kgX - f.split, h.height);
+    const bool overKg = c.hover(kgX, h.y, numW, h.height), overLitres = c.hover(kgX + numW, h.y, numW, h.height);
     auto title = [&](const char *name, float x, bool over, bool sorted) {
         c.label(name, x, h.y + 3, textSize, over ? WHITE : sorted ? paper : muted);
         if (sorted)
@@ -316,6 +350,21 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
     };
     title("Item", h.x + iconEnd + 7, overName, s.order <= NameDown);
     title("Categoria", f.split + 7, overKind, s.order == KindUp || s.order == KindDown);
+    // Weight and volume: the same columns as in the big window, sorted with a click.
+    for (int k : {0, 1}) {
+        const char *name = k ? "L" : "kg";
+        const bool over = k ? overLitres : overKg, sorted = k ? s.order >= LitresUp : s.order == KgUp || s.order == KgDown;
+        const float x = kgX + (k + 1) * numW - 4 - c.width(name, textSize);
+        title(name, x, over, sorted);
+        if (sorted) {
+            const bool up = s.order == KgUp || s.order == LitresUp;
+            const float ax = x - 8, ay = h.y + 11;
+            if (up)
+                DrawTriangle({ax, ay - 3}, {ax - 4, ay + 3}, {ax + 4, ay + 3}, muted);
+            else
+                DrawTriangle({ax - 4, ay - 3}, {ax, ay + 3}, {ax + 4, ay - 3}, muted);
+        }
+    }
     if (overSplit || (drag == Splitting && from == side))
         DrawRectangleRec({f.split, h.y, c.line, f.list.y + f.list.height - h.y}, c.accent);
     if (s.order < KgUp) {
@@ -348,6 +397,10 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
             s.order = s.order == NameUp ? NameDown : NameUp;
         else if (overKind)
             s.order = s.order == KindUp ? KindDown : KindUp;
+        else if (overKg)
+            s.order = s.order == KgDown ? KgUp : KgDown;
+        else if (overLitres)
+            s.order = s.order == LitresDown ? LitresUp : LitresDown;
         dirty = true;
     }
     // Strip of containers.

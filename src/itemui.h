@@ -15,6 +15,10 @@ const char *number(float v, int digits);
 const char *amount(float v); // Small things need more digits: one nail weighs 4 g.
 // Lower case without accents, for searching and sorting. Only Latin-1 letters appear in the names.
 void fold(const char *in, char *out, size_t size);
+// Search typed by the player, folded: the name or the category holds it. Empty finds everything.
+bool searchMatch(const ItemType &type, const char *wanted);
+// Letters and Backspace of this frame into a search box. True when the text changed.
+bool typeText(char *text, size_t size);
 void clip(Rectangle r, float scale);
 // Cuts the text with dots when it does not fit.
 void fitted(const Canvas &c, const char *text, float x, float y, float size, float width, Color color);

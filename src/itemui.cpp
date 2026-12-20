@@ -161,3 +161,35 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
     if (mouse.pressed)
         item = 0;
 }
+
+bool searchMatch(const ItemType &t, const char *wanted) {
+    if (!wanted[0])
+        return true;
+    char name[96];
+    fold(t.name, name, sizeof name);
+    if (strstr(name, wanted))
+        return true;
+    fold(categoryNames[t.category], name, sizeof name);
+    return strstr(name, wanted);
+}
+bool typeText(char *text, size_t size) {
+    bool edited = false;
+    size_t n = strlen(text);
+    for (int key; (key = GetCharPressed());) {
+        int bytes = 0;
+        const char *utf = CodepointToUTF8(key, &bytes);
+        if (key >= 32 && key < 256 && n + bytes < size) {
+            memcpy(text + n, utf, bytes);
+            text[n += bytes] = 0;
+            edited = true;
+        }
+    }
+    if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) && n) {
+        do
+            n--;
+        while (n && (text[n] & 0xC0) == 0x80);
+        text[n] = 0;
+        edited = true;
+    }
+    return edited;
+}

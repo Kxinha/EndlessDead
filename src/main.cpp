@@ -32,7 +32,7 @@ struct Hud {
 
     // Returns true when the layout must be saved.
     bool input(Room &room, Options &opts, const Pointer &mouse, float elapsed, bool keyboard) {
-        bool save = inventory.input(room, opts, mouse, elapsed, keyboard);
+        bool save = inventory.input(room, opts, mouse, elapsed, keyboard && !panels.writing());
         // In the combat stance the small windows ignore the mouse: passing over them must not drop it.
         const bool free = !inventory.covers() && !panels.covers() && !room.aiming;
         save |= mini.input(opts, mouse, free);
@@ -42,7 +42,7 @@ struct Hud {
         const bool small = mini.covers() || status.covers();
         save |= panels.input(room, opts, small ? Pointer{} : mouse, elapsed, !inventory.open, keyboard);
         room.covered = inventory.covers() || panels.covers() || small;
-        room.typing = inventory.writing();
+        room.typing = inventory.writing() || panels.writing();
         // A click on a container opens it, as in Project Zomboid, but not in the combat stance.
         if (mouse.pressed && !inventory.open && !room.covered && !room.aiming && room.player.ready < .1f)
             panels.reveal(room.pick(mouse.at));

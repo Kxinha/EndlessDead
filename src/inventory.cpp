@@ -19,14 +19,7 @@ struct Columns { // Right edges of the numbers.
 } // namespace
 
 bool Inventory::matches(const ItemType &t) const {
-    if (!wanted[0])
-        return true;
-    char name[96];
-    fold(t.name, name, sizeof name);
-    if (strstr(name, wanted))
-        return true;
-    fold(categoryNames[t.category], name, sizeof name);
-    return strstr(name, wanted);
+    return searchMatch(t, wanted);
 }
 int Inventory::unitsOf(const Items &items, ItemId id) const {
     const int part = selection.part(id);
@@ -284,24 +277,7 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, floa
     else if (asked(o.keySkills))
         toggle(SkillsPage);
     else if (keyboard && typing) {
-        bool edited = false;
-        size_t n = strlen(search);
-        for (int key; (key = GetCharPressed());) {
-            int bytes = 0;
-            const char *utf = CodepointToUTF8(key, &bytes);
-            if (key >= 32 && key < 256 && n + bytes < sizeof search) {
-                memcpy(search + n, utf, bytes);
-                search[n += bytes] = 0;
-                edited = true;
-            }
-        }
-        if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) && n) {
-            do
-                n--;
-            while (n && (search[n] & 0xC0) == 0x80);
-            search[n] = 0;
-            edited = true;
-        }
+        const bool edited = typeText(search, sizeof search);
         if (IsKeyPressed(KEY_ENTER))
             typing = false;
         if (edited) {

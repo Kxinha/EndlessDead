@@ -125,7 +125,7 @@ void Panels::list(const Simulation &game, int side) {
         return uint32_t(item.type) | (worn ? 1u << 16 : quick ? 1u << 17 : 0);
     };
     items.each([&](ItemId id, const Item &item) {
-        if (belongs(game, item, s.place))
+        if (belongs(game, item, s.place) && searchMatch(itemTypes[item.type], s.wanted))
             s.members.push_back(id);
     });
     std::sort(s.members.begin(), s.members.end(), [&](ItemId a, ItemId b) {
@@ -135,16 +135,19 @@ void Panels::list(const Simulation &game, int side) {
     for (size_t i = 0; i < s.members.size(); i++) {
         uint32_t key = keyOf(s.members[i]);
         if (groups.empty() || groups.back().key != key)
-            groups.push_back({key, int(i), 0, 0, 0});
+            groups.push_back({key, int(i), 0, 0, 0, 0});
         Group &g = groups.back();
         g.size++;
         g.count += items.get(s.members[i])->count;
         g.kg += items.kg(s.members[i]);
+        g.litres += items.litres(s.members[i]);
     }
     std::sort(groups.begin(), groups.end(), [&](const Group &a, const Group &b) {
         bool wornA = a.key >> 16 & 1, wornB = b.key >> 16 & 1, quickA = a.key >> 17, quickB = b.key >> 17;
         if (wornA != wornB)
             return wornB;
+        if (s.order >= LitresUp)
+            return a.litres != b.litres ? (a.litres < b.litres) == (s.order == LitresUp) : a.key < b.key;
         if (s.order >= KgUp)
             return a.kg != b.kg ? (a.kg < b.kg) == (s.order == KgUp) : a.key < b.key;
         if (quickA != quickB && s.order <= NameDown)
@@ -452,6 +455,10 @@ void Panels::reveal(ObjectId id) {
         }
 }
 bool Panels::escape() {
+    if (on && typing >= 0) {
+        typing = -1;
+        return true;
+    }
     if (!on || (!menu.item && sortMenu < 0 && !drag))
         return false;
     menu.item = 0, sortMenu = -1, drag = Nothing;
@@ -470,12 +477,21 @@ bool Panels::input(Simulation &game, Options &o, const Pointer &pointer, float e
     }
     if (!enabled) {
         on = inside = false;
+        typing = -1;
         menu.item = hovered = 0, under = 0, sortMenu = -1;
         drag = Nothing;
         return save;
     }
     on = true;
-    if (keyboard && IsKeyPressed(o.keyQuick)) {
+    if (typing >= 0 && (mouse.pressed || !sides[typing].visible || IsKeyPressed(KEY_ENTER)))
+        typing = -1; // A click on the box itself turns it on again while drawing.
+    if (keyboard && typing >= 0) {
+        Side &s = sides[typing];
+        if (typeText(s.search, sizeof s.search)) {
+            fold(s.search, s.wanted, sizeof s.wanted);
+            s.scroll = 0, dirty = true;
+        }
+    } else if (keyboard && IsKeyPressed(o.keyQuick)) {
         bool now = !sides[0].visible;
         for (Side &s : sides)
             s.visible = now, s.away = 0;
@@ -498,7 +514,7 @@ bool Panels::input(Simulation &game, Options &o, const Pointer &pointer, float e
             s.collapsed = false;
         else if (s.collapsed && over[i] && !mouse.down && !aiming && !busy)
             s.collapsed = false;
-        if (over[i] || drag || busy || layoutPinned[i])
+        if (over[i] || drag || busy || layoutPinned[i] || typing == i)
             s.away = 0;
         else
             s.away += elapsed;

@@ -24,6 +24,8 @@ São dois, com os mesmos itens: os painéis do topo, para o dia a dia, e a janel
 
 A primeira aba de cada painel é "Tudo": tudo o que você tem, e tudo ao alcance. Os móveis ao alcance ficam contornados na cor do tema, e clicar num deles no jogo o abre no painel (menos segurando o botão direito).
 
+Cada painel tem uma caixa "Procurar" no título (nome ou categoria, sem acento) e colunas kg e L: clicar no título de uma coluna ordena por ela, e de novo inverte. O nome do recipiente fica sempre à esquerda.
+
 Seguem o funcionamento dos painéis do Project Zomboid, com desenhos próprios. O da esquerda é seu, o da direita é o que está em volta. Fora de uso, só o título aparece: passe o mouse nele para abrir. Fecha 2 segundos depois de o mouse sair, ou na hora ao clicar fora ou entrar em postura de combate.
 
 | Ação | Como |

@@ -373,9 +373,19 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
             r.x += toward(group) * layer * (size + 4);
         return r;
     };
+    // Places that exist now: night vision only on a helmet with a rail, holsters only on a belt.
+    auto shown = [&](int group, Slot *out) {
+        int n = 0;
+        for (int k = 0; k < wearGroups[group].count(); k++)
+            if (items.opened(wearGroups[group].slots[k], me.who))
+                out[n++] = wearGroups[group].slots[k];
+        return n;
+    };
+    Slot open[WearGroup::most];
     int now = -1;
     if (!turning && !wornList) {
-        for (int layer = 0; expanded >= 0 && layer < wearGroups[expanded].count(); layer++) {
+        const int layers = expanded >= 0 ? shown(expanded, open) : 0;
+        for (int layer = 0; layer < layers; layer++) {
             Rectangle r = grown(expanded, layer);
             if (c.hover(r.x - 4, r.y - 4, r.width + 8, r.height + 8))
                 now = expanded;
@@ -436,7 +446,10 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
             }
             if (i != expanded)
                 drawCell(game, c, r, slotIcon(group.slots[0]), shown, false);
-            if (held && (group.has(itemTypes[held->type].wear) || group.has(itemTypes[held->type].alt)))
+            bool fits = false;
+            for (int k = 0; held && k < group.count(); k++)
+                fits = fits || (itemTypes[held->type].fits(group.slots[k]) && items.opened(group.slots[k], me.who));
+            if (fits)
                 DrawRectangleLinesEx(r, 2, c.accent); // Where the dragged item goes.
         }
     }
@@ -460,8 +473,7 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
     }
     if (expanded < 0)
         return;
-    const WearGroup &group = wearGroups[expanded];
-    const int count = group.count();
+    const int count = shown(expanded, open);
     Rectangle begin = grown(expanded, 0), end = grown(expanded, count - 1);
     float left = std::min(begin.x, end.x), right = std::max(begin.x, end.x) + size;
     float high = std::min(begin.y, end.y), low = std::max(begin.y, end.y) + size;
@@ -469,10 +481,10 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
         DrawRectangleRec({left - 4, high - 4, right - left + 8, low - high + 8}, {10, 10, 10, 235});
         DrawRectangleLinesEx({left - 4, high - 4, right - left + 8, low - high + 8}, c.line, faint);
     }
-    Slot at = group.slots[0];
+    Slot at = open[0];
     for (int k = 0; k < count; k++) {
         Rectangle r = grown(expanded, k);
-        Slot slot = group.slots[k];
+        Slot slot = open[k];
         ItemId id = items.worn(slot, me.who);
         bool over = c.hover(r.x, r.y, r.width, r.height);
         drawCell(game, c, r, slotIcon(slot), id, over);
@@ -485,9 +497,15 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
         if (mouse.menu && id)
             openMenu(items, id);
     }
-    // Dropping on any layer dresses the item in its own one.
-    const Slot wish = !held ? NoSlot : group.has(itemTypes[held->type].wear) ? itemTypes[held->type].wear
-                    : group.has(itemTypes[held->type].alt) ? itemTypes[held->type].alt : NoSlot;
+    // Dropping on any layer dresses the item in its own one, or in the free twin.
+    Slot wish = NoSlot;
+    if (held && !itemTypes[held->type].fits(at)) {
+        const Slot spot = items.spot(held->type, me.who);
+        wish = std::find(open, open + count, spot) != open + count ? spot : NoSlot;
+        for (int k = 0; wish == NoSlot && k < count; k++)
+            if (itemTypes[held->type].fits(open[k]))
+                wish = open[k];
+    }
     target = Place::worn(wish != NoSlot ? wish : at, me.who);
     const ItemId id = items.worn(at, me.who);
     const char *text = TextFormat("%s: %s", slotNames[at], id ? items.type(id).name : "vazio");
@@ -566,7 +584,7 @@ void Inventory::drawWornList(Simulation &game, const Canvas &c, Rectangle a) {
     // Dropping a piece of clothing on the list dresses it.
     const Item *held = dragging && pressedQuick < 0 && !selection.items.empty() ? items.get(selection.items[0]) : nullptr;
     if (over && held && itemTypes[held->type].wear != NoSlot)
-        target = Place::worn(itemTypes[held->type].wear, me.who);
+        target = Place::worn(items.spot(held->type, me.who), me.who);
 }
 void Inventory::drawPanel(Simulation &game, const Canvas &c, Panel &panel, Rectangle a, float scale) {
     const bool mine = &panel == &panels[0];

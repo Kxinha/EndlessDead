@@ -19,6 +19,10 @@ static constexpr ItemType alsoOn(ItemType type, Slot slot) {
     type.alt = slot;
     return type;
 }
+static constexpr ItemType withMounts(ItemType type) {
+    type.mounts = true;
+    return type;
+}
 static constexpr ItemType bothHands(ItemType type) {
     type.twoHanded = true;
     return type;
@@ -35,11 +39,11 @@ const ItemType itemTypes[] = {
     covering({"calca", "Calça jeans", Clothing, .7f, 3, 40, Legs, 2.5f, 18, .1f}, trousers, 15, 20, 5, 0, 12),
     covering({"botas", "Botas", Clothing, 1.4f, 7, 32, Feet}, region::both(region::Foot), 40, 70, 85, 0, 40),
     covering({"bone", "Boné", Clothing, .1f, 1.5f, 26, Cap}, region::bit(region::Head), 10, 10, 10, 0, 3),
-    covering({"capacete", "Capacete balístico", Clothing, 1.5f, 6, 28, Cap}, region::bit(region::Head), 15, 40, 90, 45, 70),
+    covering(withMounts({"capacete", "Capacete balístico", Clothing, 1.5f, 6, 28, Cap}), region::bit(region::Head), 15, 40, 90, 45, 70),
     covering({"balaclava", "Balaclava", Clothing, .08f, .4f, 22, Face},
              region::bit(region::Head) | region::bit(region::Face) | region::bit(region::Neck), 35, 25, 5, 0, 4),
     covering({"cachecol", "Cachecol", Clothing, .2f, 1.2f, 25, Neck}, region::bit(region::Neck), 40, 35, 8, 0, 8),
-    covering({"colete", "Colete balístico", Clothing, 2.8f, 7, 48, Vest}, trunk, 20, 30, 40, 60, 50),
+    covering(withMounts({"colete", "Colete balístico", Clothing, 2.8f, 7, 48, Vest}), trunk, 20, 30, 40, 60, 50),
     covering({"luvas", "Luvas de couro", Clothing, .15f, .5f, 24, Gloves}, region::both(region::Hand), 30, 55, 45, 0, 30),
     covering(alsoOn({"shemagh", "Shemagh", Clothing, .25f, 1, 30, Neck}, Face),
              region::bit(region::Neck) | region::bit(region::Face), 30, 40, 10, 0, 6),
@@ -53,8 +57,8 @@ const ItemType itemTypes[] = {
     covering({"joelheiras", "Joelheiras táticas", Clothing, .4f, 1.5f, 24, Knees}, region::both(region::Knee), 5, 5, 0, 0, 55),
     covering({"caneleiras", "Caneleiras", Clothing, .5f, 2, 38, Shins}, region::both(region::Shin), 5, 10, 0, 0, 60),
     {"porta_carregador", "Porta-carregadores", Bag, .2f, .6f, 20, MagPouch, 1.2f, 20, .05f},
-    {"bornal_coxa", "Bornal de coxa", Bag, .4f, 1, 30, ThighBag, 2.5f, 24, .1f},
-    {"cinto", "Cinto de ferramentas", Bag, .5f, 1.2f, 30, Belt, 4, 45, .05f},
+    {"bornal_coxa", "Bornal de perna", Bag, .4f, 1, 30, ThighBag, 2.5f, 24, .1f},
+    withMounts({"cinto", "Cinto de ferramentas", Bag, .5f, 1.2f, 30, Belt, 4, 45, .05f}),
     {"pochete", "Pochete", Bag, .3f, 1, 28, Pouch, 3, 24, .1f},
     {"mochila", "Mochila de trilha", Bag, 1.4f, 8, 60, Back, 35, 60, .35f},
     {"mochila_escolar", "Mochila escolar", Bag, .7f, 4, 45, Back, 18, 42, .3f},
@@ -82,10 +86,10 @@ const ItemType itemTypes[] = {
     {"chave_fenda", "Chave de fenda", Tool, .15f, .2f, 22},
     {"lanterna", "Lanterna", Tool, .3f, .4f, 18, BeltLight},
     {"pe_de_cabra", "Pé de cabra", Tool, 2, 1.5f, 60},
-    bothHands({"machado", "Machado", Weapon, 1.6f, 3, 70}),
-    {"faca", "Faca", Weapon, .25f, .4f, 28},
+    bothHands({"machado", "Machado", Weapon, 1.6f, 3, 70, BladeRight}),
+    {"faca", "Faca", Weapon, .25f, .4f, 28, BladeRight},
     bothHands({"taco", "Taco de beisebol", Weapon, .95f, 2.5f, 84}),
-    bothHands(alsoOn({"espingarda", "Espingarda", Weapon, 3.4f, 6, 115, Shoulder}, BackWeapon)),
+    bothHands({"espingarda", "Espingarda", Weapon, 3.4f, 6, 115, BackWeapon}),
     {"pistola", "Pistola", Weapon, .9f, .6f, 20, Holster},
     {"cartucho", "Cartucho calibre 12", Ammo, .045f, .03f, 7},
     {"prego", "Prego", Supply, .004f, .002f, 7},
@@ -97,18 +101,24 @@ const ItemType itemTypes[] = {
 };
 const int itemTypeCount = sizeof(itemTypes) / sizeof(*itemTypes);
 const char *const slotNames[Slots] = {
-    "Mão principal", "Cabeça", "Camisa", "Casaco", "Calça", "Calçado", "Costas", "Bandoleira", "Cinto", "Pochete", "Touca",
-    "Acessório da cabeça", "Óculos", "Máscara", "Pescoço", "Camisa de baixo", "Colete", "Acessório do colete", "Luvas",
+    "Mão principal", "Cabeça", "Camisa", "Casaco", "Calça", "Calçado", "Costas", "Arma no peito", "Cinto", "Pochete frontal",
+    "Touca", "Visão noturna", "Óculos", "Máscara", "Pescoço", "Camisa de baixo", "Colete", "Acessório do colete", "Luvas",
     "Luvas de baixo", "Calça de baixo", "Calça de cima", "Meias", "Sobrecinto", "Mão secundária", "Ouvidos",
     "Óculos de proteção", "Rosto", "Protetor de pescoço", "Porta-carregadores", "Ombreiras", "Braçais", "Cotoveleiras",
-    "Antebraços", "Pulso", "Virilha", "Coxais", "Joelheiras", "Caneleiras", "Bolsa de peito", "Lanterna do cinto", "Coldre",
-    "Bornal de coxa", "Bornal de perna", "Arma nas costas"};
+    "Antebraços", "Pulso", "Virilha", "Coxais", "Joelheiras", "Caneleiras", "Bolsa de peito", "Lanterna do cinto",
+    "Coldre direito", "Bornal direito", "Bornal esquerdo", "Arma nas costas 1", "Pochete traseira", "Arma nas costas 2",
+    "Arma branca direita", "Arma branca esquerda", "Coldre esquerdo"};
 Slot slotNeeds(int slot) {
     switch (slot) {
+    case HeadGear: return Cap;
     case VestGear:
     case MagPouch: return Vest;
     case BeltLight:
-    case OverBelt: return Belt;
+    case OverBelt:
+    case BladeRight:
+    case BladeLeft:
+    case Holster:
+    case HolsterLeft: return Belt;
     default: return NoSlot;
     }
 }
@@ -134,12 +144,12 @@ const WearGroup wearGroups[wearGroupCount] = {
     {"Rosto", {Mask, Eyes, Goggles, Face, NoSlot}},
     {"Pescoço", {Neck, NeckGuard, NoSlot, NoSlot, NoSlot}},
     {"Tronco", {Torso, Coat, TorsoUnder, NoSlot, NoSlot}},
-    {"Colete", {Vest, MagPouch, VestGear, NoSlot, NoSlot}},
+    {"Colete e peito", {Vest, MagPouch, VestGear, ChestBag, Shoulder}},
     {"Braços", {Elbows, Forearms, Shoulders, UpperArms, Wrist}},
     {"Luvas", {Gloves, GlovesUnder, NoSlot, NoSlot, NoSlot}},
-    {"Costas", {Back, BackWeapon, NoSlot, NoSlot, NoSlot}},
-    {"Bandoleira e peito", {Shoulder, ChestBag, NoSlot, NoSlot, NoSlot}},
-    {"Cintura", {Belt, OverBelt, Pouch, BeltLight, Holster}},
+    {"Costas", {Back, BackWeapon, BackWeapon2, NoSlot, NoSlot}},
+    {"Cintura", {Belt, OverBelt, Pouch, PouchBack, BeltLight}},
+    {"Armas do cinto", {BladeRight, BladeLeft, Holster, HolsterLeft, NoSlot}},
     {"Pernas", {Legs, LegsOver, LegsUnder, NoSlot, NoSlot}},
     {"Proteção das pernas", {Knees, Shins, Thighs, Groin, NoSlot}},
     {"Bornais", {ThighBag, LegBag, NoSlot, NoSlot, NoSlot}},
@@ -223,6 +233,22 @@ ItemId Items::worn(Slot slot, uint32_t who) const {
     });
     return found;
 }
+bool Items::opened(int slot, uint32_t who) const {
+    const Slot host = slotNeeds(slot);
+    if (host == NoSlot)
+        return true;
+    const ItemId id = worn(host, who);
+    return id && type(id).mounts;
+}
+Slot Items::spot(int type, uint32_t who) const {
+    const ItemType &t = itemTypes[type];
+    if (t.wear == NoSlot || (opened(t.wear, who) && !worn(t.wear, who)))
+        return t.wear;
+    for (int slot = 0; slot < Slots; slot++)
+        if (!inHand(slot) && slotKind(slot) == slotKind(t.wear) && opened(slot, who) && !worn(Slot(slot), who))
+            return Slot(slot);
+    return t.wear;
+}
 Items::Grip Items::grip(uint32_t who) const {
     Grip g{worn(MainHand, who), worn(OffHand, who)};
     const bool heavy = g.main && type(g.main).twoHanded;
@@ -283,8 +309,11 @@ const char *Items::refuse(ItemId id, int count, Place to, Storage storage) const
     if (to.kind == Place::Worn) {
         if (!t.fits(to.slot))
             return "não se usa aí";
-        if (slotNeeds(to.slot) != NoSlot && !worn(slotNeeds(to.slot), to.id))
-            return slotNeeds(to.slot) == Vest ? "precisa de um colete" : "precisa de um cinto";
+        if (!opened(to.slot, to.id)) {
+            const Slot host = slotNeeds(to.slot);
+            return host == Cap ? "precisa de um capacete com encaixe" : host == Vest ? "precisa de um colete com encaixe"
+                                                                                   : "precisa de um cinto com encaixe";
+        }
         ItemId other = worn(Slot(to.slot), to.id);
         if (other && other != id)
             return "o lugar está ocupado";
@@ -333,7 +362,7 @@ std::string Items::check() const {
         if (p.kind == Place::None || p.kind >= Place::Body)
             error = std::string("sem lugar: ") + t.id;
         if (p.kind == Place::Worn && p.id == 0 && (++used[p.slot] > 1 || !t.fits(p.slot) ||
-                                                    (slotNeeds(p.slot) != NoSlot && !worn(slotNeeds(p.slot)))))
+                                                    !opened(p.slot)))
             error = std::string("vestido errado: ") + t.id;
         if (p.kind == Place::Inside) {
             const Item *bag = get(p.id);

@@ -82,7 +82,7 @@ void Room::drawItems(const Box &view, float tilt, Color accent) const {
         // Length and a width that gives the right volume for something a few centimetres tall.
         float length = std::max(.12f, t.length * .01f), width = std::clamp(t.litres * .001f / length / .06f, .05f, .42f);
         // The ID picks an angle that never changes while the item lies there.
-        float turn = t.wear == NoSlot || t.wear == Shoulder ? float(id % 1024 * 47 % 150) - 75 : 0;
+        float turn = t.wear == NoSlot || slotKind(t.wear) == Shoulder ? float(id % 1024 * 47 % 150) - 75 : 0;
         Vector2 at{p.x, p.z * tilt};
         auto box = [&](float grow, float down, Color c) {
             Rectangle r{at.x, at.y + down, length + grow, (width + grow) * .8f};

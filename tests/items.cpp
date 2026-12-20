@@ -234,11 +234,20 @@ int main() {
         g.stay({gun, 0, Place::worn(MainHand), true}); // One hand on purpose keeps the knife.
         assert(g.items.grip().off == knife && g.items.grip().oneHanded);
         // Pieces held by another: pouches need a vest, the lamp a belt, and the belt stays while the lamp is on it.
-        assert(!strcmp(g.items.refuse(pouch, 0, Place::worn(MagPouch)), "precisa de um colete"));
+        assert(!strcmp(g.items.refuse(pouch, 0, Place::worn(MagPouch)), "precisa de um colete com encaixe"));
         g.stay({lamp, 0, Place::worn(BeltLight)});
         assert(g.items.worn(BeltLight) == lamp);
         assert(!strcmp(g.items.refuse(g.items.worn(Belt), 0, Place::pockets()), "tire antes o que está preso nele"));
         assert(itemTypes[T("shemagh")].fits(Face) && itemTypes[T("shemagh")].fits(Neck) && !itemTypes[T("faca")].fits(Neck));
+        // Night vision exists only on a helmet with a rail: a cap has none.
+        assert(!g.items.opened(HeadGear) && g.items.opened(Holster) && g.items.opened(BladeLeft));
+        // Twins: a knife on each side of the belt, the second one finds the free side by itself.
+        assert(g.items.spot(T("faca")) == BladeRight && itemTypes[T("faca")].fits(BladeLeft));
+        g.stay({knife, 0, Place::worn(BladeRight)});
+        assert(g.items.worn(BladeRight) == knife && g.items.spot(T("faca")) == BladeLeft);
+        assert(g.items.spot(T("espingarda")) == BackWeapon && itemTypes[T("espingarda")].fits(BackWeapon2) &&
+               itemTypes[T("espingarda")].fits(Shoulder) && itemTypes[T("pistola")].fits(HolsterLeft));
+        assert(itemTypes[T("bornal_coxa")].fits(LegBag) && itemTypes[T("pochete")].fits(PouchBack));
     }
     { // Rigid pieces protect exactly the regions of their place, the ones of the protection maps.
         for (int i = 0; i < itemTypeCount; i++)

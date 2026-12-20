@@ -315,7 +315,7 @@ void Panels::twice(Simulation &game, int side, int row) {
     }
     if (!wear && t.category != Weapon && t.category != Tool)
         return;
-    const Place use = Place::worn(wear ? t.wear : MainHand, me.who);
+    const Place use = Place::worn(wear ? game.items.spot(item.type, me.who) : MainHand, me.who);
     me.order({r.id, 0, item.place.same(use) ? Place::pockets() : use});
     s.picked.clear();
 }

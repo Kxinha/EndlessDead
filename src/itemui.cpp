@@ -104,8 +104,9 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
     const char *names[most] = {};
     if (picks.size() == 1) {
         const bool there = it.place.kind == Place::Worn && it.place.id == me.who;
-        if (t.wear != NoSlot && !(there && it.place.slot == t.wear))
-            names[Wear] = t.category == Clothing ? "Vestir" : TextFormat("Equipar: %s", slotNames[t.wear]);
+        const Slot spot = items.spot(it.type, me.who);
+        if (t.wear != NoSlot && !(there && !inHand(it.place.slot) && slotKind(it.place.slot) == slotKind(t.wear)))
+            names[Wear] = t.category == Clothing ? "Vestir" : TextFormat("Equipar: %s", slotNames[spot]);
         if (t.alt != NoSlot && !(there && it.place.slot == t.alt))
             names[WearAlt] = TextFormat("Usar como: %s", slotNames[t.alt]);
         const Items::Grip g = items.grip(me.who);
@@ -183,7 +184,7 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
     if (picked >= Count)
         send(game, targets[picked - Count].place);
     switch (picked) {
-    case Wear: send(game, Place::worn(t.wear, me.who)); break;
+    case Wear: send(game, Place::worn(items.spot(it.type, me.who), me.who)); break;
     case WearAlt: send(game, Place::worn(t.alt, me.who)); break;
     case Hold: send(game, Place::worn(MainHand, me.who)); break;
     case OffHold: send(game, Place::worn(OffHand, me.who)); break;

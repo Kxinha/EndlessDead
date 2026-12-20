@@ -25,6 +25,6 @@ struct Protection {
     // Worn in its own place. In the hands it covers nothing.
     static bool dressed(const Item &item, uint32_t who) {
         const ItemType &t = itemTypes[item.type];
-        return t.covers && item.place.kind == Place::Worn && item.place.id == who && item.place.slot == t.wear;
+        return t.covers && item.place.kind == Place::Worn && item.place.id == who && !inHand(item.place.slot) && t.fits(item.place.slot);
     }
 };

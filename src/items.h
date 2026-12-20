@@ -13,10 +13,18 @@ enum Slot : uint8_t {
     MainHand, Cap, Torso, Coat, Legs, Feet, Back, Shoulder, Belt, Pouch, HeadUnder, HeadGear, Eyes, Mask, Neck,
     TorsoUnder, Vest, VestGear, Gloves, GlovesUnder, LegsUnder, LegsOver, Socks, OverBelt,
     OffHand, Ears, Goggles, Face, NeckGuard, MagPouch, Shoulders, UpperArms, Elbows, Forearms, Wrist, Groin, Thighs,
-    Knees, Shins, ChestBag, BeltLight, Holster, ThighBag, LegBag, BackWeapon, Slots, NoSlot = Slots
+    Knees, Shins, ChestBag, BeltLight, Holster, ThighBag, LegBag, BackWeapon, PouchBack, BackWeapon2, BladeRight,
+    BladeLeft, HolsterLeft, Slots, NoSlot = Slots
 };
 constexpr bool inHand(int slot) { return slot == MainHand || slot == OffHand; }
-// A place that only exists while another one is in use: pouches on the vest, the lamp on the belt.
+// Twin places take the same items: both thigh bags, both pouches, the large weapons on the back and the chest,
+// a blade and a holster on each side of the belt. Each twin answers the first of its family.
+constexpr int slotKind(int slot) {
+    return slot == LegBag ? ThighBag : slot == PouchBack ? Pouch : slot == BackWeapon || slot == BackWeapon2 ? Shoulder
+         : slot == BladeLeft ? BladeRight : slot == HolsterLeft ? Holster : slot;
+}
+// A place that only exists while another one holds a piece with mounts: night vision on a helmet with a rail,
+// pouches on the vest, the lamp, blades and holsters on the belt. Items::opened says if it shows.
 Slot slotNeeds(int slot);
 // Regions of src/regions.h that a rigid piece in this place protects, the same ones of the protection maps of the
 // health page. Zero for places without that rule (clothes cover what their own line says).
@@ -47,8 +55,11 @@ struct ItemType {
     uint8_t guards[guard::Count] = {};
     Slot alt = NoSlot;       // A second way to wear it: a shemagh on the neck or over the face.
     bool twoHanded = false;  // Rifles, axes: both hands unless the other one holds something.
+    bool mounts = false;     // Has a rail or straps where the places of slotNeeds hang.
     bool stacks() const { return wear == NoSlot && !capacity; }
-    bool fits(int slot) const { return slot != NoSlot && (inHand(slot) || slot == wear || slot == alt); }
+    bool fits(int slot) const {
+        return slot != NoSlot && (inHand(slot) || slotKind(slot) == slotKind(wear) || slotKind(slot) == slotKind(alt));
+    }
 };
 extern const ItemType itemTypes[];
 extern const int itemTypeCount;
@@ -104,6 +115,10 @@ struct Items {
     float held(Place place) const;                // Litres inside.
     float heldKg(Place place) const;
     ItemId worn(Slot slot, uint32_t who = 0) const;
+    // The place exists now: it needs nothing, or what it needs is worn and has mounts.
+    bool opened(int slot, uint32_t who = 0) const;
+    // Where wearing this goes: its own place, or the first free open twin. Its own place when all are taken.
+    Slot spot(int type, uint32_t who = 0) const;
     // What the hands hold. A two-handed item alone takes both; with something in the other hand it is used
     // with one, and whoever creates combat reads oneHanded to make it slow, weak and imprecise.
     struct Grip {

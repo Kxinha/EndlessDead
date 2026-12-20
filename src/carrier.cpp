@@ -110,10 +110,14 @@ float Carrier::reach(int slot) {
     case MainHand:
     case OffHand: return .05f;
     case Holster:
+    case HolsterLeft:
+    case BladeRight:
+    case BladeLeft:
     case BeltLight:
     case MagPouch: return .08f;
-    case Shoulder: return .2f;  // Sling.
-    case BackWeapon: return .7f;
+    case Shoulder: return .2f;  // On the chest with a sling.
+    case BackWeapon:
+    case BackWeapon2: return .7f;
     default: return .6f;        // Clothes take longer.
     }
 }

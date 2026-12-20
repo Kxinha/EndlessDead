@@ -102,7 +102,7 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             // It starts on the floor and then follows the same rules as in the game.
             ItemId id = things.add(type, count, Place::floor(x * .01f, z * .01f));
             if (word != "item") {
-                Place to = word == "veste" ? Place::worn(t.wear == NoSlot ? MainHand : t.wear) : holder;
+                Place to = word == "veste" ? Place::worn(t.wear == NoSlot ? MainHand : things.spot(type)) : holder;
                 if (const char *why = things.refuse(id, 0, to, Carrier::storage(world, to)))
                     return fail(name + ": " + why);
                 things.put(id, 0, to);

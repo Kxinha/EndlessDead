@@ -1,0 +1,12 @@
+# Personagem com roupa em quase todo o corpo, para as abas do corpo na tela de saúde.
+sala -500 -500 500 500
+inicio 0 0 180
+veste camiseta
+veste calca
+veste botas
+veste jaqueta
+veste colete
+veste capacete
+veste balaclava
+veste cachecol
+veste luvas

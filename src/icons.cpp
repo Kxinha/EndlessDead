@@ -49,11 +49,21 @@ const std::vector<Drawing> &drawings() {
         {"#infeccao", {{'c', 16, 10, 7, 0, 0, black}, {'c', 9.5f, 21, 7, 0, 0, black}, {'c', 22.5f, 21, 7, 0, 0, black}, {'c', 16, 9, 3.4f, 0, 0, white}, {'c', 8.5f, 22, 3.4f, 0, 0, white}, {'c', 23.5f, 22, 3.4f, 0, 0, white}, {'c', 16, 17.5f, 2, 0, 0, white}}},
         {"#febre", {{'c', 16, 21, 8.5f, 0, 0, black}, {'l', 18, 3, 12, 18, 6, black}, {'l', 24, 10, 20, 20, 6, black}, {'l', 9, 12, 10, 20, 4, black}, {'c', 16, 23, 4, 0, 0, white}, {'l', 17, 15, 16, 22, 3, white}}},
         {"#sobrecarga", {{'c', 16, 8, 5.5f, 0, 0, black}, {'c', 16, 8, 2.6f, 0, 0, white}, {'b', 9, 12, 14, 8, 0, black}, {'b', 5, 18, 22, 10, 0, black}}},
+        {"#ossos", {{'l', 9, 23, 23, 9, 5, white}, {'c', 7, 22, 3.8f, 0, 0, white}, {'c', 10, 25.5f, 3.8f, 0, 0, white}, {'c', 22, 6.5f, 3.8f, 0, 0, white}, {'c', 25, 10, 3.8f, 0, 0, white}}},
+        {"#termometro", {{'l', 14, 4, 14, 22, 7, white}, {'c', 14, 24, 6, 0, 0, white}, {'l', 14, 11, 14, 24, 2.4f, red}, {'c', 14, 24, 3.6f, 0, 0, red}, {'l', 21, 7, 26, 7, 2, steel}, {'l', 21, 12, 26, 12, 2, steel}, {'l', 21, 17, 26, 17, 2, steel}}},
+        {"#vento", {{'l', 3, 11, 21, 11, 2.6f, white}, {'l', 21, 11, 24, 8, 2.6f, white}, {'l', 24, 8, 21, 4.5f, 2.6f, white}, {'l', 21, 4.5f, 18, 6, 2.6f, white}, {'l', 3, 17, 28, 17, 2.6f, water}, {'l', 3, 23, 19, 23, 2.6f, white}, {'l', 19, 23, 22, 26, 2.6f, white}, {'l', 22, 26, 18, 28.5f, 2.6f, white}}},
+        {"#balistica", {{'b', 6, 5, 20, 12, 0, steel}, {'l', 9, 16, 16, 26, 6, steel}, {'l', 23, 16, 16, 26, 6, steel}, {'b', 9, 15, 14, 6, 0, steel}, {'c', 16, 12, 3, 0, 0, dark}, {'b', 13, 12, 6, 6, 0, dark}, {'b', 13, 19, 6, 2, 0, dark}}},
+        {"#corte", {{'l', 14, 18, 27, 4, 6, white}, {'l', 16, 19.5f, 28, 5, 2, steel}, {'l', 10, 14, 18, 21, 2.5f, steel}, {'l', 5, 27, 13, 18, 5, leather}}},
         {"camiseta", {{'b', 9, 7, 14, 20, 0, white}, {'l', 10, 9, 4, 15, 5, white}, {'l', 22, 9, 28, 15, 5, white}, {'c', 16, 7, 3, 0, 0, dark}}},
         {"jaqueta", {{'b', 8, 6, 16, 21, 0, leather}, {'l', 9, 8, 4, 23, 5, leather}, {'l', 23, 8, 28, 23, 5, leather}, {'l', 16, 7, 16, 27, 1.5f, yellow}, {'b', 10, 18, 4, 1.5f, 0, dark}, {'b', 18, 18, 4, 1.5f, 0, dark}}},
         {"calca", {{'b', 9, 4, 14, 8, 0, denim}, {'l', 12, 10, 11, 29, 6, denim}, {'l', 20, 10, 21, 29, 6, denim}, {'b', 9, 4, 14, 2, 0, {46, 66, 106, 255}}}},
         {"botas", {{'b', 5, 6, 7, 16, 0, leather}, {'b', 5, 19, 11, 6, 0, leather}, {'b', 5, 25, 11, 2, 0, black}, {'b', 18, 6, 7, 16, 0, leather}, {'b', 18, 19, 11, 6, 0, leather}, {'b', 18, 25, 11, 2, 0, black}}},
         {"bone", {{'d', 14, 21, 10, 0, 0, red}, {'b', 14, 20, 16, 3, 0, {140, 40, 34, 255}}}},
+        {"capacete", {{'d', 16, 19, 11.5f, 0, 0, olive}, {'b', 3, 18, 26, 4, 0, moss}, {'l', 8, 22, 12, 28, 1.5f, dark}, {'l', 24, 22, 20, 28, 1.5f, dark}}},
+        {"balaclava", {{'d', 16, 15, 10, 0, 0, dark}, {'b', 6, 15, 20, 13, 0, dark}, {'b', 9, 13, 14, 5, 0, wood}, {'c', 12.5f, 15.5f, 1.3f, 0, 0, black}, {'c', 19.5f, 15.5f, 1.3f, 0, 0, black}}},
+        {"cachecol", {{'b', 6, 7, 20, 8, 0, red}, {'b', 17, 12, 7, 16, 0, red}, {'b', 17, 21, 7, 2, 0, white}, {'b', 17, 25, 7, 2, 0, white}}},
+        {"colete", {{'b', 8, 10, 16, 17, 0, moss}, {'l', 10.5f, 11, 10.5f, 4, 4, moss}, {'l', 21.5f, 11, 21.5f, 4, 4, moss}, {'b', 10, 11, 12, 6, 0, olive}, {'b', 9.5f, 19, 5, 6, 0, olive}, {'b', 17.5f, 19, 5, 6, 0, olive}}},
+        {"luvas", {{'b', 9, 12, 12, 11, 0, leather}, {'l', 10.5f, 13, 10.5f, 6, 3, leather}, {'l', 15, 13, 15, 4, 3.4f, leather}, {'l', 19.5f, 13, 19.5f, 6, 3, leather}, {'l', 20, 20, 26, 13, 4, leather}, {'b', 8, 24, 14, 5, 0, wood}}},
         {"cinto", {{'b', 2, 10, 28, 5, 0, leather}, {'b', 13, 8, 6, 9, 0, yellow}, {'b', 4, 14, 7, 11, 0, wood}, {'b', 21, 14, 7, 11, 0, wood}}},
         {"pochete", {{'l', 2, 11, 30, 11, 2, dark}, {'b', 6, 10, 20, 14, 0, denim}, {'l', 8, 14, 24, 14, 1.5f, steel}, {'b', 10, 17, 12, 5, 0, {52, 74, 114, 255}}}},
         {"mochila", {{'b', 12, 2, 8, 4, 0, dark}, {'b', 7, 5, 18, 24, 0, olive}, {'b', 3, 15, 5, 11, 0, moss}, {'b', 24, 15, 5, 11, 0, moss}, {'b', 10, 16, 12, 10, 0, moss}, {'l', 7, 12, 25, 12, 1.5f, black}}},
@@ -104,7 +114,10 @@ constexpr const char *slotDrawings[Slots] = {
 constexpr const char *needDrawings[need::Count] = {
     "#fome", "#sede", "#sono", "#cansaco", "#estresse", "#panico", "#dor", "#tristeza", "#temperatura", "#molhado", "#enjoo",
     "#infeccao", "#febre", "#sobrecarga"};
-// Place of each drawing, from the lowest kind: needs, places of the body, the three containers and the item types.
+// In the order of HealthPage::View.
+constexpr const char *viewDrawings[] = {"#ossos", "#termometro", "jaqueta", "#vento", "#balistica", "#corte"};
+constexpr int viewCount = sizeof viewDrawings / sizeof *viewDrawings;
+// Place of each drawing, from the lowest kind: tabs of the body, needs, places of the body, the three containers and the item types.
 const std::vector<int> &places() {
     static const std::vector<int> found = [] {
         std::vector<int> list;
@@ -116,6 +129,8 @@ const std::vector<int> &places() {
                     at = int(i);
             list.push_back(at);
         };
+        for (int i = viewCount - 1; i >= 0; i--)
+            add(viewDrawings[i]);
         for (int i = need::Count - 1; i >= 0; i--)
             add(needDrawings[i]);
         for (int slot = Slots - 1; slot >= 0; slot--)
@@ -132,7 +147,7 @@ const std::vector<int> &places() {
 
 void drawIcon(int kind, float x, float y, float size, float alpha) {
     const float u = size / 32;
-    const int at = places()[kind + 3 + Slots + need::Count];
+    const int at = places()[kind + 3 + Slots + need::Count + viewCount];
     if (at < 0) {
         DrawRectangleRec({x + 6 * u, y + 6 * u, 20 * u, 20 * u}, Fade(tones[itemTypes[kind].category], alpha));
         return;

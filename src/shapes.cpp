@@ -1,4 +1,5 @@
 #include "shapes.h"
+#include "regions.h"
 #include <algorithm>
 #include <cmath>
 
@@ -61,7 +62,9 @@ struct Builder {
     uint8_t cell = 0;
 
     void add(int place, Line p, Color color, float width = 0, bool detail = false) {
-        p = curve(p, !width);
+        addExact(place, curve(p, !width), color, width, detail);
+    }
+    void addExact(int place, Line p, Color color, float width, bool detail) {
         Shape s{layer, uint8_t(place), cell, detail, width, color, {}, {}, {}};
         if (!width) {
             float area = 0;
@@ -202,8 +205,75 @@ void ahead(Builder &b) {
     for (int i = 0; i < 5; i++)
         b.ray(bone::Foot, {21 + i * 2.8f, 433.f - i * .5f}, {22 + i * 4.2f, 444.f - i * .9f}, 2);
 }
+// Keeps what is at the left of the line from a to b, seen on the screen with Y down: above it when it goes to the left.
+Line cut(const Line &p, Vector2 a, Vector2 b) {
+    Line out;
+    auto push = [&](Vector2 v) {
+        if (out.empty() || fabsf(v.x - out.back().x) + fabsf(v.y - out.back().y) > .02f)
+            out.push_back(v);
+    };
+    for (size_t i = 0; i < p.size(); i++) {
+        const Vector2 v = p[i], w = p[(i + 1) % p.size()];
+        const float d = cross(a, b, v), e = cross(a, b, w);
+        if (d >= 0)
+            push(v);
+        if ((d > 0 && e < 0) || (d < 0 && e > 0))
+            push({v.x + (w.x - v.x) * d / (d - e), v.y + (w.y - v.y) * d / (d - e)});
+    }
+    while (out.size() > 1 && fabsf(out[0].x - out.back().x) + fabsf(out[0].y - out.back().y) <= .02f)
+        out.pop_back();
+    return out;
+}
+void regions(Builder &b, const std::vector<Shape> &all) {
+    constexpr float armX = 43.5f;                      // Between the chest and the arms.
+    constexpr Vector2 hip{46, 209}, crotch{0, 233.5f}; // Fold between the groin and the thigh.
+    auto take = [&](int place, int from, float top, float bottom) {
+        for (const Shape &s : all) {
+            const bool pair = from >= part::UpperArm;
+            if (s.cell || (s.place != from && !(pair && s.place == from + 1)))
+                continue;
+            Line p = cut(cut(s.points, {0, top}, {1, top}), {1, bottom}, {0, bottom});
+            const float side = p[0].x < 0 ? -1 : 1;
+            if (from == part::Chest)
+                p = cut(cut(p, {armX, 0}, {armX, 1}), {-armX, 1}, {-armX, 0});
+            else if (from == part::UpperArm)
+                p = side > 0 ? cut(p, {armX, 1}, {armX, 0}) : cut(p, {-armX, 0}, {-armX, 1});
+            else if (from == part::Hips)
+                p = cut(cut(p, hip, crotch), crotch, {-hip.x, hip.y});
+            else if (from == part::Thigh)
+                p = side > 0 ? cut(p, crotch, hip) : cut(p, {-hip.x, hip.y}, crotch);
+            b.addExact(place + (pair ? s.place - from : 0), p, skin, 0, false);
+        }
+    };
+    constexpr float face = 25, chin = 57, collar = 75, waist = 132, belt = 178, armpit = 106, wrist = 229, ankle = 418;
+    take(region::Head, part::Head, -9, face);
+    take(region::Face, part::Head, face, chin);
+    take(region::Neck, part::Neck, chin, collar);
+    take(region::Chest, part::Chest, collar, waist);
+    take(region::Belly, part::Belly, waist, belt);
+    take(region::Groin, part::Hips, belt, 999);
+    take(region::Shoulder, part::UpperArm, 0, armpit);
+    take(region::UpperArm, part::UpperArm, armpit, elbowY - 15);
+    take(region::Elbow, part::UpperArm, elbowY - 15, elbowY);
+    take(region::Elbow, part::Forearm, elbowY, elbowY + 15);
+    take(region::Forearm, part::Forearm, elbowY + 15, wrist);
+    take(region::Hand, part::Hand, wrist, 999);
+    take(region::Thigh, part::Thigh, 0, kneeY - 16);
+    take(region::Knee, part::Thigh, kneeY - 16, kneeY);
+    take(region::Knee, part::Shin, kneeY, kneeY + 16);
+    take(region::Shin, part::Shin, kneeY + 16, ankle);
+    take(region::Foot, part::Foot, ankle, 999);
+}
 } // namespace
 
+const std::vector<Shape> &regionShapes() {
+    static const std::vector<Shape> all = [] {
+        Builder b;
+        regions(b, shapes());
+        return std::move(b.all);
+    }();
+    return all;
+}
 const std::vector<Shape> &shapes() {
     static const std::vector<Shape> all = [] {
         Builder b;

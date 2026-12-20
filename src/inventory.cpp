@@ -725,7 +725,7 @@ void Inventory::drawFooter(Simulation &game, const Canvas &c, Rectangle a) {
         fitted(c, TextFormat("%s · %s · %s kg · %s L · %d cm%s", t.name, categoryNames[t.category], amount(items.kg(hovered)), amount(items.litres(hovered)),
                              t.length, t.capacity ? TextFormat(" · aceita até %d cm", t.opening) : ""), x, y, 18, room, muted);
     } else if (page == BodyPage)
-        fitted(c, "Teste: clique numa barra de status muda o valor. Botão direito no corpo cria um ferimento, e na lista tira", x, y, 16, room, muted);
+        fitted(c, health.hint(), x, y, 16, room, muted);
     else
         fitted(c, "Arraste para mover · Ctrl+clique seleciona vários · Shift+clique passa para o outro lado · Botão direito: opções", x, y, 16, room, muted);
 }

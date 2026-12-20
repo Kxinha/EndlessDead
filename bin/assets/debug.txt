@@ -37,6 +37,7 @@ item machado -390 70
 item galao -430 20
 item corda -255 30
 item tala -240 -120
+item colete -370 100
 item mochila_escolar -410 120
 dentro fita 2
 dentro pilha 8
@@ -49,6 +50,10 @@ dentro antibiotico
 dentro antiemetico
 dentro manta
 dentro toalha
+dentro capacete
+dentro balaclava
+dentro cachecol
+dentro luvas
 
 veste camiseta
 veste calca

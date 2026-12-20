@@ -23,6 +23,7 @@ static const char help[] = R"(EndlessDead, opções de teste:
                        palavras: esq, dir, ctrl, shift, roda+, roda-
   --ferir LUGAR=N      ferimento de 0 a 1, como "Fêmur esquerdo=0.8" (repetível). Nomes em src/health.cpp
   --efeito NOME=N      barra de status em N%, como "Fome=30" (repetível). Nomes em src/condition.h
+  --temperatura NOME=N temperatura de uma região em °C, como "Mão direita=30" (repetível). Nomes em src/regions.h
   --simular            sem janela: roda o trajeto e escreve o que aconteceu
   --semente N          com --simular, anda ao acaso. A mesma semente repete tudo
   --tempo S            duração do passeio ao acaso, padrão 60
@@ -136,6 +137,14 @@ Launch::Launch(int count, char **args) {
                 fail("Efeito inválido: " + value);
             else
                 condition.level[found] = level;
+        } else if (name == "--temperatura") {
+            const size_t at = value.find('=');
+            const int found = at == std::string::npos ? -1 : findRegion(value.substr(0, at).c_str());
+            float degrees = 0;
+            if (found < 0 || sscanf(value.c_str() + at + 1, "%f", &degrees) != 1 || !(degrees >= Condition::coldest && degrees <= Condition::hottest))
+                fail("Temperatura inválida: " + value);
+            else
+                condition.celsius[found] = degrees;
         } else if (name == "--opcao")
             settings.push_back(value);
         else if (name == "--trajeto") {

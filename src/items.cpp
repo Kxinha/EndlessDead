@@ -7,14 +7,31 @@ static constexpr ItemType treating(ItemType type, uint16_t needs) {
     type.treats = needs;
     return type;
 }
+// Percent stopped of cold, wind, bullets and cuts, in every region it covers.
+static constexpr ItemType covering(ItemType type, uint32_t regions, uint8_t cold, uint8_t wind, uint8_t bullets, uint8_t cuts) {
+    type.covers = regions;
+    type.guards[guard::Cold] = cold, type.guards[guard::Wind] = wind;
+    type.guards[guard::Bullets] = bullets, type.guards[guard::Cuts] = cuts;
+    return type;
+}
+static constexpr uint32_t trunk = region::bit(region::Chest) | region::bit(region::Belly),
+                          shortSleeves = trunk | region::both(region::Shoulder) | region::both(region::UpperArm),
+                          longSleeves = shortSleeves | region::both(region::Elbow) | region::both(region::Forearm),
+                          trousers = region::bit(region::Groin) | region::both(region::Thigh) | region::both(region::Knee) | region::both(region::Shin);
 // Add new items here. Weights and sizes are rounded from real products.
 const ItemType itemTypes[] = {
     // id, name, category, kg, litres, length cm, worn on, capacity L, opening cm, access s
-    {"camiseta", "Camiseta", Clothing, .2f, 1, 30, Torso},
-    {"jaqueta", "Jaqueta", Clothing, 1.1f, 6, 50, Coat, 3, 22, .15f},
-    {"calca", "Calça jeans", Clothing, .7f, 3, 40, Legs, 2.5f, 18, .1f},
-    {"botas", "Botas", Clothing, 1.4f, 7, 32, Feet},
-    {"bone", "Boné", Clothing, .1f, 1.5f, 26, Cap},
+    covering({"camiseta", "Camiseta", Clothing, .2f, 1, 30, Torso}, shortSleeves, 10, 5, 0, 2),
+    covering({"jaqueta", "Jaqueta", Clothing, 1.1f, 6, 50, Coat, 3, 22, .15f}, longSleeves, 45, 60, 0, 25),
+    covering({"calca", "Calça jeans", Clothing, .7f, 3, 40, Legs, 2.5f, 18, .1f}, trousers, 15, 20, 0, 12),
+    covering({"botas", "Botas", Clothing, 1.4f, 7, 32, Feet}, region::both(region::Foot), 40, 70, 0, 40),
+    covering({"bone", "Boné", Clothing, .1f, 1.5f, 26, Cap}, region::bit(region::Head), 10, 10, 0, 3),
+    covering({"capacete", "Capacete balístico", Clothing, 1.5f, 6, 28, Cap}, region::bit(region::Head), 15, 40, 45, 70),
+    covering({"balaclava", "Balaclava", Clothing, .08f, .4f, 22, HeadUnder},
+             region::bit(region::Head) | region::bit(region::Face) | region::bit(region::Neck), 35, 25, 0, 4),
+    covering({"cachecol", "Cachecol", Clothing, .2f, 1.2f, 25, Neck}, region::bit(region::Neck), 40, 35, 0, 8),
+    covering({"colete", "Colete balístico", Clothing, 2.8f, 7, 48, Vest}, trunk, 20, 30, 60, 50),
+    covering({"luvas", "Luvas de couro", Clothing, .15f, .5f, 24, Gloves}, region::both(region::Hand), 30, 55, 0, 30),
     {"cinto", "Cinto de ferramentas", Bag, .5f, 1.2f, 30, Belt, 4, 45, .05f},
     {"pochete", "Pochete", Bag, .3f, 1, 28, Pouch, 3, 24, .1f},
     {"mochila", "Mochila de trilha", Bag, 1.4f, 8, 60, Back, 35, 60, .35f},

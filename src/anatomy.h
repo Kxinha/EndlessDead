@@ -1,5 +1,6 @@
 #pragma once
 #include "health.h"
+#include "regions.h"
 #include "raylib.h"
 
 // The human figure of the health screens: silhouette, skeleton and organs, seen from the front, so the
@@ -25,4 +26,8 @@ struct Anatomy {
 void markPlace(const Figure &f, Layer layer, int place, Color inner, Color line, float width);
 int placeUnder(const Figure &f, Layer layer, Vector2 at); // -1 when none.
 int layerUnder(const Figure &f, Vector2 at); // Of what is in front there, or -1.
+// The same for the regions of src/regions.h. The line goes over the filling.
+void markRegion(const Figure &f, int region, Color inner, Color line, float width);
+int regionUnder(const Figure &f, Vector2 at); // -1 when none.
+Vector2 regionMiddle(const Figure &f, int region);
 Color severityColor(float severity);

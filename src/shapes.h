@@ -15,3 +15,7 @@ struct Shape {
     Rectangle box;
 };
 const std::vector<Shape> &shapes(); // In painting order.
+// The silhouette cut in the regions of src/regions.h, which never overlap. Elbows and knees have two halves, that
+// meet at these heights.
+const std::vector<Shape> &regionShapes();
+constexpr float elbowY = 167, kneeY = 314;

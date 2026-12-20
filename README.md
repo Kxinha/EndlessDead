@@ -72,6 +72,7 @@ Cada item tem peso, volume e comprimento. O corpo leva até 45 kg ao todo. Cada 
 
 - **Status**: 14 barras de 5 secções, em porcentagem (100% é sempre bom, então a Fome cheia é alguém alimentado). Abaixo de 80% aparece embaixo o quadrado do efeito, na cor da barra, com 1 a 4 traços de intensidade. Os mais graves vêm primeiro. O mouse mostra o nome, e a roda rola a coluna. Nada no jogo muda as barras ainda: para experimentar, clique numa delas.
 - **Corpo**: esqueleto com 53 ossos ou grupos de ossos e 13 órgãos, com os nomes ao passar o mouse. O osso quebrado ou o órgão danificado pisca com contorno vermelho. Embaixo fica a vida.
+- **Abas do corpo**: temperatura corporal, isolamento térmico, isolamento contra o vento, proteção balística e proteção anticorte. Cada uma mostra a porcentagem em 24 regiões do corpo. Na temperatura, 100% é o normal (36,5 °C), azul é frio e laranja é quente. Nas outras, o valor vem das roupas vestidas, e o mouse mostra quais. Camadas somam sem chegar a 100%: duas de 50% dão 75%. Os números das roupas são de jogo, não medidas reais.
 - **Ferimentos**: dos mais graves, dos mais leves ou dos recentes. Passar o mouse mostra o lugar no corpo.
 - **Itens de tratamento**: o que está com você ou ao alcance, em qualquer recipiente. **Em necessidade** mostra só o que trata um efeito ativo ou um ferimento (comida com fome, água com sede, bandagem ferido, analgésico com dor), do mais urgente para o menos. **Todos** mostra o resto também. A escolha fica salva. Arrastar, clique duplo e botão direito funcionam como no inventário.
 

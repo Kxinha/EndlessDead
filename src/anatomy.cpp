@@ -115,6 +115,36 @@ int placeUnder(const Figure &f, Layer layer, Vector2 point) {
             found = s.place;
     return found;
 }
+void markRegion(const Figure &f, int region, Color inner, Color line, float width) {
+    for (const Shape &s : regionShapes()) {
+        if (s.place != region)
+            continue;
+        if (inner.a)
+            paint(f, s, inner);
+        const size_t n = s.points.size();
+        for (size_t i = 0; line.a && i < n; i++) {
+            const Vector2 p = s.points[i], q = s.points[(i + 1) % n];
+            const bool seam = fabsf(p.y - q.y) < .01f && (fabsf(p.y - elbowY) < .01f || fabsf(p.y - kneeY) < .01f);
+            if (!seam)
+                DrawLineEx(at(f, p), at(f, q), width, line);
+        }
+    }
+}
+int regionUnder(const Figure &f, Vector2 point) {
+    const Vector2 p = unitsAt(f, point);
+    for (const Shape &s : regionShapes())
+        if (contains(s, p))
+            return s.place;
+    return -1;
+}
+Vector2 regionMiddle(const Figure &f, int region) {
+    Vector2 low{1e6f, 1e6f}, high{-1e6f, -1e6f};
+    for (const Shape &s : regionShapes())
+        if (s.place == region)
+            low = {std::min(low.x, s.box.x), std::min(low.y, s.box.y)},
+            high = {std::max(high.x, s.box.x + s.box.width), std::max(high.y, s.box.y + s.box.height)};
+    return at(f, {(low.x + high.x) / 2, (low.y + high.y) / 2});
+}
 Color severityColor(float s) {
     constexpr Color low{232, 196, 92, 255}, high{226, 48, 44, 255};
     return s < .5f ? ColorLerp(low, orange, s * 2) : ColorLerp(orange, high, s * 2 - 1);

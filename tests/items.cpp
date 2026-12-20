@@ -1,6 +1,7 @@
 #undef NDEBUG
 #include "../src/scene.h"
 #include "../src/selection.h"
+#include "../src/protection.h"
 #include "../src/simulation.h"
 #include "../src/treatment.h"
 #include <cassert>
@@ -84,8 +85,34 @@ static void treatments() {
     u = Urgency(c, h);
     assert(u.reason(pills) == need::Painless && u.of[need::Wounds] == 50);
 }
+static void protections() {
+    Items items;
+    assert(Protection(items, 0).of[guard::Cold][region::Chest] == 0);
+    items.add(T("camiseta"), 1, Place::worn(Torso));
+    items.add(T("jaqueta"), 1, Place::worn(Coat));
+    items.add(T("colete"), 1, Place::worn(Hands)); // Only carried.
+    Protection p(items, 0);
+    auto is = [](float a, float b) { return fabsf(a - b) < .01f; };
+    assert(is(p.of[guard::Cold][region::Chest], 100 * (1 - .9f * .55f)) && is(p.of[guard::Cold][region::Forearm + 1], 45));
+    assert(!p.of[guard::Bullets][region::Chest] && !p.of[guard::Cold][region::Hand] && !p.of[guard::Cold][region::Head]);
+    assert(Protection(items, 1).of[guard::Cold][region::Chest] == 0); // Someone else.
+    for (int i = 0; i < itemTypeCount; i++) {
+        const ItemType &t = itemTypes[i];
+        assert(!t.covers || t.wear < Slots);
+        for (int g : t.guards)
+            assert(g < 100 && (t.covers || !g));
+    }
+    Condition c;
+    assert(is(c.heat(region::Hand), 100));
+    c.celsius[region::Hand] = 28, c.celsius[region::Head] = 39.25f;
+    assert(is(c.heat(region::Hand), 0) && is(c.heat(region::Head), 50));
+    for (int i = 0; i < region::Count; i++)
+        assert(findRegion(regionNames[i]) == i);
+    assert(findRegion("Asa") < 0);
+}
 int main() {
     selectUnits();
+    protections();
     treatments();
     const std::string outfit = "veste calca\nveste cinto\nveste mochila\n";
     const Place body{Place::Body, 0, 0, 0, 0}, nearby{Place::Nearby, 0, 0, 0, 0};

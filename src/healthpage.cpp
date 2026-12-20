@@ -15,9 +15,29 @@ void lifeBar(Rectangle r, float life, float line) {
 }
 void HealthPage::drawBody(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, Rectangle a) {
     const Health &health = game.health;
-    constexpr float lifeH = 42;
-    const Rectangle model{a.x + 6, a.y + 4, a.width - 12, a.height - lifeH - 8};
+    constexpr float lifeH = 42, headH = 56;
+    const int tab = drawViews(c, a);
+
+    // The life.
+    const float x = a.x + 10, w = a.width - 20, y = a.y + a.height - lifeH;
+    c.label("VIDA", x, y + 2, 16, c.accent);
+    rightLabel(c, TextFormat("%.0f%%", ceilf(health.life)), x + w, y + 2, 16, health.life < 35 ? warning : paper);
+    lifeBar({x, y + 23, w, 13}, health.life, c.line);
+
+    const Rectangle model{a.x + 6, a.y + headH, a.width - 12, a.height - lifeH - headH - 4};
     const Figure f = Figure::inside(model);
+    if (view == Anatomical)
+        drawInsides(game, c, anatomy, mouse, f, model);
+    else {
+        pointedLayer = -1;
+        drawMap(game, c, anatomy, mouse, f, model);
+    }
+    if (tab >= 0)
+        drawViewName(c, a, tab);
+}
+// Skeleton, organs and wounds.
+void HealthPage::drawInsides(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, const Figure &f, Rectangle a) {
+    const Health &health = game.health;
     const float pulse = healthPulse(game), line = std::max(1.4f * c.line, f.size * 1.5f);
 
     anatomy.silhouette(f, Fade(WHITE, .6f));
@@ -33,15 +53,8 @@ void HealthPage::drawBody(Simulation &game, const Canvas &c, const Anatomy &anat
             markPlace(f, w.layer, w.place, BLANK, Fade({255, 36, 36, 255}, .15f + .85f * pulse), line);
     if (pointedLayer > SkinLayer)
         markPlace(f, Layer(pointedLayer), pointedPlace, BLANK, c.accent, line * .7f);
-    c.label("CORPO", a.x + 8, a.y + 3, 16, c.accent);
-
-    // The life.
-    const float x = a.x + 10, w = a.width - 20, y = a.y + a.height - lifeH;
-    c.label("VIDA", x, y + 2, 16, c.accent);
-    rightLabel(c, TextFormat("%.0f%%", ceilf(health.life)), x + w, y + 2, 16, health.life < 35 ? warning : paper);
-    lifeBar({x, y + 23, w, 13}, health.life, c.line);
     pointedLayer = -1;
-    if (!c.hover(model.x, model.y, model.width, model.height))
+    if (!c.hover(a.x, a.y, a.width, a.height))
         return;
     int under[Layers];
     for (int l = 0; l < Layers; l++)

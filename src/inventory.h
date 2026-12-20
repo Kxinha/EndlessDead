@@ -107,5 +107,5 @@ struct Inventory {
     void leave(); // Drops what was being done in the page.
     void drawFooter(Simulation &game, const Canvas &c, Rectangle area);
     void drawDrag(Simulation &game, const Canvas &c);
-    void drawQuick(Simulation &game, const Canvas &c, float width);
+    void drawQuick(Simulation &game, const Canvas &c, const Options &o, float width);
 };

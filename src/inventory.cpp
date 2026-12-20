@@ -851,21 +851,27 @@ void Inventory::drawDrag(Simulation &game, const Canvas &c) {
     drawIcon(item->type, x + 7, y + 2, 23);
     c.label(line, x + 36, y + 5, 17, why ? warning : paper);
 }
-void Inventory::drawQuick(Simulation &game, const Canvas &c, float width) {
+void Inventory::drawQuick(Simulation &game, const Canvas &c, const Options &o, float width) {
     const Items &items = game.items;
     Carrier &me = game.carrier;
     const Items::Grip hands = items.grip(me.who);
-    float x = (width - quickW * Carrier::quickSlots) / 2, y = GetScreenHeight() / (GetScreenWidth() / width) - quickH - 8;
-    for (int i = 0; i < Carrier::quickSlots; i++, x += quickW) {
-        Rectangle r{x + 2, y, quickW - 4, quickH};
+    const float scale = GetScreenWidth() / width, k = quickSizes[o.quickSize], alpha = o.quickOpacity * .01f;
+    const unsigned shown = quickShown(o, game, dragging);
+    float y = GetScreenHeight() / scale - quickH * k - 8;
+    for (int i = 0; i < Carrier::quickSlots; i++) {
+        if (!(shown >> i & 1))
+            continue;
+        const Rectangle r = quickPlace(i, scale, o, shown);
+        y = r.y;
         ItemId id = items.get(me.quick[i]) ? me.quick[i] : 0;
         bool over = open && c.hover(r.x, r.y, r.width, r.height), held = id && (id == hands.main || id == hands.off);
-        DrawRectangleRec(r, {0, 0, 0, (unsigned char)(id || open ? 130 : 60)});
-        DrawRectangleLinesEx(r, c.line, held || over ? c.accent : Fade(WHITE, id ? .22f : .1f));
-        c.label(quickLabel(i), r.x + 7, r.y + 9, 16, held ? c.accent : faint);
+        DrawRectangleRec(r, {0, 0, 0, (unsigned char)((id || open ? 130 : 60) * alpha)});
+        DrawRectangleLinesEx(r, c.line, Fade(held || over ? c.accent : Fade(WHITE, id ? .22f : .1f), alpha));
+        c.label(quickLabel(i), r.x + 7 * k, r.y + 9 * k, 16 * k, Fade(held ? c.accent : faint, alpha));
         if (id) {
-            drawIcon(items.get(id)->type, r.x + 18, r.y + 5, 26);
-            fitted(c, items.type(id).name, r.x + 48, r.y + 9, 16, r.width - 52, held ? WHITE : muted);
+            drawIcon(items.get(id)->type, r.x + 18 * k, r.y + 5 * k, 26 * k, alpha);
+            fitted(c, items.type(id).name, r.x + 48 * k, r.y + 9 * k, 16 * k, r.width - 52 * k,
+                   Fade(held ? WHITE : muted, alpha));
         }
         if (id && !me.orders().empty() && me.orders().front().item == id)
             DrawRectangleRec({r.x, r.y + r.height - 3, r.width * me.progress(), 3}, c.accent);
@@ -986,7 +992,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
         if (overX && c.click)
             open = inside = typing = false;
     }
-    drawQuick(game, c, width);
+    drawQuick(game, c, o, width);
     if (open && menu.item) {
         const size_t before = game.carrier.orders().size();
         menu.draw(game, c, mouse, scale);

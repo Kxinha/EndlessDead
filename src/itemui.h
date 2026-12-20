@@ -1,5 +1,6 @@
 #pragma once
 #include "canvas.h"
+#include "options.h"
 #include "pointer.h"
 #include "simulation.h"
 
@@ -37,8 +38,13 @@ void star(float x, float y, Color color);
 constexpr float quickH = 36, quickW = 104; // One place of the quick bar, at the bottom of the screen.
 const char *quickLabel(int slot); // "1" to "9", then "0".
 int quickKey(int slot);
-Rectangle quickPlace(int slot, float scale);
-int quickUnder(Vector2 at, float scale); // -1 outside the bar.
+constexpr float quickSizes[] = {.8f, 1, 1.25f}; // Small, Normal, Large of the bar at the bottom.
+// Places of the bottom bar that show, one bit each. Hidden ones keep their key; empty ones, when hidden,
+// come back while an item is dragged, so it can be dropped there.
+unsigned quickShown(const Options &o, const Simulation &game, bool dragging);
+// Shown places sit side by side in the middle. Outside the screen when hidden.
+Rectangle quickPlace(int slot, float scale, const Options &o, unsigned shown);
+int quickUnder(Vector2 at, float scale, const Options &o, unsigned shown); // -1 outside the bar.
 
 // Menu of the right button. It only sends orders.
 struct ItemMenu {

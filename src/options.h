@@ -30,6 +30,9 @@ struct Options {
     int needHue[needColors] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
     int needSat[needColors] = {}, needValue[needColors] = {};
     int moodsX = -1, moodsY = 154, moodsPinned = 0, moodsHidden = 0;
+    // Quick bar at the bottom of the screen, only its look: Small, Normal, Large; opacity in %; empty places
+    // hidden; one bit for each place hidden. The keys work all the same.
+    int quickSize = 1, quickOpacity = 100, quickEmpty = 0, quickHidden = 0;
     // Video. Resolution zero follows the monitor.
     int monitor = 0, mode = 2, res = 0, startFull = 1, vsync = 1, cap = 3, saveAway = 1, msaa = 1,
         brightness = 100;

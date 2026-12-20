@@ -466,7 +466,7 @@ void Panels::drawHeld(const Simulation &game, const Canvas &c, const Options &o)
         } else if (mouse.at.y >= f.head.y && mouse.at.y < f.controls.y)
             target = sides[i].place;
     }
-    const bool quick = quickUnder(mouse.at, canvasScale(o)) >= 0;
+    const bool quick = quickUnder(mouse.at, canvasScale(o), o, quickShown(o, game, true)) >= 0;
     if (!over && !quick)
         target = floorPlace;
     if (!heldFor.same(target) || heldVersion != game.items.version()) {
@@ -576,7 +576,7 @@ void Panels::draw(Simulation &game, Options &o, Font font) {
     } else if (!drag && !busy)
         drawTip(game, c, scale);
     if (mouse.released)
-        release(game, scale);
+        release(game, scale, o);
     if (menuOpen)
         menu.draw(game, c, mouse, scale);
     if (sortOpen)

@@ -365,7 +365,7 @@ void Panels::press(Simulation &game, int side, int i, bool arrow) {
     heldFor = {};
     heldVersion = 0;
 }
-void Panels::release(Simulation &game, float scale) {
+void Panels::release(Simulation &game, float scale, const Options &o) {
     Side &s = sides[from];
     if (drag == Holding && !moved && !mouse.ctrl && !mouse.shift && pressedPicked && pressed >= 0 && pressed < int(s.rows.size())) {
         s.picked.clear();
@@ -373,7 +373,7 @@ void Panels::release(Simulation &game, float scale) {
     } else if (drag == Holding && moved) {
         std::vector<Order> orders;
         gather(game, s, orders);
-        int quick = quickUnder(mouse.at, scale);
+        int quick = quickUnder(mouse.at, scale, o, quickShown(o, game, true));
         if (quick >= 0 && !orders.empty())
             game.carrier.assign(game.items, quick, orders[0].item);
         else if (target.kind && !orders.empty() && !target.same(s.place))

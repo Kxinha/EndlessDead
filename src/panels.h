@@ -108,7 +108,7 @@ struct Panels {
     void send(Simulation &game, std::vector<Order> &orders, Place to);
     void press(Simulation &game, int side, int row, bool arrow);
     void twice(Simulation &game, int side, int row);
-    void release(Simulation &game, float scale);
+    void release(Simulation &game, float scale, const Options &o);
     void openMenu(const Simulation &game, int side, int row, ItemId item);
     bool shares(const Simulation &game, int side, int type) const;
     void transfer(Simulation &game, int side, int what);

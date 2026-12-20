@@ -2,6 +2,7 @@
 #include "canvas.h"
 #include "condition.h"
 #include "healthpage.h"
+#include "itemui.h"
 #include <algorithm>
 #include <cmath>
 namespace {
@@ -192,7 +193,7 @@ bool Menu::draw(Screen &screen, Options &live) {
         } else if (tab == Interface) {
             // Taller than the window: the wheel scrolls it, and what is out of sight takes no clicks.
             const Rectangle view{px + 1, bar + 1, pw - 2, py + ph - 59 - bar - 1};
-            const float most = std::max(0.f, 990 - view.height);
+            const float most = std::max(0.f, 1180 - view.height);
             const bool inView = CheckCollisionPointRec(c.mouse, view), wasBlocked = c.blocked;
             if (inView && !c.blocked)
                 hudScroll -= GetMouseWheelMove() * 60;
@@ -259,6 +260,23 @@ bool Menu::draw(Screen &screen, Options &live) {
                 colorPicker(c, o.needHue[k], o.needSat[k], o.needValue[k], b, top + 56, row);
             if (c.button("Cor padrão", b + row - 140, top + 380, 140, o.needHue[k] >= 0))
                 o.needHue[k] = -1;
+            // Only the look of the bar at the bottom of the screen: the one of the inventory and the keys stay.
+            const float quick = top + 470;
+            c.group("Barra rápida na tela", left, quick, right + col - left, 160);
+            for (int i = 0; i < 3; i++)
+                c.radio(hudNames[i], a + i * 156, quick + 30, o.quickSize, i);
+            c.check("Esconder atalhos vazios", a, quick + 76, o.quickEmpty);
+            c.percent("Opacidade", b, quick + 14, row, o.quickOpacity, 10, 100);
+            c.label("Mostrar os atalhos (clique para esconder):", b, quick + 76, 17, muted);
+            for (int i = 0; i < 10; i++) {
+                const Rectangle r{b + i * 38.f, quick + 104, 34, 34};
+                const bool on = !(o.quickHidden >> i & 1), over = c.hover(r.x, r.y, r.width, r.height);
+                DrawRectangleRec(r, on ? c.accent : fill);
+                DrawRectangleLinesEx(r, 1, over ? paper : edge);
+                c.centered(quickLabel(i), r.x + 17, r.y + 7, 18, on ? c.onAccent() : muted);
+                if (over && c.click)
+                    o.quickHidden ^= 1 << i;
+            }
             EndScissorMode();
             c.blocked = wasBlocked;
             c.wheel = true;

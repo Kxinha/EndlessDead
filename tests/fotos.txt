@@ -129,3 +129,5 @@ paineis-busca --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --op
 inventario-equipados --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 870,367; 0.1s 870,367 dir; 0.2s 980,407; 0.1s 980,407 esq; 3s 148,100; 0.1s 148,100 esq; 0.3s 600,650"
 inventario-barra --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 420,292; 0.1s 420,292 esq; 0.3s 110,505 esq; 0.1s 110,505; 0.3s 420,267; 0.1s 420,267 dir; 0.3s 640,430"
 inventario-cinto-armas --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.2s 314,256; 0.3s 314,256"
+config-barra-rapida --tela hud --rolar 2000 --opcao quick_hidden=768 --opcao quick_empty=1
+barra-rapida-grande --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao quick_size=2 --opcao quick_opacity=50 --opcao quick_hidden=768

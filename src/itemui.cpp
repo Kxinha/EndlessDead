@@ -65,13 +65,27 @@ const char *quickLabel(int slot) {
     return labels[slot];
 }
 int quickKey(int slot) { return slot < 9 ? KEY_ONE + slot : KEY_ZERO; }
-Rectangle quickPlace(int slot, float scale) {
-    float left = (GetScreenWidth() / scale - quickW * Carrier::quickSlots) / 2;
-    return {left + slot * quickW + 2, GetScreenHeight() / scale - quickH - 8, quickW - 4, quickH};
-}
-int quickUnder(Vector2 at, float scale) {
+unsigned quickShown(const Options &o, const Simulation &game, bool dragging) {
+    unsigned shown = 0;
     for (int i = 0; i < Carrier::quickSlots; i++)
-        if (CheckCollisionPointRec(at, quickPlace(i, scale)))
+        if (!(o.quickHidden >> i & 1) && (!o.quickEmpty || dragging || game.items.get(game.carrier.quick[i])))
+            shown |= 1u << i;
+    return shown;
+}
+Rectangle quickPlace(int slot, float scale, const Options &o, unsigned shown) {
+    if (!(shown >> slot & 1))
+        return {-1000, -1000, 0, 0};
+    const float k = quickSizes[o.quickSize], w = quickW * k, h = quickH * k;
+    int count = 0, before = 0;
+    for (int i = 0; i < Carrier::quickSlots; i++)
+        if (shown >> i & 1)
+            count++, before += i < slot;
+    float left = (GetScreenWidth() / scale - w * count) / 2;
+    return {left + before * w + 2, GetScreenHeight() / scale - h - 8, w - 4, h};
+}
+int quickUnder(Vector2 at, float scale, const Options &o, unsigned shown) {
+    for (int i = 0; i < Carrier::quickSlots; i++)
+        if (CheckCollisionPointRec(at, quickPlace(i, scale, o, shown)))
             return i;
     return -1;
 }

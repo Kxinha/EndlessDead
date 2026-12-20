@@ -15,6 +15,7 @@ struct Canvas {
     int *&drag;
     float line = 1; // Width of a thin line: one unit, or one pixel where a unit is smaller.
     Color accent = orange; // Chosen by the player: accentOf(options).
+    bool wheel = true;     // Sliders take the mouse wheel. Off where the wheel scrolls the page.
 
     // For text over the accent: readable on light and on dark colours.
     Color onAccent() const { return accent.r * 299 + accent.g * 587 + accent.b * 114 > 110000 ? BLACK : WHITE; }
@@ -73,7 +74,7 @@ struct Canvas {
         bool over = hover(x - 8, line - 13, span + 16, 26);
         if (over && click)
             drag = &value;
-        int change = over && !drag ? int(GetMouseWheelMove()) : 0;
+        int change = over && !drag && wheel ? int(GetMouseWheelMove()) : 0;
         for (int i = 0; i < marks; i++)
             DrawRectangleRec({x + span * i / (marks - 1) - 1, line - 10, 2, 5}, faint);
         DrawRectangleRec({x, line - 1, span, 3}, edge);

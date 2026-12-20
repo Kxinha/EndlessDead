@@ -18,6 +18,7 @@ struct Launch {
     bool headless = false, seeded = false;
     unsigned seed = 0;
     float seconds = 60;
+    float scroll = 0; // Of a settings tab taller than the window.
     int width = 1280, height = 720, photos = 1;
     std::string photo, record, dev, screen = "jogo";
     std::vector<std::string> settings; // "key=value" pairs.

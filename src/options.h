@@ -25,6 +25,10 @@ struct Options {
     int healthShown = 1, healthBack = 30, healthFront = 100;
     int barsShown = 1, barsBack = 30, barsFront = 100;
     int moodsShown = 1, moodsBack = 0, moodsFront = 100;
+    // Colour of each status (bar and effect), in the order of src/condition.h. Hue -1 keeps the default.
+    static constexpr int needColors = 14;
+    int needHue[needColors] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+    int needSat[needColors] = {}, needValue[needColors] = {};
     int moodsX = -1, moodsY = 154, moodsPinned = 0, moodsHidden = 0;
     // Video. Resolution zero follows the monitor.
     int monitor = 0, mode = 2, res = 0, startFull = 1, vsync = 1, cap = 3, saveAway = 1, msaa = 1,

@@ -21,9 +21,9 @@ void needBar(Rectangle r, float level, Color tint, float alpha) {
         DrawRectangleRec({part.x, part.y, part.width * full, part.height}, Fade(tint, alpha));
     }
 }
-void drawEffect(Rectangle r, int i, int strength, float pulse, float alpha) {
+void drawEffect(Rectangle r, int i, Color tint, int strength, float pulse, float alpha) {
     const float u = r.width / cell;
-    DrawRectangleRec(r, Fade(tints[i], alpha));
+    DrawRectangleRec(r, Fade(tint, alpha));
     drawIcon(needIcon(i), r.x + 8 * u, r.y + 4 * u, 30 * u, alpha);
     for (int k = 0; k < needParts - 1; k++) // How bad it is.
         DrawRectangleRec({r.x + (5 + k * 9.25f) * u, r.y + r.height - 9 * u, 8 * u, 4 * u}, Fade(BLACK, (k < strength ? .85f : .22f) * alpha));
@@ -39,7 +39,12 @@ void drawEye(float x, float y, bool open, Color color) {
         DrawLineEx({x - 7, y + 5}, {x + 7, y - 5}, 1.5f, color);
 }
 
-Color needTint(int need) { return need < need::Count ? tints[need] : warning; }
+static_assert(Options::needColors == need::Count, "one colour per status");
+Color needTint(int need, const Options &o) {
+    if (need >= need::Count)
+        return warning;
+    return o.needHue[need] < 0 ? tints[need] : ColorFromHSV(o.needHue[need], o.needSat[need] * .01f, o.needValue[need] * .01f);
+}
 
 void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer &mouse, Rectangle a, float scale, Options &o,
                                bool &changed) {
@@ -87,7 +92,7 @@ void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer 
         if (overEye && c.click) // On the small window of bars.
             o.barsHidden ^= 1 << i, changed = true;
         fitted(c, needNames[i], left + eyeW, y + 2, 15, nameW - eyeW - 6, over ? WHITE : shown ? paper : muted);
-        needBar(bar, level, tints[i]);
+        needBar(bar, level, needTint(i, o));
         rightLabel(c, TextFormat("%.0f%%", level), left + wide, y + 2, 15, condition.effect(i) ? paper : muted);
         if (over && c.click && c.mouse.x >= bar.x - 4 && c.mouse.x <= bar.x + bar.width + 4) // Only for tests, until something changes them.
             condition.level[i] = std::clamp(roundf((c.mouse.x - bar.x) / bar.width * 100), 0.f, 100.f);
@@ -103,7 +108,7 @@ void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer 
     for (int at = 0; at < low; at++) {
         const int i = worst[at], strength = condition.effect(i);
         const Rectangle r{left + at % columns * (cell + gap), y + at / columns * (cell + gap), cell, cell};
-        drawEffect(r, i, strength, healthPulse(game));
+        drawEffect(r, i, needTint(i, o), strength, healthPulse(game));
         // Eye in the corner: shown or not in the column of effects over the game.
         const bool shown = !(o.moodsHidden >> i & 1), overSquare = overView && CheckCollisionPointRec(c.mouse, r);
         const Vector2 eye{r.x + r.width - 9, r.y + 7};

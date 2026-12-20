@@ -79,6 +79,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     for (int i = 0; i < TabCount; i++)
         if (launch.screen == tabs[i])
             menu.open(Tab(i), opts);
+    menu.hudScroll = launch.scroll;
     int frames = std::max(1, (launch.route.steps() + pace - 1) / pace), n = launch.photos, columns = 1;
     while (columns * columns < n)
         columns++;

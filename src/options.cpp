@@ -101,7 +101,23 @@ constexpr Field fields[] = {
     {"show_render", &Options::showRender, 0, 1, Indicators},
 };
 } // namespace
+// The colours of the statuses are arrays, kept out of the table: need_hue_3, need_saturation_3...
+namespace {
+struct Colours {
+    const char *key;
+    int (Options::*values)[Options::needColors];
+    int low, high;
+} colours[] = {{"need_hue_%d", &Options::needHue, -1, 359},
+               {"need_saturation_%d", &Options::needSat, 0, 100},
+               {"need_value_%d", &Options::needValue, accentDark, 100}};
+} // namespace
 bool Options::set(const char *key, int value) {
+    for (auto &list : colours)
+        for (int i = 0; i < needColors; i++)
+            if (!strcmp(key, TextFormat(list.key, i))) {
+                (this->*list.values)[i] = std::clamp(value, list.low, list.high);
+                return true;
+            }
     for (auto &field : fields)
         if (!strcmp(key, field.key)) {
             this->*field.value = std::clamp(value, field.low, field.high);
@@ -135,7 +151,7 @@ void Options::load() {
         char line[128], key[64];
         int value;
         while (fgets(line, sizeof line, f))
-            if (sscanf(line, "%63[a-z_] = %d", key, &value) == 2) {
+            if (sscanf(line, "%63[a-z_0-9] = %d", key, &value) == 2) {
                 set(key, value);
                 sized = sized || !strcmp(key, "hud_size");
             }
@@ -158,6 +174,9 @@ void Options::save() const {
     if (FILE *f = fopen("settings.ini", "w")) {
         for (auto &field : fields)
             fprintf(f, "%s = %d\n", field.key, this->*field.value);
+        for (auto &list : colours)
+            for (int i = 0; i < needColors; i++)
+                fprintf(f, "%s = %d\n", TextFormat(list.key, i), (this->*list.values)[i]);
         fclose(f);
     }
 }
@@ -166,6 +185,9 @@ void Options::reset(Tab tab) {
     for (auto &field : fields)
         if (field.tab == tab)
             this->*field.value = defaults.*field.value;
+    if (tab == Interface)
+        for (auto &list : colours)
+            std::copy(std::begin(defaults.*list.values), std::end(defaults.*list.values), std::begin(this->*list.values));
 }
 void Options::resizeHud(int size) {
     const float k = hudSizes[hudSize] / hudSizes[size];
@@ -186,7 +208,10 @@ float canvasScale(const Options &o) {
 Color accentOf(const Options &o) { return ColorFromHSV(o.accentHue, o.accentSat * .01f, o.accentValue * .01f); }
 bool Options::operator==(const Options &o) const {
     return std::all_of(std::begin(fields), std::end(fields),
-                       [&](const Field &field) { return this->*field.value == o.*field.value; });
+                       [&](const Field &field) { return this->*field.value == o.*field.value; }) &&
+           std::all_of(std::begin(colours), std::end(colours), [&](const Colours &list) {
+               return std::equal(std::begin(this->*list.values), std::end(this->*list.values), std::begin(o.*list.values));
+           });
 }
 void Options::openWindow(const char *title) {
     if (startFull)

@@ -8,6 +8,7 @@ struct Menu {
     Options draft;
     bool quit = false, restart = false; // restart: quit and open the updated game
     Updater *updater = nullptr;
+    float hudScroll = 0; // The HUD tab is taller than the window.
     void init();
     void close();
     void open(Tab first, const Options &live) { tab = first, draft = live; }
@@ -20,6 +21,7 @@ struct Menu {
     int binding = 0; // Waiting for a new key: 1 panels, 2 window, 3 health.
     int *drag = nullptr, *list = nullptr; // Slider being dragged and open drop-down.
     Rectangle listBox{};
+    int colorNeed = 0;   // Status whose colour is being chosen.
     Options before; // Restored unless a new window mode is confirmed in time.
     double deadline = 0;
     bool commit(Options &live);

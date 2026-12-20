@@ -1,5 +1,7 @@
 #include "menu.h"
 #include "canvas.h"
+#include "condition.h"
+#include "healthpage.h"
 #include <algorithm>
 #include <cmath>
 namespace {
@@ -7,10 +9,10 @@ const char *tabs[] = {"Geral", "HUD", "Vídeo", "Controles", "Som", "Debug"};
 const char *resolutionName(int i) { return i ? TextFormat("%d x %d", sizes[i][0], sizes[i][1]) : "Automática"; }
 
 // Any colour: saturation and brightness in the square, hue in the strip, and some ready ones.
-void colorPicker(Canvas &c, Options &o, float x, float y, float w) {
+void colorPicker(Canvas &c, int &hue, int &sat, int &value, float x, float y, float w) {
     constexpr float tall = 190, strip = 22;
     const float hueY = y + tall + 16, readyY = hueY + strip + 18;
-    const Color pure = ColorFromHSV(o.accentHue, 1, 1);
+    const Color pure = ColorFromHSV(hue, 1, 1);
     DrawRectangleGradientH(int(x), int(y), int(w), int(tall), WHITE, pure);
     DrawRectangleGradientV(int(x), int(y), int(w), int(tall), BLANK, Fade(BLACK, 1 - accentDark * .01f));
     for (int i = 0; i < 6; i++) {
@@ -18,19 +20,19 @@ void colorPicker(Canvas &c, Options &o, float x, float y, float w) {
         DrawRectangleGradientH(from, int(hueY), to - from, int(strip), ColorFromHSV(i * 60, 1, 1), ColorFromHSV((i + 1) % 6 * 60, 1, 1));
     }
     if (c.click && c.hover(x, y, w, tall))
-        c.drag = &o.accentSat;
+        c.drag = &sat;
     if (c.click && c.hover(x, hueY, w, strip))
-        c.drag = &o.accentHue;
-    if (c.drag == &o.accentSat) {
-        o.accentSat = std::clamp(int(roundf((c.mouse.x - x) / w * 100)), 0, 100);
-        o.accentValue = std::clamp(int(roundf(100 - (c.mouse.y - y) / tall * (100 - accentDark))), accentDark, 100);
-    } else if (c.drag == &o.accentHue)
-        o.accentHue = std::clamp(int((c.mouse.x - x) / w * 360), 0, 359);
-    const Vector2 at{x + w * o.accentSat * .01f, y + tall * (100 - o.accentValue) / (100 - accentDark)};
+        c.drag = &hue;
+    if (c.drag == &sat) {
+        sat = std::clamp(int(roundf((c.mouse.x - x) / w * 100)), 0, 100);
+        value = std::clamp(int(roundf(100 - (c.mouse.y - y) / tall * (100 - accentDark))), accentDark, 100);
+    } else if (c.drag == &hue)
+        hue = std::clamp(int((c.mouse.x - x) / w * 360), 0, 359);
+    const Vector2 at{x + w * sat * .01f, y + tall * (100 - value) / (100 - accentDark)};
     DrawCircleV(at, 9, BLACK);
     DrawCircleV(at, 7.5f, WHITE);
-    DrawCircleV(at, 5.5f, accentOf(o));
-    const float hueX = x + w * o.accentHue / 360;
+    DrawCircleV(at, 5.5f, ColorFromHSV(hue, sat * .01f, value * .01f));
+    const float hueX = x + w * hue / 360;
     DrawRectangleRec({hueX - 4, hueY - 4, 8, strip + 8}, BLACK);
     DrawRectangleRec({hueX - 2.5f, hueY - 2.5f, 5, strip + 5}, WHITE);
     constexpr int ready[][3] = {{17, 72, 96}, {0, 78, 92}, {45, 80, 96}, {95, 62, 82}, {165, 70, 82}, {195, 72, 94}, {218, 68, 98}, {268, 58, 98}, {325, 60, 96}, {0, 0, 92}};
@@ -40,12 +42,12 @@ void colorPicker(Canvas &c, Options &o, float x, float y, float w) {
         const Rectangle r{x + i * (w - 32) / (count - 1), readyY, 32, 32};
         const bool over = c.hover(r.x, r.y, r.width, r.height);
         DrawRectangleRec(r, ColorFromHSV(hsv[0], hsv[1] * .01f, hsv[2] * .01f));
-        if (over || (o.accentHue == hsv[0] && o.accentSat == hsv[1] && o.accentValue == hsv[2]))
+        if (over || (hue == hsv[0] && sat == hsv[1] && value == hsv[2]))
             DrawRectangleLinesEx({r.x - 4, r.y - 4, 40, 40}, 1.5f, over ? WHITE : paper);
         if (over && c.click)
-            o.accentHue = hsv[0], o.accentSat = hsv[1], o.accentValue = hsv[2];
+            hue = hsv[0], sat = hsv[1], value = hsv[2];
     }
-    const Color now = accentOf(o);
+    const Color now = ColorFromHSV(hue, sat * .01f, value * .01f);
     DrawRectangleRec({x, readyY + 54, 64, 28}, now);
     c.label(TextFormat("#%02X%02X%02X", now.r, now.g, now.b), x + 78, readyY + 59, 19, paper);
 }
@@ -188,8 +190,21 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.group("Atualização", left, y + 122, col, 76);
             c.check("Procurar atualização no GitHub ao abrir", a, y + 152, o.checkUpdates);
         } else if (tab == Interface) {
+            // Taller than the window: the wheel scrolls it, and what is out of sight takes no clicks.
+            const Rectangle view{px + 1, bar + 1, pw - 2, py + ph - 59 - bar - 1};
+            const float most = std::max(0.f, 990 - view.height);
+            const bool inView = CheckCollisionPointRec(c.mouse, view), wasBlocked = c.blocked;
+            if (inView && !c.blocked)
+                hudScroll -= GetMouseWheelMove() * 60;
+            hudScroll = std::clamp(hudScroll, 0.f, most);
+            y -= hudScroll;
+            const Vector2 corner = GetWorldToScreen2D({view.x, view.y}, camera),
+                          far = GetWorldToScreen2D({view.x + view.width, view.y + view.height}, camera);
+            BeginScissorMode(int(corner.x), int(corner.y), int(far.x - corner.x), int(far.y - corner.y));
+            c.blocked = c.blocked || !inView;
+            c.wheel = false;
             c.group("Cor do tema", left, y, col, 384);
-            colorPicker(c, o, a, y + 28, row);
+            colorPicker(c, o.accentHue, o.accentSat, o.accentValue, a, y + 28, row);
             c.group("Tamanho da HUD no jogo", right, y, col, 76);
             int size = o.hudSize;
             for (int i = 0; i < 3; i++)
@@ -210,6 +225,46 @@ bool Menu::draw(Screen &screen, Options &live) {
                 c.check(small[i].name, b, top, small[i].shown);
                 c.percent("Fundo", b, top + 20, half, small[i].back, 0, 100);
                 c.percent(small[i].front, b + half + 16, top + 20, half, small[i].drawing, 10, 100);
+            }
+            // One colour per status, used by its bar and by its effect square.
+            const float top = y + 490;
+            c.group("Cores dos status (barra e efeito)", left, top, right + col - left, 440);
+            for (int i = 0; i < need::Count; i++) {
+                const Rectangle r{a - 6, top + 24 + i * 29, row + 12, 27};
+                const bool over = c.hover(r.x, r.y, r.width, r.height), on = i == colorNeed;
+                if (on || over)
+                    DrawRectangleRec(r, on ? fill : Fade(WHITE, .05f));
+                if (on)
+                    DrawRectangleRec({r.x, r.y, 3, r.height}, c.accent);
+                DrawRectangleRec({a + 4, r.y + 4, 40, 19}, needTint(i, o));
+                c.label(needNames[i], a + 58, r.y + 3, 19, on || over ? paper : muted);
+                if (o.needHue[i] >= 0)
+                    c.label("alterada", a + row - 80, r.y + 5, 16, faint);
+                if (over && c.click)
+                    colorNeed = i;
+            }
+            const int k = colorNeed;
+            c.label(needNames[k], b, top + 24, 19, paper);
+            // Until it is touched, the status keeps the default colour, which the picker starts from.
+            if (o.needHue[k] < 0 && c.click && c.hover(b, top + 56, row, 300)) {
+                const Vector3 hsv = ColorToHSV(needTint(k, o));
+                o.needHue[k] = int(hsv.x) % 360, o.needSat[k] = int(roundf(hsv.y * 100));
+                o.needValue[k] = std::max(accentDark, int(roundf(hsv.z * 100)));
+            }
+            if (o.needHue[k] < 0) { // Shows the default colour without changing anything.
+                const Vector3 hsv = ColorToHSV(needTint(k, o));
+                int hue = int(hsv.x) % 360, sat = int(roundf(hsv.y * 100)), value = int(roundf(hsv.z * 100));
+                colorPicker(c, hue, sat, value, b, top + 56, row);
+            } else
+                colorPicker(c, o.needHue[k], o.needSat[k], o.needValue[k], b, top + 56, row);
+            if (c.button("Cor padrão", b + row - 140, top + 380, 140, o.needHue[k] >= 0))
+                o.needHue[k] = -1;
+            EndScissorMode();
+            c.blocked = wasBlocked;
+            c.wheel = true;
+            if (most > 0) { // Where the page is.
+                const float h = view.height * view.height / (view.height + most);
+                DrawRectangleRec({view.x + view.width - 6, view.y + hudScroll / most * (view.height - h), 4, h}, faint);
             }
         } else if (tab == Video) {
             c.group("Tela", left, y, col, 252);

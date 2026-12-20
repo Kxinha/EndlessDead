@@ -123,3 +123,4 @@ hud-small-status --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 -
 hud-normal-status --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=1 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Dor=10 --efeito Enjoo=79 --efeito Pânico=55
 hud-large-status --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=2 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Dor=10 --efeito Enjoo=79 --efeito Pânico=55
 janelinhas-opacidade --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --opcao bars_shown=0 --opcao health_back=0 --opcao health_front=40 --opcao moods_back=60 --opcao moods_front=50 --efeito Fome=70 --efeito Sede=45
+hud-cores --tela hud --rolar 500 --opcao need_hue_1=280 --opcao need_saturation_1=70 --opcao need_value_1=90

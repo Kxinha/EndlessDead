@@ -96,7 +96,7 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Options &o, Recta
             const char *where = at.kind == Place::Worn ? slotNames[at.slot] : at.kind == Place::Inside ? items.type(at.id).name
                                 : at.kind == Place::Furniture ? catalog[game.world.get(at.id).piece - 1].title : "Chão";
             fitted(c, where, r.x + 38, r.y + 18, 14, r.width - 56 - c.width(reason, 14), muted);
-            rightLabel(c, reason, r.x + r.width - 8, r.y + 18, 14, urgency.of[why] ? needTint(why) : faint);
+            rightLabel(c, reason, r.x + r.width - 8, r.y + 18, 14, urgency.of[why] ? needTint(why, o) : faint);
             if (!over)
                 continue;
             hovered = id;

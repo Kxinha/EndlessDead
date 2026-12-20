@@ -102,7 +102,7 @@ void StatusHud::draw(const Simulation &game, const Options &o, Font font) {
         for (int k = 0; k < barCount; k++) {
             const int i = shownBars[k];
             const float rowH = rowOf(barCount), y = box.y + 3 + k * rowH;
-            needBar({box.x + 5, y + 1.5f, box.width - pinSize - 8, std::min(8.f, rowH - 3)}, condition.level[i], needTint(i), o.barsFront * .01f);
+            needBar({box.x + 5, y + 1.5f, box.width - pinSize - 8, std::min(8.f, rowH - 3)}, condition.level[i], needTint(i, o), o.barsFront * .01f);
             if (bars.inside && !bars.held && !bars.overPin && at.y >= y && at.y < y + rowH)
                 over = i, overY = y;
         }
@@ -131,7 +131,7 @@ void StatusHud::draw(const Simulation &game, const Options &o, Font font) {
         for (int k = 0; k < moodCount; k++) {
             const int i = shownMoods[k];
             const Rectangle r{box.x + 4, box.y + pinSize + k * (cell + gap), cell, cell};
-            drawEffect(r, i, condition.effect(i), pulse, o.moodsFront * .01f);
+            drawEffect(r, i, needTint(i, o), condition.effect(i), pulse, o.moodsFront * .01f);
             if (moods.inside && !moods.held && CheckCollisionPointRec(at, r))
                 named = i, over = r;
         }

@@ -245,12 +245,14 @@ void regions(Builder &b, const std::vector<Shape> &all) {
             b.addExact(place + (pair ? s.place - from : 0), p, skin, 0, false);
         }
     };
-    constexpr float face = 25, chin = 57, collar = 75, waist = 132, belt = 178, armpit = 106, wrist = 229, ankle = 418;
+    constexpr float face = 25, chin = 57, collar = 75, waist = 141, belt = 205, armpit = 106, wrist = 229, ankle = 418;
     take(region::Head, part::Head, -9, face);
     take(region::Face, part::Head, face, chin);
     take(region::Neck, part::Neck, chin, collar);
-    take(region::Chest, part::Chest, collar, waist);
-    take(region::Belly, part::Belly, waist, belt);
+    take(region::Chest, part::Chest, collar, ribsY);
+    take(region::Chest, part::Belly, ribsY, waist);
+    take(region::Belly, part::Belly, waist, hipsY);
+    take(region::Belly, part::Hips, hipsY, belt);
     take(region::Groin, part::Hips, belt, 999);
     take(region::Shoulder, part::UpperArm, 0, armpit);
     take(region::UpperArm, part::UpperArm, armpit, elbowY - 15);

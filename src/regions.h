@@ -23,5 +23,5 @@ inline int findRegion(const char *name) { // -1 if unknown.
     return -1;
 }
 namespace guard { // What clothes protect from.
-enum : uint8_t { Cold, Wind, Bullets, Cuts, Count };
+enum : uint8_t { Cold, Wind, Water, Bullets, Cuts, Count };
 }

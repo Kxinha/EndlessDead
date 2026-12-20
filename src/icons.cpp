@@ -52,6 +52,7 @@ const std::vector<Drawing> &drawings() {
         {"#ossos", {{'l', 9, 23, 23, 9, 5, white}, {'c', 7, 22, 3.8f, 0, 0, white}, {'c', 10, 25.5f, 3.8f, 0, 0, white}, {'c', 22, 6.5f, 3.8f, 0, 0, white}, {'c', 25, 10, 3.8f, 0, 0, white}}},
         {"#termometro", {{'l', 14, 4, 14, 22, 7, white}, {'c', 14, 24, 6, 0, 0, white}, {'l', 14, 11, 14, 24, 2.4f, red}, {'c', 14, 24, 3.6f, 0, 0, red}, {'l', 21, 7, 26, 7, 2, steel}, {'l', 21, 12, 26, 12, 2, steel}, {'l', 21, 17, 26, 17, 2, steel}}},
         {"#vento", {{'l', 3, 11, 21, 11, 2.6f, white}, {'l', 21, 11, 24, 8, 2.6f, white}, {'l', 24, 8, 21, 4.5f, 2.6f, white}, {'l', 21, 4.5f, 18, 6, 2.6f, white}, {'l', 3, 17, 28, 17, 2.6f, water}, {'l', 3, 23, 19, 23, 2.6f, white}, {'l', 19, 23, 22, 26, 2.6f, white}, {'l', 22, 26, 18, 28.5f, 2.6f, white}}},
+        {"#permeavel", {{'l', 16, 2, 16, 8, 3, water}, {'c', 16, 9, 4.5f, 0, 0, water}, {'b', 3, 16, 9, 3.5f, 0, white}, {'b', 20, 16, 9, 3.5f, 0, white}, {'l', 16, 19, 16, 25, 2.5f, water}, {'c', 16, 26, 3.5f, 0, 0, water}}},
         {"#balistica", {{'b', 6, 5, 20, 12, 0, steel}, {'l', 9, 16, 16, 26, 6, steel}, {'l', 23, 16, 16, 26, 6, steel}, {'b', 9, 15, 14, 6, 0, steel}, {'c', 16, 12, 3, 0, 0, dark}, {'b', 13, 12, 6, 6, 0, dark}, {'b', 13, 19, 6, 2, 0, dark}}},
         {"#corte", {{'l', 14, 18, 27, 4, 6, white}, {'l', 16, 19.5f, 28, 5, 2, steel}, {'l', 10, 14, 18, 21, 2.5f, steel}, {'l', 5, 27, 13, 18, 5, leather}}},
         {"camiseta", {{'b', 9, 7, 14, 20, 0, white}, {'l', 10, 9, 4, 15, 5, white}, {'l', 22, 9, 28, 15, 5, white}, {'c', 16, 7, 3, 0, 0, dark}}},
@@ -115,7 +116,7 @@ constexpr const char *needDrawings[need::Count] = {
     "#fome", "#sede", "#sono", "#cansaco", "#estresse", "#panico", "#dor", "#tristeza", "#temperatura", "#molhado", "#enjoo",
     "#infeccao", "#febre", "#sobrecarga"};
 // In the order of HealthPage::View.
-constexpr const char *viewDrawings[] = {"#ossos", "#termometro", "jaqueta", "#vento", "#balistica", "#corte"};
+constexpr const char *viewDrawings[] = {"#ossos", "#termometro", "jaqueta", "#vento", "#permeavel", "#balistica", "#corte"};
 constexpr int viewCount = sizeof viewDrawings / sizeof *viewDrawings;
 // Place of each drawing, from the lowest kind: tabs of the body, needs, places of the body, the three containers and the item types.
 const std::vector<int> &places() {

@@ -95,6 +95,7 @@ static void protections() {
     auto is = [](float a, float b) { return fabsf(a - b) < .01f; };
     assert(is(p.of[guard::Cold][region::Chest], 100 * (1 - .9f * .55f)) && is(p.of[guard::Cold][region::Forearm + 1], 45));
     assert(!p.of[guard::Bullets][region::Chest] && !p.of[guard::Cold][region::Hand] && !p.of[guard::Cold][region::Head]);
+    assert(is(p.of[guard::Water][region::Chest], 51) && is(p.of[guard::Water][region::Forearm], 50));
     assert(Protection(items, 1).of[guard::Cold][region::Chest] == 0); // Someone else.
     for (int i = 0; i < itemTypeCount; i++) {
         const ItemType &t = itemTypes[i];

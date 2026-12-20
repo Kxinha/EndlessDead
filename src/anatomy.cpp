@@ -124,7 +124,9 @@ void markRegion(const Figure &f, int region, Color inner, Color line, float widt
         const size_t n = s.points.size();
         for (size_t i = 0; line.a && i < n; i++) {
             const Vector2 p = s.points[i], q = s.points[(i + 1) % n];
-            const bool seam = fabsf(p.y - q.y) < .01f && (fabsf(p.y - elbowY) < .01f || fabsf(p.y - kneeY) < .01f);
+            bool seam = false;
+            for (float y : {ribsY, hipsY, elbowY, kneeY})
+                seam |= fabsf(p.y - y) < .01f && fabsf(q.y - y) < .01f;
             if (!seam)
                 DrawLineEx(at(f, p), at(f, q), width, line);
         }

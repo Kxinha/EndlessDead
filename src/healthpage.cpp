@@ -139,7 +139,7 @@ void HealthPage::drawWounds(Simulation &game, const Canvas &c, const Pointer &mo
         health.heal(gone);
 }
 void HealthPage::draw(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, Rectangle a, float scale) {
-    const float status = std::clamp(a.width * .34f, 244.f, 400.f), body = std::clamp(a.width * .28f, 200.f, 340.f), left = status + body + 8;
+    const float status = std::clamp(a.width * .34f, 244.f, 400.f), body = std::clamp(a.width * .32f, 232.f, 360.f), left = status + body + 8;
     drawCondition(game, c, mouse, {a.x, a.y, status, a.height}, scale);
     DrawRectangleRec({a.x + status + 2, a.y, c.line, a.height}, edge);
     drawBody(game, c, anatomy, mouse, {a.x + status + 8, a.y, body, a.height});

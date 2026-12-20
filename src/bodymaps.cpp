@@ -12,6 +12,7 @@ constexpr View views[HealthPage::Views] = {
     {"TEMPERATURA CORPORAL", "Temperatura corporal"},
     {"ISOLAMENTO TÉRMICO", "Isolamento térmico"},
     {"ISOLAMENTO CONTRA O VENTO", "Isolamento contra o vento"},
+    {"PERMEABILIDADE", "Permeabilidade à água"},
     {"PROTEÇÃO BALÍSTICA", "Proteção balística"},
     {"PROTEÇÃO ANTICORTE", "Proteção anticorte"}};
 constexpr Color bad{196, 84, 70, 255}, fair{209, 180, 92, 255}, good{112, 176, 96, 255}, cold{74, 124, 214, 255};
@@ -28,6 +29,7 @@ Color heatColor(const Condition &condition, int r) {
 const char *HealthPage::hint() const {
     return view == Heat ? "Teste: clique numa região esquenta, e o botão direito esfria"
            : view == Anatomical ? "Teste: clique numa barra de status muda o valor. Botão direito no corpo cria um ferimento, e na lista tira"
+           : view == Permeable ? "Quanta água passa pelas roupas: menos é melhor. Passe o mouse numa região para ver quais"
                         : "Vem das roupas vestidas. Passe o mouse numa região para ver de quais";
 }
 // Returns the tab under the mouse, or -1.
@@ -63,6 +65,11 @@ void HealthPage::drawMap(Simulation &game, const Canvas &c, const Anatomy &anato
     const Protection protection(game.items, game.carrier.who);
     const int kind = view - Insulation; // Of guard. Not used by the temperature.
     auto value = [&](int r) { return view == Heat ? condition.heat(r) : protection.of[kind][r]; };
+    // In percent, how well the region is. Only the temperature and the permeability are written in another way.
+    auto written = [&](int r) {
+        return view == Heat ? TextFormat("%s°", number(condition.celsius[r], 1))
+                            : TextFormat("%.0f%%", view == Permeable ? 100 - value(r) : value(r));
+    };
     const int pointed = c.hover(a.x, a.y, a.width, a.height) ? regionUnder(f, c.mouse) : -1;
     anatomy.silhouette(f, Fade(WHITE, .6f));
     for (int r = 0; r < region::Count; r++) {
@@ -77,7 +84,7 @@ void HealthPage::drawMap(Simulation &game, const Canvas &c, const Anatomy &anato
         const float v = value(r), size = tiny ? 12 : std::clamp(16 * f.size, 10.f, 13.f);
         if (tiny && (view == Heat ? v > 99.5f : v < .5f))
             continue;
-        const char *text = TextFormat("%.0f%%", v);
+        const char *text = written(r);
         const Vector2 at = regionMiddle(f, r);
         const float x = at.x - c.width(text, size) / 2, y = at.y - size / 2;
         for (Vector2 d : {Vector2{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) // Readable over any colour.
@@ -100,9 +107,12 @@ void HealthPage::drawMap(Simulation &game, const Canvas &c, const Anatomy &anato
         });
     const float v = value(pointed), degrees = condition.celsius[pointed] - Condition::normal;
     char head[64], note[64];
-    snprintf(head, sizeof head, "%s: %.0f%%", regionNames[pointed], v);
     if (view == Heat)
-        snprintf(note, sizeof note, "%s °C · %s", number(condition.celsius[pointed], 1), v > 80 ? "normal" : degrees < 0 ? "fria" : "quente");
+        snprintf(head, sizeof head, "%s: %s °C", regionNames[pointed], number(condition.celsius[pointed], 1));
+    else
+        snprintf(head, sizeof head, "%s: %s", regionNames[pointed], written(pointed));
+    if (view == Heat)
+        snprintf(note, sizeof note, "%s", v > 80 ? "Normal" : degrees < 0 ? "Frio" : "Quente");
     else
         snprintf(note, sizeof note, "Nenhuma roupa protege");
     const int rows = std::max(1, count);
@@ -119,6 +129,6 @@ void HealthPage::drawMap(Simulation &game, const Canvas &c, const Anatomy &anato
         fitted(c, note, x + 8, y + 26, 14, w - 12, muted);
     for (int i = 0; i < count; i++) {
         fitted(c, from[i]->name, x + 8, y + 26 + i * 17.f, 14, w - 54, muted);
-        rightLabel(c, TextFormat("%d%%", from[i]->guards[kind]), x + w - 8, y + 26 + i * 17.f, 14, paper);
+        rightLabel(c, TextFormat("%d%%", view == Permeable ? 100 - from[i]->guards[kind] : from[i]->guards[kind]), x + w - 8, y + 26 + i * 17.f, 14, paper);
     }
 }

@@ -5,7 +5,7 @@
 // Health page of the inventory window: the status bars, the body with the life and the list of wounds.
 // The healing items at its right belong to the window (src/healing.cpp), as every item does.
 struct HealthPage {
-    enum View { Anatomical, Heat, Insulation, Windproof, Ballistic, Cutproof, Views }; // Tabs. From Insulation on, as in guard.
+    enum View { Anatomical, Heat, Insulation, Windproof, Permeable, Ballistic, Cutproof, Views }; // Tabs. From Insulation on, as in guard.
     void draw(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, Rectangle area, float scale);
     void drawMenu(Health &health, const Canvas &c, const Pointer &mouse, float scale); // Over everything.
     bool asking() const { return menu; } // The menu takes the next click.

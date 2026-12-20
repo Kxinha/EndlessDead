@@ -164,7 +164,7 @@ void Options::resizeHud(int size) {
     const struct {
         int &x, &y, w;
     } windows[] = {{inventoryX, inventoryY, inventoryW}, {packX, packY, packW}, {lootX, lootY, lootW}, {healthX, healthY, int(miniHealthW)},
-                  {barsX, barsY, 180}, {moodsX, moodsY, 42}};
+                  {barsX, barsY, 130}, {moodsX, moodsY, 42}};
     for (auto &at : windows) {
         if (at.x >= 0) // Not centred.
             at.x = std::max(0, int(roundf((at.x + at.w * .5f) * k - at.w * .5f)));

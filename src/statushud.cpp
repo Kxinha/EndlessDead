@@ -2,7 +2,7 @@
 #include "healthpage.h"
 
 namespace {
-constexpr float pinSize = 18, barsW = 180, rowH = 16, nameW = 86, cell = 34, gap = 4, moodsW = cell + 8;
+constexpr float pinSize = 18, barsW = 130, rowH = 9, cell = 34, gap = 4, moodsW = cell + 8;
 
 void pin(float x, float y, Color color) {
     DrawRectangleRec({x - 3, y - 6, 6, 6}, color);
@@ -29,7 +29,7 @@ void StatusHud::choose(const Simulation &game, const Options &o) {
 }
 Rectangle StatusHud::barsBox(const Options &o) const {
     const float scale = canvasScale(o), x = o.barsX < 0 ? GetScreenWidth() / scale - barsW - 8 : o.barsX;
-    return {x, float(o.barsY), barsW, barCount * rowH + 8};
+    return {x, float(o.barsY), barsW, std::max(barCount * rowH + 6, pinSize + 2)};
 }
 Rectangle StatusHud::moodsBox(const Options &o) const {
     const float scale = canvasScale(o), x = o.moodsX < 0 ? GetScreenWidth() / scale - std::max(barsW, miniHealthW) - moodsW - 14 : o.moodsX;
@@ -87,11 +87,22 @@ void StatusHud::draw(const Simulation &game, const Options &o, Font font) {
         DrawRectangleRec(box, Fade(BLACK, lit ? .55f : .3f));
         if (lit)
             DrawRectangleLinesEx(box, c.line, bars.moving ? c.accent : faint);
+        // No names: the one under the mouse shows its own, so the window stays small.
+        int over = -1;
+        float overY = 0;
         for (int k = 0; k < barCount; k++) {
             const int i = shownBars[k];
-            const float y = box.y + 4 + k * rowH;
-            fitted(c, needNames[i], box.x + 6, y, 13, nameW - 8, condition.effect(i) ? paper : muted);
-            needBar({box.x + nameW, y + 4, box.width - nameW - pinSize - 4, 8}, condition.level[i], needTint(i));
+            const float y = box.y + 3 + k * rowH;
+            needBar({box.x + 5, y + 1.5f, box.width - pinSize - 8, 6}, condition.level[i], needTint(i));
+            if (bars.inside && !bars.held && !bars.overPin && at.y >= y && at.y < y + rowH)
+                over = i, overY = y;
+        }
+        if (over >= 0) {
+            const char *text = TextFormat("%s: %d%%", needNames[over], int(condition.level[over] + .5f));
+            const float w = c.width(text, 15) + 12, x = box.x > w + 8 ? box.x - w - 6 : box.x + box.width + 6;
+            DrawRectangleRec({x, overY - 6, w, 22}, {10, 10, 10, 240});
+            DrawRectangleLinesEx({x, overY - 6, w, 22}, c.line, faint);
+            c.label(text, x + 6, overY - 3, 15, paper);
         }
         if (lit || o.barsPinned)
             pin(box.x + box.width - 9, box.y + 10, bars.overPin || o.barsPinned ? c.accent : muted);

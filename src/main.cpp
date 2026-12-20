@@ -40,8 +40,8 @@ struct Hud {
         if (mouse.pressed && !inventory.open && !room.covered)
             panels.reveal(room.pick(mouse.at));
         room.marked = inventory.open ? inventory.pointed() : panels.pointed();
-        room.outlined[0] = panels.shown();
-        room.outlined[1] = panels.touched();
+        room.outlined[0] = inventory.open ? inventory.chosenFurniture() : panels.shown();
+        room.outlined[1] = inventory.open ? inventory.touchedFurniture() : panels.touched();
         return save;
     }
     void draw(Room &room, Options &opts, Font font) {

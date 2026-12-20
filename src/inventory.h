@@ -20,6 +20,9 @@ struct Inventory {
     bool covers() const { return open && (inside || dragging || moving || sizing || menu.item || health.asking()); }
     bool writing() const { return open && typing; }
     ItemId pointed() const { return open ? hovered : 0; }
+    // Furniture to outline: the one of the nearby tab in use and the one under the mouse in the tabs.
+    ObjectId chosenFurniture() const { return panels[1].shown.kind == Place::Furniture ? panels[1].shown.id : 0; }
+    ObjectId touchedFurniture() const { return touched; }
 
   private:
     struct Line { // Of a list: the title of a container or one item.
@@ -32,18 +35,19 @@ struct Inventory {
         bool folded;
     };
     enum Sort { ByKind, ByName, ByCount, ByKg, ByLitres };
-    struct Panel {
-        std::vector<Line> lines;
-        float scroll = 0;
-    } panels[2]; // Carried and nearby.
-    struct Filter { // A tab above the carried list.
-        Place place; // None shows everything, Body your own pockets, Inside one bag.
+    struct Filter { // A tab above a list.
+        Place place; // None shows everything, Body your own pockets, the others one container.
         const char *name;
         int icon;
         float litres, capacity;
     };
-    std::vector<Filter> filters;
-    Place shown; // Of the tab in use.
+    struct Panel {
+        std::vector<Line> lines;
+        std::vector<Filter> filters;
+        Place shown; // Of the tab in use.
+        float scroll = 0, slide = 0; // Of the list and of the tabs.
+    } panels[2]; // Carried and nearby.
+    ObjectId touched = 0; // Furniture of the tab under the mouse.
     std::vector<ItemId> selection, scratch, healing;
     HealthPage health;
     float healingScroll = 0;
@@ -70,7 +74,7 @@ struct Inventory {
     void section(const Simulation &game, Panel &panel, Place place, const char *name, const char *where, float capacity, int opening);
     void bags(const Simulation &game, Panel &panel, Place place, const char *where);
     void findFilters(const Simulation &game);
-    void drawFilters(const Canvas &c, Rectangle area);
+    void drawFilters(const Canvas &c, Panel &panel, Rectangle area, float scale);
     bool matches(const ItemType &type) const;
     bool chosen(ItemId id) const;
     void send(Simulation &game, Place to, bool half);

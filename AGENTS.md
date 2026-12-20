@@ -127,7 +127,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Painéis do topo (inventário rápido): conteúdo, seleção, ordens | `src/panels.h`, `src/panels.cpp` |
 | Painéis do topo: desenho e cliques | `src/panels_draw.cpp` |
 | Janela completa do inventário (Tab) | `src/inventory.h`, `src/inventory.cpp` |
-| Abas de recipientes em cima da lista do que você carrega | `src/filters.cpp` |
+| Abas de recipientes em cima das duas listas da janela | `src/filters.cpp` |
 | Vida e ferimentos: partes, ossos, órgãos e seus nomes | `src/health.h`, `src/health.cpp` |
 | Desenho do corpo, esqueleto e órgãos: pontos e cores | `src/shapes.cpp` |
 | Como esse desenho aparece, pisca e responde ao mouse | `src/anatomy.h`, `src/anatomy.cpp` |
@@ -253,7 +253,7 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Tela de saúde:** abre com H, pela aba Saúde em cima da janela do Tab ou clicando na miniatura. Inventário e Saúde são páginas da mesma janela, com a mesma posição e tamanho. Corpo à esquerda com vida e status embaixo, ferimentos no meio, itens de cura à direita. Osso quebrado e órgão danificado piscam com contorno vermelho. A miniatura segue a ideia do mod Mini Health Panel do Zomboid (cor por gravidade, pisca, arrasta, fixa, clique abre a tela), sem arte nem código dele. A anatomia deve continuar correta: o lado direito do personagem fica à esquerda da tela, como num atlas.
 - **Visual dos inventários:** plano e translúcido, sem degradê, com a cor do tema só como destaque. A opacidade segue a opção do jogador nos dois.
 - **Tamanho da HUD:** três opções, Small (70%), Normal (85%, padrão) e Large (100%), em Configurações, HUD (`hudSizes` em `src/options.h`). Os nomes em inglês foram pedidos assim. Toda HUD nova segue isso. Menu e configurações não são HUD. Em telas pequenas a redução para em 0,7 pixel por unidade, para o texto continuar legível.
-- **Abas da lista "Você carrega"** (janela do Tab): a primeira é sempre tudo, a segunda é sempre só o inventário do personagem (vestido, mãos e bolsos das roupas) e depois vem uma por bolsa equipada (`isBag`: mochila, pochete, cinto ou bolsa nas mãos). Soltar um item numa aba guarda nela. As três colunas começam alinhadas abaixo das abas.
+- **Abas da lista "Você carrega"** (janela do Tab): a primeira é sempre tudo, a segunda é sempre só o inventário do personagem (vestido, mãos e bolsos das roupas) e depois vem uma por bolsa equipada (`isBag`: mochila, pochete, cinto ou bolsa nas mãos). Soltar um item numa aba guarda nela. As três colunas começam alinhadas abaixo das abas. A lista "Perto de você" segue a mesma lógica: tudo ao alcance, chão, um por móvel e um por bolsa no chão. A aba "tudo" fica sempre à vista, e as outras rolam (setas, roda do mouse ou arrastando um item até a seta) quando não cabem.
 - **Cor do tema:** uma só para HUD, menu e configurações, guardada como matiz, saturação e brilho. O brilho mínimo é 40%, para não sumir no fundo preto.
 - **Barra rápida** guarda atalhos: o item fica no recipiente dele, e isso define o tempo para sacá-lo. A tecla põe nas mãos ou devolve.
 - **Sliders** andam de 1 em 1.

@@ -99,6 +99,7 @@ void Inventory::rebuild(const Simulation &game) {
         p.lines.clear();
     constexpr Slot first[] = {Back, Pouch, Belt, OverBelt, Vest, Coat, Legs}; // The usual containers on top.
     findFilters(game);
+    const Place shown = panels[0].shown, around = panels[1].shown;
     auto carried = [&](Slot slot) {
         const ItemId id = items.worn(slot, me.who);
         if (id && (shown.kind == Place::Body ? !isBag(*items.get(id), me.who) : !shown.kind || shown.id == id))
@@ -114,14 +115,23 @@ void Inventory::rebuild(const Simulation &game) {
     constexpr float r = Carrier::furnitureReach;
     game.world.visit({me.x - r, me.z - r, me.x + r, me.z + r}, [&](ObjectId id, const Fixture &f) {
         Place p = Place::furniture(id);
+        if (around.kind && !p.same(around))
+            return;
         Storage s = Carrier::storage(game.world, p);
         if (!s.litres || !me.reaches(items, game.world, p))
             return;
         section(game, panels[1], p, catalog[f.piece - 1].title, "", s.litres, s.opening);
         bags(game, panels[1], p, catalog[f.piece - 1].title);
     });
-    section(game, panels[1], floorPlace, "Chão", "", 0, 0);
-    bags(game, panels[1], floorPlace, "no chão");
+    if (!around.kind || around.kind == Place::Floor)
+        section(game, panels[1], floorPlace, "Chão", "", 0, 0);
+    if (!around.kind)
+        bags(game, panels[1], floorPlace, "no chão");
+    else if (around.kind == Place::Inside) {
+        const ItemType &t = items.type(around.id);
+        section(game, panels[1], around, t.name, "no chão", t.capacity, t.opening);
+        bags(game, panels[1], around, t.name);
+    }
     findHealing(game);
     auto gone = [&](ItemId id) {
         return !items.get(id) || !me.reaches(items, game.world, items.get(id)->place);
@@ -487,7 +497,7 @@ void Inventory::drawPanel(Simulation &game, const Canvas &c, Panel &panel, Recta
     panel.scroll = std::clamp(panel.scroll, 0.f, std::max(0.f, total - list.height));
     bool overList = c.hover(list.x, list.y, list.width, list.height);
     if (overList) // Empty part of the list.
-        target = !mine ? floorPlace : shown.kind ? shown : bodyPlace;
+        target = panel.shown.kind ? panel.shown : mine ? bodyPlace : floorPlace;
     // The container under the mouse is lit as a whole while dragging.
     float y = list.y - panel.scroll;
     if (overList)
@@ -746,6 +756,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
     BeginMode2D({{0, 0}, {0, 0}, 0, scale});
     hovered = 0;
     targetQuick = -1;
+    touched = 0;
     target = open && !inside ? floorPlace : Place{}; // Dropping on the scenery.
     if (open) {
         rebuild(game);
@@ -786,9 +797,10 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
             drawWorn(game, c, {win.x + 4, top, wornW - 8, tall});
             drawPanel(game, c, panels[0], {win.x + wornW + 4, top, half, tall}, scale);
             drawPanel(game, c, panels[1], {win.x + wornW + half + 10, top, half, tall}, scale);
-            drawFilters(c, {win.x + wornW + 4, line - 32, half, 32}); // Its name box goes over the list.
+            drawFilters(c, panels[0], {win.x + wornW + 4, line - 32, half, 32}, scale); // Name boxes go over the lists.
+            drawFilters(c, panels[1], {win.x + wornW + half + 10, line - 32, half, 32}, scale);
             DrawRectangleRec({win.x + wornW, top, c.line, tall}, edge);
-            DrawRectangleRec({win.x + wornW + half + 7, top, c.line, tall}, edge);
+            DrawRectangleRec({win.x + wornW + half + 7, win.y + headH, c.line, tall + filterH + 4}, edge);
         }
         float foot = win.y + win.height - footH;
         DrawRectangleRec({win.x, foot, win.width, c.line}, edge);

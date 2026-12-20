@@ -1,0 +1,27 @@
+# Muitos recipientes ao alcance, para as abas do inventário não caberem na largura.
+sala -600 -500 600 500
+inicio 0 0 180
+movel armario -60 -110
+dentro feijao 2
+movel armario 60 -110
+dentro martelo
+item mochila_escolar -100 40
+dentro fita
+item mochila -60 60
+dentro corda
+item pochete -20 70
+dentro pilha 4
+item cinto 20 70
+dentro chave_fenda
+item mochila_escolar 60 60
+dentro arroz
+item mochila 100 40
+dentro agua 2
+item pochete -110 0
+dentro gaze 3
+item cinto 110 0
+dentro faca
+veste camiseta
+veste calca
+veste mochila
+dentro atadura 2

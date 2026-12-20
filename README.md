@@ -31,7 +31,6 @@ Seguem o funcionamento dos painéis do Project Zomboid, com desenhos próprios. 
 | Pegar rápido | clique duplo, ou o botão que aparece na coluna Categoria |
 | Usar o que é seu | clique duplo veste, tira, segura ou guarda |
 | Abrir um grupo igual | clicar na seta ou no ícone. Cada unidade pode ser movida só |
-| Guardar numa bolsa | soltar o item na aba dela |
 | Selecionar vários | Ctrl+clique, Shift+clique ou puxar uma caixa a partir da coluna Categoria |
 | Tudo de uma vez | botões embaixo: pegar ou transferir tudo, só o mesmo tipo, ou mover para o chão |
 | Ordenar | clicar em Item ou Categoria. O filtro ao lado ordena por peso |
@@ -44,7 +43,7 @@ O botão do boneco reúne o que está no corpo, nas mãos e nos bolsos. Bolsas e
 
 **Tab** abre e fecha (a tecla muda em Configurações, Controles). A janela tem três colunas: o seu personagem com o que veste e a barra rápida, o que há em cada recipiente que você carrega e o que está ao alcance (móveis a 1,1 m, chão a 1,5 m). Dá para andar com ela aberta.
 
-As **abas com ícones** em cima da sua lista escolhem o que ela mostra: tudo, só o seu inventário (o que está vestido, nas mãos e nos bolsos) ou só uma das bolsas equipadas, como mochila, pochete e cinto.
+As **abas com ícones** em cima da sua lista escolhem o que ela mostra: tudo, só o seu inventário (o que está vestido, nas mãos e nos bolsos) ou só uma das bolsas equipadas, como mochila, pochete e cinto. A lista do que está perto tem as mesmas abas: tudo ao alcance, só o chão, cada móvel e cada bolsa no chão. O móvel da aba aparece contornado no cenário. Se as abas não couberem, role com a roda do mouse em cima delas ou use as setas. **Pegar tudo** pega o que a aba aberta mostra.
 
 | Ação | Como |
 |---|---|

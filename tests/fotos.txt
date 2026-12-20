@@ -78,3 +78,8 @@ inventario-aba-soltar --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_
 hud-small-abas --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=0 --tamanho 1366x768 --opcao accent_hue=195
 hud-large-abas --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --tamanho 1920x1080 --opcao accent_hue=95
 paineis-cor --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size=1 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao accent_hue=268 --opcao accent_saturation=58
+abas-perto --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fotos 4 --rato "0.2s 838,100; 0.1s 838,100 esq; 0.2s 838,100; 0.2s 882,100; 0.1s 882,100 esq; 0.3s 882,100; 0.1s 500,186; 0.1s 500,186 esq; 0.3s 838,100 esq; 0.2s 838,100 esq; 0.1s 838,100; 1.5s 838,100; 0.1s 794,100 esq; 0.2s 794,100"
+abas-rolar --tela inventario --cena tests/cenas/recipientes.txt --opcao hud_size=2 --fotos 9 --rato "0.2s 1000,100; 0.1s 1000,100 roda-; 0.3s 1000,100; 0.1s 1000,100 roda-; 0.2s 1000,100; 0.1s 1000,100 esq; 0.3s 1000,100; 0.1s 1186,100; 0.1s 1186,100 esq; 0.1s 1186,100; 0.1s 1186,100 esq; 0.3s 1186,100; 0.1s 1130,100; 0.1s 1130,100 esq; 0.3s 1130,100; 0.1s 827,100; 0.1s 827,100 esq; 0.3s 827,100"
+abas-rolar-arrastar --tela inventario --cena tests/cenas/recipientes.txt --opcao hud_size=2 --fotos 4 --rato "0.1s 500,186; 0.1s 500,186 esq; 0.3s 1186,100 esq; 0.7s 1186,100 esq; 0.2s 1130,100 esq; 0.2s 1130,100 esq; 0.1s 1130,100; 2s 1130,100"
+hud-small-abas-rolar --tela inventario --cena tests/cenas/recipientes.txt --opcao hud_size=0 --tamanho 1366x768 --opcao inventory_w=980
+hud-normal-abas-rolar --tela inventario --cena tests/cenas/recipientes.txt --opcao hud_size=1 --tamanho 1366x768 --opcao inventory_w=980

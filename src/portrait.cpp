@@ -37,6 +37,10 @@ void Portrait::refresh(Avatar &avatar, const Simulation &game) {
     EndMode3D();
     EndTextureMode();
 }
+void Portrait::turn(float elapsed) {
+    const float now = fabsf(spin) < .002f ? spin : spin * std::min(1.f, elapsed * 14);
+    yaw += now, spin -= now;
+}
 void Portrait::draw(Rectangle a) const {
     if (!photo.id)
         return;

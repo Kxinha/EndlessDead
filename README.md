@@ -52,9 +52,10 @@ As **abas com ícones** em cima da sua lista escolhem o que ela mostra: tudo, s�
 | Selecionar vários | Ctrl+clique, e arrastar qualquer um deles |
 | Minimizar um recipiente | um clique no título |
 | Passar para o outro lado | Shift+clique ou clique duplo |
+| Escolher quantos levar de uma pilha | a setinha ao lado do item mostra as unidades. Clique escolhe uma, Ctrl+clique soma, Shift+clique escolhe até ali. Arrastar leva só as escolhidas, e clique duplo passa uma |
 | Mover metade da pilha | soltar segurando Shift, ou botão direito |
 | Vestir, segurar, largar, favoritar | botão direito, ou arrastar até o lugar |
-| Girar o personagem | arrastar sobre ele, ou as setas ao lado dos pés. Clique duplo volta para a frente |
+| Girar o personagem | arrastar sobre ele, a roda do mouse, ou as setas ao lado dos pés. Clique duplo volta para a frente |
 | Ver as camadas de uma parte do corpo | parar o mouse no quadrado dela: capacete, visão noturna e touca, calça e calça de baixo, cinto e sobrecinto |
 | Criar atalho | arrastar até a barra rápida, ou apertar 1 a 5 com o mouse no item. Botão direito tira |
 | Largar no chão | arrastar para fora da janela |

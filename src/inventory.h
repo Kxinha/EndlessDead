@@ -3,6 +3,7 @@
 #include "itemui.h"
 #include "options.h"
 #include "portrait.h"
+#include "selection.h"
 
 // The inventory window and the quick bar. It only shows the items and sends orders to the Carrier.
 struct Inventory {
@@ -11,7 +12,7 @@ struct Inventory {
     Page page = ItemsPage;
 
     // Keyboard and mouse of the frame. Returns true when the position or size must be saved.
-    bool input(Simulation &game, Options &options, const Pointer &pointer, bool keyboard);
+    bool input(Simulation &game, Options &options, const Pointer &pointer, float elapsed, bool keyboard);
     void draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, Options &options, Font font);
     void toggle(Page wanted); // Opens the page, or closes the window when it is already there.
     void close() { portrait.close(); }
@@ -32,7 +33,8 @@ struct Inventory {
         const char *name, *where;
         float kg, litres, capacity;
         int opening, count;
-        bool folded;
+        bool folded;  // Of an item: a stack that can be opened and is closed.
+        int unit = 0; // From 1, one unit of the open stack above. Zero is the stack.
     };
     enum Sort { ByKind, ByName, ByCount, ByKg, ByLitres };
     struct Filter { // A tab above a list.
@@ -48,7 +50,9 @@ struct Inventory {
         float scroll = 0, slide = 0; // Of the list and of the tabs.
     } panels[2]; // Carried and nearby.
     ObjectId touched = 0; // Furniture of the tab under the mouse.
-    std::vector<ItemId> selection, scratch, healing;
+    Selection selection;
+    std::vector<ItemId> scratch, healing;
+    std::vector<ItemId> opened; // Stacks showing their units.
     HealthPage health;
     float healingScroll = 0;
     std::vector<uint64_t> folded;
@@ -57,6 +61,7 @@ struct Inventory {
     char search[32] = "", wanted[32] = ""; // Typed, and without accents or capitals.
     bool typing = false, inside = false, dragging = false, moving = false, sizing = false;
     ItemId hovered = 0, pressed = 0, lastClick = 0;
+    int hoveredUnit = 0, pressedUnit = 0, lastUnit = 0; // Zero is the whole stack.
     int pressedQuick = -1, targetQuick = -1; // Shortcut being dragged and under the mouse.
     bool pressedCtrl = false;
     Vector2 grabbed{};
@@ -64,7 +69,7 @@ struct Inventory {
     Portrait portrait;
     int expanded = -1;    // Group of wearGroups open under the mouse.
     bool turning = false; // Spinning the portrait.
-    double clickTime = -1;
+    double clock = 0, clickTime = -1; // Seconds of game, so a scripted mouse can double click too.
     Place target;             // Under the mouse while dragging.
     unsigned seenItems = 0, seenWorld = 0;
     float seenX = 0, seenZ = 0, weight = 0;
@@ -76,11 +81,12 @@ struct Inventory {
     void findFilters(const Simulation &game);
     void drawFilters(const Canvas &c, Panel &panel, Rectangle area, float scale);
     bool matches(const ItemType &type) const;
-    bool chosen(ItemId id) const;
+    bool chosen(ItemId id) const { return selection.has(id); }
     void send(Simulation &game, Place to, bool half);
-    void openMenu(ItemId id);
-    void quickMove(Simulation &game, ItemId id);
-    void press(Simulation &game, ItemId id);
+    void openMenu(const Items &items, ItemId id);
+    void quickMove(Simulation &game, ItemId id, int count = 0);
+    void press(Simulation &game, ItemId id, int unit = 0);
+    int unitsOf(const Items &items, ItemId id) const; // Selected, as an order wants: zero is all.
     void release(Simulation &game);
     void drawWorn(Simulation &game, const Canvas &c, Rectangle area);
     void drawCell(Simulation &game, const Canvas &c, Rectangle r, int icon, ItemId id, bool over);

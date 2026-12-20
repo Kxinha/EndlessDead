@@ -1,5 +1,6 @@
 #undef NDEBUG
 #include "../src/scene.h"
+#include "../src/selection.h"
 #include "../src/simulation.h"
 #include <cassert>
 #include <cstring>
@@ -37,7 +38,31 @@ struct Game : Simulation {
         return all;
     }
 };
+static void selectUnits() {
+    Items items;
+    const ItemId cans = items.add(T("feijao"), 6, Place::floor(0, 0)), rope = items.add(T("corda"), 1, Place::floor(0, 0));
+    Selection s;
+    s.only(cans);
+    assert(s.has(cans) && !s.part(cans) && s.has(cans, 4)); // The whole stack lights every unit.
+    s.remove(cans, 4, 6);
+    assert(s.part(cans) == 5 && !s.has(cans, 4) && !s.has(cans, 0) && s.has(cans, 5));
+    s.add(cans);
+    assert(!s.part(cans) && s.items.size() == 1);
+    s.range(cans, 5, 3);
+    s.add(cans, 3);
+    s.add(rope);
+    assert(s.part(cans) == 3 && s.items.size() == 2);
+    items.put(cans, 2, Place::floor(1, 0)); // Four left: the fifth gives its place to another one.
+    s.shrink(items);
+    assert(s.part(cans) == 3 && s.has(cans, 2) && s.has(cans, 3) && s.has(cans, 4) && !s.has(cans, 5));
+    s.forgetParts();
+    assert(!s.has(cans) && s.has(rope) && s.units.empty());
+    s.only(cans, 1);
+    s.remove(cans, 1, 4);
+    assert(s.items.empty() && s.units.empty());
+}
 int main() {
+    selectUnits();
     const std::string outfit = "veste calca\nveste cinto\nveste mochila\n";
     const Place body{Place::Body, 0, 0, 0, 0}, nearby{Place::Nearby, 0, 0, 0, 0};
     for (int i = 0; i < itemTypeCount; i++) {

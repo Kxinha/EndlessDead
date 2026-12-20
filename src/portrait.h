@@ -4,7 +4,9 @@
 
 // Photo of the character, taken again only when the equipment, the look or the angle changes.
 struct Portrait {
-    float yaw = 0; // Radians. Zero faces the camera.
+    float yaw = 0;  // Radians. Zero faces the camera.
+    float spin = 0; // Still to turn, after the wheel. Spent smoothly.
+    void turn(float elapsed);
     // Borrows the avatar: it is posed again by the next frame of the room. Call outside BeginMode2D.
     void refresh(Avatar &avatar, const Simulation &game);
     void draw(Rectangle area) const; // Keeps the proportion, as large as it fits.

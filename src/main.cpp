@@ -30,7 +30,7 @@ struct Hud {
 
     // Returns true when the layout must be saved.
     bool input(Room &room, Options &opts, const Pointer &mouse, float elapsed, bool keyboard) {
-        bool save = inventory.input(room, opts, mouse, keyboard);
+        bool save = inventory.input(room, opts, mouse, elapsed, keyboard);
         save |= mini.input(opts, mouse, !inventory.covers() && !panels.covers());
         if (mini.clicked())
             inventory.toggle(Inventory::BodyPage);

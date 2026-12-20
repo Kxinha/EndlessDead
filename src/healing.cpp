@@ -73,8 +73,8 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Rectangle a, floa
                 press(game, id);
             if (mouse.menu) {
                 if (!chosen(id))
-                    selection.assign(1, id);
-                openMenu(id);
+                    selection.only(id);
+                openMenu(items, id);
             }
         }
     }

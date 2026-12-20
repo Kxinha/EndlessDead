@@ -69,7 +69,7 @@ std::string Room::become(const Character &character) {
 }
 void Room::apply(const Options &o) { vision.setLook(o.bubble * .01f, o.explored * .01f); }
 // A simple shape per category until the items have their own pictures.
-void Room::drawItems(const Box &view, float tilt) const {
+void Room::drawItems(const Box &view, float tilt, Color accent) const {
     static constexpr Color tones[Categories] = {{196, 92, 70, 255}, {214, 222, 222, 255}, {222, 160, 60, 255},
                                                 {120, 132, 146, 255}, {170, 60, 56, 255}, {164, 122, 80, 255},
                                                 {86, 112, 150, 255}, {92, 116, 78, 255}};
@@ -87,7 +87,7 @@ void Room::drawItems(const Box &view, float tilt) const {
             Rectangle r{at.x, at.y + down, length + grow, (width + grow) * .8f};
             DrawRectanglePro(r, {r.width / 2, r.height / 2}, turn, c);
         };
-        box(.05f, .015f, id == marked ? Color{246, 119, 70, 255} : Color{12, 14, 15, 190});
+        box(.05f, .015f, id == marked ? accent : Color{12, 14, 15, 190});
         box(0, 0, tones[t.category]);
         box(-.03f, -.008f, Fade(WHITE, .12f));
     });
@@ -105,13 +105,13 @@ ObjectId Room::pick(Vector2 screen) const {
     });
     return found;
 }
-void Room::drawOutlines() const {
+void Room::drawOutlines(Color accent) const {
     for (int i : {1, 0}) {
         if (!outlined[i])
             continue;
         const Fixture &o = world.get(outlined[i]);
         Rectangle r{o.box.x, (o.box.z - o.rise) * tilt, o.box.right - o.box.x, (o.box.front - o.box.z + o.rise) * tilt};
-        Color color = i ? WHITE : Color{246, 119, 70, 255};
+        Color color = i ? WHITE : accent;
         DrawRectangleRec(r, Fade(color, .12f));
         DrawRectangleLinesEx(r, 2.5f / ground.zoom, color);
     }
@@ -231,7 +231,7 @@ void Room::frame(float elapsed, const Options &options) {
                 rect(a, b, .022f, .14f, LIGHTGRAY);
             }
         }
-    drawItems(cameraBox, tilt); // Under the darkness, like the floor.
+    drawItems(cameraBox, tilt, accentOf(options)); // Under the darkness, like the floor.
     vision.draw(tilt, outside);
     GroundView view{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
     visible.ids.clear();
@@ -256,7 +256,7 @@ void Room::frame(float elapsed, const Options &options) {
                               o.visual && o.visual <= sprites.size() ? sprites[o.visual - 1]
                                                                      : Texture2D{});
     }
-    drawOutlines();
+    drawOutlines(accentOf(options));
     EndMode2D();
     float back = sqrtf(1 - tilt * tilt);
     float center = z - .69f / tilt;

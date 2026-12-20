@@ -4,7 +4,7 @@
 #include <cstring>
 
 namespace {
-constexpr float rowH = 25, titleH = 34, headH = 40, footH = 44, wornW = 262, nameX = 36, tabW = 168, tabH = 30;
+constexpr float rowH = 25, titleH = 34, headH = 40, footH = 44, wornW = 262, nameX = 36, tabW = 168, tabH = 30, filterH = 38;
 
 uint64_t foldKey(const Place &p) { return uint64_t(p.kind) << 32 | p.id; }
 struct Columns { // Right edges of the numbers.
@@ -36,7 +36,10 @@ void Inventory::section(const Simulation &game, Panel &panel, Place place, const
     scratch.clear();
     float kg = 0, litres = 0;
     items.each([&](ItemId id, const Item &item) {
-        if (!sameContainer(item.place, place))
+        const bool here = place.kind == Place::Body ? item.place.kind == Place::Worn && item.place.id == game.carrier.who &&
+                                                          !isBag(item, game.carrier.who)
+                                                    : sameContainer(item.place, place);
+        if (!here)
             return;
         if (place.kind == Place::Floor && !game.carrier.reaches(items, game.world, item.place))
             return;
@@ -95,11 +98,19 @@ void Inventory::rebuild(const Simulation &game) {
     for (Panel &p : panels)
         p.lines.clear();
     constexpr Slot first[] = {Back, Pouch, Belt, OverBelt, Vest, Coat, Legs}; // The usual containers on top.
+    findFilters(game);
+    auto carried = [&](Slot slot) {
+        const ItemId id = items.worn(slot, me.who);
+        if (id && (shown.kind == Place::Body ? !isBag(*items.get(id), me.who) : !shown.kind || shown.id == id))
+            bags(game, panels[0], Place::worn(slot, me.who), slotNames[slot]);
+    };
+    if (shown.kind == Place::Body)
+        section(game, panels[0], shown, "Vestido e nas mãos", "", 0, 0);
     for (Slot slot : first)
-        bags(game, panels[0], Place::worn(slot, me.who), slotNames[slot]);
+        carried(slot);
     for (int slot = 0; slot < Slots; slot++)
         if (std::find(std::begin(first), std::end(first), slot) == std::end(first))
-            bags(game, panels[0], Place::worn(Slot(slot), me.who), slotNames[slot]);
+            carried(Slot(slot));
     constexpr float r = Carrier::furnitureReach;
     game.world.visit({me.x - r, me.z - r, me.x + r, me.z + r}, [&](ObjectId id, const Fixture &f) {
         Place p = Place::furniture(id);
@@ -280,7 +291,7 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, bool
         o.inventoryW = int(mouse.at.x - o.inventoryX + grabbed.x), o.inventoryH = int(mouse.at.y - o.inventoryY + grabbed.y);
     // Always whole on the screen, also after the resolution changes.
     o.inventoryW = std::clamp(o.inventoryW, 980, std::max(980, int(width)));
-    o.inventoryH = std::clamp(o.inventoryH, 380, std::max(380, int(height - tabH)));
+    o.inventoryH = std::clamp(o.inventoryH, 416, std::max(416, int(height - tabH)));
     o.inventoryX = std::clamp(o.inventoryX, 0, std::max(0, int(width) - o.inventoryW));
     o.inventoryY = std::clamp(o.inventoryY, int(tabH), std::max(int(tabH), int(height) - o.inventoryH)); // The tabs go above.
     Rectangle window{float(o.inventoryX), float(o.inventoryY), float(o.inventoryW), float(o.inventoryH)};
@@ -297,15 +308,15 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, bool
 void Inventory::drawCell(Simulation &game, const Canvas &c, Rectangle r, int icon, ItemId id, bool over) {
     const Carrier &me = game.carrier;
     const Item *item = game.items.get(id);
-    DrawRectangleRec(r, id && chosen(id) ? Fade(accent, .25f) : Fade(WHITE, over ? .12f : item ? .07f : .03f));
-    DrawRectangleLinesEx(r, c.line, over ? accent : item ? Fade(accent, .5f) : edge);
+    DrawRectangleRec(r, id && chosen(id) ? Fade(c.accent, .25f) : Fade(WHITE, over ? .12f : item ? .07f : .03f));
+    DrawRectangleLinesEx(r, c.line, over ? c.accent : item ? Fade(c.accent, .5f) : edge);
     const float gap = r.width * .1f;
     if (item || icon < 0)
         drawIcon(item ? item->type : icon, r.x + gap, r.y + gap, r.width - 2 * gap);
     if (item && item->favorite)
-        star(r.x + r.width - 8, r.y + 8, accent);
+        star(r.x + r.width - 8, r.y + 8, c.accent);
     if (item && !me.orders().empty() && me.orders().front().item == id)
-        DrawRectangleRec({r.x, r.y + r.height - 3, r.width * me.progress(), 3}, accent);
+        DrawRectangleRec({r.x, r.y + r.height - 3, r.width * me.progress(), 3}, c.accent);
 }
 // The character in the middle, the parts of the body around it and the shortcuts below.
 void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
@@ -315,7 +326,7 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
     const float bottom = a.y + a.height - quickCell - 4, top = a.y + 24, tall = bottom - 28 - top;
     const float step = std::min(tall / 5, 66.f), size = std::min(step - 5, 48.f), middle = a.x + a.width / 2;
     const float first = top + (tall - 5 * step) / 2;
-    c.label("VOCÊ", a.x + 8, a.y + 3, 16, accent);
+    c.label("VOCÊ", a.x + 8, a.y + 3, 16, c.accent);
 
     auto cellOf = [&](int group) { // Top, five on the left, five on the right, bottom.
         if (group == 0 || group == wearGroupCount - 1)
@@ -352,7 +363,7 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
     for (int side : {-1, 1}) {
         float x = middle + side * (doll.width / 2 - 10), y = doll.y + doll.height - 12;
         bool over = overDoll && c.hover(x - 12, y - 12, 24, 24);
-        Color ink = over ? accent : overDoll || turning ? muted : faint;
+        Color ink = over ? c.accent : overDoll || turning ? muted : faint;
         DrawLineEx({x - side * 3.f, y - 6}, {x + side * 3.f, y}, 2, ink);
         DrawLineEx({x + side * 3.f, y}, {x - side * 3.f, y + 6}, 2, ink);
         if (over && c.click)
@@ -390,16 +401,16 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
         if (i != expanded)
             drawCell(game, c, r, slotIcon(group.slots[0]), shown, false);
         if (held && group.has(itemTypes[held->type].wear)) // Where the dragged item goes.
-            DrawRectangleLinesEx(r, 2, accent);
+            DrawRectangleLinesEx(r, 2, c.accent);
     }
     // Shortcuts.
-    c.label("BARRA RÁPIDA", a.x + 8, bottom - 21, 16, accent);
+    c.label("BARRA RÁPIDA", a.x + 8, bottom - 21, 16, c.accent);
     for (int i = 0; i < Carrier::quickSlots; i++) {
         Rectangle r{middle - quickStep * Carrier::quickSlots / 2 + i * quickStep + 2, bottom, quickCell, quickCell};
         ItemId id = items.get(me.quick[i]) ? me.quick[i] : 0;
         bool over = c.hover(r.x, r.y, r.width, r.height);
         drawCell(game, c, r, 0, id, over);
-        c.label(TextFormat("%d", i + 1), r.x + 4, r.y + 2, 14, id ? accent : faint);
+        c.label(TextFormat("%d", i + 1), r.x + 4, r.y + 2, 14, id ? c.accent : faint);
         if (!over)
             continue;
         hovered = id;
@@ -459,9 +470,9 @@ void Inventory::drawPanel(Simulation &game, const Canvas &c, Panel &panel, Recta
                  {"L", ByLitres, col.litres - 9, 9}};
     for (auto &head : heads) {
         bool title = &head == heads, over = c.hover(head.x - 5, a.y, head.w + 10, 22);
-        c.label(head.name, head.x, a.y + 3, 16, title ? accent : over ? WHITE : sort == head.sort ? paper : muted);
+        c.label(head.name, head.x, a.y + 3, 16, title ? c.accent : over ? WHITE : sort == head.sort ? paper : muted);
         if (!title && sort == head.sort)
-            DrawRectangleRec({head.x, a.y + 21, head.w, c.line}, accent);
+            DrawRectangleRec({head.x, a.y + 21, head.w, c.line}, c.accent);
         if (over && c.click) // A second click returns to the order by kind.
             sort = sort == head.sort ? ByKind : head.sort, dirty = true;
     }
@@ -476,7 +487,7 @@ void Inventory::drawPanel(Simulation &game, const Canvas &c, Panel &panel, Recta
     panel.scroll = std::clamp(panel.scroll, 0.f, std::max(0.f, total - list.height));
     bool overList = c.hover(list.x, list.y, list.width, list.height);
     if (overList) // Empty part of the list.
-        target = mine ? bodyPlace : floorPlace;
+        target = !mine ? floorPlace : shown.kind ? shown : bodyPlace;
     // The container under the mouse is lit as a whole while dragging.
     float y = list.y - panel.scroll;
     if (overList)
@@ -503,11 +514,11 @@ void Inventory::drawPanel(Simulation &game, const Canvas &c, Panel &panel, Recta
         if (l.title) {
             float mx = r.x + 12, my = r.y + 15;
             if (l.folded)
-                DrawTriangle({mx - 3, my - 5}, {mx - 3, my + 5}, {mx + 5, my}, accent);
+                DrawTriangle({mx - 3, my - 5}, {mx - 3, my + 5}, {mx + 5, my}, c.accent);
             else
-                DrawTriangle({mx - 5, my - 3}, {mx, my + 5}, {mx + 5, my - 3}, accent);
+                DrawTriangle({mx - 5, my - 3}, {mx, my + 5}, {mx + 5, my - 3}, c.accent);
             const Item *bag = l.place.kind == Place::Inside ? game.items.get(l.place.id) : nullptr;
-            drawIcon(bag ? bag->type : l.place.kind == Place::Floor ? FloorIcon : FurnitureIcon, r.x + 23, r.y + 4, 25);
+            drawIcon(bag ? bag->type : l.place.kind == Place::Floor ? FloorIcon : l.place.kind == Place::Body ? BodyIcon : FurnitureIcon, r.x + 23, r.y + 4, 25);
             constexpr float at = 54;
             const float most = std::min(170.f, col.litres - 140 - (r.x + at)); // Stops before the weight.
             float nameW = std::min(c.width(l.name, 18), most);
@@ -538,20 +549,20 @@ void Inventory::drawPanel(Simulation &game, const Canvas &c, Panel &panel, Recta
         const ItemType &t = itemTypes[item->type];
         bool waiting = std::any_of(queue.begin(), queue.end(), [&](const Order &o) { return o.item == l.item; });
         if (chosen(l.item))
-            DrawRectangleRec(r, Fade(accent, .25f));
+            DrawRectangleRec(r, Fade(c.accent, .25f));
         else if (over && !dragging)
             DrawRectangleRec(r, Fade(WHITE, .07f));
         if (waiting && queue.front().item == l.item)
-            DrawRectangleRec({r.x, r.y + r.height - 3, r.width * game.carrier.progress(), 3}, accent);
+            DrawRectangleRec({r.x, r.y + r.height - 3, r.width * game.carrier.progress(), 3}, c.accent);
         Color ink = waiting ? muted : paper;
         drawIcon(item->type, r.x + 9, r.y + 1, 22, waiting ? .5f : 1);
         float space = col.name - (item->favorite ? 18 : 0), nameW = std::min(space, c.width(t.name, 17));
         fitted(c, t.name, r.x + nameX, r.y + 3, 17, space, ink);
         if (item->favorite)
-            star(r.x + nameX + 10 + nameW, r.y + 12, accent);
+            star(r.x + nameX + 10 + nameW, r.y + 12, c.accent);
         for (int i = 0; i < Carrier::quickSlots; i++) // The number of its shortcut.
             if (game.carrier.quick[i] == l.item)
-                c.label(TextFormat("%d", i + 1), r.x + 1, r.y + 5, 14, accent);
+                c.label(TextFormat("%d", i + 1), r.x + 1, r.y + 5, 14, c.accent);
         if (item->count > 1)
             rightLabel(c, TextFormat("%d", item->count), col.count, r.y + 3, 17, ink);
         rightLabel(c, amount(l.kg), col.kg, r.y + 3, 17, muted);
@@ -603,7 +614,7 @@ void Inventory::drawFooter(Simulation &game, const Canvas &c, Rectangle a) {
         fitted(c, me.notice.c_str(), x, y, 18, room, warning);
     else if (!queue.empty() && items.get(queue.front().item))
         fitted(c, TextFormat("Movendo: %s%s", items.type(queue.front().item).name,
-                             queue.size() > 1 ? TextFormat(" · mais %d na fila", int(queue.size()) - 1) : ""), x, y, 18, room, accent);
+                             queue.size() > 1 ? TextFormat(" · mais %d na fila", int(queue.size()) - 1) : ""), x, y, 18, room, c.accent);
     else if (selection.size() > 1) {
         float kg = 0, litres = 0;
         for (ItemId id : selection)
@@ -650,7 +661,7 @@ void Inventory::drawDrag(Simulation &game, const Canvas &c) {
         snprintf(line + n, sizeof line - n, ": %s", why);
     float w = c.width(line, 17) + 46, x = mouse.at.x + 14, y = mouse.at.y + 12;
     DrawRectangleRec({x, y, w, 27}, {8, 8, 8, 240});
-    DrawRectangleLinesEx({x, y, w, 27}, c.line, why ? warning : accent);
+    DrawRectangleLinesEx({x, y, w, 27}, c.line, why ? warning : c.accent);
     drawIcon(item->type, x + 7, y + 2, 23);
     c.label(line, x + 36, y + 5, 17, why ? warning : paper);
 }
@@ -664,14 +675,14 @@ void Inventory::drawQuick(Simulation &game, const Canvas &c, float width) {
         ItemId id = items.get(me.quick[i]) ? me.quick[i] : 0;
         bool over = open && c.hover(r.x, r.y, r.width, r.height), held = id && id == hands;
         DrawRectangleRec(r, {0, 0, 0, (unsigned char)(id || open ? 130 : 60)});
-        DrawRectangleLinesEx(r, c.line, held || over ? accent : Fade(WHITE, id ? .22f : .1f));
-        c.label(TextFormat("%d", i + 1), r.x + 7, r.y + 9, 16, held ? accent : faint);
+        DrawRectangleLinesEx(r, c.line, held || over ? c.accent : Fade(WHITE, id ? .22f : .1f));
+        c.label(TextFormat("%d", i + 1), r.x + 7, r.y + 9, 16, held ? c.accent : faint);
         if (id) {
             drawIcon(items.get(id)->type, r.x + 18, r.y + 5, 26);
             fitted(c, items.type(id).name, r.x + 48, r.y + 9, 16, r.width - 52, held ? WHITE : muted);
         }
         if (id && !me.orders().empty() && me.orders().front().item == id)
-            DrawRectangleRec({r.x, r.y + r.height - 3, r.width * me.progress(), 3}, accent);
+            DrawRectangleRec({r.x, r.y + r.height - 3, r.width * me.progress(), 3}, c.accent);
         if (over) {
             targetQuick = i;
             hovered = id;
@@ -695,7 +706,7 @@ void Inventory::drawTabs(const Canvas &c, const Options &o, Rectangle win) {
         DrawRectangleRec(r, active ? Color{16, 16, 16, 245} : Color{0, 0, 0, (unsigned char)(over ? 230 : 190)});
         DrawRectangleRec({r.x, r.y, c.line, r.height}, edge);
         DrawRectangleRec({r.x + r.width - c.line, r.y, c.line, r.height}, edge);
-        DrawRectangleRec({r.x, r.y, r.width, active ? 2 : c.line}, active ? accent : edge);
+        DrawRectangleRec({r.x, r.y, r.width, active ? 2 : c.line}, active ? c.accent : edge);
         c.label(names[i], r.x + 14, r.y + 6, 18, active || over ? paper : muted);
         rightLabel(c, keyName(keys[i]), r.x + r.width - 12, r.y + 8, 14, faint);
         if (over && c.click && !active)
@@ -711,7 +722,7 @@ void Inventory::drawItemsHead(const Canvas &c, Rectangle win) {
     Rectangle box{right - 300, win.y + 6, 240, 28};
     const bool overBox = c.hover(box.x, box.y, box.width, box.height);
     DrawRectangleRec(box, {0, 0, 0, 160});
-    DrawRectangleLinesEx(box, c.line, typing ? accent : overBox ? muted : edge);
+    DrawRectangleLinesEx(box, c.line, typing ? c.accent : overBox ? muted : edge);
     const bool blink = typing && int(GetTime() * 2) % 2 == 0;
     if (search[0] || typing)
         c.label(TextFormat("%s%s", search, blink ? "|" : ""), box.x + 10, box.y + 5, 17, paper);
@@ -719,7 +730,7 @@ void Inventory::drawItemsHead(const Canvas &c, Rectangle win) {
         c.label("Procurar item", box.x + 10, box.y + 5, 17, faint);
     const bool clear = search[0] && c.hover(box.x + box.width - 26, box.y, 26, box.height);
     if (search[0])
-        c.label("x", box.x + box.width - 18, box.y + 4, 17, clear ? accent : muted);
+        c.label("x", box.x + box.width - 18, box.y + 4, 17, clear ? c.accent : muted);
     if (c.click && inside)
         typing = overBox && !clear;
     if (c.click && clear)
@@ -731,7 +742,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
     float w = GetScreenWidth(), h = GetScreenHeight(), scale = canvasScale(o), width = w / scale;
     int *unused = nullptr;
     const bool taken = menu.item || health.asking(); // An open menu takes the click.
-    Canvas c{font, mouse.at, mouse.pressed && !taken, taken, unused, std::max(1.f, 1 / scale)};
+    Canvas c{font, mouse.at, mouse.pressed && !taken, taken, unused, std::max(1.f, 1 / scale), accentOf(o)};
     BeginMode2D({{0, 0}, {0, 0}, 0, scale});
     hovered = 0;
     targetQuick = -1;
@@ -752,7 +763,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
             moving = true;
             grabbed = {mouse.at.x - win.x, mouse.at.y - win.y};
         }
-        Color cross = overX ? accent : muted;
+        Color cross = overX ? c.accent : muted;
         DrawLineEx({right - 32, win.y + 13}, {right - 18, win.y + 27}, 2, cross);
         DrawLineEx({right - 18, win.y + 13}, {right - 32, win.y + 27}, 2, cross);
         Vector2 end{right, win.y + win.height};
@@ -769,9 +780,13 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
             drawHealing(game, c, {win.x + body + 10, top, items, tall}, scale);
             DrawRectangleRec({win.x + body + 6, top, c.line, tall}, edge);
         } else {
+            const float line = top + filterH - 4; // The three columns start below the tabs.
+            DrawRectangleRec({win.x, line, win.width, c.line}, edge);
+            top += filterH, tall -= filterH;
             drawWorn(game, c, {win.x + 4, top, wornW - 8, tall});
             drawPanel(game, c, panels[0], {win.x + wornW + 4, top, half, tall}, scale);
             drawPanel(game, c, panels[1], {win.x + wornW + half + 10, top, half, tall}, scale);
+            drawFilters(c, {win.x + wornW + 4, line - 32, half, 32}); // Its name box goes over the list.
             DrawRectangleRec({win.x + wornW, top, c.line, tall}, edge);
             DrawRectangleRec({win.x + wornW + half + 7, top, c.line, tall}, edge);
         }
@@ -779,7 +794,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
         DrawRectangleRec({win.x, foot, win.width, c.line}, edge);
         drawFooter(game, c, {win.x, foot, win.width, footH});
         for (int i = 0; i < 3; i++)
-            DrawLineEx({end.x - 5 - i * 4.f, end.y - 3}, {end.x - 3, end.y - 5 - i * 4.f}, 1, overCorner || sizing ? accent : faint);
+            DrawLineEx({end.x - 5 - i * 4.f, end.y - 3}, {end.x - 3, end.y - 5 - i * 4.f}, 1, overCorner || sizing ? c.accent : faint);
         DrawRectangleLinesEx(win, c.line, edge);
         if (overX && c.click)
             open = inside = typing = false;

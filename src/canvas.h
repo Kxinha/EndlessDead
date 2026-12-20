@@ -4,7 +4,7 @@
 #include <cmath>
 
 // AMOLED: the background stays at pure black, so those pixels are off.
-constexpr Color accent = {246, 119, 70, 255}, paper = {236, 236, 236, 255}, muted = {150, 150, 150, 255},
+constexpr Color orange = {246, 119, 70, 255}, paper = {236, 236, 236, 255}, muted = {150, 150, 150, 255},
                 faint = {84, 84, 84, 255}, edge = {42, 42, 42, 255}, fill = {20, 20, 20, 255};
 
 // Mouse state and widgets in the 1280 x 720 menu canvas.
@@ -14,7 +14,10 @@ struct Canvas {
     bool click, blocked;
     int *&drag;
     float line = 1; // Width of a thin line: one unit, or one pixel where a unit is smaller.
+    Color accent = orange; // Chosen by the player: accentOf(options).
 
+    // For text over the accent: readable on light and on dark colours.
+    Color onAccent() const { return accent.r * 299 + accent.g * 587 + accent.b * 114 > 110000 ? BLACK : WHITE; }
     bool hover(float x, float y, float w, float h) const {
         return !blocked && CheckCollisionPointRec(mouse, {x, y, w, h});
     }
@@ -29,7 +32,7 @@ struct Canvas {
         bool over = enabled && hover(x, y, w, 34);
         DrawRectangleRec({x, y, w, 34}, over ? accent : fill);
         DrawRectangleLinesEx({x, y, w, 34}, line, strong && enabled ? accent : edge);
-        centered(text, x + w / 2, y + 7, 19, over ? BLACK : enabled ? paper : faint);
+        centered(text, x + w / 2, y + 7, 19, over ? onAccent() : enabled ? paper : faint);
         return over && click;
     }
     void group(const char *name, float x, float y, float w, float h) const {

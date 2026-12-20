@@ -2,6 +2,10 @@
 #include <cstring>
 
 bool sameContainer(const Place &a, const Place &b) { return a.kind == b.kind && (a.kind == Place::Floor || a.same(b)); }
+bool isBag(const Item &item, uint32_t who) {
+    const ItemType &t = itemTypes[item.type];
+    return t.capacity && item.place.kind == Place::Worn && item.place.id == who && (t.category == Bag || item.place.slot == Hands);
+}
 const char *number(float v, int digits) {
     char text[32];
     snprintf(text, sizeof text, "%.*f", digits, v);
@@ -128,10 +132,10 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
         Rectangle r{x, y + k++ * row, w, row};
         bool over = CheckCollisionPointRec(mouse.at, r);
         if (over)
-            DrawRectangleRec(r, accent);
+            DrawRectangleRec(r, c.accent);
         if (i >= Count)
-            c.label(into, r.x + 12, r.y + 5, 17, over ? BLACK : muted);
-        c.label(names[i], r.x + 12 + (i >= Count ? lead : 0), r.y + 5, 17, over ? BLACK : paper);
+            c.label(into, r.x + 12, r.y + 5, 17, over ? c.onAccent() : muted);
+        c.label(names[i], r.x + 12 + (i >= Count ? lead : 0), r.y + 5, 17, over ? c.onAccent() : paper);
         if (over && mouse.pressed)
             picked = i;
     }

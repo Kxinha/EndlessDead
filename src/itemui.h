@@ -10,6 +10,7 @@ constexpr Color warning = {232, 84, 70, 255};
 const Place bodyPlace{Place::Body, 0, 0, 0, 0}, nearbyPlace{Place::Nearby, 0, 0, 0, 0}, floorPlace{Place::Floor, 0, 0, 0, 0};
 
 bool sameContainer(const Place &a, const Place &b); // All the floor counts as one.
+bool isBag(const Item &item, uint32_t who); // Worn or held, with its own tab. Pockets of clothes are not.
 const char *number(float v, int digits);
 const char *amount(float v); // Small things need more digits: one nail weighs 4 g.
 // Lower case without accents, for searching and sorting. Only Latin-1 letters appear in the names.

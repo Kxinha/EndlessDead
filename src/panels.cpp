@@ -5,10 +5,6 @@
 // Contents, selection and orders. The drawing is in panels_draw.cpp.
 namespace {
 constexpr float hideAfter = 2; // Seconds without the mouse.
-bool isBag(const Item &item, uint32_t who) {
-    const ItemType &t = itemTypes[item.type];
-    return t.capacity && item.place.kind == Place::Worn && item.place.id == who && (t.category == Bag || item.place.slot == Hands);
-}
 } // namespace
 
 ObjectId Panels::shown() const {

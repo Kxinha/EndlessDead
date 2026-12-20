@@ -61,7 +61,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     if (!launch.routed)
         launch.route.legs.push_back({std::max(60, int(launch.pointer.seconds() * 120)), {0, 0, room.player.angle * 180 / pi, false}});
     room.replay = &launch.route;
-    const char *tabs[] = {"geral", "video", "controles", "som", "debug"};
+    const char *tabs[] = {"geral", "hud", "video", "controles", "som", "debug"};
     Hud hud;
     if (launch.screen == "inventario" || launch.screen == "saude")
         hud.inventory.toggle(launch.screen == "saude" ? Inventory::BodyPage : Inventory::ItemsPage);

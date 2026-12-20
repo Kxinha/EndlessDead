@@ -20,7 +20,7 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Rectangle a, floa
     const Items &items = game.items;
     const Carrier &me = game.carrier;
     constexpr float rowH = 40, headH = 26;
-    c.label("ITENS DE CURA", a.x + 8, a.y + 3, 16, accent);
+    c.label("ITENS DE CURA", a.x + 8, a.y + 3, 16, c.accent);
     const Rectangle list{a.x, a.y + 26, a.width, a.height - 26};
     const bool overList = c.hover(list.x, list.y, list.width, list.height);
     const float total = 2 * headH + rowH * float(std::max<size_t>(healing.size(), 1)) + rowH;
@@ -54,9 +54,9 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Rectangle a, floa
             const Rectangle r{list.x, y, list.width - 6, rowH - 2};
             const bool over = overList && CheckCollisionPointRec(mouse.at, r);
             const bool waiting = std::any_of(me.orders().begin(), me.orders().end(), [&](const Order &o) { return o.item == id; });
-            DrawRectangleRec(r, chosen(id) ? Fade(accent, .25f) : Fade(WHITE, over && !dragging ? .1f : .04f));
+            DrawRectangleRec(r, chosen(id) ? Fade(c.accent, .25f) : Fade(WHITE, over && !dragging ? .1f : .04f));
             if (waiting && me.orders().front().item == id)
-                DrawRectangleRec({r.x, r.y + r.height - 3, r.width * me.progress(), 3}, accent);
+                DrawRectangleRec({r.x, r.y + r.height - 3, r.width * me.progress(), 3}, c.accent);
             drawIcon(item.type, r.x + 6, r.y + 5, 28, waiting ? .5f : 1);
             const char *count = item.count > 1 ? TextFormat("x%d", item.count) : "";
             const float room = r.width - 54 - c.width(count, 17);

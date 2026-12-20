@@ -33,6 +33,6 @@ struct Room : Simulation {
   private:
     Camera2D ground{};
     float heldAim = 0, heldReach = 0; // Degrees and metres, kept while the mouse is covered.
-    void drawOutlines() const;
-    void drawItems(const Box &view, float tilt) const;
+    void drawOutlines(Color accent) const;
+    void drawItems(const Box &view, float tilt, Color accent) const;
 };

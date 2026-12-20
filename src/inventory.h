@@ -36,6 +36,14 @@ struct Inventory {
         std::vector<Line> lines;
         float scroll = 0;
     } panels[2]; // Carried and nearby.
+    struct Filter { // A tab above the carried list.
+        Place place; // None shows everything, Body your own pockets, Inside one bag.
+        const char *name;
+        int icon;
+        float litres, capacity;
+    };
+    std::vector<Filter> filters;
+    Place shown; // Of the tab in use.
     std::vector<ItemId> selection, scratch, healing;
     HealthPage health;
     float healingScroll = 0;
@@ -61,6 +69,8 @@ struct Inventory {
     void rebuild(const Simulation &game);
     void section(const Simulation &game, Panel &panel, Place place, const char *name, const char *where, float capacity, int opening);
     void bags(const Simulation &game, Panel &panel, Place place, const char *where);
+    void findFilters(const Simulation &game);
+    void drawFilters(const Canvas &c, Rectangle area);
     bool matches(const ItemType &type) const;
     bool chosen(ItemId id) const;
     void send(Simulation &game, Place to, bool half);

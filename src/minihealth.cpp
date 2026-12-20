@@ -40,6 +40,7 @@ bool MiniHealth::input(Options &o, const Pointer &mouse, bool enabled) {
 void MiniHealth::draw(const Simulation &game, const Options &o) {
     anatomy.prepare();
     const float scale = canvasScale(o), line = std::max(1.f, 1 / scale);
+    const Color accent = accentOf(o);
     Rectangle box = boxOf(o);
     if (o.healthX < 0)
         box.x = float(int(GetScreenWidth() / scale - miniHealthW - 8));

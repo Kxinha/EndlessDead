@@ -117,5 +117,5 @@ int placeUnder(const Figure &f, Layer layer, Vector2 point) {
 }
 Color severityColor(float s) {
     constexpr Color low{232, 196, 92, 255}, high{226, 48, 44, 255};
-    return s < .5f ? ColorLerp(low, accent, s * 2) : ColorLerp(accent, high, s * 2 - 1);
+    return s < .5f ? ColorLerp(low, orange, s * 2) : ColorLerp(orange, high, s * 2 - 1);
 }

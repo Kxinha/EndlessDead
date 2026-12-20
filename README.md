@@ -31,6 +31,7 @@ Seguem o funcionamento dos painéis do Project Zomboid, com desenhos próprios. 
 | Pegar rápido | clique duplo, ou o botão que aparece na coluna Categoria |
 | Usar o que é seu | clique duplo veste, tira, segura ou guarda |
 | Abrir um grupo igual | clicar na seta ou no ícone. Cada unidade pode ser movida só |
+| Guardar numa bolsa | soltar o item na aba dela |
 | Selecionar vários | Ctrl+clique, Shift+clique ou puxar uma caixa a partir da coluna Categoria |
 | Tudo de uma vez | botões embaixo: pegar ou transferir tudo, só o mesmo tipo, ou mover para o chão |
 | Ordenar | clicar em Item ou Categoria. O filtro ao lado ordena por peso |
@@ -43,9 +44,12 @@ O botão do boneco reúne o que está no corpo, nas mãos e nos bolsos. Bolsas e
 
 **Tab** abre e fecha (a tecla muda em Configurações, Controles). A janela tem três colunas: o seu personagem com o que veste e a barra rápida, o que há em cada recipiente que você carrega e o que está ao alcance (móveis a 1,1 m, chão a 1,5 m). Dá para andar com ela aberta.
 
+As **abas com ícones** em cima da sua lista escolhem o que ela mostra: tudo, só o seu inventário (o que está vestido, nas mãos e nos bolsos) ou só uma das bolsas equipadas, como mochila, pochete e cinto.
+
 | Ação | Como |
 |---|---|
 | Mover | arrastar. O aviso fica vermelho, com o motivo, se não couber |
+| Guardar numa bolsa | soltar o item na aba dela |
 | Selecionar vários | Ctrl+clique, e arrastar qualquer um deles |
 | Minimizar um recipiente | um clique no título |
 | Passar para o outro lado | Shift+clique ou clique duplo |
@@ -78,7 +82,8 @@ O item **Atualizar** do menu compara os arquivos prontos de `bin/` na branch `ma
 
 ## Configurações
 
-- **Geral**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, tamanho da HUD (Small, Normal ou Large: inventários, barra rápida, menus do item e painel de desempenho), opacidade do inventário, pausa ao perder o foco e busca de atualização ao abrir.
+- **Geral**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, pausa ao perder o foco e busca de atualização ao abrir.
+- **HUD**: cor do tema (qualquer cor, com prévia na hora, também no menu), tamanho da HUD (Small, Normal ou Large: inventários, barra rápida, menus do item e painel de desempenho) e opacidade do inventário.
 - **Vídeo**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
 - **Controles**: correr segurando ou alternando Shift, sensibilidade e direção da roda, teclas dos dois inventários e da saúde e lista de comandos. No modo alternado, parar encerra a corrida.
 - **Som**: quatro volumes guardados para a futura integração de áudio. Ainda não há reprodução.

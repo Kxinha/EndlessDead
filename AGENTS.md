@@ -9,12 +9,12 @@ Escreva para os donos do projeto em **português do Brasil**, de forma simples. 
 Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A movimentação busca a fluidez de Hatred e Zomboid. Dois amigos desenvolvem juntos, quase tudo por meio de IAs.
 
 - **Visual:** cenário 2D em perspectiva 3/4 ortográfica. Personagem (e, no futuro, zumbis e veículos) em 3D low-poly.
-- **Interface:** estilo AMOLED, fundo preto puro, bordas finas cinza e laranja `{246,119,70}` como destaque.
+- **Interface:** estilo AMOLED, fundo preto puro, bordas finas cinza e uma cor de destaque escolhida pelo jogador (laranja por padrão).
 - **Alvo:** PC antigo. Intel HD 4000, 2 núcleos, 4 GB de RAM, 60 FPS. Desempenho é prioridade em toda decisão.
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em cinco abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (esqueleto, órgãos, lista de ferimentos, itens de cura) com miniatura sempre visível, personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (esqueleto, órgãos, lista de ferimentos, itens de cura) com miniatura sempre visível, personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
 Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), status do personagem (moodles), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, troca das outras teclas (só as dos inventários e da saúde mudam) e níveis de qualidade gráfica.
@@ -81,7 +81,7 @@ Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR[@METROS] [correr] [guarda] [
 
 Nos inventários (`--tela paineis`, `inventario` ou `saude`), `--rato` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
 ```sh
-scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 850,330; 0.1s 850,330 esq; 0.3s 310,306 esq; 0.1s 310,306; 2s 500,540"
+scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 850,366; 0.1s 850,366 esq; 0.3s 310,324 esq; 0.1s 310,324; 2s 500,540"
 ```
 
 Para ver ferimentos: `--ferir "Fêmur esquerdo=0.8"`, repetível, com os nomes de `src/health.cpp`.
@@ -127,6 +127,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Painéis do topo (inventário rápido): conteúdo, seleção, ordens | `src/panels.h`, `src/panels.cpp` |
 | Painéis do topo: desenho e cliques | `src/panels_draw.cpp` |
 | Janela completa do inventário (Tab) | `src/inventory.h`, `src/inventory.cpp` |
+| Abas de recipientes em cima da lista do que você carrega | `src/filters.cpp` |
 | Vida e ferimentos: partes, ossos, órgãos e seus nomes | `src/health.h`, `src/health.cpp` |
 | Desenho do corpo, esqueleto e órgãos: pontos e cores | `src/shapes.cpp` |
 | Como esse desenho aparece, pisca e responde ao mouse | `src/anatomy.h`, `src/anatomy.cpp` |
@@ -180,6 +181,8 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 **Nova opção:** campo `int` em `Options`, uma linha em `fields` (`src/options.cpp`) e o controle na aba, em `src/menu.cpp`. Salvar, carregar, limitar e restaurar saem da tabela. Aplique o efeito onde for usado. Não mostre opção que não faz nada.
 
 **Nova HUD (qualquer coisa desenhada sobre o jogo):** precisa seguir o tamanho escolhido pelo jogador (Small, Normal, Large). Desenhe dentro de `BeginMode2D` com zoom `canvasScale(options)`, em unidades, e divida o mouse pela mesma escala (modelo: `Panels::draw`). A área tem no mínimo 1280 x 720 unidades e cresce nos tamanhos menores: encoste nas bordas com `GetScreenWidth() / escala`, nunca com 1280 fixo. Linhas finas usam `Canvas::line`, senão somem no Small. Janela que o jogador move entra em `Options::resizeHud`. Inclua fotos com `--opcao hud_size=0`, `1` e `2`.
+
+**Cor de destaque:** nunca escreva laranja fixo. Use `c.accent` do `Canvas`, ou `accentOf(options)` fora dele, e `c.onAccent()` para texto por cima dela. `orange` é só para desenhos que não seguem o tema (ícones, gravidade de ferimento).
 
 **Ferir o personagem:** `simulation.health.hurt(BoneLayer, bone::Femur + 1, .8f)` (o `+ 1` é o lado esquerdo, e a força vai de 0 a 1). Só isso: o osso ou órgão pisca com contorno vermelho, a lista e a miniatura se atualizam. `heal` tira da lista. Falta criar: tipos de ferimento, sangramento, tratamento, efeito nos `stats` e morte. A conta da vida em `Health::recount` é provisória. Quando existir dano de verdade, tire o menu de teste (`HealthPage::drawMenu` e o botão direito em `drawWounds`) ou deixe-o só no Modo Debug.
 
@@ -248,8 +251,10 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Dois inventários**, com os mesmos itens e regras. Os painéis do topo copiam o funcionamento dos do Project Zomboid (dois painéis que abrem com o mouse, um recipiente por vez, ícones ao lado, clique duplo, botões embaixo). Não use arte nem código dele. A janela completa (Tab) já foi aprovada e não deve virar cópia dos painéis. Com ela aberta, eles somem.
 - **Corpo na janela completa:** retrato do personagem no meio, quadrados em volta e barra rápida embaixo. Arrastar o retrato gira 360°. Ele é uma foto (`Portrait`), refeita só quando muda o que está vestido, a aparência ou o ângulo: nunca a cada quadro. Cada quadrado mostra o item principal e só abre as camadas com o mouse em cima. As roupas ainda não aparecem no retrato porque não têm modelo 3D (seção 5). Quando `Avatar` as desenhar, o retrato as mostra sozinho.
 - **Tela de saúde:** abre com H, pela aba Saúde em cima da janela do Tab ou clicando na miniatura. Inventário e Saúde são páginas da mesma janela, com a mesma posição e tamanho. Corpo à esquerda com vida e status embaixo, ferimentos no meio, itens de cura à direita. Osso quebrado e órgão danificado piscam com contorno vermelho. A miniatura segue a ideia do mod Mini Health Panel do Zomboid (cor por gravidade, pisca, arrasta, fixa, clique abre a tela), sem arte nem código dele. A anatomia deve continuar correta: o lado direito do personagem fica à esquerda da tela, como num atlas.
-- **Visual dos inventários:** plano e translúcido, sem degradê, com o laranja só como destaque. A opacidade segue a opção do jogador nos dois.
-- **Tamanho da HUD:** três opções, Small (70%), Normal (85%, padrão) e Large (100%), em Configurações, Geral (`hudSizes` em `src/options.h`). Os nomes em inglês foram pedidos assim. Toda HUD nova segue isso. Menu e configurações não são HUD. Em telas pequenas a redução para em 0,7 pixel por unidade, para o texto continuar legível.
+- **Visual dos inventários:** plano e translúcido, sem degradê, com a cor do tema só como destaque. A opacidade segue a opção do jogador nos dois.
+- **Tamanho da HUD:** três opções, Small (70%), Normal (85%, padrão) e Large (100%), em Configurações, HUD (`hudSizes` em `src/options.h`). Os nomes em inglês foram pedidos assim. Toda HUD nova segue isso. Menu e configurações não são HUD. Em telas pequenas a redução para em 0,7 pixel por unidade, para o texto continuar legível.
+- **Abas da lista "Você carrega"** (janela do Tab): a primeira é sempre tudo, a segunda é sempre só o inventário do personagem (vestido, mãos e bolsos das roupas) e depois vem uma por bolsa equipada (`isBag`: mochila, pochete, cinto ou bolsa nas mãos). Soltar um item numa aba guarda nela. As três colunas começam alinhadas abaixo das abas.
+- **Cor do tema:** uma só para HUD, menu e configurações, guardada como matiz, saturação e brilho. O brilho mínimo é 40%, para não sumir no fundo preto.
 - **Barra rápida** guarda atalhos: o item fica no recipiente dele, e isso define o tempo para sacá-lo. A tecla põe nas mãos ou devolve.
 - **Sliders** andam de 1 em 1.
 

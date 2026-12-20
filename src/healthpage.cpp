@@ -32,15 +32,15 @@ void HealthPage::drawBody(Simulation &game, const Canvas &c, const Anatomy &anat
         if (w.layer != SkinLayer)
             markPlace(f, w.layer, w.place, BLANK, Fade({255, 36, 36, 255}, .15f + .85f * pulse), line);
     if (pointedLayer > SkinLayer)
-        markPlace(f, Layer(pointedLayer), pointedPlace, BLANK, accent, line * .7f);
-    c.label("CORPO", a.x + 8, a.y + 3, 16, accent);
+        markPlace(f, Layer(pointedLayer), pointedPlace, BLANK, c.accent, line * .7f);
+    c.label("CORPO", a.x + 8, a.y + 3, 16, c.accent);
 
     // Life, and the status of the character below it.
     const float x = a.x + 10, w = a.width - 20, y = a.y + a.height - lifeH - statusH;
-    c.label("VIDA", x, y + 2, 16, accent);
+    c.label("VIDA", x, y + 2, 16, c.accent);
     rightLabel(c, TextFormat("%.0f%%", ceilf(health.life)), x + w, y + 2, 16, health.life < 35 ? warning : paper);
     lifeBar({x, y + 23, w, 13}, health.life, c.line);
-    c.label("STATUS", x, y + lifeH + 2, 16, accent);
+    c.label("STATUS", x, y + lifeH + 2, 16, c.accent);
     const Rectangle status{x, y + lifeH + 22, w, statusH - 26};
     DrawRectangleRec(status, Fade(WHITE, .03f));
     DrawRectangleLinesEx(status, c.line, edge);
@@ -71,15 +71,15 @@ void HealthPage::drawBody(Simulation &game, const Canvas &c, const Anatomy &anat
 void HealthPage::drawWounds(Simulation &game, const Canvas &c, const Pointer &mouse, Rectangle a, float scale) {
     Health &health = game.health;
     constexpr float rowH = 44;
-    c.label(TextFormat("FERIMENTOS (%d)", int(health.wounds.size())), a.x + 8, a.y + 3, 16, accent);
+    c.label(TextFormat("FERIMENTOS (%d)", int(health.wounds.size())), a.x + 8, a.y + 3, 16, c.accent);
     constexpr const char *names[] = {"Mais graves", "Mais leves", "Recentes"};
     float x = a.x + 8;
     for (int i = 0; i < 3; i++) {
         const float w = c.width(names[i], 15) + 16;
         const Rectangle r{x, a.y + 26, w, 24};
         const bool over = c.hover(r.x, r.y, r.width, r.height), on = sort == i;
-        DrawRectangleRec(r, on ? Fade(accent, .22f) : Fade(WHITE, over ? .1f : .04f));
-        DrawRectangleLinesEx(r, c.line, on || over ? accent : edge);
+        DrawRectangleRec(r, on ? Fade(c.accent, .22f) : Fade(WHITE, over ? .1f : .04f));
+        DrawRectangleLinesEx(r, c.line, on || over ? c.accent : edge);
         c.label(names[i], r.x + 8, r.y + 4, 15, on || over ? paper : muted);
         if (over && c.click)
             sort = Sort(i);
@@ -150,7 +150,7 @@ void HealthPage::drawMenu(Health &health, const Canvas &c, const Pointer &mouse,
             w = std::max(w, c.width(verbs[l], 17) + c.width(placeName(Layer(l), choices[l]), 17) + 26), count++;
     const float x = std::min(corner.x, GetScreenWidth() / scale - w - 4), y = std::min(corner.y, GetScreenHeight() / scale - count * row - 4);
     DrawRectangleRec({x, y, w, count * row}, {8, 8, 8, 250});
-    c.label(title, x + 12, y + 7, 14, accent);
+    c.label(title, x + 12, y + 7, 14, c.accent);
     float top = y + row;
     for (int l = 0; l < Layers; l++) {
         if (choices[l] < 0)
@@ -158,9 +158,9 @@ void HealthPage::drawMenu(Health &health, const Canvas &c, const Pointer &mouse,
         const Rectangle r{x, top, w, row};
         const bool over = CheckCollisionPointRec(mouse.at, r);
         if (over)
-            DrawRectangleRec(r, accent);
-        c.label(verbs[l], r.x + 12, r.y + 5, 17, over ? BLACK : muted);
-        c.label(placeName(Layer(l), choices[l]), r.x + 12 + c.width(verbs[l], 17), r.y + 5, 17, over ? BLACK : paper);
+            DrawRectangleRec(r, c.accent);
+        c.label(verbs[l], r.x + 12, r.y + 5, 17, over ? c.onAccent() : muted);
+        c.label(placeName(Layer(l), choices[l]), r.x + 12 + c.width(verbs[l], 17), r.y + 5, 17, over ? c.onAccent() : paper);
         if (over && mouse.pressed) {
             constexpr float levels[] = {.45f, .2f, .9f, .65f}; // One of each, to try the order of the list.
             health.hurt(Layer(l), choices[l], levels[health.wounds.size() % 4]);

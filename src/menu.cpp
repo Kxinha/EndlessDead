@@ -3,8 +3,52 @@
 #include <algorithm>
 #include <cmath>
 namespace {
-const char *tabs[] = {"Geral", "Vídeo", "Controles", "Som", "Debug"};
+const char *tabs[] = {"Geral", "HUD", "Vídeo", "Controles", "Som", "Debug"};
 const char *resolutionName(int i) { return i ? TextFormat("%d x %d", sizes[i][0], sizes[i][1]) : "Automática"; }
+
+// Any colour: saturation and brightness in the square, hue in the strip, and some ready ones.
+void colorPicker(Canvas &c, Options &o, float x, float y, float w) {
+    constexpr float tall = 190, strip = 22;
+    const float hueY = y + tall + 16, readyY = hueY + strip + 18;
+    const Color pure = ColorFromHSV(o.accentHue, 1, 1);
+    DrawRectangleGradientH(int(x), int(y), int(w), int(tall), WHITE, pure);
+    DrawRectangleGradientV(int(x), int(y), int(w), int(tall), BLANK, Fade(BLACK, 1 - accentDark * .01f));
+    for (int i = 0; i < 6; i++) {
+        const int from = int(x + w * i / 6), to = int(x + w * (i + 1) / 6);
+        DrawRectangleGradientH(from, int(hueY), to - from, int(strip), ColorFromHSV(i * 60, 1, 1), ColorFromHSV((i + 1) % 6 * 60, 1, 1));
+    }
+    if (c.click && c.hover(x, y, w, tall))
+        c.drag = &o.accentSat;
+    if (c.click && c.hover(x, hueY, w, strip))
+        c.drag = &o.accentHue;
+    if (c.drag == &o.accentSat) {
+        o.accentSat = std::clamp(int(roundf((c.mouse.x - x) / w * 100)), 0, 100);
+        o.accentValue = std::clamp(int(roundf(100 - (c.mouse.y - y) / tall * (100 - accentDark))), accentDark, 100);
+    } else if (c.drag == &o.accentHue)
+        o.accentHue = std::clamp(int((c.mouse.x - x) / w * 360), 0, 359);
+    const Vector2 at{x + w * o.accentSat * .01f, y + tall * (100 - o.accentValue) / (100 - accentDark)};
+    DrawCircleV(at, 9, BLACK);
+    DrawCircleV(at, 7.5f, WHITE);
+    DrawCircleV(at, 5.5f, accentOf(o));
+    const float hueX = x + w * o.accentHue / 360;
+    DrawRectangleRec({hueX - 4, hueY - 4, 8, strip + 8}, BLACK);
+    DrawRectangleRec({hueX - 2.5f, hueY - 2.5f, 5, strip + 5}, WHITE);
+    constexpr int ready[][3] = {{17, 72, 96}, {0, 78, 92}, {45, 80, 96}, {95, 62, 82}, {165, 70, 82}, {195, 72, 94}, {218, 68, 98}, {268, 58, 98}, {325, 60, 96}, {0, 0, 92}};
+    constexpr int count = sizeof ready / sizeof *ready;
+    for (int i = 0; i < count; i++) {
+        const int *hsv = ready[i];
+        const Rectangle r{x + i * (w - 32) / (count - 1), readyY, 32, 32};
+        const bool over = c.hover(r.x, r.y, r.width, r.height);
+        DrawRectangleRec(r, ColorFromHSV(hsv[0], hsv[1] * .01f, hsv[2] * .01f));
+        if (over || (o.accentHue == hsv[0] && o.accentSat == hsv[1] && o.accentValue == hsv[2]))
+            DrawRectangleLinesEx({r.x - 4, r.y - 4, 40, 40}, 1.5f, over ? WHITE : paper);
+        if (over && c.click)
+            o.accentHue = hsv[0], o.accentSat = hsv[1], o.accentValue = hsv[2];
+    }
+    const Color now = accentOf(o);
+    DrawRectangleRec({x, readyY + 54, 64, 28}, now);
+    c.label(TextFormat("#%02X%02X%02X", now.r, now.g, now.b), x + 78, readyY + 59, 19, paper);
+}
 } // namespace
 void Menu::init() {
     title = LoadFontEx("assets/title.ttf", 144, nullptr, 224);
@@ -40,12 +84,12 @@ bool Menu::draw(Screen &screen, Options &live) {
     if (!IsMouseButtonDown(0))
         drag = nullptr;
     Canvas c{ui, GetScreenToWorld2D(GetMousePosition(), camera), IsMouseButtonPressed(0),
-             asking || list, drag};
+             asking || list, drag, 1, accentOf(screen == Settings ? draft : live)}; // Previews while choosing.
     BeginMode2D(camera);
     if (screen == Home) {
         DrawTextEx(title, "ENDLESS", {87, 205}, 112, -3, paper);
         float split = 87 + MeasureTextEx(title, "ENDLESS", 112, -3).x;
-        DrawTextEx(title, "DEAD", {split, 205}, 112, -3, accent);
+        DrawTextEx(title, "DEAD", {split, 205}, 112, -3, c.accent);
         // The update item changes with the updater: check, install, then restart.
         Updater::State u = updater ? updater->state() : Updater::Idle;
         const char *update = u == Updater::Available ? "Instalar atualização"
@@ -66,8 +110,8 @@ bool Menu::draw(Screen &screen, Options &live) {
             if (active)
                 DrawRectangleRec({94, y, 320, 54}, fill);
             bool news = i == 2 && (u == Updater::Available || u == Updater::Ready);
-            DrawRectangleRec({94, y, 3, 54}, active || news ? accent : edge);
-            c.label(items[i], 118, y + 11, 29, news ? accent : active ? paper : muted);
+            DrawRectangleRec({94, y, 3, 54}, active || news ? c.accent : edge);
+            c.label(items[i], 118, y + 11, 29, news ? c.accent : active ? paper : muted);
         }
         if (updater && u != Updater::Idle) {
             bool busy = u == Updater::Checking || u == Updater::Downloading;
@@ -97,7 +141,7 @@ bool Menu::draw(Screen &screen, Options &live) {
         bool leave = false;
         {
             bool over = c.hover(px + pw - 44, py + 6, 36, 34);
-            Color x = over ? accent : muted;
+            Color x = over ? c.accent : muted;
             DrawLineEx({px + pw - 33, py + 16}, {px + pw - 19, py + 30}, 2, x);
             DrawLineEx({px + pw - 19, py + 16}, {px + pw - 33, py + 30}, 2, x);
             leave = over && c.click;
@@ -113,7 +157,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             DrawRectangleRec({tx, bar - 38, tw, active ? 39.f : 38.f}, active ? BLACK : fill);
             DrawRectangleRec({tx, bar - 38, 1, 38}, edge);
             DrawRectangleRec({tx + tw - 1, bar - 38, 1, 38}, edge);
-            DrawRectangleRec({tx, bar - 38, tw, active ? 2.f : 1.f}, active ? accent : edge);
+            DrawRectangleRec({tx, bar - 38, tw, active ? 2.f : 1.f}, active ? c.accent : edge);
             c.centered(tabs[i], tx + tw / 2, bar - 29, 20, active || over ? paper : muted);
             if (over && c.click)
                 tab = Tab(i);
@@ -137,21 +181,23 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.percent("Tamanho da bolha", b, y + 22, row, o.bubble, 90, 180);
             c.percent("Luz das áreas já exploradas", b, y + 84, row, o.explored, 20, 90);
             y += 182;
-            c.group("Interface", left, y, col, 152);
+            c.group("Interface", left, y, col, 92);
             c.percent("Tamanho das configurações", a, y + 22, row, o.menuScale, 70, 110);
-            c.label("Tamanho da HUD no jogo", a, y + 88, 19, muted);
-            int size = o.hudSize;
-            for (int i = 0; i < 3; i++)
-                c.radio(hudNames[i], a + i * 156, y + 118, size, i);
-            if (size != o.hudSize)
-                o.resizeHud(size);
             c.group("Jogo", right, y, col, 92);
             c.check("Pausar quando a janela perder o foco", b, y + 36, o.pauseAway);
-            c.group("Atualização", left, y + 182, col, 76);
-            c.check("Procurar atualização no GitHub ao abrir", a, y + 212, o.checkUpdates);
-            y += 122;
-            c.group("Inventário", right, y, col, 92);
-            c.percent("Opacidade do fundo", b, y + 22, row, o.inventoryOpacity, 30, 100);
+            c.group("Atualização", left, y + 122, col, 76);
+            c.check("Procurar atualização no GitHub ao abrir", a, y + 152, o.checkUpdates);
+        } else if (tab == Interface) {
+            c.group("Cor do tema", left, y, col, 384);
+            colorPicker(c, o, a, y + 28, row);
+            c.group("Tamanho da HUD no jogo", right, y, col, 76);
+            int size = o.hudSize;
+            for (int i = 0; i < 3; i++)
+                c.radio(hudNames[i], b + i * 156, y + 30, size, i);
+            if (size != o.hudSize)
+                o.resizeHud(size);
+            c.group("Inventário", right, y + 106, col, 92);
+            c.percent("Opacidade do fundo", b, y + 128, row, o.inventoryOpacity, 30, 100);
         } else if (tab == Video) {
             c.group("Tela", left, y, col, 252);
             const char *modes[] = {"Janela", "Sem bordas", "Tela cheia"};
@@ -203,7 +249,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             if (!binding)
                 taken = 0;
             if (taken)
-                c.label(TextFormat("%s já tem uso.", keyName(taken)), a + 160, y + 420, 19, accent);
+                c.label(TextFormat("%s já tem uso.", keyName(taken)), a + 160, y + 420, 19, c.accent);
             const char *keys[][2] = {{"W A S D", "Andar"},     {"Shift", "Correr"},    {"Mouse", "Olhar"},
                                      {"Botão direito", "Segurar: postura de combate"},
                                      {"C", "Agachar ou levantar"}, {"E", "Pegar (só o gesto)"},
@@ -288,15 +334,15 @@ bool Menu::draw(Screen &screen, Options &live) {
                 float top = area.y + i * 30;
                 bool over = c.hover(area.x, top, area.width, 30), active = options[i] == *list;
                 if (over)
-                    DrawRectangleRec({area.x, top, area.width, 30}, accent);
+                    DrawRectangleRec({area.x, top, area.width, 30}, c.accent);
                 const char *text = list == &draft.monitor
                                        ? TextFormat("%d: %s", options[i] + 1, GetMonitorName(options[i]))
                                        : resolutionName(options[i]);
-                c.label(text, area.x + 12, top + 5, 19, over ? BLACK : active ? accent : paper);
+                c.label(text, area.x + 12, top + 5, 19, over ? c.onAccent() : active ? c.accent : paper);
                 if (over && c.click)
                     *list = options[i];
             }
-            DrawRectangleLinesEx(area, 1, accent);
+            DrawRectangleLinesEx(area, 1, c.accent);
             if (c.click || esc)
                 list = nullptr;
             // The monitor may have changed to a smaller one.
@@ -310,7 +356,7 @@ bool Menu::draw(Screen &screen, Options &live) {
         c.blocked = false;
         DrawRectangle(-4000, -4000, 9280, 8720, {0, 0, 0, 190});
         DrawRectangleRec({390, 270, 500, 180}, BLACK);
-        DrawRectangleLinesEx({390, 270, 500, 180}, 1, accent);
+        DrawRectangleLinesEx({390, 270, 500, 180}, 1, c.accent);
         c.centered("Manter esta configuração de tela?", 640, 296, 24, paper);
         int rest = std::max(0, int(ceil(deadline - GetTime())));
         c.centered(TextFormat("Voltando à anterior em %d s", rest), 640, 336, 19, muted);

@@ -1,12 +1,15 @@
 #pragma once
 #include <algorithm>
-enum Tab { General, Video, Controls, Audio, Indicators, TabCount };
+struct Color;
+enum Tab { General, Interface, Video, Controls, Audio, Indicators, TabCount };
 // Every field is an int listed in the table of options.cpp, which drives loading, saving,
 // limits and defaults. Percentages use 100 as the neutral value.
 struct Options {
     // General
     int zoom = 100, cameraSpeed = 100, bubble = 100, explored = 60, pauseAway = 1, menuScale = 100,
         checkUpdates = 1, hudSize = 1; // Small, Normal, Large.
+    // Theme colour: hue in degrees, saturation and brightness in %.
+    int accentHue = 17, accentSat = 72, accentValue = 96;
     // Inventory window in canvas units (canvasScale). X of -1 centres it.
     int inventoryOpacity = 78, inventoryX = -1, inventoryY = 40, inventoryW = 1120, inventoryH = 590;
     // The two panels at the top, yours and around you. Split is where the second column starts.
@@ -52,6 +55,8 @@ constexpr float hudScaled(float whole, int size) { return std::max(whole * hudSi
 // The same for the canvas of the game HUD: at least 1280 x 720 units, more in the smaller sizes.
 // Everything drawn over the game uses it, so the three sizes work without other code.
 float canvasScale(const Options &options);
+Color accentOf(const Options &options); // Highlight colour of the HUD and the menus.
+constexpr int accentDark = 40; // Darkest allowed, or it would vanish on the black background.
 constexpr float miniHealthW = 72, miniHealthH = 138; // In canvas units.
 constexpr int sizeCount = sizeof(sizes) / sizeof(*sizes);
 const char *keyName(int key); // In Portuguese. Valid until a few calls later.

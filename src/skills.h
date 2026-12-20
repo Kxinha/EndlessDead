@@ -3,9 +3,10 @@
 #include <algorithm>
 
 // What the character learns by doing, with the numbers of Project Zomboid: ten levels, each one asking for more XP,
-// and multipliers for talent, books and the world. Levels change nothing in the game yet.
+// and multipliers for talent, books and the world. Efficiency follows
+// the mod Efficiency Skill 2 instead. Levels change nothing in the game yet.
 namespace skill {
-enum { Fitness, Strength, Running, Lightfoot, Nimble, Sneaking, Axe, LongBlunt, ShortBlunt, LongBlade, ShortBlade, Spear, Maintenance,
+enum { Fitness, Strength, Efficiency, Running, Lightfoot, Nimble, Sneaking, Axe, LongBlunt, ShortBlunt, LongBlade, ShortBlade, Spear, Maintenance,
        Farming, Animals, Carpentry, Carving, Cooking, Electrical, FirstAid, Knapping, Masonry, Metalworking, Mechanics, Pottery,
        Tailoring, Welding, Aiming, Reloading, Fishing, Foraging, Tracking, Trapping, Count };
 enum Group { Passive, Agility, Combat, Crafting, Firearm, Survival, Groups };
@@ -19,6 +20,7 @@ struct SkillInfo {
 constexpr SkillInfo skillTable[skill::Count] = { // Same order as above.
     {"Condicionamento", skill::Passive, "Fôlego e recuperação. Treina correndo."},
     {"Força", skill::Passive, "Peso que carrega e força dos golpes. Treina andando com mais da metade do peso."},
+    {"Eficiência", skill::Passive, "Rapidez em ações que levam tempo, como mover itens e fabricar."},
     {"Corrida", skill::Agility, "Velocidade ao correr. Treina correndo."},
     {"Passos leves", skill::Agility, "Menos barulho ao se mover. Treina andando agachado."},
     {"Destreza", skill::Agility, "Mover-se em postura de combate. Treina andando com ela."},
@@ -70,19 +72,20 @@ struct Skills {
     Study books[skill::Count], magazines[skill::Count];
     float world = 1; // Chosen for the whole game.
 
-    Skills() { level[skill::Fitness] = level[skill::Strength] = 5; }
+    Skills() { level[skill::Fitness] = level[skill::Strength] = 5, level[skill::Efficiency] = 3; }
 
     // XP from a level to the next one.
     static float needed(int i, int level) {
         constexpr float common[levels] = {75, 150, 300, 750, 1500, 3000, 4500, 6000, 7500, 9000},
-                        passive[levels] = {1500, 3000, 6000, 9000, 18000, 30000, 60000, 90000, 120000, 150000};
-        const int at = std::clamp(level, 0, levels - 1);  // Named: g++ 12 loses a temporary used as index here.
-        return (skillTable[i].group == skill::Passive ? passive : common)[at];
+                        passive[levels] = {1500, 3000, 6000, 9000, 18000, 30000, 60000, 90000, 120000, 150000},
+                        efficiency[levels] = {1000, 2000, 4000, 6000, 12000, 20000, 40000, 60000, 80000, 100000};
+        const int at = std::clamp(level, 0, levels - 1); // Named: g++ 12 loses a temporary used as index here.
+        return (i == skill::Efficiency ? efficiency : skillTable[i].group == skill::Passive ? passive : common)[at];
     }
     bool full(int i) const { return level[i] >= levels; }
     // Without talent almost everything is learned at a quarter of the pace.
     float natural(int i) const {
-        if (skillTable[i].group == skill::Passive)
+        if (i == skill::Fitness || i == skill::Strength)
             return 1;
         constexpr float pace[] = {.25f, 1, 1.33f, 1.66f}, running[] = {1, 1.25f, 1.33f, 1.66f};
         const int at = std::min<int>(talent[i], 3);

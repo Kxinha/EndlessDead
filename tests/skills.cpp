@@ -13,6 +13,8 @@ int main() {
     Skills s;
     constexpr int wood = skill::Carpentry;
     assert(s.level[skill::Strength] == 5 && !s.level[wood] && is(s.multiplier(wood), .25f) && is(s.multiplier(skill::Fitness), 1));
+    assert(s.level[skill::Efficiency] == 3 && is(s.multiplier(skill::Efficiency), .25f));
+    assert(is(Skills::needed(skill::Efficiency, 3), 6000) && is(Skills::needed(skill::Strength, 3), 9000) && is(Skills::needed(wood, 3), 750));
     s.earn(wood, 100);
     assert(!s.level[wood] && is(s.xp[wood], 25));
     s.talent[wood] = 1;

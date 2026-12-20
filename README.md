@@ -80,11 +80,13 @@ Ainda não há dano nem tratamento. Para experimentar, o botão direito no corpo
 
 ## Habilidades
 
-**K** abre as habilidades, que também são a terceira aba da janela do **Tab**. São as 33 do Project Zomboid, nos mesmos seis grupos, cada uma numa barra de 10 níveis.
+**K** abre as habilidades, que também são a terceira aba da janela do **Tab**. São as 33 do Project Zomboid, nos mesmos seis grupos, e mais a Eficiência, cada uma numa barra de 10 níveis.
 
 - **XP**: logo depois da barra aparece quanto já foi obtido e quanto pede o nível que está sendo aprendido. A tabela é a do Zomboid: de 75 a 9.000 por nível, e de 1.500 a 150.000 em Condicionamento e Força, que começam no nível 5.
 - **Multiplicador**: ao lado do nome, um número só, com tudo já multiplicado. O mouse mostra cada parte: natural (x0,25 sem talento na maioria), livro (x3 a x16, só nos dois níveis dele), revista e mundo. Ele fica na cor do tema quando algo está ajudando.
 - **O que já dá XP**: correr (Corrida e Condicionamento), andar agachado (Passos leves), andar em postura de combate (Destreza) e andar com mais da metade do peso máximo (Força).
+
+**Eficiência** vem do mod [Efficiency Skill Mod 2](https://steamcommunity.com/sharedfiles/filedetails/?id=3374408921), de GersonRess, e fica em Passivas. Ela encurta as ações que levam tempo. Seguimos os números do mod: começa no nível 3, pede de 1.000 a 100.000 de XP por nível e rende x0,25 sem talento. Aqui ela ainda não faz nada nem ganha XP.
 
 Os níveis ainda não mudam o personagem, e ainda não há livros para ler. Para experimentar, clique numa barra para mudar o nível, e use o botão direito para ligar livro, depois revista, depois nenhum. No Zomboid, revistas ensinam receitas: aqui elas também multiplicam, por decisão dos donos.
 

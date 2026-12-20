@@ -49,7 +49,6 @@ const std::vector<Drawing> &drawings() {
         {"#infeccao", {{'c', 16, 10, 7, 0, 0, black}, {'c', 9.5f, 21, 7, 0, 0, black}, {'c', 22.5f, 21, 7, 0, 0, black}, {'c', 16, 9, 3.4f, 0, 0, white}, {'c', 8.5f, 22, 3.4f, 0, 0, white}, {'c', 23.5f, 22, 3.4f, 0, 0, white}, {'c', 16, 17.5f, 2, 0, 0, white}}},
         {"#febre", {{'c', 16, 21, 8.5f, 0, 0, black}, {'l', 18, 3, 12, 18, 6, black}, {'l', 24, 10, 20, 20, 6, black}, {'l', 9, 12, 10, 20, 4, black}, {'c', 16, 23, 4, 0, 0, white}, {'l', 17, 15, 16, 22, 3, white}}},
         {"#sobrecarga", {{'c', 16, 8, 5.5f, 0, 0, black}, {'c', 16, 8, 2.6f, 0, 0, white}, {'b', 9, 12, 14, 8, 0, black}, {'b', 5, 18, 22, 10, 0, black}}},
-        {"#peso", {{'b', 4, 5, 24, 23, 0, black}, {'d', 16, 18, 9, 0, 0, white}, {'l', 16, 17, 20, 11, 2, black}}},
         {"camiseta", {{'b', 9, 7, 14, 20, 0, white}, {'l', 10, 9, 4, 15, 5, white}, {'l', 22, 9, 28, 15, 5, white}, {'c', 16, 7, 3, 0, 0, dark}}},
         {"jaqueta", {{'b', 8, 6, 16, 21, 0, leather}, {'l', 9, 8, 4, 23, 5, leather}, {'l', 23, 8, 28, 23, 5, leather}, {'l', 16, 7, 16, 27, 1.5f, yellow}, {'b', 10, 18, 4, 1.5f, 0, dark}, {'b', 18, 18, 4, 1.5f, 0, dark}}},
         {"calca", {{'b', 9, 4, 14, 8, 0, denim}, {'l', 12, 10, 11, 29, 6, denim}, {'l', 20, 10, 21, 29, 6, denim}, {'b', 9, 4, 14, 2, 0, {46, 66, 106, 255}}}},
@@ -95,7 +94,7 @@ constexpr const char *slotDrawings[Slots] = {
 // In the order of need. Made for a square of its colour.
 constexpr const char *needDrawings[need::Count] = {
     "#fome", "#sede", "#sono", "#cansaco", "#estresse", "#panico", "#dor", "#tristeza", "#temperatura", "#molhado", "#enjoo",
-    "#infeccao", "#febre", "#sobrecarga", "#peso"};
+    "#infeccao", "#febre", "#sobrecarga"};
 // Place of each drawing, from the lowest kind: needs, places of the body, the three containers and the item types.
 const std::vector<int> &places() {
     static const std::vector<int> found = [] {

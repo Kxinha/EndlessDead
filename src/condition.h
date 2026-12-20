@@ -6,17 +6,11 @@
 // How the character is, besides the life. Every bar is in percent and full is good. Nothing in the game
 // changes them yet: only the screen exists.
 namespace need {
-enum { Food, Water, Sleep, Breath, Calm, Courage, Painless, Mood, Warmth, Dryness, Stomach, Immunity, Feverless, Load,
-       BodyWeight, Count };
+enum { Food, Water, Sleep, Breath, Calm, Courage, Painless, Mood, Warmth, Dryness, Stomach, Immunity, Feverless, Load, Count };
 }
-struct NeedName {
-    const char *bar, *effect; // Of the bar, and of what appears when it falls.
-};
-constexpr NeedName needNames[need::Count] = {
-    {"Alimentação", "Fome"}, {"Hidratação", "Sede"}, {"Descanso", "Sono"}, {"Fôlego", "Cansaço"}, {"Calma", "Estresse"},
-    {"Coragem", "Pânico"}, {"Sem dor", "Dor"}, {"Humor", "Tristeza"}, {"Temperatura", "Frio ou calor"}, {"Secura", "Molhado"},
-    {"Estômago", "Enjoo"}, {"Imunidade", "Infecção"}, {"Sem febre", "Febre"}, {"Carga", "Sobrecarga"},
-    {"Peso corporal", "Peso ruim"}};
+constexpr const char *needNames[need::Count] = { // Short: the same name for the bar and for its effect.
+    "Fome", "Sede", "Sono", "Cansaço", "Estresse", "Pânico", "Dor", "Tristeza", "Temperatura", "Molhado", "Enjoo", "Infecção",
+    "Febre", "Carga"};
 constexpr int needParts = 5; // Sections of a bar.
 
 struct Condition {
@@ -25,9 +19,9 @@ struct Condition {
     // Sections lost, from 0 to 4. The effect appears from 1, below 80%.
     int effect(int i) const { return std::clamp(needParts - 1 - int(floorf(level[i] * needParts / 100)), 0, needParts - 1); }
 };
-inline int findNeed(const char *effect) { // -1 if unknown.
+inline int findNeed(const char *name) { // -1 if unknown.
     for (int i = 0; i < need::Count; i++)
-        if (!strcmp(effect, needNames[i].effect))
+        if (!strcmp(name, needNames[i]))
             return i;
     return -1;
 }

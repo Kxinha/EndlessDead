@@ -70,7 +70,7 @@ Cada item tem peso, volume e comprimento. O corpo leva até 45 kg ao todo. Cada 
 
 **H** abre a tela de saúde. Ela também abre pela aba **Saúde**, em cima da janela do **Tab**, e com um clique na miniatura do corpo no canto superior direito. A miniatura pode ser arrastada e fixada com o alfinete, e segue o tamanho da HUD.
 
-- **Status**: 15 barras de 5 secções, em porcentagem (100% é sempre bom). Abaixo de 80% aparece embaixo o quadrado do efeito, na cor da barra, com 1 a 4 traços de intensidade. O mouse mostra o nome, e a roda rola a coluna. Nada no jogo muda as barras ainda: para experimentar, clique numa delas.
+- **Status**: 14 barras de 5 secções, em porcentagem (100% é sempre bom, então a Fome cheia é alguém alimentado). Abaixo de 80% aparece embaixo o quadrado do efeito, na cor da barra, com 1 a 4 traços de intensidade. Os mais graves vêm primeiro. O mouse mostra o nome, e a roda rola a coluna. Nada no jogo muda as barras ainda: para experimentar, clique numa delas.
 - **Corpo**: esqueleto com 53 ossos ou grupos de ossos e 13 órgãos, com os nomes ao passar o mouse. O osso quebrado ou o órgão danificado pisca com contorno vermelho. Embaixo fica a vida.
 - **Ferimentos**: dos mais graves, dos mais leves ou dos recentes. Passar o mouse mostra o lugar no corpo.
 - **Itens de cura**: tudo o que está com você ou ao alcance, em qualquer recipiente. Arrastar, clique duplo e botão direito funcionam como no inventário.

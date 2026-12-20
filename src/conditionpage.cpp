@@ -4,10 +4,10 @@
 // First column of the health page: the bars of src/condition.h and, below them, a square for each one that is low.
 namespace {
 constexpr float titleH = 24, rowH = 22, cell = 46, gap = 6;
-constexpr Color tints[need::Count] = {
-    {226, 150, 62, 255}, {74, 152, 232, 255}, {146, 124, 232, 255}, {120, 200, 92, 255}, {232, 206, 74, 255},
-    {226, 92, 172, 255}, {222, 72, 64, 255}, {98, 130, 204, 255}, {56, 186, 172, 255}, {124, 204, 236, 255},
-    {170, 186, 62, 255}, {62, 160, 98, 255}, {244, 110, 58, 255}, {180, 132, 88, 255}, {198, 176, 216, 255}};
+constexpr Color tints[need::Count] = { // Slightly faded on purpose.
+    {195, 145, 87, 255}, {87, 139, 191, 255}, {136, 122, 193, 255}, {125, 178, 107, 255}, {209, 192, 105, 255},
+    {188, 100, 153, 255}, {179, 80, 75, 255}, {101, 122, 170, 255}, {78, 163, 154, 255}, {133, 186, 207, 255},
+    {159, 170, 88, 255}, {76, 140, 99, 255}, {201, 113, 79, 255}, {158, 127, 98, 255}};
 constexpr const char *levels[needParts] = {"", "leve", "moderado", "forte", "extremo"};
 
 void sections(Rectangle r, float level, Color tint) {
@@ -26,9 +26,13 @@ void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer 
     c.label("STATUS", a.x + 8, a.y + 3, 16, c.accent);
     const Rectangle view{a.x, a.y + titleH, a.width, a.height - titleH};
     const float left = view.x + 8, wide = view.width - 18;
-    int low = 0;
+    int low = 0, worst[need::Count];
     for (int i = 0; i < need::Count; i++)
-        low += condition.effect(i) > 0;
+        if (condition.effect(i))
+            worst[low++] = i;
+    std::sort(worst, worst + low, [&](int p, int q) { // The most serious first.
+        return condition.level[p] != condition.level[q] ? condition.level[p] < condition.level[q] : p < q;
+    });
     const int columns = std::max(1, int((wide + gap) / (cell + gap)));
     const int lines = (low + columns - 1) / columns;
     const float bars = rowH * need::Count + 8, total = bars + titleH + (low ? lines * (cell + gap) : titleH);
@@ -39,14 +43,14 @@ void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer 
 
     clip(view, scale);
     float y = view.y - conditionScroll;
-    constexpr float nameW = 98, valueW = 42;
+    constexpr float nameW = 90, valueW = 42;
     for (int i = 0; i < need::Count; i++, y += rowH) {
         const Rectangle bar{left + nameW, y + 5, wide - nameW - valueW, 11};
         const bool over = overView && CheckCollisionPointRec(c.mouse, {left, y, wide, rowH});
         if (over)
             DrawRectangleRec({left - 4, y, wide + 8, rowH - 1}, Fade(WHITE, .07f));
         const float level = condition.level[i];
-        fitted(c, needNames[i].bar, left, y + 2, 15, nameW - 6, over ? WHITE : paper);
+        fitted(c, needNames[i], left, y + 2, 15, nameW - 6, over ? WHITE : paper);
         sections(bar, level, tints[i]);
         rightLabel(c, TextFormat("%.0f%%", level), left + wide, y + 2, 15, condition.effect(i) ? paper : muted);
         if (over && c.click && c.mouse.x >= bar.x - 4 && c.mouse.x <= bar.x + bar.width + 4) // Only for tests, until something changes them.
@@ -58,14 +62,11 @@ void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer 
     y += titleH;
     if (!low)
         c.label("Nenhum efeito", left, y + 2, 15, faint);
-    int named = -1, at = 0;
+    int named = -1;
     Rectangle box{};
-    for (int i = 0; i < need::Count; i++) {
-        const int strength = condition.effect(i);
-        if (!strength)
-            continue;
+    for (int at = 0; at < low; at++) {
+        const int i = worst[at], strength = condition.effect(i);
         const Rectangle r{left + at % columns * (cell + gap), y + at / columns * (cell + gap), cell, cell};
-        at++;
         DrawRectangleRec(r, tints[i]);
         drawIcon(needIcon(i), r.x + 8, r.y + 4, 30);
         for (int k = 0; k < needParts - 1; k++) // How bad it is.
@@ -80,7 +81,7 @@ void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer 
         DrawRectangleRec({view.x + view.width - 4, view.y + conditionScroll / total * view.height, 3, view.height * view.height / total}, faint);
     if (named < 0)
         return;
-    const char *text = TextFormat("%s: %s", needNames[named].effect, levels[condition.effect(named)]);
+    const char *text = TextFormat("%s: %s", needNames[named], levels[condition.effect(named)]);
     const float w = c.width(text, 16) + 14, x = std::clamp(box.x, a.x, a.x + a.width - w);
     const float top = std::max(view.y, box.y - 26);
     DrawRectangleRec({x, top, w, 23}, {10, 10, 10, 245});

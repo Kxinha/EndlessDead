@@ -281,6 +281,8 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, floa
         toggle(ItemsPage);
     else if (asked(o.keyHealth))
         toggle(BodyPage);
+    else if (asked(o.keySkills))
+        toggle(SkillsPage);
     else if (keyboard && typing) {
         bool edited = false;
         size_t n = strlen(search);
@@ -726,6 +728,8 @@ void Inventory::drawFooter(Simulation &game, const Canvas &c, Rectangle a) {
                              t.length, t.capacity ? TextFormat(" · aceita até %d cm", t.opening) : ""), x, y, 18, room, muted);
     } else if (page == BodyPage)
         fitted(c, health.hint(), x, y, 16, room, muted);
+    else if (page == SkillsPage)
+        fitted(c, skills.hint(), x, y, 16, room, muted);
     else
         fitted(c, "Arraste para mover · Ctrl+clique seleciona vários · Shift+clique passa para o outro lado · Botão direito: opções", x, y, 16, room, muted);
 }
@@ -797,8 +801,8 @@ void Inventory::drawQuick(Simulation &game, const Canvas &c, float width) {
 }
 // Like the tabs of a browser, on top of the window.
 void Inventory::drawTabs(const Canvas &c, const Options &o, Rectangle win) {
-    constexpr const char *names[Pages] = {"Inventário", "Saúde"};
-    const int keys[Pages] = {o.keyInventory, o.keyHealth};
+    constexpr const char *names[Pages] = {"Inventário", "Saúde", "Habilidades"};
+    const int keys[Pages] = {o.keyInventory, o.keyHealth, o.keySkills};
     for (int i = 0; i < Pages; i++) {
         const Rectangle r{win.x + i * tabW, win.y - tabH, tabW - 3, tabH};
         const bool active = page == i, over = !dragging && c.hover(r.x, r.y, r.width, r.height);
@@ -854,7 +858,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
         DrawRectangleRec(win, {0, 0, 0, (unsigned char)(o.inventoryOpacity * 255 / 100)});
         DrawRectangleRec({win.x, win.y, win.width, headH}, {16, 16, 16, 235});
         drawTabs(c, o, win);
-        c.label(page == ItemsPage ? "INVENTÁRIO" : "SAÚDE", win.x + 14, win.y + 9, 21, paper);
+        c.label(page == ItemsPage ? "INVENTÁRIO" : page == BodyPage ? "SAÚDE" : "HABILIDADES", win.x + 14, win.y + 9, 21, paper);
         const bool overX = c.hover(right - 42, win.y + 4, 34, 32);
         const bool overSearch = page == ItemsPage && c.hover(right - 300, win.y + 6, 240, 28);
         if (page == ItemsPage)
@@ -879,7 +883,9 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
             health.draw(game, c, anatomy, mouse, {win.x + 4, top, body, tall}, scale);
             drawHealing(game, c, o, {win.x + body + 10, top, items, tall}, scale);
             DrawRectangleRec({win.x + body + 6, top, c.line, tall}, edge);
-        } else {
+        } else if (page == SkillsPage)
+            skills.draw(game.skills, c, mouse, {win.x + 8, top, win.width - 14, tall}, scale);
+        else {
             const float line = top + filterH - 4; // The three columns start below the tabs.
             DrawRectangleRec({win.x, line, win.width, c.line}, edge);
             top += filterH, tall -= filterH;

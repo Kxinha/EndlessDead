@@ -4,11 +4,12 @@
 #include "options.h"
 #include "portrait.h"
 #include "selection.h"
+#include "skillpage.h"
 #include "treatment.h"
 
 // The inventory window and the quick bar. It only shows the items and sends orders to the Carrier.
 struct Inventory {
-    enum Page { ItemsPage, BodyPage, Pages };
+    enum Page { ItemsPage, BodyPage, SkillsPage, Pages };
     bool open = false;
     Page page = ItemsPage;
 
@@ -55,6 +56,7 @@ struct Inventory {
     std::vector<ItemId> scratch, healing;
     std::vector<ItemId> opened; // Stacks showing their units.
     HealthPage health;
+    SkillPage skills;
     float healingScroll = 0;
     Urgency urgency;      // Of the list of treatment items.
     bool everything = false, changed = false; // That list shows all of them. An option must be saved.

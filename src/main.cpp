@@ -63,8 +63,8 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     room.replay = &launch.route;
     const char *tabs[] = {"geral", "hud", "video", "controles", "som", "debug"};
     Hud hud;
-    if (launch.screen == "inventario" || launch.screen == "saude")
-        hud.inventory.toggle(launch.screen == "saude" ? Inventory::BodyPage : Inventory::ItemsPage);
+    if (launch.screen == "inventario" || launch.screen == "saude" || launch.screen == "habilidades")
+        hud.inventory.toggle(launch.screen == "saude" ? Inventory::BodyPage : launch.screen == "inventario" ? Inventory::ItemsPage : Inventory::SkillsPage);
     const bool holding = hud.inventory.open || launch.screen == "paineis";
     Screen screen = launch.screen == "jogo" || holding ? Debug : launch.screen == "inicio" ? Home : Settings;
     for (int i = 0; i < TabCount; i++)
@@ -168,6 +168,7 @@ int main(int count, char **args) {
     room.open(launch.scene);
     room.health = launch.health;
     room.condition = launch.condition;
+    room.skills = launch.skills;
     Hud hud;
     Live live;
     live.folder = launch.dev;

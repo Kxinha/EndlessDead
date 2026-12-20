@@ -14,10 +14,10 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível, personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível, habilidades (33, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
-Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), regras das barras de status (a tela existe, nada as muda), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, troca das outras teclas (só as dos inventários e da saúde mudam) e níveis de qualidade gráfica.
+Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), regras das barras de status (a tela existe, nada as muda), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, efeito dos níveis de habilidade, leitura de livros, escolha de talentos, troca das outras teclas (só as dos inventários, da saúde e das habilidades mudam) e níveis de qualidade gráfica.
 
 ### Visão futura (não é autorização para fazer agora)
 Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks, LOD, veículos, roupas e armas no personagem, modos de jogo e persistência. Faça só o que for pedido. Não amplie uma tarefa por causa desta lista.
@@ -58,6 +58,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_simulation` | cenas, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
 | `check_items` | peso, volume, comprimento, pilhas, atalhos, tempos e 60 sequências de ordens ao acaso sem sumir nem duplicar item |
 | `check_health` | nomes únicos, lado certo de cada osso, ferimentos, vida e níveis dos efeitos |
+| `check_skills` | tabela, XP por nível, multiplicadores e o que dá XP ao se mover |
 | `check_updater` | hash Git dos arquivos usado pela atualização |
 | `check_hwstats` | leituras de CPU, GPU e RAM dentro dos limites |
 | `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte, bolha e recarga de shaders |
@@ -79,12 +80,12 @@ As fotos saem idênticas a cada execução. `fotos.sh` diz quais mudaram: rode a
 
 Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR[@METROS] [correr] [guarda] [agachado] [acenar]`, separados por `;` ou linha: `1.5s sd 200 correr`. `200@1.5` olha para um ponto a 1,5 m, e sem `@` o ponto é distante. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--gravar rota.txt`, e a IA repete com `--trajeto rota.txt`.
 
-Nos inventários (`--tela paineis`, `inventario` ou `saude`), `--rato` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
+Nos inventários (`--tela paineis`, `inventario`, `saude` ou `habilidades`), `--rato` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
 ```sh
 scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 850,366; 0.1s 850,366 esq; 0.3s 310,324 esq; 0.1s 310,324; 2s 500,540"
 ```
 
-Para ver ferimentos: `--ferir "Fêmur esquerdo=0.8"`, repetível, com os nomes de `src/health.cpp`. Para ver efeitos: `--efeito Fome=30`, repetível, com os nomes de `src/condition.h`. Para a temperatura de uma região: `--temperatura "Mão direita=30"`, com os nomes de `src/regions.h`. A cena `tests/cenas/protegido.txt` tem o corpo quase todo coberto.
+Para ver ferimentos: `--ferir "Fêmur esquerdo=0.8"`, repetível, com os nomes de `src/health.cpp`. Para ver efeitos: `--efeito Fome=30`, repetível, com os nomes de `src/condition.h`. Para a temperatura de uma região: `--temperatura "Mão direita=30"`, com os nomes de `src/regions.h`. Para o nível de uma habilidade: `--habilidade "Carpintaria=3.5"`, com os nomes de `src/skills.h`. A cena `tests/cenas/protegido.txt` tem o corpo quase todo coberto.
 
 ### Simular sem janela
 ```sh
@@ -140,6 +141,9 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Aba Saúde: abas do corpo e mapas por região (temperatura, isolamento, proteção) | `src/bodymaps.cpp` |
 | Regiões do corpo e seus nomes, e do que a roupa protege | `src/regions.h` |
 | Soma da proteção das roupas em cada região | `src/protection.h` |
+| Habilidades: lista, XP por nível, multiplicadores | `src/skills.h` |
+| O que dá XP ao se mover | `Simulation::practise`, em `src/simulation.h` |
+| Aba Habilidades (K) | `src/skillpage.h`, `src/skillpage.cpp` |
 | Miniatura do corpo na tela | `src/minihealth.h`, `src/minihealth.cpp` |
 | Retrato do personagem na janela (Tab) | `src/portrait.h`, `src/portrait.cpp` |
 | Lugares do corpo e suas camadas | `Slot` e `wearGroups` em `src/items.h` e `src/items.cpp` |
@@ -203,6 +207,8 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Status e efeitos (moodles):** `simulation.condition.level[need::Water]`, de 0 a 100, e 100 é sempre bom. A barra e o quadrado se atualizam sozinhos. Ainda não há regra que mude os valores: quem criar tira o clique de teste de `HealthPage::drawCondition`. Barra nova: o nome em `need`, uma linha em `needNames` (`src/condition.h`), a cor em `tints` (`src/conditionpage.cpp`) e o desenho em `needDrawings` (`src/icons.cpp`), na mesma ordem.
 
+**Dar XP:** `simulation.skills.earn(skill::Carpentry, 3)`, com o valor antes dos multiplicadores: eles e a subida de nível são aplicados ali. Livro lido: `skills.books[i] = {5, 3, 4}` (x5 para aprender os níveis 3 e 4). `magazines` é igual, `talent[i]` vai de 0 a 3 e `world` vale para tudo. Os níveis ainda não mudam nada: quem criar o efeito lê `skills.level[i]` e, para o corpo, usa `resolve`. Quando existir leitura, tire os cliques de teste de `SkillPage::draw`. Habilidade nova: o nome no `enum` e a linha em `skillTable`, na mesma ordem.
+
 **Nova aba na janela do Tab:** um nome em `Inventory::Page`, o texto e a tecla em `drawTabs` e o conteúdo em `Inventory::draw`.
 
 **Novo modelo ou animação:** siga `modelos/LEIA.md`. O arquivo vai em `assets/`, sem subpasta, porque a atualização dos jogadores só lê arquivos soltos. A animação usa as medidas do esqueleto: nunca escreva tamanho de perna ou braço fixo em `pose.cpp`, use `rig`.
@@ -265,6 +271,7 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Dois inventários**, com os mesmos itens e regras. Os painéis do topo copiam o funcionamento dos do Project Zomboid (dois painéis que abrem com o mouse, um recipiente por vez, ícones ao lado, clique duplo, botões embaixo). Não use arte nem código dele. A janela completa (Tab) já foi aprovada e não deve virar cópia dos painéis. Com ela aberta, eles somem.
 - **Corpo na janela completa:** retrato do personagem no meio, quadrados em volta e barra rápida embaixo. Arrastar o retrato ou usar a roda do mouse sobre ele gira 360°. Ele é uma foto (`Portrait`), refeita só quando muda o que está vestido, a aparência ou o ângulo: nunca a cada quadro. Cada quadrado mostra o item principal e só abre as camadas com o mouse em cima. As roupas ainda não aparecem no retrato porque não têm modelo 3D (seção 5). Quando `Avatar` as desenhar, o retrato as mostra sozinho.
 - **Tela de saúde:** abre com H, pela aba Saúde em cima da janela do Tab ou clicando na miniatura. Inventário e Saúde são páginas da mesma janela, com a mesma posição e tamanho. Quatro colunas: status, corpo com a vida embaixo, ferimentos e itens de tratamento. Estes mostram só o que o personagem precisa agora, do mais urgente para o menos, ou todos, conforme os dois botões no topo da lista. Em status, as barras ficam em cima, com 5 secções e porcentagem, e os efeitos embaixo, em quadrados da cor da barra, sempre do mais grave para o mais leve, que só aparecem abaixo de 80% (a primeira secção perdida) e pioram a cada secção. Se não couber, a coluna inteira rola. Os nomes são curtos e iguais na barra e no efeito (Fome, Dor, Pânico), e as cores são levemente desbotadas. Não há barra de tédio nem de peso corporal, por decisão dos donos. Osso quebrado e órgão danificado piscam com contorno vermelho. No topo do corpo há sete abas com ícones, como as dos recipientes: ossos e órgãos, temperatura, isolamento térmico, isolamento contra o vento, permeabilidade, proteção balística e anticorte. As seis últimas usam a silhueta vazia e as mesmas 24 regiões (`src/regions.h`), com o valor escrito em cada uma, em graus na temperatura e em porcentagem nas outras (com a janela muito baixa, só as diferentes do normal). A miniatura segue a ideia do mod Mini Health Panel do Zomboid (cor por gravidade, pisca, arrasta, fixa, clique abre a tela), sem arte nem código dele. A anatomia deve continuar correta: o lado direito do personagem fica à esquerda da tela, como num atlas.
+- **Habilidades:** terceira página da mesma janela (K). Seguem as regras e os números do Project Zomboid, em barras horizontais de 10 secções, com o XP obtido e o necessário logo depois da barra e um multiplicador único ao lado do nome (o detalhe aparece com o mouse). Revistas também multiplicam, o que no Zomboid não ocorre: foi pedido assim.
 - **Visual dos inventários:** plano e translúcido, sem degradê, com a cor do tema só como destaque. A opacidade segue a opção do jogador nos dois.
 - **Tamanho da HUD:** três opções, Small (70%), Normal (85%, padrão) e Large (100%), em Configurações, HUD (`hudSizes` em `src/options.h`). Os nomes em inglês foram pedidos assim. Toda HUD nova segue isso. Menu e configurações não são HUD. Em telas pequenas a redução para em 0,7 pixel por unidade, para o texto continuar legível.
 - **Abas da lista "Você carrega"** (janela do Tab): a primeira é sempre tudo, a segunda é sempre só o inventário do personagem (vestido, mãos e bolsos das roupas) e depois vem uma por bolsa equipada (`isBag`: mochila, pochete, cinto ou bolsa nas mãos). Soltar um item numa aba guarda nela. As três colunas começam alinhadas abaixo das abas. A lista "Perto de você" segue a mesma lógica: tudo ao alcance, chão, um por móvel e um por bolsa no chão. A aba "tudo" fica sempre à vista, e as outras rolam (setas, roda do mouse ou arrastando um item até a seta) quando não cabem.
@@ -277,9 +284,10 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - Solução mais simples que resolva. Structs, funções e vetores. Sem herança profunda, templates complicados, ECS ou abstração sem uso.
 - Arquivos pequenos, um assunto por arquivo, mudanças localizadas. Siga o estilo do arquivo (4 espaços, cerca de 110 colunas).
 - Nada de alocação por quadro, estado global mutável ou consulta ao mundo inteiro. Use `world.visit` com uma área.
-- Simulação (`stats.h`, `stance.h`, `motion.h`, `gait.h`, `world.h`, `build.h`, `items`, `carrier`, `health`) não inclui Raylib nem lê entrada. Isso permite testar sem janela e, depois, rodar num servidor.
+- Simulação (`stats.h`, `stance.h`, `motion.h`, `gait.h`, `world.h`, `build.h`, `items`, `carrier`, `health`, `skills.h`) não inclui Raylib nem lê entrada. Isso permite testar sem janela e, depois, rodar num servidor.
 - Aleatório ou procedural sempre com semente fixa.
 - Dependência nova só com aprovação. Não edite `vendor/`.
+- Não use função direto como índice de uma escolha entre listas (`(a ? b : c)[std::min(x, 3)]`): o g++ 12 do container gera código errado. Guarde o índice antes.
 - Otimize com medição, não por palpite. Comentários explicam o porquê.
 
 ## 8. Trabalhando em dupla com IAs

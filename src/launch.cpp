@@ -18,12 +18,13 @@ static const char help[] = R"(EndlessDead, opções de teste:
   --foto ARQUIVO.png   roda o trajeto, salva a imagem e fecha
   --fotos N            junta N momentos do trajeto na mesma imagem
   --tamanho LxA        tamanho da foto, padrão 1280x720
-  --tela NOME          jogo, paineis, inventario, saude, inicio, geral, hud, video, controles, som ou debug
-  --rato T             com --tela paineis, inventario ou saude, mouse da foto: "0.2s 300,200; 0.3s 700,300 esq"
+  --tela NOME          jogo, paineis, inventario, saude, habilidades, inicio, geral, hud, video, controles, som ou debug
+  --rato T             com --tela paineis, inventario, saude ou habilidades, mouse da foto: "0.2s 300,200; 0.3s 700,300 esq"
                        palavras: esq, dir, ctrl, shift, roda+, roda-
   --ferir LUGAR=N      ferimento de 0 a 1, como "Fêmur esquerdo=0.8" (repetível). Nomes em src/health.cpp
   --efeito NOME=N      barra de status em N%, como "Fome=30" (repetível). Nomes em src/condition.h
   --temperatura NOME=N temperatura de uma região em °C, como "Mão direita=30" (repetível). Nomes em src/regions.h
+  --habilidade NOME=N  nível de 0 a 10, com fração, como "Carpintaria=3.5" (repetível). Nomes em src/skills.h
   --simular            sem janela: roda o trajeto e escreve o que aconteceu
   --semente N          com --simular, anda ao acaso. A mesma semente repete tudo
   --tempo S            duração do passeio ao acaso, padrão 60
@@ -145,6 +146,16 @@ Launch::Launch(int count, char **args) {
                 fail("Temperatura inválida: " + value);
             else
                 condition.celsius[found] = degrees;
+        } else if (name == "--habilidade") {
+            const size_t at = value.find('=');
+            const int found = at == std::string::npos ? -1 : findSkill(value.substr(0, at).c_str());
+            float level = 0;
+            if (found < 0 || sscanf(value.c_str() + at + 1, "%f", &level) != 1 || !(level >= 0 && level <= Skills::levels))
+                fail("Habilidade inválida: " + value);
+            else {
+                skills.level[found] = uint8_t(level);
+                skills.xp[found] = skills.full(found) ? 0 : roundf((level - int(level)) * Skills::needed(found, int(level)));
+            }
         } else if (name == "--opcao")
             settings.push_back(value);
         else if (name == "--trajeto") {
@@ -162,7 +173,7 @@ Launch::Launch(int count, char **args) {
         } else
             fail("Opção desconhecida: " + name);
     }
-    const char *screens[] = {"jogo", "paineis", "inventario", "saude", "inicio", "geral", "hud", "video", "controles", "som", "debug"};
+    const char *screens[] = {"jogo", "paineis", "inventario", "saude", "habilidades", "inicio", "geral", "hud", "video", "controles", "som", "debug"};
     bool known = false;
     for (auto name : screens)
         known = known || screen == name;

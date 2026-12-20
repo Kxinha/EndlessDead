@@ -41,6 +41,8 @@ add_executable(check_items tests/items.cpp src/items.cpp src/carrier.cpp src/hea
 add_test(NAME items_and_bags COMMAND check_items)
 add_executable(check_health tests/health.cpp src/health.cpp)
 add_test(NAME wounds COMMAND check_health)
+add_executable(check_skills tests/skills.cpp src/items.cpp src/carrier.cpp src/health.cpp src/route.cpp)
+add_test(NAME skills_and_xp COMMAND check_skills)
 add_executable(check_hwstats tests/hwstats.cpp src/hwstats.cpp)
 target_link_libraries(check_hwstats PRIVATE ${CMAKE_DL_LIBS})
 add_test(NAME hardware_readings COMMAND check_hwstats)

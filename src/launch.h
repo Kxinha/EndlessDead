@@ -5,6 +5,7 @@
 #include "options.h"
 #include "pointer.h"
 #include "route.h"
+#include "skills.h"
 #include <string>
 #include <vector>
 
@@ -22,6 +23,7 @@ struct Launch {
     std::vector<std::string> settings; // "key=value" pairs.
     Health health; // Wounds to begin with.
     Condition condition;
+    Skills skills;
     Route route;
     PointerScript pointer; // Mouse of the photos of the inventory.
     Character character{"padrao", "", {}, {}};

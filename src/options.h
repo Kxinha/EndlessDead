@@ -23,7 +23,7 @@ struct Options {
         brightness = 100;
     // Controls
     int sprintToggle = 0, zoomSpeed = 100, zoomInvert = 0, keyInventory = 258, keyQuick = 73,
-        keyHealth = 72; // Raylib key codes: Tab, I and H.
+        keyHealth = 72, keySkills = 75; // Raylib key codes: Tab, I, H and K.
     // Sound
     int ambient = 80, character = 80, steps = 80, music = 60;
     // Indicators. Corners: top left, top right, bottom left, bottom right.

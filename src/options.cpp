@@ -60,6 +60,7 @@ constexpr Field fields[] = {
     {"key_inventory", &Options::keyInventory, 32, 348, Controls},
     {"key_quick", &Options::keyQuick, 32, 348, Controls},
     {"key_health", &Options::keyHealth, 32, 348, Controls},
+    {"key_skills", &Options::keySkills, 32, 348, Controls},
     {"volume_ambient", &Options::ambient, 0, 100, Audio},
     {"volume_character", &Options::character, 0, 100, Audio},
     {"volume_steps", &Options::steps, 0, 100, Audio},
@@ -127,11 +128,11 @@ void Options::load() {
     if (!sized)
         resizeHud(wanted);
     // A refused or repeated key goes back to the first one of these that is left.
-    int *const keys[] = {&keyInventory, &keyQuick, &keyHealth};
-    const int spare[] = {KEY_TAB, KEY_I, KEY_H};
-    for (int i = 0; i < 3; i++) {
+    int *const keys[] = {&keyInventory, &keyQuick, &keyHealth, &keySkills};
+    const int spare[] = {KEY_TAB, KEY_I, KEY_H, KEY_K};
+    for (int i = 0; i < 4; i++) {
         auto used = [&](int key) { return std::any_of(keys, keys + i, [&](const int *other) { return *other == key; }); };
-        for (int k = i; !keyFree(*keys[i]) || used(*keys[i]); k = (k + 1) % 3)
+        for (int k = i; !keyFree(*keys[i]) || used(*keys[i]); k = (k + 1) % 4)
             *keys[i] = spare[k];
     }
 }

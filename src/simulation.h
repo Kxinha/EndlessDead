@@ -4,6 +4,7 @@
 #include "health.h"
 #include "motion.h"
 #include "route.h"
+#include "skills.h"
 
 // A character at rest, with both feet on the ground. Aim in degrees.
 inline Player standing(const Stats &stats, float x, float z, float aim) {
@@ -30,6 +31,8 @@ struct Simulation {
     Carrier carrier; // What the player does with them.
     Health health;
     Condition condition;
+    Skills skills;
+    int practice = 0; // Steps until the next XP.
     float before = 0; // Speed before the last step.
 
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.
@@ -40,6 +43,24 @@ struct Simulation {
         before = player.speed;
         player.step(c.x, c.z, c.aim * pi / 180, c.run, &world, {c.stance, c.action, c.reach, c.ready});
         carrier.step(items, world, player.x, player.z, player.angle);
+        if (++practice >= 120) {
+            practice = 0;
+            practise();
+        }
+    }
+    // Once a second: moving is the only thing that teaches for now. About the pace of Project Zomboid.
+    void practise() {
+        constexpr float pace = 1 / 12.f;
+        if (player.speed < .3f)
+            return;
+        if (player.speed > player.stats.walk + .3f)
+            skills.earn(skill::Running, pace), skills.earn(skill::Fitness, pace);
+        else if (player.posture[Crouching] > .5f)
+            skills.earn(skill::Lightfoot, pace);
+        else if (player.ready > .5f)
+            skills.earn(skill::Nimble, pace);
+        if (items.carried(carrier.who) > Items::carryLimit * .5f)
+            skills.earn(skill::Strength, 2 * pace);
     }
     // Rules that must hold after every step. Returns an empty text or what broke.
     std::string check() const {

@@ -78,6 +78,16 @@ Cada item tem peso, volume e comprimento. O corpo leva até 45 kg ao todo. Cada 
 
 Ainda não há dano nem tratamento. Para experimentar, o botão direito no corpo cria um ferimento, e na lista ele é retirado. A queda da vida nesse teste é provisória.
 
+## Habilidades
+
+**K** abre as habilidades, que também são a terceira aba da janela do **Tab**. São as 33 do Project Zomboid, nos mesmos seis grupos, cada uma numa barra de 10 níveis.
+
+- **XP**: logo depois da barra aparece quanto já foi obtido e quanto pede o nível que está sendo aprendido. A tabela é a do Zomboid: de 75 a 9.000 por nível, e de 1.500 a 150.000 em Condicionamento e Força, que começam no nível 5.
+- **Multiplicador**: ao lado do nome, um número só, com tudo já multiplicado. O mouse mostra cada parte: natural (x0,25 sem talento na maioria), livro (x3 a x16, só nos dois níveis dele), revista e mundo. Ele fica na cor do tema quando algo está ajudando.
+- **O que já dá XP**: correr (Corrida e Condicionamento), andar agachado (Passos leves), andar em postura de combate (Destreza) e andar com mais da metade do peso máximo (Força).
+
+Os níveis ainda não mudam o personagem, e ainda não há livros para ler. Para experimentar, clique numa barra para mudar o nível, e use o botão direito para ligar livro, depois revista, depois nenhum. No Zomboid, revistas ensinam receitas: aqui elas também multiplicam, por decisão dos donos.
+
 ## Atualização
 
 O item **Atualizar** do menu compara os arquivos prontos de `bin/` na branch `main` do GitHub com os instalados, pelo hash do Git, e baixa só o que mudou: o executável do seu sistema e `bin/assets`. Cada arquivo é conferido antes de substituir o antigo. Depois aparece **Reiniciar o jogo**. Nada é instalado sem clique. A busca ao abrir o jogo pode ser desligada na aba Geral. No Linux o download usa `curl` (ou `wget`), no Windows o próprio sistema. Por isso, ao publicar uma mudança, recompile e envie os executáveis de `bin/`, senão ninguém recebe.
@@ -87,7 +97,7 @@ O item **Atualizar** do menu compara os arquivos prontos de `bin/` na branch `ma
 - **Geral**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, pausa ao perder o foco e busca de atualização ao abrir.
 - **HUD**: cor do tema (qualquer cor, com prévia na hora, também no menu), tamanho da HUD (Small, Normal ou Large: inventários, barra rápida, menus do item e painel de desempenho) e opacidade do inventário.
 - **Vídeo**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
-- **Controles**: correr segurando ou alternando Shift, sensibilidade e direção da roda, teclas dos dois inventários e da saúde e lista de comandos. No modo alternado, parar encerra a corrida.
+- **Controles**: correr segurando ou alternando Shift, sensibilidade e direção da roda, teclas dos dois inventários, da saúde e das habilidades e lista de comandos. No modo alternado, parar encerra a corrida.
 - **Som**: quatro volumes guardados para a futura integração de áudio. Ainda não há reprodução.
 - **Debug**: painel em texto puro, sem cores nem gráficos, com FPS (média e 1% baixo), tempo de quadro (mínimo e máximo), personagem (posição, velocidade, aceleração, direção, estado, pés), mundo (chunk, tile, objetos, câmera), render (tela, VSync, OpenGL, versão, tempo aberto), uso total da CPU e só do jogo, clock médio e temperatura, uso de cada núcleo, uso, temperatura, clock e energia da GPU, VRAM, RAM do jogo e do computador, nomes da CPU e da GPU, posição e velocidade. Cada linha liga separada, e **F3** mostra ou esconde o painel inteiro em qualquer tela menos nas configurações. A leitura roda numa thread própria uma vez por segundo, então não pesa no quadro. GPU NVIDIA é lida pela NVML do driver (Linux e Windows), AMD e Intel pelo sysfs no Linux. O que o sistema não informa aparece como N/D.
 

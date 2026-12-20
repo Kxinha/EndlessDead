@@ -1,4 +1,5 @@
 #include "itemui.h"
+#include <algorithm>
 #include <cstring>
 
 bool sameContainer(const Place &a, const Place &b) { return a.kind == b.kind && (a.kind == Place::Floor || a.same(b)); }
@@ -172,24 +173,92 @@ bool searchMatch(const ItemType &t, const char *wanted) {
     fold(categoryNames[t.category], name, sizeof name);
     return strstr(name, wanted);
 }
-bool typeText(char *text, size_t size) {
+static int previous(const char *t, int at) {
+    do
+        at--;
+    while (at > 0 && (t[at] & 0xC0) == 0x80);
+    return std::max(at, 0);
+}
+static int following(const char *t, int at) {
+    if (!t[at])
+        return at;
+    do
+        at++;
+    while ((t[at] & 0xC0) == 0x80);
+    return at;
+}
+static bool pressed(int key) { return IsKeyPressed(key) || IsKeyPressedRepeat(key); }
+
+bool SearchField::type() {
     bool edited = false;
-    size_t n = strlen(text);
+    int n = int(strlen(text)), letters = 0;
+    for (int i = 0; text[i]; i++)
+        letters += (text[i] & 0xC0) != 0x80;
     for (int key; (key = GetCharPressed());) {
         int bytes = 0;
         const char *utf = CodepointToUTF8(key, &bytes);
-        if (key >= 32 && key < 256 && n + bytes < size) {
-            memcpy(text + n, utf, bytes);
-            text[n += bytes] = 0;
-            edited = true;
+        if (key >= 32 && key < 256 && letters < most && n + bytes < int(sizeof text)) {
+            memmove(text + caret + bytes, text + caret, n - caret + 1);
+            memcpy(text + caret, utf, bytes);
+            caret += bytes, n += bytes, letters++, edited = true;
         }
     }
-    if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) && n) {
-        do
-            n--;
-        while (n && (text[n] & 0xC0) == 0x80);
-        text[n] = 0;
+    if (pressed(KEY_BACKSPACE) && caret) {
+        int at = previous(text, caret);
+        memmove(text + at, text + caret, n - caret + 1);
+        caret = at, edited = true;
+    }
+    if (pressed(KEY_DELETE) && text[caret]) {
+        int end = following(text, caret);
+        memmove(text + caret, text + end, n - end + 1);
         edited = true;
     }
+    if (pressed(KEY_LEFT))
+        caret = previous(text, caret);
+    if (pressed(KEY_RIGHT))
+        caret = following(text, caret);
+    if (IsKeyPressed(KEY_HOME))
+        caret = 0;
+    if (IsKeyPressed(KEY_END))
+        caret = int(strlen(text));
+    if (edited)
+        fold(text, wanted, sizeof wanted);
     return edited;
+}
+
+void SearchField::draw(const Canvas &c, Rectangle box, float size, bool active, const char *hint, Color ink,
+                       Color faint) {
+    const float x = box.x + 6, room = box.width - 12, y = box.y + (box.height - size) / 2 - 1;
+    if (!text[0]) {
+        caret = first = 0;
+        fitted(c, hint, x, y, size, room, faint);
+    }
+    char part[sizeof text];
+    auto span = [&](int from, int to) { // Width of the bytes from..to.
+        memcpy(part, text + from, to - from);
+        part[to - from] = 0;
+        return c.width(part, size);
+    };
+    // The caret stays in sight, and deleting brings back what was hidden at the left.
+    first = std::min(first, caret);
+    while (first < caret && span(first, caret) > room)
+        first = following(text, first);
+    while (first > 0 && span(previous(text, first), int(strlen(text))) <= room)
+        first = previous(text, first);
+    int last = first;
+    while (text[last] && span(first, following(text, last)) <= room)
+        last = following(text, last);
+    span(first, last);
+    c.label(part, x, y, size, ink);
+    if (active && int(GetTime() * 2) % 2 == 0)
+        DrawRectangleRec({x + span(first, caret), box.y + 4, 1.5f, box.height - 8}, ink);
+    if (c.click && c.hover(box.x, box.y, box.width, box.height)) { // Nearest gap between letters.
+        caret = first;
+        for (int at = first; at < last;) {
+            int next = following(text, at);
+            if (c.mouse.x < x + (span(first, at) + span(first, next)) / 2)
+                break;
+            caret = at = next;
+        }
+    }
 }

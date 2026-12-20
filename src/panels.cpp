@@ -125,7 +125,7 @@ void Panels::list(const Simulation &game, int side) {
         return uint32_t(item.type) | (worn ? 1u << 16 : quick ? 1u << 17 : 0);
     };
     items.each([&](ItemId id, const Item &item) {
-        if (belongs(game, item, s.place) && searchMatch(itemTypes[item.type], s.wanted))
+        if (belongs(game, item, s.place) && searchMatch(itemTypes[item.type], s.search.wanted))
             s.members.push_back(id);
     });
     std::sort(s.members.begin(), s.members.end(), [&](ItemId a, ItemId b) {
@@ -487,10 +487,8 @@ bool Panels::input(Simulation &game, Options &o, const Pointer &pointer, float e
         typing = -1; // A click on the box itself turns it on again while drawing.
     if (keyboard && typing >= 0) {
         Side &s = sides[typing];
-        if (typeText(s.search, sizeof s.search)) {
-            fold(s.search, s.wanted, sizeof s.wanted);
+        if (s.search.type())
             s.scroll = 0, dirty = true;
-        }
     } else if (keyboard && IsKeyPressed(o.keyQuick)) {
         bool now = !sides[0].visible;
         for (Side &s : sides)
@@ -550,4 +548,13 @@ bool Panels::input(Simulation &game, Options &o, const Pointer &pointer, float e
             split = int(mouse.at.x - f.all.x);
     }
     return save;
+}
+
+void Panels::find(const char *text) {
+    for (Side &s : sides) {
+        snprintf(s.search.text, sizeof s.search.text, "%s", text);
+        fold(s.search.text, s.search.wanted, sizeof s.search.wanted);
+        s.search.caret = int(strlen(s.search.text));
+    }
+    dirty = true;
 }

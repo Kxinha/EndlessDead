@@ -12,6 +12,7 @@ static const char help[] = R"(EndlessDead, opções de teste:
   --personagem NOME    um dos nomes de assets/personagens.txt
   --atributo NOME=N    altura, andar, lado, correr ou mancar do personagem, em metros e m/s (repetível)
   --rolar N            desce N unidades numa aba de configurações que rola
+  --procurar TEXTO     já escrito na busca dos dois painéis do topo
   --zoom N             zoom em %, de 55 a 315
   --opcao CHAVE=VALOR  muda uma opção do settings.ini só nesta execução (repetível)
   --trajeto T          arquivo ou texto, como "1.5s sd 200; 60 - 90"
@@ -99,6 +100,8 @@ Launch::Launch(int count, char **args) {
                 fail("Atributo desconhecido ou fora do limite: " + value);
         } else if (name == "--personagem") {
             character.name = value;
+        } else if (name == "--procurar") {
+            search = value;
         } else if (name == "--rolar") {
             numbers("%f", &scroll, none);
         } else if (name == "--zoom") {

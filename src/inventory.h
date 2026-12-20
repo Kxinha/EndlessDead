@@ -63,7 +63,7 @@ struct Inventory {
     std::vector<uint64_t> folded;
     Pointer mouse; // In canvas units.
     Sort sort = ByKind;
-    char search[32] = "", wanted[32] = ""; // Typed, and without accents or capitals.
+    SearchField search;
     bool typing = false, inside = false, dragging = false, moving = false, sizing = false;
     ItemId hovered = 0, pressed = 0, lastClick = 0;
     int hoveredUnit = 0, pressedUnit = 0, lastUnit = 0; // Zero is the whole stack.

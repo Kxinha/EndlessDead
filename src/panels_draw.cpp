@@ -255,26 +255,24 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         DrawRectangleRec({f.title.x, f.title.y + titleH - 2, f.title.width, 2}, Fade(WHITE, .08f));
         DrawRectangleRec({f.title.x, f.title.y + titleH - 2, f.title.width * part, 2}, full ? warning : muted);
     }
-    // Name at the left, then the search box in the room left before the load.
-    const float nameX = f.title.x + b * 2 + 6, nameW = std::min(c.width(shownButton.name, textSize) + 2, 130.f);
-    fitted(c, shownButton.name, nameX, ty, textSize, nameW, paper);
-    const Rectangle box{nameX + nameW + 10, f.title.y + 3, right - b - 16 - loadW - (nameX + nameW + 10), titleH - 6};
+    // Name at the left, then the search box in the room left before the load. The box grows when the name is
+    // short and never gets narrower than two words: a long name is cut instead.
+    const float nameX = f.title.x + b * 2 + 6, room = right - b - 16 - loadW - (nameX + 10);
+    const float boxW = std::max(room - c.width(shownButton.name, textSize) - 2, std::min(room, 110.f));
+    fitted(c, shownButton.name, nameX, ty, textSize, room - boxW, paper);
+    const Rectangle box{right - b - 16 - loadW - boxW, f.title.y + 3, boxW, titleH - 6};
     if (box.width > 50) {
         const bool overBox = c.hover(box.x, box.y, box.width, box.height), active = typing == side;
-        const bool clear = s.search[0] && c.hover(box.x + box.width - 18, box.y, 18, box.height);
+        const bool clear = s.search.text[0] && c.hover(box.x + box.width - 18, box.y, 18, box.height);
         DrawRectangleRec(box, {0, 0, 0, 150});
         DrawRectangleLinesEx(box, c.line, active ? c.accent : overBox ? muted : edge);
-        const bool blink = active && int(GetTime() * 2) % 2 == 0;
-        if (s.search[0] || active)
-            fitted(c, TextFormat("%s%s", s.search, blink ? "|" : ""), box.x + 6, box.y + 1, 14, box.width - 26, paper);
-        else
-            fitted(c, "Procurar", box.x + 6, box.y + 1, 14, box.width - 12, faint);
-        if (s.search[0])
+        s.search.draw(c, {box.x, box.y, box.width - 18, box.height}, 14, active, "Procurar", paper, faint);
+        if (s.search.text[0])
             c.label("x", box.x + box.width - 13, box.y, 15, clear ? c.accent : muted);
         if (c.click && overBox) {
             c.click = false;
             if (clear)
-                s.search[0] = s.wanted[0] = 0, dirty = true, typing = -1;
+                s.search.clear(), dirty = true, typing = -1;
             else
                 typing = side;
         }

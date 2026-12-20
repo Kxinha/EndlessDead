@@ -20,7 +20,7 @@ struct Launch {
     float seconds = 60;
     float scroll = 0; // Of a settings tab taller than the window.
     int width = 1280, height = 720, photos = 1;
-    std::string photo, record, dev, screen = "jogo";
+    std::string photo, record, dev, screen = "jogo", search;
     std::vector<std::string> settings; // "key=value" pairs.
     Health health; // Wounds to begin with.
     Condition condition;

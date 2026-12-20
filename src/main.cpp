@@ -80,6 +80,8 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         if (launch.screen == tabs[i])
             menu.open(Tab(i), opts);
     menu.hudScroll = launch.scroll;
+    if (!launch.search.empty())
+        hud.panels.find(launch.search.c_str());
     int frames = std::max(1, (launch.route.steps() + pace - 1) / pace), n = launch.photos, columns = 1;
     while (columns * columns < n)
         columns++;

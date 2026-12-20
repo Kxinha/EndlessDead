@@ -19,7 +19,7 @@ struct Columns { // Right edges of the numbers.
 } // namespace
 
 bool Inventory::matches(const ItemType &t) const {
-    return searchMatch(t, wanted);
+    return searchMatch(t, search.wanted);
 }
 int Inventory::unitsOf(const Items &items, ItemId id) const {
     const int part = selection.part(id);
@@ -44,7 +44,7 @@ void Inventory::section(const Simulation &game, Panel &panel, Place place, const
         if (matches(itemTypes[item.type]))
             scratch.push_back(id);
     });
-    if (wanted[0] && scratch.empty())
+    if (search.wanted[0] && scratch.empty())
         return;
     std::sort(scratch.begin(), scratch.end(), [&](ItemId a, ItemId b) {
         const Item &p = *items.get(a), &q = *items.get(b);
@@ -66,7 +66,7 @@ void Inventory::section(const Simulation &game, Panel &panel, Place place, const
         int order = strcmp(x, y);
         return order ? order < 0 : a < b;
     });
-    bool closed = !wanted[0] && std::find(folded.begin(), folded.end(), foldKey(place)) != folded.end();
+    bool closed = !search.wanted[0] && std::find(folded.begin(), folded.end(), foldKey(place)) != folded.end();
     panel.lines.push_back({true, 0, place, name, where, kg, litres, capacity, opening, int(scratch.size()), closed});
     if (!closed)
         for (ItemId id : scratch) {
@@ -277,13 +277,10 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, floa
     else if (asked(o.keySkills))
         toggle(SkillsPage);
     else if (keyboard && typing) {
-        const bool edited = typeText(search, sizeof search);
         if (IsKeyPressed(KEY_ENTER))
             typing = false;
-        if (edited) {
-            fold(search, wanted, sizeof wanted);
+        if (search.type())
             dirty = true;
-        }
     } else if (keyboard)
         for (int i = 0; i < Carrier::quickSlots; i++)
             if (IsKeyPressed(KEY_ONE + i)) { // Over an item it creates the shortcut.
@@ -802,18 +799,14 @@ void Inventory::drawItemsHead(const Canvas &c, Rectangle win) {
     const bool overBox = c.hover(box.x, box.y, box.width, box.height);
     DrawRectangleRec(box, {0, 0, 0, 160});
     DrawRectangleLinesEx(box, c.line, typing ? c.accent : overBox ? muted : edge);
-    const bool blink = typing && int(GetTime() * 2) % 2 == 0;
-    if (search[0] || typing)
-        c.label(TextFormat("%s%s", search, blink ? "|" : ""), box.x + 10, box.y + 5, 17, paper);
-    else
-        c.label("Procurar item", box.x + 10, box.y + 5, 17, faint);
-    const bool clear = search[0] && c.hover(box.x + box.width - 26, box.y, 26, box.height);
-    if (search[0])
+    const bool clear = search.text[0] && c.hover(box.x + box.width - 26, box.y, 26, box.height);
+    search.draw(c, {box.x + 4, box.y, box.width - 30, box.height}, 17, typing, "Procurar item", paper, faint);
+    if (search.text[0])
         c.label("x", box.x + box.width - 18, box.y + 4, 17, clear ? c.accent : muted);
     if (c.click && inside)
         typing = overBox && !clear;
     if (c.click && clear)
-        search[0] = wanted[0] = 0, dirty = true;
+        search.clear(), dirty = true;
 }
 void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, Options &o, Font font) {
     if (open && page == ItemsPage)

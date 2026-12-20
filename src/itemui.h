@@ -17,8 +17,16 @@ const char *amount(float v); // Small things need more digits: one nail weighs 4
 void fold(const char *in, char *out, size_t size);
 // Search typed by the player, folded: the name or the category holds it. Empty finds everything.
 bool searchMatch(const ItemType &type, const char *wanted);
-// Letters and Backspace of this frame into a search box. True when the text changed.
-bool typeText(char *text, size_t size);
+// A search box: up to 32 letters, a caret moved by arrows or the mouse, and the text sliding to follow it.
+struct SearchField {
+    static constexpr int most = 32; // Letters, not bytes.
+    char text[most * 2 + 1] = "", wanted[most * 2 + 1] = ""; // Typed, and folded for comparing.
+    int caret = 0, first = 0; // Byte offsets: where letters go, and the first one shown.
+    bool type(); // Keys of this frame. True when the text changed.
+    void clear() { text[0] = wanted[0] = 0, caret = first = 0; }
+    // Draws the text inside the box. A click on it places the caret.
+    void draw(const Canvas &c, Rectangle box, float size, bool active, const char *hint, Color ink, Color faint);
+};
 void clip(Rectangle r, float scale);
 // Cuts the text with dots when it does not fit.
 void fitted(const Canvas &c, const char *text, float x, float y, float size, float width, Color color);

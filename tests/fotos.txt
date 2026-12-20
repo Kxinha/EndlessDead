@@ -126,3 +126,4 @@ janelinhas-opacidade --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size
 hud-cores --tela hud --rolar 500 --opcao need_hue_1=280 --opcao need_saturation_1=70 --opcao need_value_1=90
 paineis-peso --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --opcao pack_pinned=1 --opcao loot_pinned=1 --rato "0.2s 538,34; 0.1s 538,34 esq; 0.3s 640,600"
 paineis-busca --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --opcao pack_pinned=1 --opcao loot_pinned=1 --procurar "garrafa de agua grande e comprida"
+inventario-equipados --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 870,367; 0.1s 870,367 dir; 0.2s 980,407; 0.1s 980,407 esq; 3s 148,100; 0.1s 148,100 esq; 0.3s 600,650"

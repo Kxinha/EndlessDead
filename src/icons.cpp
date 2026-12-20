@@ -35,6 +35,23 @@ const std::vector<Drawing> &drawings() {
         {"#bolso", {{'b', 8, 10, 16, 16, 0, white}, {'b', 7, 8, 18, 6, 0, steel}, {'b', 14.5f, 12, 3, 4, 0, dark}}},
         {"#calca_baixo", {{'b', 8, 7, 16, 8, 0, white}, {'l', 12, 13, 11, 23, 7, white}, {'l', 20, 13, 21, 23, 7, white}}},
         {"#meia", {{'l', 14, 4, 14, 21, 8, white}, {'l', 12, 23, 24, 25, 7, white}, {'b', 10, 4, 8, 3, 0, steel}}},
+        {"#fone", {{'d', 16, 17, 11, 0, 0, white}, {'d', 16, 17, 8.5f, 0, 0, black}, {'b', 3, 16, 7, 10, 0, white}, {'b', 22, 16, 7, 10, 0, white}}},
+        {"#goggles", {{'b', 4, 11, 24, 11, 0, white}, {'b', 6, 13, 9, 7, 0, dark}, {'b', 17, 13, 9, 7, 0, dark}, {'l', 1, 16, 4, 16, 2.5f, steel}, {'l', 28, 16, 31, 16, 2.5f, steel}}},
+        {"#rosto", {{'c', 16, 15, 11, 0, 0, white}, {'b', 9, 12, 14, 5, 0, dark}, {'b', 5, 22, 22, 8, 0, white}}},
+        {"#gorjal", {{'b', 7, 9, 18, 6, 0, white}, {'b', 5, 15, 22, 6, 0, white}, {'b', 3, 21, 26, 6, 0, white}, {'l', 6, 15, 26, 15, 1, dark}, {'l', 4, 21, 28, 21, 1, dark}}},
+        {"#carregador", {{'b', 6, 9, 9, 17, 0, white}, {'b', 17, 9, 9, 17, 0, white}, {'b', 6, 7, 9, 4, 0, steel}, {'b', 17, 7, 9, 4, 0, steel}}},
+        {"#ombreira", {{'d', 16, 20, 12, 0, 0, white}, {'d', 16, 20, 7, 0, 0, dark}, {'d', 16, 20, 5.5f, 0, 0, white}}},
+        {"#bracal", {{'b', 10, 4, 12, 24, 0, white}, {'l', 10, 12, 22, 12, 1.5f, dark}, {'l', 10, 20, 22, 20, 1.5f, dark}}},
+        {"#cotoveleira", {{'l', 6, 8, 16, 18, 7, white}, {'l', 16, 18, 26, 10, 7, white}, {'c', 16, 18, 6, 0, 0, white}, {'c', 16, 18, 3, 0, 0, dark}}},
+        {"#antebraco", {{'b', 6, 9, 20, 14, 0, white}, {'l', 12, 9, 12, 23, 1.5f, dark}, {'l', 19, 9, 19, 23, 1.5f, dark}, {'b', 4, 13, 2, 6, 0, steel}, {'b', 26, 13, 2, 6, 0, steel}}},
+        {"#relogio", {{'b', 12, 3, 8, 26, 0, steel}, {'c', 16, 16, 7, 0, 0, white}, {'c', 16, 16, 5, 0, 0, dark}, {'l', 16, 16, 16, 13, 1.5f, white}}},
+        {"#virilha", {{'b', 6, 6, 20, 6, 0, steel}, {'l', 10, 12, 16, 26, 6, white}, {'l', 22, 12, 16, 26, 6, white}, {'b', 10, 10, 12, 8, 0, white}}},
+        {"#coxal", {{'b', 9, 4, 14, 22, 0, white}, {'l', 9, 11, 23, 11, 1.5f, dark}, {'l', 9, 18, 23, 18, 1.5f, dark}, {'b', 11, 26, 10, 3, 0, steel}}},
+        {"#joelheira", {{'c', 16, 16, 9, 0, 0, white}, {'c', 16, 16, 5, 0, 0, dark}, {'b', 5, 9, 4, 14, 0, steel}, {'b', 23, 9, 4, 14, 0, steel}}},
+        {"#caneleira", {{'b', 10, 3, 12, 26, 0, white}, {'c', 16, 7, 5, 0, 0, white}, {'l', 10, 15, 22, 15, 1.5f, dark}, {'l', 10, 22, 22, 22, 1.5f, dark}}},
+        {"#bolsa_peito", {{'l', 5, 3, 13, 13, 2, steel}, {'l', 27, 3, 19, 13, 2, steel}, {'b', 7, 12, 18, 14, 0, white}, {'b', 7, 12, 18, 4, 0, steel}}},
+        {"#coldre", {{'b', 5, 6, 22, 5, 0, steel}, {'b', 10, 9, 10, 19, 0, white}, {'b', 13, 9, 4, 6, 0, dark}}},
+        {"#bornal", {{'b', 5, 6, 22, 3, 0, steel}, {'b', 5, 22, 22, 3, 0, steel}, {'b', 9, 4, 14, 24, 0, white}, {'b', 9, 4, 14, 6, 0, steel}}},
         {"#fome", {{'c', 20, 11, 8, 0, 0, black}, {'l', 15, 16, 7, 24, 4, black}, {'c', 5.5f, 23, 2.8f, 0, 0, black}, {'c', 8.5f, 26, 2.8f, 0, 0, black}, {'l', 21, 7, 24, 10, 2, white}}},
         {"#sede", {{'c', 16, 20, 8.5f, 0, 0, black}, {'l', 16, 4, 11, 16, 5, black}, {'l', 16, 4, 21, 16, 5, black}, {'l', 16, 7, 16, 16, 6, black}, {'c', 13, 21, 2.4f, 0, 0, white}}},
         {"#sono", {{'l', 4, 8, 17, 8, 3.5f, black}, {'l', 16, 8, 5, 22, 3.5f, black}, {'l', 4, 23, 18, 23, 3.5f, black}, {'l', 20, 15, 28, 15, 2.5f, black}, {'l', 27, 15, 21, 24, 2.5f, black}, {'l', 20, 25, 29, 25, 2.5f, black}}},
@@ -108,9 +125,12 @@ const std::vector<Drawing> &drawings() {
     return all;
 }
 // In the order of Slot. Empty places borrow the drawing of an item when there is one.
-constexpr const char *slotDrawings[Slots] = {
+constexpr const char *slotDrawings[] = {
     "#mao", "#capacete", "camiseta", "jaqueta", "calca", "botas", "mochila", "espingarda", "cinto", "pochete", "#touca", "#visao",
-    "#oculos", "#mascara", "#colar", "#regata", "#colete", "#bolso", "#luva", "#luva", "#calca_baixo", "calca", "#meia", "cinto"};
+    "#oculos", "#mascara", "#colar", "#regata", "#colete", "#bolso", "#luva", "#luva", "#calca_baixo", "calca", "#meia", "cinto",
+    "#mao", "#fone", "#goggles", "#rosto", "#gorjal", "#carregador", "#ombreira", "#bracal", "#cotoveleira", "#antebraco",
+    "#relogio", "#virilha", "#coxal", "#joelheira", "#caneleira", "#bolsa_peito", "lanterna", "#coldre", "#bornal", "#bornal"};
+static_assert(sizeof slotDrawings / sizeof *slotDrawings == Slots, "one drawing for each place of the body");
 // In the order of need. Made for a square of its colour.
 constexpr const char *needDrawings[need::Count] = {
     "#fome", "#sede", "#sono", "#cansaco", "#estresse", "#panico", "#dor", "#tristeza", "#temperatura", "#molhado", "#enjoo",
@@ -138,8 +158,13 @@ const std::vector<int> &places() {
             add(slotDrawings[slot]);
         for (auto id : {"#movel", "#chao", "#corpo"})
             add(id);
-        for (int i = 0; i < itemTypeCount; i++)
+        for (int i = 0; i < itemTypeCount; i++) { // Without its own drawing, the grey one of where it is worn.
             add(itemTypes[i].id);
+            if (list.back() < 0 && itemTypes[i].wear != NoSlot && slotDrawings[itemTypes[i].wear][0] == '#') {
+                list.pop_back();
+                add(slotDrawings[itemTypes[i].wear]);
+            }
+        }
         return list;
     }();
     return found;

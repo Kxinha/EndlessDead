@@ -29,6 +29,16 @@ dentro pe_de_cabra
 dentro espingarda
 dentro cartucho 24
 dentro bone
+dentro shemagh
+dentro oculos_protecao
+dentro protetor_pescoco
+dentro ombreiras
+dentro cotoveleiras
+dentro antebraco_revista
+dentro joelheiras
+dentro caneleiras
+item porta_carregador -280 -70
+item bornal_coxa -300 -100
 
 item martelo -300 60
 item prego -270 85 60

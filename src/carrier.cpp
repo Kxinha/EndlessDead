@@ -2,7 +2,7 @@
 
 namespace {
 constexpr float stepTime = 1 / 120.f;
-// Bags first, then pockets, or the other way. Hands take what is too long for everything else.
+// Bags first, then pockets, or the other way. The hands take what is too long for everything else.
 constexpr Slot packing[2][8] = {{Back, Pouch, Vest, Coat, Legs, LegsOver, OverBelt, Belt},
                                   {Coat, Legs, LegsOver, Vest, Back, Pouch, OverBelt, Belt}};
 } // namespace
@@ -69,12 +69,14 @@ Place Carrier::choose(const Items &items, const World &world, const Order &o, co
                         return Place::inside(bag);
                     why = why ? why : reason;
                 }
-        const char *reason = items.refuse(o.item, o.count, Place::worn(Hands, who));
-        if (!reason) {
-            why = nullptr;
-            return Place::worn(Hands, who);
+        for (Slot hand : {MainHand, OffHand}) {
+            const char *reason = items.refuse(o.item, o.count, Place::worn(hand, who));
+            if (!reason) {
+                why = nullptr;
+                return Place::worn(hand, who);
+            }
+            why = why ? why : reason;
         }
-        why = why ? why : reason;
         return {};
     }
     Place best;
@@ -99,14 +101,14 @@ const char *Carrier::refuse(const Items &items, const World &world, const Order 
         return "longe demais";
     // A used place on the body is emptied first.
     ItemId other = to.kind == Place::Worn ? items.worn(Slot(to.slot), who) : 0;
-    if (other && other != o.item && (to.slot == Hands || items.type(o.item).wear == to.slot))
+    if (other && other != o.item && items.type(o.item).fits(to.slot))
         return nullptr;
     return items.refuse(o.item, o.count, to, storage(world, to));
 }
 float Carrier::seconds(const Items &items, ItemId id, int count, Place to) {
     auto access = [&](const Place &p) {
         return p.kind == Place::Inside ? items.type(p.id).access : p.kind == Place::Floor ? .25f
-               : p.kind == Place::Furniture ? .12f : p.slot == Hands ? .05f : .6f; // Clothes take longer.
+               : p.kind == Place::Furniture ? .12f : inHand(p.slot) ? .05f : .6f; // Clothes take longer.
     };
     const ItemType &t = items.type(id);
     float time = .15f + .07f * items.kg(id, count) + .012f * items.litres(id, count) + .002f * t.length;
@@ -135,12 +137,16 @@ bool Carrier::begin(Items &items, const World &world) {
         return false;
     }
     ItemId other = target.kind == Place::Worn ? items.worn(Slot(target.slot), who) : 0;
+    // A two-handed item takes the other hand too, unless the order asks for one hand.
+    if (!other && target.kind == Place::Worn && target.slot == MainHand && items.type(o.item).twoHanded && !o.alone)
+        other = items.worn(OffHand, who);
+    other = other == o.item ? 0 : other;
     if (other) {
-        Place back = target.slot == Hands ? stow(items, world, other, {}) : from;
+        Place back = inHand(target.slot) ? stow(items, world, other, {}) : from;
         // The old piece may not fit where the new one was.
         if (back.kind == Place::Floor || !reaches(items, world, back) ||
             items.refuse(other, 0, back, storage(world, back)))
-            back = target.slot == Hands ? spot(world) : stow(items, world, other, {});
+            back = inHand(target.slot) ? spot(world) : stow(items, world, other, {});
         queue.insert(queue.begin(), {other, 0, back});
         return false;
     }
@@ -156,7 +162,7 @@ void Carrier::finish(Items &items, const World &world) {
     bool whole = o.count <= 0 || o.count >= items.get(o.item)->count;
     ItemId now = items.put(o.item, o.count, target);
     drops += target.kind == Place::Floor;
-    if (target.kind == Place::Worn && target.slot == Hands)
+    if (target.kind == Place::Worn && target.slot == MainHand)
         home = from;
     if (whole) // Joined to another stack: the shortcut follows it.
         for (ItemId &q : quick)
@@ -186,17 +192,21 @@ void Carrier::step(Items &items, const World &world, float px, float pz, float f
     if (elapsed >= total)
         finish(items, world);
 }
-void Carrier::use(const Items &items, int slot) {
+void Carrier::use(const Items &items, int slot, bool other) {
     const Item *item = items.get(quick[slot]);
     if (!item)
         return;
     for (auto &o : queue) // Ignore repeated presses.
         if (o.item == quick[slot])
             return;
-    bool out = item->place.same(Place::worn(Hands, who));
+    bool out = item->place.kind == Place::Worn && item->place.id == who && inHand(item->place.slot);
+    if (other && !out) { // Into the other hand: what the main hand holds stays, with one hand if it needs two.
+        order({quick[slot], 0, Place::worn(OffHand, who)});
+        return;
+    }
     Place back = home.kind && home.kind != Place::Floor && items.onBody(home, who) && !items.refuse(quick[slot], 0, home)
                      ? home : Place{Place::Body, 0, 0, 0, 0};
-    order({quick[slot], 0, out ? back : Place::worn(Hands, who)});
+    order({quick[slot], 0, out ? back : Place::worn(MainHand, who)});
 }
 void Carrier::assign(const Items &items, int slot, ItemId id) {
     const Item *item = items.get(id);

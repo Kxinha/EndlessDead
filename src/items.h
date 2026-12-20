@@ -8,18 +8,25 @@
 // Items and where they are. No Raylib and no input, so a server can run it too.
 enum Category : uint8_t { Food, Medical, Tool, Weapon, Ammo, Supply, Clothing, Bag, Categories };
 // Places on the body, one item in each. Hands take any item, the others only items made for them.
+// New places go at the end: the numbers are saved in orders and scenes. Paired armour is one place (a pair).
 enum Slot : uint8_t {
-    Hands, Cap, Torso, Coat, Legs, Feet, Back, Shoulder, Belt, Pouch, HeadUnder, HeadGear, Eyes, Mask, Neck,
-    TorsoUnder, Vest, VestGear, Gloves, GlovesUnder, LegsUnder, LegsOver, Socks, OverBelt, Slots, NoSlot = Slots
+    MainHand, Cap, Torso, Coat, Legs, Feet, Back, Shoulder, Belt, Pouch, HeadUnder, HeadGear, Eyes, Mask, Neck,
+    TorsoUnder, Vest, VestGear, Gloves, GlovesUnder, LegsUnder, LegsOver, Socks, OverBelt,
+    OffHand, Ears, Goggles, Face, NeckGuard, MagPouch, Shoulders, UpperArms, Elbows, Forearms, Wrist, Groin, Thighs,
+    Knees, Shins, ChestBag, BeltLight, Holster, ThighBag, LegBag, Slots, NoSlot = Slots
 };
+constexpr bool inHand(int slot) { return slot == MainHand || slot == OffHand; }
+// A place that only exists while another one is in use: pouches on the vest, the lamp on the belt.
+Slot slotNeeds(int slot);
 // Places worn on the same part of the body. The window shows the first one that is in use.
 struct WearGroup {
+    static constexpr int most = 5;
     const char *name;
-    Slot slots[4]; // The main one first. NoSlot fills the rest.
-    int count() const { return int(std::find(slots, slots + 4, NoSlot) - slots); }
-    bool has(int slot) const { return slot != NoSlot && std::find(slots, slots + 4, slot) != slots + 4; }
+    Slot slots[most]; // The main one first. NoSlot fills the rest.
+    int count() const { return int(std::find(slots, slots + most, NoSlot) - slots); }
+    bool has(int slot) const { return slot != NoSlot && std::find(slots, slots + most, slot) != slots + most; }
 };
-constexpr int wearGroupCount = 12;
+constexpr int wearGroupCount = 16;
 extern const WearGroup wearGroups[wearGroupCount];
 struct ItemType {
     const char *id, *name; // The id is used by scene files.
@@ -35,7 +42,10 @@ struct ItemType {
     // Clothes only: region::bit of what it covers, and the percent it stops of each thing in guard.
     uint32_t covers = 0;
     uint8_t guards[guard::Count] = {};
+    Slot alt = NoSlot;       // A second way to wear it: a shemagh on the neck or over the face.
+    bool twoHanded = false;  // Rifles, axes: both hands unless the other one holds something.
     bool stacks() const { return wear == NoSlot && !capacity; }
+    bool fits(int slot) const { return slot != NoSlot && (inHand(slot) || slot == wear || slot == alt); }
 };
 extern const ItemType itemTypes[];
 extern const int itemTypeCount;
@@ -91,6 +101,14 @@ struct Items {
     float held(Place place) const;                // Litres inside.
     float heldKg(Place place) const;
     ItemId worn(Slot slot, uint32_t who = 0) const;
+    // What the hands hold. A two-handed item alone takes both; with something in the other hand it is used
+    // with one, and whoever creates combat reads oneHanded to make it slow, weak and imprecise.
+    struct Grip {
+        ItemId main = 0, off = 0;
+        bool both = false;       // The main item takes both hands.
+        bool oneHanded = false;  // A two-handed item held in one hand.
+    };
+    Grip grip(uint32_t who = 0) const;
     float carried(uint32_t who = 0) const { return heldKg({Place::Body, 0, who, 0, 0}); }
     Place root(Place place) const; // Outside every bag.
     bool onBody(Place place, uint32_t who = 0) const;

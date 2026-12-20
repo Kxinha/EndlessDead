@@ -5,7 +5,7 @@
 bool sameContainer(const Place &a, const Place &b) { return a.kind == b.kind && (a.kind == Place::Floor || a.same(b)); }
 bool isBag(const Item &item, uint32_t who) {
     const ItemType &t = itemTypes[item.type];
-    return t.capacity && item.place.kind == Place::Worn && item.place.id == who && (t.category == Bag || item.place.slot == Hands);
+    return t.capacity && item.place.kind == Place::Worn && item.place.id == who && (t.category == Bag || inHand(item.place.slot));
 }
 const char *number(float v, int digits) {
     char text[32];
@@ -91,16 +91,24 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
     }
     const Item it = *items.get(item);
     const ItemType &t = itemTypes[it.type];
-    bool mine = items.onBody(it.place, me.who), worn = it.place.kind == Place::Worn && it.place.slot != Hands;
+    bool mine = items.onBody(it.place, me.who), worn = it.place.kind == Place::Worn && !inHand(it.place.slot);
     bool stuck = strict && mine && it.favorite;
-    enum { Wear, Hold, Other, Half, One, Drop, Quick, Star, Count };
+    enum { Wear, WearAlt, Hold, OffHold, OneHand, Other, Half, One, Drop, Quick, Star, Count };
     constexpr int most = Count + 16;
     const char *names[most] = {};
     if (picks.size() == 1) {
-        if (t.wear != NoSlot && !worn)
-            names[Wear] = t.category == Clothing ? "Vestir" : "Equipar";
-        if (!it.place.same(Place::worn(Hands, me.who)))
-            names[Hold] = "Segurar nas mãos";
+        const bool there = it.place.kind == Place::Worn && it.place.id == me.who;
+        if (t.wear != NoSlot && !(there && it.place.slot == t.wear))
+            names[Wear] = t.category == Clothing ? "Vestir" : TextFormat("Equipar: %s", slotNames[t.wear]);
+        if (t.alt != NoSlot && !(there && it.place.slot == t.alt))
+            names[WearAlt] = TextFormat("Usar como: %s", slotNames[t.alt]);
+        const Items::Grip g = items.grip(me.who);
+        if (g.main != item || (t.twoHanded && g.off))
+            names[Hold] = t.twoHanded ? "Segurar com as duas mãos" : "Segurar na mão principal";
+        if (g.off != item)
+            names[OffHold] = "Segurar na mão secundária";
+        if (t.twoHanded && g.main != item && g.off && g.off != item)
+            names[OneHand] = "Segurar com uma mão só";
         if (it.count > 1 && !picks[0].count && !stuck)
             names[Half] = mine ? "Guardar metade perto" : "Pegar metade", names[One] = mine ? "Guardar 1 perto" : "Pegar 1";
         if (mine)
@@ -149,7 +157,10 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
         send(game, targets[picked - Count].place);
     switch (picked) {
     case Wear: send(game, Place::worn(t.wear, me.who)); break;
-    case Hold: send(game, Place::worn(Hands, me.who)); break;
+    case WearAlt: send(game, Place::worn(t.alt, me.who)); break;
+    case Hold: send(game, Place::worn(MainHand, me.who)); break;
+    case OffHold: send(game, Place::worn(OffHand, me.who)); break;
+    case OneHand: me.order({item, 0, Place::worn(MainHand, me.who), true}); break;
     case Other: send(game, worn ? bodyPlace : there); break;
     case Half: send(game, there, true); break;
     case One: me.order({item, 1, there}); break;

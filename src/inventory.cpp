@@ -286,8 +286,8 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, floa
             if (IsKeyPressed(KEY_ONE + i)) { // Over an item it creates the shortcut.
                 if (open && hovered)
                     game.carrier.assign(game.items, i, hovered);
-                else
-                    game.carrier.use(game.items, i);
+                else // Shift: into the other hand, keeping the main one.
+                    game.carrier.use(game.items, i, IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
             }
     if (!open) {
         if (was) {
@@ -342,24 +342,38 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
     Carrier &me = game.carrier;
     constexpr float quickStep = 50, quickCell = 46;
     const float bottom = a.y + a.height - quickCell - 4, top = a.y + 24, tall = bottom - 28 - top;
-    const float step = std::min(tall / 5, 66.f), size = std::min(step - 5, 48.f), middle = a.x + a.width / 2;
-    const float first = top + (tall - 5 * step) / 2;
+    constexpr int rows = 6, last = wearGroupCount - 1;
+    const float step = std::min(tall / (rows + 1), 66.f), size = std::min(step - 5, 48.f), middle = a.x + a.width / 2;
+    const float first = top + (tall - size - 4 - rows * step) / 2;
     c.label("VOCÊ", a.x + 8, a.y + 3, 16, c.accent);
+    if (wornList) {
+        drawWornList(game, c, {a.x, top, a.width, bottom - 28 - top});
+        expanded = -1;
+    }
 
-    auto cellOf = [&](int group) { // Top, five on the left, five on the right, bottom.
-        if (group == 0 || group == wearGroupCount - 1)
-            return Rectangle{middle - size / 2, group ? top + tall - size : top, size, size};
-        int row = (group - 1) % 5;
-        return Rectangle{group <= 5 ? a.x + 4 : a.x + a.width - 4 - size, first + row * step + (step - size) / 2, size, size};
+    // Head on top, six on each side, and the main hand, the feet and the other hand at the bottom.
+    auto cellOf = [&](int group) {
+        const float right = a.x + a.width - 4 - size, low = top + tall - size;
+        if (group == 0)
+            return Rectangle{middle - size / 2, top, size, size};
+        if (group >= last - 2)
+            return Rectangle{group == last - 2 ? a.x + 4 : group == last ? right : middle - size / 2, low, size, size};
+        int row = (group - 1) % rows;
+        return Rectangle{group <= rows ? a.x + 4 : right, first + row * step + (step - size) / 2, size, size};
     };
-    // The open group grows towards the character, so it never covers the lists.
+    // Which way the layers of a group open: towards the character, so they never cover the lists. The head
+    // opens downwards and the feet upwards.
+    auto toward = [&](int group) { return group > rows && group != last - 1 && group != last - 2 ? -1 : 1; };
     auto grown = [&](int group, int layer) {
         Rectangle r = cellOf(group);
-        r.x += (group > 5 && group < wearGroupCount - 1 ? -1 : 1) * layer * (size + 4);
+        if (group == 0 || group == last - 1)
+            r.y += (group ? -1 : 1) * layer * (size + 4);
+        else
+            r.x += toward(group) * layer * (size + 4);
         return r;
     };
     int now = -1;
-    if (!turning) {
+    if (!turning && !wornList) {
         for (int layer = 0; expanded >= 0 && layer < wearGroups[expanded].count(); layer++) {
             Rectangle r = grown(expanded, layer);
             if (c.hover(r.x - 4, r.y - 4, r.width + 8, r.height + 8))
@@ -373,55 +387,57 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
     }
     expanded = now;
 
-    // The portrait. Dragging turns it, the wheel too, a double click brings it back to the front.
-    Rectangle doll{a.x + size + 8, top + size + 2, a.width - 2 * size - 16, tall - 2 * size - 4};
-    portrait.draw(doll);
-    const bool overDoll = expanded < 0 && !dragging && c.hover(doll.x, doll.y, doll.width, doll.height);
-    bool arrows = false;
-    for (int side : {-1, 1}) {
-        float x = middle + side * (doll.width / 2 - 10), y = doll.y + doll.height - 12;
-        bool over = overDoll && c.hover(x - 12, y - 12, 24, 24);
-        Color ink = over ? c.accent : overDoll || turning ? muted : faint;
-        DrawLineEx({x - side * 3.f, y - 6}, {x + side * 3.f, y}, 2, ink);
-        DrawLineEx({x + side * 3.f, y}, {x - side * 3.f, y + 6}, 2, ink);
-        if (over && c.click)
-            portrait.yaw += side * pi / 4, arrows = true;
-    }
-    if (overDoll && c.click && !arrows) {
-        const double time = clock;
-        if (time - clickTime < .4 && !lastClick)
-            portrait.yaw = portrait.spin = 0;
-        turning = true, lastClick = 0, clickTime = time;
-        grabbed = mouse.at;
-    }
-    if (overDoll)
-        portrait.spin += mouse.wheel * pi / 12;
-    turning = turning && mouse.down;
-    if (turning) {
-        portrait.yaw += (mouse.at.x - grabbed.x) * .013f;
-        grabbed = mouse.at;
-    }
-    portrait.yaw = wrap(portrait.yaw);
-
-    // Each part shows its main item, and the others of the same part as small pictures at its side.
     const Item *held = dragging && pressedQuick < 0 && !selection.items.empty() ? items.get(selection.items[0]) : nullptr;
-    for (int i = 0; i < wearGroupCount; i++) {
-        const WearGroup &group = wearGroups[i];
-        Rectangle r = cellOf(i);
-        ItemId shown = 0;
-        int extra = 0;
-        for (int k = 0; k < group.count(); k++) {
-            ItemId id = items.worn(group.slots[k], me.who);
-            if (id && shown && i != expanded) {
-                float x = i > 5 && i < wearGroupCount - 1 ? r.x - 19 : r.x + size + 3;
-                drawIcon(items.get(id)->type, x, r.y + extra++ * 17, 16);
-            }
-            shown = shown ? shown : id;
+    if (!wornList) {
+        // The portrait. Dragging turns it, the wheel too, a double click brings it back to the front.
+        Rectangle doll{a.x + size + 8, top + size + 2, a.width - 2 * size - 16, tall - 2 * size - 4};
+        portrait.draw(doll);
+        const bool overDoll = expanded < 0 && !dragging && c.hover(doll.x, doll.y, doll.width, doll.height);
+        bool arrows = false;
+        for (int side : {-1, 1}) {
+            float x = middle + side * (doll.width / 2 - 10), y = doll.y + doll.height - 12;
+            bool over = overDoll && c.hover(x - 12, y - 12, 24, 24);
+            Color ink = over ? c.accent : overDoll || turning ? muted : faint;
+            DrawLineEx({x - side * 3.f, y - 6}, {x + side * 3.f, y}, 2, ink);
+            DrawLineEx({x + side * 3.f, y}, {x - side * 3.f, y + 6}, 2, ink);
+            if (over && c.click)
+                portrait.yaw += side * pi / 4, arrows = true;
         }
-        if (i != expanded)
-            drawCell(game, c, r, slotIcon(group.slots[0]), shown, false);
-        if (held && group.has(itemTypes[held->type].wear)) // Where the dragged item goes.
-            DrawRectangleLinesEx(r, 2, c.accent);
+        if (overDoll && c.click && !arrows) {
+            const double time = clock;
+            if (time - clickTime < .4 && !lastClick)
+                portrait.yaw = portrait.spin = 0;
+            turning = true, lastClick = 0, clickTime = time;
+            grabbed = mouse.at;
+        }
+        if (overDoll)
+            portrait.spin += mouse.wheel * pi / 12;
+        turning = turning && mouse.down;
+        if (turning) {
+            portrait.yaw += (mouse.at.x - grabbed.x) * .013f;
+            grabbed = mouse.at;
+        }
+        portrait.yaw = wrap(portrait.yaw);
+
+        // Each part shows its main item, and the others of the same part as small pictures at its side.
+        for (int i = 0; i < wearGroupCount; i++) {
+            const WearGroup &group = wearGroups[i];
+            Rectangle r = cellOf(i);
+            ItemId shown = 0;
+            int extra = 0;
+            for (int k = 0; k < group.count(); k++) {
+                ItemId id = items.worn(group.slots[k], me.who);
+                if (id && shown && i != expanded && extra < 3) {
+                    float x = toward(i) < 0 ? r.x - 19 : r.x + size + 3;
+                    drawIcon(items.get(id)->type, x, r.y + extra++ * 17, 16);
+                }
+                shown = shown ? shown : id;
+            }
+            if (i != expanded)
+                drawCell(game, c, r, slotIcon(group.slots[0]), shown, false);
+            if (held && (group.has(itemTypes[held->type].wear) || group.has(itemTypes[held->type].alt)))
+                DrawRectangleLinesEx(r, 2, c.accent); // Where the dragged item goes.
+        }
     }
     // Shortcuts.
     c.label("BARRA RÁPIDA", a.x + 8, bottom - 21, 16, c.accent);
@@ -446,9 +462,10 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
     const int count = group.count();
     Rectangle begin = grown(expanded, 0), end = grown(expanded, count - 1);
     float left = std::min(begin.x, end.x), right = std::max(begin.x, end.x) + size;
+    float high = std::min(begin.y, end.y), low = std::max(begin.y, end.y) + size;
     if (count > 1) {
-        DrawRectangleRec({left - 4, begin.y - 4, right - left + 8, size + 8}, {10, 10, 10, 235});
-        DrawRectangleLinesEx({left - 4, begin.y - 4, right - left + 8, size + 8}, c.line, faint);
+        DrawRectangleRec({left - 4, high - 4, right - left + 8, low - high + 8}, {10, 10, 10, 235});
+        DrawRectangleLinesEx({left - 4, high - 4, right - left + 8, low - high + 8}, c.line, faint);
     }
     Slot at = group.slots[0];
     for (int k = 0; k < count; k++) {
@@ -467,14 +484,87 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
             openMenu(items, id);
     }
     // Dropping on any layer dresses the item in its own one.
-    target = Place::worn(held && group.has(itemTypes[held->type].wear) ? itemTypes[held->type].wear : at, me.who);
+    const Slot wish = !held ? NoSlot : group.has(itemTypes[held->type].wear) ? itemTypes[held->type].wear
+                    : group.has(itemTypes[held->type].alt) ? itemTypes[held->type].alt : NoSlot;
+    target = Place::worn(wish != NoSlot ? wish : at, me.who);
     const ItemId id = items.worn(at, me.who);
     const char *text = TextFormat("%s: %s", slotNames[at], id ? items.type(id).name : "vazio");
     float w = std::min(c.width(text, 15), a.width - 20) + 12;
     float x = std::clamp(begin.x < middle - size ? left - 4 : begin.x > middle ? right + 4 - w : middle - w / 2, a.x, a.x + a.width - w);
-    float y = begin.y + size + 24 < a.y + a.height ? begin.y + size + 3 : begin.y - 23;
+    float y = low + 24 < a.y + a.height ? low + 3 : high - 23;
     DrawRectangleRec({x, y, w, 20}, {10, 10, 10, 235});
     fitted(c, text, x + 6, y + 2, 15, w - 12, id ? paper : muted);
+}
+// Two tabs above the body: the character with the squares, or the list of everything worn and held.
+void Inventory::drawWornTabs(const Canvas &c, Rectangle a) {
+    constexpr float step = 44;
+    for (int i = 0; i < 2; i++) {
+        const Rectangle r{a.x + i * step, a.y, step - 3, a.height};
+        const bool active = wornList == (i == 1), over = c.hover(r.x, r.y, r.width, r.height);
+        DrawRectangleRec(r, active ? Color{30, 30, 30, 245} : Fade(WHITE, over ? .1f : .03f));
+        DrawRectangleLinesEx(r, c.line, edge);
+        if (active)
+            DrawRectangleRec({r.x, r.y, r.width, 2}, c.accent);
+        const float alpha = active || over ? 1 : .6f;
+        if (i)
+            drawListIcon(r.x + r.width / 2, r.y + 4, c.accent, alpha);
+        else
+            drawIcon(BodyIcon, r.x + r.width / 2 - 12, r.y + 4, 24, alpha);
+        if (over && c.click)
+            wornList = i == 1, wornScroll = 0;
+    }
+    c.label(wornList ? "Equipados" : "Corpo", a.x + 2 * step + 6, a.y + 7, 16, muted);
+}
+// Everything worn and held, in the order of the squares, one line each.
+void Inventory::drawWornList(Simulation &game, const Canvas &c, Rectangle a) {
+    const Items &items = game.items;
+    Carrier &me = game.carrier;
+    constexpr float lineH = 34;
+    const Items::Grip grip = items.grip(me.who);
+    const int fit = std::max(1, int(a.height / lineH));
+    int total = 0;
+    for (const WearGroup &g : wearGroups)
+        for (int k = 0; k < g.count(); k++)
+            total += items.worn(g.slots[k], me.who) != 0;
+    const bool over = c.hover(a.x, a.y, a.width, a.height);
+    if (over)
+        wornScroll -= int(mouse.wheel * 2);
+    wornScroll = std::clamp(wornScroll, 0, std::max(0, total - fit));
+    if (!total)
+        c.label("Nada vestido nem nas mãos", a.x + 8, a.y + 6, 16, faint);
+    int n = 0;
+    for (const WearGroup &g : wearGroups)
+        for (int k = 0; k < g.count(); k++) {
+            const Slot slot = g.slots[k];
+            const ItemId id = items.worn(slot, me.who);
+            if (!id || n++ < wornScroll || n - wornScroll > fit)
+                continue;
+            const Rectangle r{a.x + 2, a.y + (n - 1 - wornScroll) * lineH, a.width - 10, lineH - 2};
+            const bool on = c.hover(r.x, r.y, r.width, r.height);
+            DrawRectangleRec(r, chosen(id) ? Fade(c.accent, .25f) : Fade(WHITE, on ? .1f : .03f));
+            drawIcon(items.get(id)->type, r.x + 3, r.y + 3, 26);
+            fitted(c, items.type(id).name, r.x + 34, r.y + 1, 16, r.width - 84, paper);
+            const char *how = !inHand(slot) ? slotNames[slot]
+                              : id == grip.main && grip.both ? "Duas mãos"
+                              : items.type(id).twoHanded ? TextFormat("%s, com uma mão só", slotNames[slot]) : slotNames[slot];
+            fitted(c, how, r.x + 34, r.y + 17, 13, r.width - 40, inHand(slot) && grip.oneHanded && items.type(id).twoHanded ? warning : muted);
+            rightLabel(c, TextFormat("%s kg", number(items.kg(id), 1)), r.x + r.width - 4, r.y + 3, 14, muted);
+            if (!on)
+                continue;
+            hovered = id;
+            if (c.click)
+                press(game, id);
+            if (mouse.menu)
+                openMenu(items, id);
+        }
+    if (total > fit) { // Where the list is.
+        const float h = a.height * fit / total;
+        DrawRectangleRec({a.x + a.width - 5, a.y + (a.height - h) * wornScroll / (total - fit), 3, h}, faint);
+    }
+    // Dropping a piece of clothing on the list dresses it.
+    const Item *held = dragging && pressedQuick < 0 && !selection.items.empty() ? items.get(selection.items[0]) : nullptr;
+    if (over && held && itemTypes[held->type].wear != NoSlot)
+        target = Place::worn(itemTypes[held->type].wear, me.who);
 }
 void Inventory::drawPanel(Simulation &game, const Canvas &c, Panel &panel, Rectangle a, float scale) {
     const bool mine = &panel == &panels[0];
@@ -744,12 +834,12 @@ void Inventory::drawDrag(Simulation &game, const Canvas &c) {
 void Inventory::drawQuick(Simulation &game, const Canvas &c, float width) {
     const Items &items = game.items;
     Carrier &me = game.carrier;
-    ItemId hands = items.worn(Hands, me.who);
+    const Items::Grip hands = items.grip(me.who);
     float x = (width - quickW * Carrier::quickSlots) / 2, y = GetScreenHeight() / (GetScreenWidth() / width) - quickH - 8;
     for (int i = 0; i < Carrier::quickSlots; i++, x += quickW) {
         Rectangle r{x + 2, y, quickW - 4, quickH};
         ItemId id = items.get(me.quick[i]) ? me.quick[i] : 0;
-        bool over = open && c.hover(r.x, r.y, r.width, r.height), held = id && id == hands;
+        bool over = open && c.hover(r.x, r.y, r.width, r.height), held = id && (id == hands.main || id == hands.off);
         DrawRectangleRec(r, {0, 0, 0, (unsigned char)(id || open ? 130 : 60)});
         DrawRectangleLinesEx(r, c.line, held || over ? c.accent : Fade(WHITE, id ? .22f : .1f));
         c.label(TextFormat("%d", i + 1), r.x + 7, r.y + 9, 16, held ? c.accent : faint);
@@ -861,6 +951,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
             drawWorn(game, c, {win.x + 4, top, wornW - 8, tall});
             drawPanel(game, c, panels[0], {win.x + wornW + 4, top, half, tall}, scale);
             drawPanel(game, c, panels[1], {win.x + wornW + half + 10, top, half, tall}, scale);
+            drawWornTabs(c, {win.x + 4, line - 32, wornW - 8, 32});
             drawFilters(c, panels[0], {win.x + wornW + 4, line - 32, half, 32}, scale); // Name boxes go over the lists.
             drawFilters(c, panels[1], {win.x + wornW + half + 10, line - 32, half, 32}, scale);
             DrawRectangleRec({win.x + wornW, top, c.line, tall}, edge);

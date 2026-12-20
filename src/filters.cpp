@@ -14,7 +14,7 @@ void Inventory::findFilters(const Simulation &game) {
     mine.clear(), near.clear();
     mine.push_back({{}, "Tudo", BodyIcon, 0, 0});
     mine.push_back({Place::pockets(), "Só o seu inventário", BodyIcon, 0, 0});
-    for (Slot slot : {Back, Pouch, Belt, OverBelt, Hands})
+    for (Slot slot : {Back, Shoulder, ChestBag, Pouch, Belt, OverBelt, ThighBag, LegBag, MagPouch, MainHand, OffHand})
         if (const ItemId id = items.worn(slot, me.who); id && isBag(*items.get(id), me.who))
             bag(mine, id);
     near.push_back({{}, "Tudo ao alcance", FloorIcon, 0, 0});

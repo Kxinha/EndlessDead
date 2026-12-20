@@ -131,7 +131,7 @@ void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, flo
         const float ty = r.y + (rowH - 16) / 2;
         if (working) {
             const bool mine = items.onBody(item->place, me.who);
-            const char *what = job->to.kind == Place::Worn ? (job->to.slot == Hands ? "Segurando" : "Vestindo") : !mine ? "Pegando"
+            const char *what = job->to.kind == Place::Worn ? (inHand(job->to.slot) ? "Segurando" : "Vestindo") : !mine ? "Pegando"
                                : job->to.kind == Place::Floor ? "Largando" : "Guardando";
             fitted(c, what, f.split + 7, ty, textSize, r.x + r.width - f.split - 12, c.accent);
         } else if (!(s.over == i && mouse.at.x >= f.split && !mouse.shift)) { // Room for the buttons.

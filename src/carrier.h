@@ -8,6 +8,7 @@ struct Order {
     ItemId item = 0;
     int count = 0; // Zero is the whole stack.
     Place to;
+    bool alone = false; // A two-handed item into the main hand leaves the other hand as it is.
 };
 struct Carrier {
     static constexpr int quickSlots = 5, longest = 400; // Orders waiting.
@@ -21,8 +22,9 @@ struct Carrier {
 
     void order(const Order &o);
     void cancel();
-    // Draws the item of a shortcut, or puts it back if it is already in the hands.
-    void use(const Items &items, int slot);
+    // Draws the item of a shortcut, or puts it back if it is already in the hands. Other: into the other hand,
+    // keeping what the main hand holds.
+    void use(const Items &items, int slot, bool other = false);
     void assign(const Items &items, int slot, ItemId item); // Only items on the body.
     void step(Items &items, const World &world, float px, float pz, float facing);
 

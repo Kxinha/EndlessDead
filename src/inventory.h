@@ -73,6 +73,8 @@ struct Inventory {
     ItemMenu menu;
     Portrait portrait;
     int expanded = -1;    // Group of wearGroups open under the mouse.
+    bool wornList = false; // The body as a list of what is worn, instead of the character and the squares.
+    int wornScroll = 0;    // First line of that list.
     bool turning = false; // Spinning the portrait.
     double clock = 0, clickTime = -1; // Seconds of game, so a scripted mouse can double click too.
     Place target;             // Under the mouse while dragging.
@@ -94,6 +96,8 @@ struct Inventory {
     int unitsOf(const Items &items, ItemId id) const; // Selected, as an order wants: zero is all.
     void release(Simulation &game);
     void drawWorn(Simulation &game, const Canvas &c, Rectangle area);
+    void drawWornList(Simulation &game, const Canvas &c, Rectangle area);
+    void drawWornTabs(const Canvas &c, Rectangle area);
     void drawCell(Simulation &game, const Canvas &c, Rectangle r, int icon, ItemId id, bool over);
     void drawPanel(Simulation &game, const Canvas &c, Panel &panel, Rectangle area, float scale);
     void findHealing(const Simulation &game);

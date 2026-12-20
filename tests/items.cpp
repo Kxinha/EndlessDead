@@ -90,7 +90,7 @@ static void protections() {
     assert(Protection(items, 0).of[guard::Cold][region::Chest] == 0);
     items.add(T("camiseta"), 1, Place::worn(Torso));
     items.add(T("jaqueta"), 1, Place::worn(Coat));
-    items.add(T("colete"), 1, Place::worn(Hands)); // Only carried.
+    items.add(T("colete"), 1, Place::worn(MainHand)); // Only carried.
     Protection p(items, 0);
     auto is = [](float a, float b) { return fabsf(a - b) < .01f; };
     assert(is(p.of[guard::Cold][region::Chest], 100 * (1 - .9f * .55f)) && is(p.of[guard::Cold][region::Forearm + 1], 45));
@@ -133,7 +133,7 @@ int main() {
         ItemId other = g.find("camiseta"), old = g.items.worn(Torso);
         g.stay({other, 0, Place::worn(Torso)});
         assert(g.items.worn(Torso) == other && g.items.worn(Coat) && g.items.worn(Belt) && g.items.worn(Pouch));
-        assert(g.items.get(old)->place.kind != Place::Worn || g.items.get(old)->place.slot == Hands);
+        assert(g.items.get(old)->place.kind != Place::Worn || g.items.get(old)->place.slot == MainHand);
         assert(!strcmp(g.items.refuse(old, 0, Place::worn(TorsoUnder)), "não se usa aí"));
     }
     { // Mistakes in scenes.
@@ -149,7 +149,7 @@ int main() {
         assert(!strcmp(g.items.refuse(bag, 0, Place::inside(bag)), "não cabe dentro de si mesmo"));
         assert(!strcmp(g.items.refuse(rice, 6, Place::inside(bag)), "sem espaço"));
         assert(!g.items.refuse(rice, 5, Place::inside(bag)));
-        assert(!strcmp(g.items.refuse(rice, 12, Place::worn(Hands)), "peso demais para carregar"));
+        assert(!strcmp(g.items.refuse(rice, 12, Place::worn(MainHand)), "peso demais para carregar"));
         assert(!strcmp(g.items.refuse(gun, 0, Place::worn(Cap)), "não se usa aí"));
         g.stay({small, 0, Place::inside(bag)});
         assert(!strcmp(g.items.refuse(bag, 0, Place::inside(small)), "não cabe dentro de si mesmo"));
@@ -160,9 +160,9 @@ int main() {
         float kg = g.items.carried();
         assert(fabsf(kg - (.7f + .5f + 1.4f + .7f + 25)) < .01f);
         g.stay({gun, 0, body}); // Too long for bags: the hands.
-        assert(g.items.worn(Hands) == gun);
+        assert(g.items.worn(MainHand) == gun);
         g.stay({gun, 0, Place::worn(Shoulder)});
-        assert(g.items.worn(Shoulder) == gun && !g.items.worn(Hands));
+        assert(g.items.worn(Shoulder) == gun && !g.items.worn(MainHand));
         g.stay({gun, 0, nearby});
         assert(g.items.get(gun)->place.same(Place::furniture(g.cabinet)));
     }
@@ -200,11 +200,11 @@ int main() {
         g.carrier.assign(g.items, 0, hammer);
         g.carrier.assign(g.items, 1, knife);
         g.carrier.use(g.items, 0), g.settle();
-        assert(g.items.worn(Hands) == hammer);
+        assert(g.items.worn(MainHand) == hammer);
         g.carrier.use(g.items, 1), g.settle(); // Puts the hammer back on its own.
-        assert(g.items.worn(Hands) == knife && g.items.get(hammer)->place.same(Place::inside(belt)));
+        assert(g.items.worn(MainHand) == knife && g.items.get(hammer)->place.same(Place::inside(belt)));
         g.carrier.use(g.items, 1), g.settle();
-        assert(!g.items.worn(Hands) && g.items.get(knife)->place.same(Place::inside(belt)));
+        assert(!g.items.worn(MainHand) && g.items.get(knife)->place.same(Place::inside(belt)));
         g.carrier.assign(g.items, 3, hammer); // Moved, not copied.
         assert(!g.carrier.quick[0] && g.carrier.quick[3] == hammer);
         g.stay({hammer, 0, nearby});
@@ -218,7 +218,27 @@ int main() {
         assert(g.items.get(nails)->place.same(Place::inside(g.items.worn(Legs))));
         g.stay({small, 0, Place::inside(bag)});
         g.stay({small, 0, Place::pockets()}); // Too big for pockets.
-        assert(g.items.get(small)->place.same(Place::worn(Hands)));
+        assert(g.items.get(small)->place.same(Place::worn(MainHand)));
+    }
+    { // Two hands: a rifle takes both, a second item makes it one-handed, the hands are separate places.
+        Game g(outfit + "item espingarda 30 0\nitem faca 30 0\nitem lanterna 30 0\nitem porta_carregador 30 0\n");
+        ItemId gun = g.find("espingarda"), knife = g.find("faca"), lamp = g.find("lanterna"), pouch = g.find("porta_carregador");
+        g.stay({knife, 0, Place::worn(OffHand)});
+        g.stay({gun, 0, Place::worn(MainHand)}); // Both hands: the knife goes away.
+        Items::Grip grip = g.items.grip();
+        assert(grip.main == gun && !grip.off && grip.both && !grip.oneHanded && g.items.onBody(g.items.get(knife)->place));
+        g.stay({knife, 0, Place::worn(OffHand)}); // Forced into the other hand: the rifle stays, with one hand.
+        grip = g.items.grip();
+        assert(grip.main == gun && grip.off == knife && !grip.both && grip.oneHanded);
+        g.stay({gun, 0, Place::pockets()});
+        g.stay({gun, 0, Place::worn(MainHand), true}); // One hand on purpose keeps the knife.
+        assert(g.items.grip().off == knife && g.items.grip().oneHanded);
+        // Pieces held by another: pouches need a vest, the lamp a belt, and the belt stays while the lamp is on it.
+        assert(!strcmp(g.items.refuse(pouch, 0, Place::worn(MagPouch)), "precisa de um colete"));
+        g.stay({lamp, 0, Place::worn(BeltLight)});
+        assert(g.items.worn(BeltLight) == lamp);
+        assert(!strcmp(g.items.refuse(g.items.worn(Belt), 0, Place::pockets()), "tire antes o que está preso nele"));
+        assert(itemTypes[T("shemagh")].fits(Face) && itemTypes[T("shemagh")].fits(Neck) && !itemTypes[T("faca")].fits(Neck));
     }
     // Any order, from anywhere, while walking: nothing appears, vanishes or breaks a rule.
     for (unsigned seed = 1; seed <= 60; seed++) {

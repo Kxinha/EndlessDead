@@ -20,6 +20,10 @@ O jogo abre em tela cheia sempre que é iniciado, mesmo depois de usar o modo ja
 
 São dois, com os mesmos itens: os painéis do topo, para o dia a dia, e a janela completa.
 
+### Equipamento e mãos
+
+Acima do retrato há duas abas: o corpo com os quadrados, e "Equipados", a lista de tudo o que está vestido e nas mãos. Os quadrados têm proteções separadas (ombreiras, braçais, cotoveleiras, antebraços, coxais, joelheiras, caneleiras, virilha e pescoço), inspiradas nas armaduras anti-tumulto ([Praetorian](https://www.defense-technology.com/?p=2595), [Damascus](https://danasafetysupply.com/products/15482/view)), além de balaclava, óculos de proteção, ouvidos, porta-carregadores no colete, lanterna e coldre no cinto, bolsa de peito e bornais. A espingarda, o machado e o taco usam as duas mãos. Com algo na mão secundária (Shift + número, ou o menu do item), passam a ser usados com uma mão só. O efeito disso no combate ainda não existe.
+
 ### Painéis do topo
 
 A primeira aba de cada painel é "Tudo": tudo o que você tem, e tudo ao alcance. Os móveis ao alcance ficam contornados na cor do tema, e clicar num deles no jogo o abre no painel (menos segurando o botão direito).

@@ -306,7 +306,7 @@ void Panels::twice(Simulation &game, int side, int row) {
     const Row r = s.rows[row];
     const Item &item = *game.items.get(r.id);
     const ItemType &t = itemTypes[item.type];
-    const bool wear = t.wear != NoSlot && t.category != Weapon;
+    const bool wear = t.wear != NoSlot && (t.category == Clothing || t.category == Bag);
     if (side == 1 && !(wear && mouse.shift)) {
         std::vector<Order> orders;
         gatherRow(game, s, row, orders);
@@ -315,7 +315,7 @@ void Panels::twice(Simulation &game, int side, int row) {
     }
     if (!wear && t.category != Weapon && t.category != Tool)
         return;
-    const Place use = Place::worn(wear ? t.wear : Hands, me.who);
+    const Place use = Place::worn(wear ? t.wear : MainHand, me.who);
     me.order({r.id, 0, item.place.same(use) ? Place::pockets() : use});
     s.picked.clear();
 }

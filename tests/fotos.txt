@@ -65,7 +65,7 @@ hud-small-janela --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1024x76
 hud-small-mover --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=0 --rato "0.1s 765,266; 0.1s 765,266 esq; 0.3s 340,93 esq; 0.5s 340,93 esq; 0.1s 340,93; 1.2s 500,133; 0.1s 500,133 dir; 0.3s 520,165"
 saude --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2
 saude-ferido --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --ferir "Fêmur esquerdo=0.9" --ferir "Coração=0.6" --ferir "Braço direito=0.2" --ferir "5ª costela direita=0.5" --ferir "Intestino delgado=0.4" --ferir "Crânio=0.3" --ferir "Coxa direita=0.7"
-saude-testar --tela saude --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --rato "0.1s 283,200; 0.1s 283,200 dir; 0.2s 300,269; 0.1s 300,269 esq; 0.2s 300,260; 0.1s 640,160; 0.1s 640,160 dir; 0.2s 640,160"
+saude-testar --tela saude --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --rato "0.1s 494,200; 0.1s 494,200 dir; 0.2s 511,269; 0.1s 511,269 esq; 0.2s 511,260; 0.1s 700,150; 0.1s 700,150 dir; 0.2s 700,150"
 saude-itens --tela saude --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --rato "0.1s 1000,380; 0.1s 1000,380 esq; 0.4s 1000,200 esq; 0.2s 1000,200 esq; 0.1s 1000,200; 2s 1000,300"
 saude-abas --tela saude --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --rato "0.2s 150,25; 0.1s 150,25 esq; 0.3s 340,25; 0.1s 340,25 esq; 0.2s 340,25"
 saude-estreita --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --opcao inventory_w=980 --opcao inventory_h=380 --ferir "Tíbia direita=0.5"
@@ -89,3 +89,8 @@ pilha-ctrl --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fo
 pilha-um --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fotos 4 --rato "0.1s 787,392; 0.1s 787,392 esq; 0.2s 900,442; 0.05s 900,442 esq; 0.05s 900,442; 0.05s 900,442 esq; 0.1s 900,442; 1.5s 900,442"
 hud-small-pilha --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=0 --tamanho 1366x768 --opcao inventory_w=980 --rato "0.1s 792,144; 0.1s 792,144 esq; 0.1s 850,181; 0.1s 850,181 esq; 0.1s 850,181"
 hud-normal-pilha --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=1 --tamanho 1366x768 --opcao inventory_w=980 --rato "0.1s 816,174; 0.1s 816,174 esq; 0.1s 880,220; 0.1s 880,220 esq; 0.1s 880,220"
+saude-efeitos --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Dor=10 --efeito Enjoo=79 --ferir "Coxa direita=0.7"
+saude-efeitos-rolar --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fotos 4 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Cansaço=50 --efeito Estresse=65 --efeito Pânico=15 --efeito Dor=10 --efeito Tristeza=55 --efeito "Frio ou calor=35" --efeito Molhado=75 --efeito Enjoo=79 --efeito Infecção=5 --efeito Febre=25 --efeito Sobrecarga=60 --efeito "Peso ruim=40" --rato "0.2s 200,300; 0.1s 200,300 roda-; 0.1s 200,300 roda-; 0.1s 200,300 roda-; 0.1s 200,300 roda-; 0.1s 200,300 roda-; 0.2s 120,500; 0.3s 120,500"
+saude-barra-clique --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 220,141; 0.1s 220,141 esq; 0.1s 220,141"
+hud-small-efeitos --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=0 --opcao inventory_w=980 --efeito Sede=45 --efeito Dor=10
+hud-normal-efeitos --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=1 --opcao inventory_w=980 --efeito Sede=45 --efeito Dor=10

@@ -724,7 +724,7 @@ void Inventory::drawFooter(Simulation &game, const Canvas &c, Rectangle a) {
         fitted(c, TextFormat("%s · %s · %s kg · %s L · %d cm%s", t.name, categoryNames[t.category], amount(items.kg(hovered)), amount(items.litres(hovered)),
                              t.length, t.capacity ? TextFormat(" · aceita até %d cm", t.opening) : ""), x, y, 18, room, muted);
     } else if (page == BodyPage)
-        fitted(c, "Teste: botão direito no corpo cria um ferimento, e na lista tira", x, y, 16, room, muted);
+        fitted(c, "Teste: clique numa barra de status muda o valor. Botão direito no corpo cria um ferimento, e na lista tira", x, y, 16, room, muted);
     else
         fitted(c, "Arraste para mover · Ctrl+clique seleciona vários · Shift+clique passa para o outro lado · Botão direito: opções", x, y, 16, room, muted);
 }
@@ -874,7 +874,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
         }
         float top = win.y + headH + 4, tall = win.height - headH - footH - 8, half = (win.width - wornW - 14) / 2;
         if (page == BodyPage) {
-            const float items = std::clamp(win.width * .28f, 270.f, 420.f), body = win.width - items - 14;
+            const float items = std::clamp(win.width * .24f, 236.f, 380.f), body = win.width - items - 14;
             health.draw(game, c, anatomy, mouse, {win.x + 4, top, body, tall}, scale);
             drawHealing(game, c, {win.x + body + 10, top, items, tall}, scale);
             DrawRectangleRec({win.x + body + 6, top, c.line, tall}, edge);

@@ -15,8 +15,8 @@ void lifeBar(Rectangle r, float life, float line) {
 }
 void HealthPage::drawBody(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, Rectangle a) {
     const Health &health = game.health;
-    constexpr float lifeH = 46, statusH = 58;
-    const Rectangle model{a.x, a.y + 4, a.width, a.height - lifeH - statusH - 8};
+    constexpr float lifeH = 42;
+    const Rectangle model{a.x + 6, a.y + 4, a.width - 12, a.height - lifeH - 8};
     const Figure f = Figure::inside(model);
     const float pulse = healthPulse(game), line = std::max(1.4f * c.line, f.size * 1.5f);
 
@@ -35,17 +35,11 @@ void HealthPage::drawBody(Simulation &game, const Canvas &c, const Anatomy &anat
         markPlace(f, Layer(pointedLayer), pointedPlace, BLANK, c.accent, line * .7f);
     c.label("CORPO", a.x + 8, a.y + 3, 16, c.accent);
 
-    // Life, and the status of the character below it.
-    const float x = a.x + 10, w = a.width - 20, y = a.y + a.height - lifeH - statusH;
+    // The life.
+    const float x = a.x + 10, w = a.width - 20, y = a.y + a.height - lifeH;
     c.label("VIDA", x, y + 2, 16, c.accent);
     rightLabel(c, TextFormat("%.0f%%", ceilf(health.life)), x + w, y + 2, 16, health.life < 35 ? warning : paper);
     lifeBar({x, y + 23, w, 13}, health.life, c.line);
-    c.label("STATUS", x, y + lifeH + 2, 16, c.accent);
-    const Rectangle status{x, y + lifeH + 22, w, statusH - 26};
-    DrawRectangleRec(status, Fade(WHITE, .03f));
-    DrawRectangleLinesEx(status, c.line, edge);
-    fitted(c, "Nenhum efeito por enquanto", status.x + 10, status.y + 7, 15, status.width - 20, faint);
-
     pointedLayer = -1;
     if (!c.hover(model.x, model.y, model.width, model.height))
         return;
@@ -70,20 +64,20 @@ void HealthPage::drawBody(Simulation &game, const Canvas &c, const Anatomy &anat
 }
 void HealthPage::drawWounds(Simulation &game, const Canvas &c, const Pointer &mouse, Rectangle a, float scale) {
     Health &health = game.health;
-    constexpr float rowH = 44;
+    constexpr float rowH = 38;
     c.label(TextFormat("FERIMENTOS (%d)", int(health.wounds.size())), a.x + 8, a.y + 3, 16, c.accent);
-    constexpr const char *names[] = {"Mais graves", "Mais leves", "Recentes"};
+    constexpr const char *names[] = {"Graves", "Leves", "Recentes"};
     float x = a.x + 8;
     for (int i = 0; i < 3; i++) {
-        const float w = c.width(names[i], 15) + 16;
-        const Rectangle r{x, a.y + 26, w, 24};
+        const float w = c.width(names[i], 15) + 14;
+        const Rectangle r{x, a.y + 24, w, 22};
         const bool over = c.hover(r.x, r.y, r.width, r.height), on = sort == i;
         DrawRectangleRec(r, on ? Fade(c.accent, .22f) : Fade(WHITE, over ? .1f : .04f));
         DrawRectangleLinesEx(r, c.line, on || over ? c.accent : edge);
-        c.label(names[i], r.x + 8, r.y + 4, 15, on || over ? paper : muted);
+        c.label(names[i], r.x + 7, r.y + 3, 15, on || over ? paper : muted);
         if (over && c.click)
             sort = Sort(i);
-        x += w + 6;
+        x += w + 5;
     }
     order.clear();
     for (size_t i = health.wounds.size(); i-- > 0;)
@@ -93,7 +87,7 @@ void HealthPage::drawWounds(Simulation &game, const Canvas &c, const Pointer &mo
             float s = health.wounds[p].severity, r = health.wounds[q].severity;
             return s != r ? (s > r) == (sort == Worst) : p > q;
         });
-    const Rectangle list{a.x, a.y + 58, a.width, a.height - 58};
+    const Rectangle list{a.x, a.y + 52, a.width, a.height - 52};
     if (order.empty())
         fitted(c, "Nenhum ferimento", list.x + 10, list.y + 6, 17, list.width - 20, muted);
     const float total = rowH * float(order.size());
@@ -114,11 +108,11 @@ void HealthPage::drawWounds(Simulation &game, const Canvas &c, const Pointer &mo
         DrawRectangleRec(r, Fade(WHITE, over || same ? .12f : .05f));
         DrawRectangleRec({r.x, r.y, 4, r.height}, tone);
         const char *level = severityName(w.severity);
-        fitted(c, placeName(w.layer, w.place), r.x + 14, r.y + 3, 18, r.width - 34 - c.width(level, 16), paper);
-        rightLabel(c, level, r.x + r.width - 8, r.y + 4, 16, tone);
-        c.label(woundName(w.layer), r.x + 14, r.y + 22, 15, muted);
-        bar(r.x + r.width - 68, r.y + 29, 60, 0);
-        DrawRectangleRec({r.x + r.width - 68, r.y + 29, 60 * w.severity, 4}, tone);
+        fitted(c, placeName(w.layer, w.place), r.x + 12, r.y + 2, 17, r.width - 30 - c.width(level, 15), paper);
+        rightLabel(c, level, r.x + r.width - 8, r.y + 3, 15, tone);
+        c.label(woundName(w.layer), r.x + 12, r.y + 19, 14, muted);
+        bar(r.x + r.width - 68, r.y + 25, 60, 0);
+        DrawRectangleRec({r.x + r.width - 68, r.y + 25, 60 * w.severity, 4}, tone);
         if (over) { // Shown in the body too.
             pointedLayer = w.layer, pointedPlace = w.place;
             if (mouse.menu)
@@ -132,8 +126,10 @@ void HealthPage::drawWounds(Simulation &game, const Canvas &c, const Pointer &mo
         health.heal(gone);
 }
 void HealthPage::draw(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, Rectangle a, float scale) {
-    const float left = std::clamp(a.width * .5f, 250.f, 400.f);
-    drawBody(game, c, anatomy, mouse, {a.x, a.y, left, a.height});
+    const float status = std::clamp(a.width * .34f, 244.f, 400.f), body = std::clamp(a.width * .28f, 200.f, 340.f), left = status + body + 8;
+    drawCondition(game, c, mouse, {a.x, a.y, status, a.height}, scale);
+    DrawRectangleRec({a.x + status + 2, a.y, c.line, a.height}, edge);
+    drawBody(game, c, anatomy, mouse, {a.x + status + 8, a.y, body, a.height});
     DrawRectangleRec({a.x + left + 2, a.y, c.line, a.height}, edge);
     drawWounds(game, c, mouse, {a.x + left + 8, a.y, a.width - left - 8, a.height}, scale);
 }

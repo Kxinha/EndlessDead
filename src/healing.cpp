@@ -19,9 +19,9 @@ void Inventory::findHealing(const Simulation &game) {
 void Inventory::drawHealing(Simulation &game, const Canvas &c, Rectangle a, float scale) {
     const Items &items = game.items;
     const Carrier &me = game.carrier;
-    constexpr float rowH = 40, headH = 26;
+    constexpr float rowH = 36, headH = 24;
     c.label("ITENS DE CURA", a.x + 8, a.y + 3, 16, c.accent);
-    const Rectangle list{a.x, a.y + 26, a.width, a.height - 26};
+    const Rectangle list{a.x, a.y + 24, a.width, a.height - 24};
     const bool overList = c.hover(list.x, list.y, list.width, list.height);
     const float total = 2 * headH + rowH * float(std::max<size_t>(healing.size(), 1)) + rowH;
     if (overList)
@@ -40,7 +40,7 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Rectangle a, floa
         if (overGroup)
             target = mine ? bodyPlace : nearbyPlace;
         DrawRectangleRec({list.x, y, list.width - 6, headH - 2}, {28, 28, 28, 230});
-        c.label(mine ? "Com você" : "Ao redor", list.x + 10, y + 3, 16, paper);
+        c.label(mine ? "Com você" : "Ao redor", list.x + 10, y + 2, 16, paper);
         if (dragging && pressedQuick < 0 && overGroup)
             DrawRectangleRec({list.x, y, list.width - 6, tall}, Fade(WHITE, .08f));
         y += headH;
@@ -57,15 +57,15 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Rectangle a, floa
             DrawRectangleRec(r, chosen(id) ? Fade(c.accent, .25f) : Fade(WHITE, over && !dragging ? .1f : .04f));
             if (waiting && me.orders().front().item == id)
                 DrawRectangleRec({r.x, r.y + r.height - 3, r.width * me.progress(), 3}, c.accent);
-            drawIcon(item.type, r.x + 6, r.y + 5, 28, waiting ? .5f : 1);
+            drawIcon(item.type, r.x + 6, r.y + 4, 26, waiting ? .5f : 1);
             const char *count = item.count > 1 ? TextFormat("x%d", item.count) : "";
-            const float room = r.width - 54 - c.width(count, 17);
-            fitted(c, itemTypes[item.type].name, r.x + 42, r.y + 2, 17, room, waiting ? muted : paper);
+            const float room = r.width - 50 - c.width(count, 17);
+            fitted(c, itemTypes[item.type].name, r.x + 38, r.y + 1, 17, room, waiting ? muted : paper);
             rightLabel(c, count, r.x + r.width - 8, r.y + 3, 17, muted);
             const Place &at = item.place;
             const char *where = at.kind == Place::Worn ? slotNames[at.slot] : at.kind == Place::Inside ? items.type(at.id).name
                                 : at.kind == Place::Furniture ? catalog[game.world.get(at.id).piece - 1].title : "Chão";
-            fitted(c, where, r.x + 42, r.y + 20, 14, r.width - 54, muted);
+            fitted(c, where, r.x + 38, r.y + 18, 14, r.width - 48, muted);
             if (!over)
                 continue;
             hovered = id;

@@ -1,4 +1,5 @@
 #undef NDEBUG
+#include "../src/condition.h"
 #include "../src/health.h"
 #include <cassert>
 #include <cstring>
@@ -48,4 +49,15 @@ int main() {
     while (!h.wounds.empty())
         h.heal(0);
     assert(h.life == 100);
+
+    Condition c; // Each section lost makes the effect worse, and only below the first one.
+    for (int i = 0; i < need::Count; i++)
+        assert(!c.effect(i) && findNeed(needNames[i].effect) == i);
+    constexpr float levels[] = {80, 79, 60, 59, 20, 19, 0};
+    constexpr int effects[] = {0, 1, 1, 2, 3, 4, 4};
+    for (int i = 0; i < 7; i++) {
+        c.level[need::Water] = levels[i];
+        assert(c.effect(need::Water) == effects[i]);
+    }
+    assert(findNeed("Asa") < 0);
 }

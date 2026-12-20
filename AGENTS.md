@@ -14,10 +14,10 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (esqueleto, órgãos, lista de ferimentos, itens de cura) com miniatura sempre visível, personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de cura) com miniatura sempre visível, personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
-Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), status do personagem (moodles), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, troca das outras teclas (só as dos inventários e da saúde mudam) e níveis de qualidade gráfica.
+Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), regras das barras de status (a tela existe, nada as muda), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, troca das outras teclas (só as dos inventários e da saúde mudam) e níveis de qualidade gráfica.
 
 ### Visão futura (não é autorização para fazer agora)
 Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks, LOD, veículos, roupas e armas no personagem, modos de jogo e persistência. Faça só o que for pedido. Não amplie uma tarefa por causa desta lista.
@@ -57,7 +57,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
 | `check_simulation` | cenas, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
 | `check_items` | peso, volume, comprimento, pilhas, atalhos, tempos e 60 sequências de ordens ao acaso sem sumir nem duplicar item |
-| `check_health` | nomes únicos, lado certo de cada osso, ferimentos e vida |
+| `check_health` | nomes únicos, lado certo de cada osso, ferimentos, vida e níveis dos efeitos |
 | `check_updater` | hash Git dos arquivos usado pela atualização |
 | `check_hwstats` | leituras de CPU, GPU e RAM dentro dos limites |
 | `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte, bolha e recarga de shaders |
@@ -84,7 +84,7 @@ Nos inventários (`--tela paineis`, `inventario` ou `saude`), `--rato` move e cl
 scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 850,366; 0.1s 850,366 esq; 0.3s 310,324 esq; 0.1s 310,324; 2s 500,540"
 ```
 
-Para ver ferimentos: `--ferir "Fêmur esquerdo=0.8"`, repetível, com os nomes de `src/health.cpp`.
+Para ver ferimentos: `--ferir "Fêmur esquerdo=0.8"`, repetível, com os nomes de `src/health.cpp`. Para ver efeitos: `--efeito Fome=30`, repetível, com os nomes de `src/condition.h`.
 
 ### Simular sem janela
 ```sh
@@ -132,7 +132,9 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Vida e ferimentos: partes, ossos, órgãos e seus nomes | `src/health.h`, `src/health.cpp` |
 | Desenho do corpo, esqueleto e órgãos: pontos e cores | `src/shapes.cpp` |
 | Como esse desenho aparece, pisca e responde ao mouse | `src/anatomy.h`, `src/anatomy.cpp` |
-| Aba Saúde (H): corpo, vida, status, lista de ferimentos | `src/healthpage.h`, `src/healthpage.cpp` |
+| Aba Saúde (H): corpo, vida, lista de ferimentos, largura das colunas | `src/healthpage.h`, `src/healthpage.cpp` |
+| Aba Saúde: barras de status e quadrados dos efeitos (cores) | `src/conditionpage.cpp` |
+| Status do personagem: lista, nomes, a partir de quando há efeito | `src/condition.h` |
 | Aba Saúde: itens de cura com você e ao redor | `src/healing.cpp` |
 | Miniatura do corpo na tela | `src/minihealth.h`, `src/minihealth.cpp` |
 | Retrato do personagem na janela (Tab) | `src/portrait.h`, `src/portrait.cpp` |
@@ -189,7 +191,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Novo osso, órgão ou item de cura:** osso e órgão são um nome em `src/health.h`, o texto em `src/health.cpp` (mesma ordem) e o desenho em `src/shapes.cpp` (metade esquerda do personagem, o espelho sai sozinho). Item de cura é um item comum com a categoria `Medical`: aparece sozinho na aba Saúde.
 
-**Status (moodles):** a área já existe embaixo da vida, em `HealthPage::drawBody`. Troque o texto vazio pelos ícones.
+**Status e efeitos (moodles):** `simulation.condition.level[need::Water]`, de 0 a 100, e 100 é sempre bom. A barra e o quadrado se atualizam sozinhos. Ainda não há regra que mude os valores: quem criar tira o clique de teste de `HealthPage::drawCondition`. Barra nova: o nome em `need`, uma linha em `needNames` (`src/condition.h`), a cor em `tints` (`src/conditionpage.cpp`) e o desenho em `needDrawings` (`src/icons.cpp`), na mesma ordem.
 
 **Nova aba na janela do Tab:** um nome em `Inventory::Page`, o texto e a tecla em `drawTabs` e o conteúdo em `Inventory::draw`.
 
@@ -252,7 +254,7 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Pilhas abertas** (janela do Tab): item com mais de 1 tem uma setinha que mostra as unidades logo abaixo dele, como no Project Zomboid. Clique escolhe uma, Ctrl soma, Shift escolhe o intervalo, e o que for feito depois (arrastar, soltar em aba, menu) vale só para as escolhidas. Na simulação a pilha continua sendo um `Item` com `count`: as unidades existem só na tela, e a `Order` leva a quantidade.
 - **Dois inventários**, com os mesmos itens e regras. Os painéis do topo copiam o funcionamento dos do Project Zomboid (dois painéis que abrem com o mouse, um recipiente por vez, ícones ao lado, clique duplo, botões embaixo). Não use arte nem código dele. A janela completa (Tab) já foi aprovada e não deve virar cópia dos painéis. Com ela aberta, eles somem.
 - **Corpo na janela completa:** retrato do personagem no meio, quadrados em volta e barra rápida embaixo. Arrastar o retrato ou usar a roda do mouse sobre ele gira 360°. Ele é uma foto (`Portrait`), refeita só quando muda o que está vestido, a aparência ou o ângulo: nunca a cada quadro. Cada quadrado mostra o item principal e só abre as camadas com o mouse em cima. As roupas ainda não aparecem no retrato porque não têm modelo 3D (seção 5). Quando `Avatar` as desenhar, o retrato as mostra sozinho.
-- **Tela de saúde:** abre com H, pela aba Saúde em cima da janela do Tab ou clicando na miniatura. Inventário e Saúde são páginas da mesma janela, com a mesma posição e tamanho. Corpo à esquerda com vida e status embaixo, ferimentos no meio, itens de cura à direita. Osso quebrado e órgão danificado piscam com contorno vermelho. A miniatura segue a ideia do mod Mini Health Panel do Zomboid (cor por gravidade, pisca, arrasta, fixa, clique abre a tela), sem arte nem código dele. A anatomia deve continuar correta: o lado direito do personagem fica à esquerda da tela, como num atlas.
+- **Tela de saúde:** abre com H, pela aba Saúde em cima da janela do Tab ou clicando na miniatura. Inventário e Saúde são páginas da mesma janela, com a mesma posição e tamanho. Quatro colunas: status, corpo com a vida embaixo, ferimentos e itens de cura. Em status, as barras ficam em cima, com 5 secções e porcentagem, e os efeitos embaixo, em quadrados da cor da barra, que só aparecem abaixo de 80% (a primeira secção perdida) e pioram a cada secção. Se não couber, a coluna inteira rola. Não há barra de tédio, por decisão dos donos. Osso quebrado e órgão danificado piscam com contorno vermelho. A miniatura segue a ideia do mod Mini Health Panel do Zomboid (cor por gravidade, pisca, arrasta, fixa, clique abre a tela), sem arte nem código dele. A anatomia deve continuar correta: o lado direito do personagem fica à esquerda da tela, como num atlas.
 - **Visual dos inventários:** plano e translúcido, sem degradê, com a cor do tema só como destaque. A opacidade segue a opção do jogador nos dois.
 - **Tamanho da HUD:** três opções, Small (70%), Normal (85%, padrão) e Large (100%), em Configurações, HUD (`hudSizes` em `src/options.h`). Os nomes em inglês foram pedidos assim. Toda HUD nova segue isso. Menu e configurações não são HUD. Em telas pequenas a redução para em 0,7 pixel por unidade, para o texto continuar legível.
 - **Abas da lista "Você carrega"** (janela do Tab): a primeira é sempre tudo, a segunda é sempre só o inventário do personagem (vestido, mãos e bolsos das roupas) e depois vem uma por bolsa equipada (`isBag`: mochila, pochete, cinto ou bolsa nas mãos). Soltar um item numa aba guarda nela. As três colunas começam alinhadas abaixo das abas. A lista "Perto de você" segue a mesma lógica: tudo ao alcance, chão, um por móvel e um por bolsa no chão. A aba "tudo" fica sempre à vista, e as outras rolam (setas, roda do mouse ou arrastando um item até a seta) quando não cabem.

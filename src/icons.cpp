@@ -1,4 +1,5 @@
 #include "icons.h"
+#include "condition.h"
 #include "itemui.h"
 #include <cstring>
 
@@ -34,6 +35,21 @@ const std::vector<Drawing> &drawings() {
         {"#bolso", {{'b', 8, 10, 16, 16, 0, white}, {'b', 7, 8, 18, 6, 0, steel}, {'b', 14.5f, 12, 3, 4, 0, dark}}},
         {"#calca_baixo", {{'b', 8, 7, 16, 8, 0, white}, {'l', 12, 13, 11, 23, 7, white}, {'l', 20, 13, 21, 23, 7, white}}},
         {"#meia", {{'l', 14, 4, 14, 21, 8, white}, {'l', 12, 23, 24, 25, 7, white}, {'b', 10, 4, 8, 3, 0, steel}}},
+        {"#fome", {{'c', 20, 11, 8, 0, 0, black}, {'l', 15, 16, 7, 24, 4, black}, {'c', 5.5f, 23, 2.8f, 0, 0, black}, {'c', 8.5f, 26, 2.8f, 0, 0, black}, {'l', 21, 7, 24, 10, 2, white}}},
+        {"#sede", {{'c', 16, 20, 8.5f, 0, 0, black}, {'l', 16, 4, 11, 16, 5, black}, {'l', 16, 4, 21, 16, 5, black}, {'l', 16, 7, 16, 16, 6, black}, {'c', 13, 21, 2.4f, 0, 0, white}}},
+        {"#sono", {{'l', 4, 8, 17, 8, 3.5f, black}, {'l', 16, 8, 5, 22, 3.5f, black}, {'l', 4, 23, 18, 23, 3.5f, black}, {'l', 20, 15, 28, 15, 2.5f, black}, {'l', 27, 15, 21, 24, 2.5f, black}, {'l', 20, 25, 29, 25, 2.5f, black}}},
+        {"#cansaco", {{'b', 14.5f, 4, 3, 12, 0, black}, {'l', 16, 14, 10, 17, 3, black}, {'l', 16, 14, 22, 17, 3, black}, {'c', 9, 17, 5, 0, 0, black}, {'b', 4, 17, 9, 10, 0, black}, {'c', 23, 17, 5, 0, 0, black}, {'b', 19, 17, 9, 10, 0, black}}},
+        {"#estresse", {{'l', 20, 3, 10, 18, 5, black}, {'l', 9, 17, 23, 15, 4, black}, {'l', 22, 14, 12, 29, 5, black}}},
+        {"#panico", {{'l', 16, 4, 16, 20, 6, black}, {'c', 16, 26, 3.4f, 0, 0, black}}},
+        {"#dor", {{'l', 16, 3, 16, 29, 3.5f, black}, {'l', 3, 16, 29, 16, 3.5f, black}, {'l', 7, 7, 25, 25, 3.5f, black}, {'l', 25, 7, 7, 25, 3.5f, black}, {'c', 16, 16, 7, 0, 0, black}, {'c', 16, 16, 3, 0, 0, white}}},
+        {"#tristeza", {{'c', 16, 16, 12.5f, 0, 0, black}, {'c', 11.5f, 13, 2, 0, 0, white}, {'c', 20.5f, 13, 2, 0, 0, white}, {'d', 16, 24, 6, 0, 0, white}, {'d', 16, 25, 4.6f, 0, 0, black}}},
+        {"#temperatura", {{'l', 14, 4, 14, 22, 7, black}, {'c', 14, 24, 6, 0, 0, black}, {'l', 14, 10, 14, 24, 2, white}, {'c', 14, 24, 3, 0, 0, white}, {'l', 21, 7, 26, 7, 2, black}, {'l', 21, 12, 26, 12, 2, black}, {'l', 21, 17, 26, 17, 2, black}}},
+        {"#molhado", {{'d', 16, 16, 12.5f, 0, 0, black}, {'l', 16, 14, 16, 27, 2.5f, black}, {'l', 16, 27, 21, 27, 2.5f, black}, {'l', 21, 27, 21, 24, 2.5f, black}, {'l', 7, 20, 6, 24, 2, black}, {'l', 27, 20, 26, 24, 2, black}}},
+        {"#enjoo", {{'c', 16, 16, 12.5f, 0, 0, black}, {'l', 9, 10, 14, 15, 2, white}, {'l', 14, 10, 9, 15, 2, white}, {'l', 18, 10, 23, 15, 2, white}, {'l', 23, 10, 18, 15, 2, white}, {'l', 10, 21, 13, 19.5f, 2, white}, {'l', 13, 19.5f, 19, 22.5f, 2, white}, {'l', 19, 22.5f, 22, 21, 2, white}}},
+        {"#infeccao", {{'c', 16, 10, 7, 0, 0, black}, {'c', 9.5f, 21, 7, 0, 0, black}, {'c', 22.5f, 21, 7, 0, 0, black}, {'c', 16, 9, 3.4f, 0, 0, white}, {'c', 8.5f, 22, 3.4f, 0, 0, white}, {'c', 23.5f, 22, 3.4f, 0, 0, white}, {'c', 16, 17.5f, 2, 0, 0, white}}},
+        {"#febre", {{'c', 16, 21, 8.5f, 0, 0, black}, {'l', 18, 3, 12, 18, 6, black}, {'l', 24, 10, 20, 20, 6, black}, {'l', 9, 12, 10, 20, 4, black}, {'c', 16, 23, 4, 0, 0, white}, {'l', 17, 15, 16, 22, 3, white}}},
+        {"#sobrecarga", {{'c', 16, 8, 5.5f, 0, 0, black}, {'c', 16, 8, 2.6f, 0, 0, white}, {'b', 9, 12, 14, 8, 0, black}, {'b', 5, 18, 22, 10, 0, black}}},
+        {"#peso", {{'b', 4, 5, 24, 23, 0, black}, {'d', 16, 18, 9, 0, 0, white}, {'l', 16, 17, 20, 11, 2, black}}},
         {"camiseta", {{'b', 9, 7, 14, 20, 0, white}, {'l', 10, 9, 4, 15, 5, white}, {'l', 22, 9, 28, 15, 5, white}, {'c', 16, 7, 3, 0, 0, dark}}},
         {"jaqueta", {{'b', 8, 6, 16, 21, 0, leather}, {'l', 9, 8, 4, 23, 5, leather}, {'l', 23, 8, 28, 23, 5, leather}, {'l', 16, 7, 16, 27, 1.5f, yellow}, {'b', 10, 18, 4, 1.5f, 0, dark}, {'b', 18, 18, 4, 1.5f, 0, dark}}},
         {"calca", {{'b', 9, 4, 14, 8, 0, denim}, {'l', 12, 10, 11, 29, 6, denim}, {'l', 20, 10, 21, 29, 6, denim}, {'b', 9, 4, 14, 2, 0, {46, 66, 106, 255}}}},
@@ -76,7 +92,11 @@ const std::vector<Drawing> &drawings() {
 constexpr const char *slotDrawings[Slots] = {
     "#mao", "#capacete", "camiseta", "jaqueta", "calca", "botas", "mochila", "espingarda", "cinto", "pochete", "#touca", "#visao",
     "#oculos", "#mascara", "#colar", "#regata", "#colete", "#bolso", "#luva", "#luva", "#calca_baixo", "calca", "#meia", "cinto"};
-// Place of each drawing, from the lowest kind: places of the body, the three containers and the item types.
+// In the order of need. Made for a square of its colour.
+constexpr const char *needDrawings[need::Count] = {
+    "#fome", "#sede", "#sono", "#cansaco", "#estresse", "#panico", "#dor", "#tristeza", "#temperatura", "#molhado", "#enjoo",
+    "#infeccao", "#febre", "#sobrecarga", "#peso"};
+// Place of each drawing, from the lowest kind: needs, places of the body, the three containers and the item types.
 const std::vector<int> &places() {
     static const std::vector<int> found = [] {
         std::vector<int> list;
@@ -88,6 +108,8 @@ const std::vector<int> &places() {
                     at = int(i);
             list.push_back(at);
         };
+        for (int i = need::Count - 1; i >= 0; i--)
+            add(needDrawings[i]);
         for (int slot = Slots - 1; slot >= 0; slot--)
             add(slotDrawings[slot]);
         for (auto id : {"#movel", "#chao", "#corpo"})
@@ -102,14 +124,14 @@ const std::vector<int> &places() {
 
 void drawIcon(int kind, float x, float y, float size, float alpha) {
     const float u = size / 32;
-    const int at = places()[kind + 3 + Slots];
+    const int at = places()[kind + 3 + Slots + need::Count];
     if (at < 0) {
         DrawRectangleRec({x + 6 * u, y + 6 * u, 20 * u, 20 * u}, Fade(tones[itemTypes[kind].category], alpha));
         return;
     }
     for (const Stroke &s : drawings()[at].strokes) {
         Color color = s.color;
-        if (kind <= slotIcon(0)) // Darker steps of grey keep the shape readable.
+        if (kind <= slotIcon(0) && kind > needIcon(0)) // Darker steps of grey keep the shape readable.
             color.r = color.g = color.b = (unsigned char)(34 + (color.r + color.g + color.b) / 18);
         color = Fade(color, alpha);
         if (s.shape == 'b')

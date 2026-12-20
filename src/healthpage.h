@@ -2,7 +2,7 @@
 #include "anatomy.h"
 #include "itemui.h"
 
-// Health page of the inventory window: the body, the life, the status area and the list of wounds.
+// Health page of the inventory window: the status bars, the body with the life and the list of wounds.
 // The healing items at its right belong to the window (src/healing.cpp), as every item does.
 struct HealthPage {
     void draw(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, Rectangle area, float scale);
@@ -13,12 +13,13 @@ struct HealthPage {
   private:
     enum Sort { Worst, Mildest, Newest } sort = Worst;
     std::vector<size_t> order; // Of the wounds in the list.
-    float scroll = 0;
+    float scroll = 0, conditionScroll = 0;
     int pointedLayer = -1, pointedPlace = 0; // Under the mouse in the last frame, in the list or in the body.
     bool menu = false;
     Vector2 corner{};
     int choices[Layers] = {-1, -1, -1};
 
+    void drawCondition(Simulation &game, const Canvas &c, const Pointer &mouse, Rectangle a, float scale); // src/conditionpage.cpp
     void drawBody(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, Rectangle a);
     void drawWounds(Simulation &game, const Canvas &c, const Pointer &mouse, Rectangle a, float scale);
 };

@@ -167,6 +167,7 @@ int main(int count, char **args) {
     room.player.stats = launch.character.stats;
     room.open(launch.scene);
     room.health = launch.health;
+    room.condition = launch.condition;
     Hud hud;
     Live live;
     live.folder = launch.dev;

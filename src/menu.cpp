@@ -89,7 +89,7 @@ bool Menu::draw(Screen &screen, Options &live) {
     Canvas c{ui, GetScreenToWorld2D(GetMousePosition(), camera), IsMouseButtonPressed(0),
              asking || list, drag, 1, accentOf(screen == Settings ? draft : live)}; // Previews while choosing.
     BeginMode2D(camera);
-    if (screen == Home) {
+    if (screen == Home || screen == Maps) {
         DrawTextEx(title, "ENDLESS", {87, 205}, 112, -3, paper);
         float split = 87 + MeasureTextEx(title, "ENDLESS", 112, -3).x;
         DrawTextEx(title, "DEAD", {split, 205}, 112, -3, c.accent);
@@ -98,8 +98,17 @@ bool Menu::draw(Screen &screen, Options &live) {
         const char *update = u == Updater::Available ? "Instalar atualização"
                              : u == Updater::Ready   ? "Reiniciar o jogo"
                                                      : "Atualizar";
-        const char *items[] = {"Modo Debug", "Configurações", update, "Sair"};
-        constexpr int itemCount = 4;
+        const bool maps = screen == Maps;
+        const char *home[] = {"Jogar", "Configurações", update, "Sair"};
+        const char *places[] = {"Empty Tiles", "Casa", "Voltar"};
+        const char **items = maps ? places : home;
+        const int itemCount = maps ? 3 : 4;
+        if (maps) {
+            c.label("ESCOLHA O MAPA", 95, 322, 19, c.accent);
+            c.label("Sala de testes com itens e armário.", 440, 384, 20, muted);
+            c.label("Casa com quintal e porão. Use E nas portas e na escada.", 440, 448, 20, muted);
+            c.label(mapError.c_str(), 95, 584, 19, c.accent);
+        }
         bool chosen = !asking && IsKeyPressed(KEY_ENTER);
         if (!asking)
             selected = (selected + IsKeyPressed(KEY_DOWN) - IsKeyPressed(KEY_UP) + itemCount) % itemCount;
@@ -112,15 +121,24 @@ bool Menu::draw(Screen &screen, Options &live) {
             bool active = i == selected;
             if (active)
                 DrawRectangleRec({94, y, 320, 54}, fill);
-            bool news = i == 2 && (u == Updater::Available || u == Updater::Ready);
+            bool news = !maps && i == 2 && (u == Updater::Available || u == Updater::Ready);
             DrawRectangleRec({94, y, 3, 54}, active || news ? c.accent : edge);
             c.label(items[i], 118, y + 11, 29, news ? c.accent : active ? paper : muted);
         }
-        if (updater && u != Updater::Idle) {
+        if (!maps && updater && u != Updater::Idle) {
             bool busy = u == Updater::Checking || u == Updater::Downloading;
             c.label(updater->message().c_str(), 440, 368 + 64 * 2 + 16, 19, busy || u == Updater::Failed ? muted : paper);
         }
-        if (chosen) {
+        if (maps && (esc || chosen)) {
+            if (esc || selected == 2)
+                screen = Home;
+            else {
+                house = selected == 1;
+                screen = Debug;
+            }
+            selected = 0;
+            mapError.clear();
+        } else if (chosen) {
             draft = live;
             if (selected == 2 && updater) {
                 if (u == Updater::Available)
@@ -132,7 +150,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             } else {
                 quit = selected == 3;
                 if (!quit)
-                    screen = selected ? Settings : Debug;
+                    screen = selected ? Settings : Maps;
             }
         }
         c.label("BUILD 0.4", 95, 660, 16, faint);
@@ -338,12 +356,12 @@ bool Menu::draw(Screen &screen, Options &live) {
                 c.label(TextFormat("%s já tem uso.", keyName(taken)), a + 160, y + 434, 19, c.accent);
             const char *keys[][2] = {{"W A S D", "Andar"},     {"Shift", "Correr"},    {"Mouse", "Olhar"},
                                      {"Botão direito", "Segurar: postura de combate"},
-                                     {"C", "Agachar ou levantar"}, {"E", "Pegar (só o gesto)"},
+                                     {"C", "Agachar ou levantar"}, {"E", "Portas, escada ou gesto de pegar"},
                                      {keyName(o.keyQuick), "Painéis do topo: inventário rápido"},
                                      {keyName(o.keyInventory), "Inventário completo"},
                                      {keyName(o.keyHealth), "Saúde: corpo, ferimentos e cura"},
                                      {keyName(o.keySkills), "Habilidades: níveis e XP"},
-                                     {"1 a 5", "Barra rápida: pegar ou guardar"},
+                                     {"1 a 9, 0", "Barra rápida: pegar ou guardar"},
                                      {"G", "Acenar"}, {"P", "Trocar personagem (teste)"},
                                      {"Roda", "Zoom"}, {"Esc", "Voltar ao menu"},
                                      {"F3", "Painel de desempenho"}};

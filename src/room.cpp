@@ -43,6 +43,8 @@ std::string Room::open(const std::string &scene) {
     world = std::move(fresh);
     items = std::move(things);
     carrier = {};
+    pressing = usingFixture = usePressed = false;
+    loadDecor();
     marked = 0;
     outlined[0] = outlined[1] = 0;
     aroundCount = 0;
@@ -52,7 +54,10 @@ std::string Room::open(const std::string &scene) {
     return {};
 }
 void Room::start(float x, float z, float aim) {
+    int level = world.level;
     Simulation::start(x, z, aim);
+    if (level != world.level && vision.shader.id)
+        vision.changeFloor(world.limits);
     previous = player;
     heldAim = aim;
     heldReach = 0;
@@ -101,7 +106,8 @@ ObjectId Room::pick(Vector2 screen) const {
     ObjectId found = 0;
     float front = -INFINITY;
     world.visit({at.x, at.y, at.x, at.y + world.maxRise()}, [&](ObjectId id, const Fixture &o) {
-        if (o.seen && o.piece && at.y >= o.box.z - o.rise && at.y <= o.box.front && o.box.front > front)
+        if (o.box.overlaps(world.limits) && o.seen && o.piece && at.y >= o.box.z - o.rise &&
+            at.y <= o.box.front && o.box.front > front)
             found = id, front = o.box.front;
     });
     return found;
@@ -140,7 +146,9 @@ void Room::frame(float elapsed, const Options &options) {
         crouching = !crouching;
     if (sprint && (inputX || inputZ))
         crouching = false;
-    int action = held(KEY_G) ? Waving : held(KEY_E) ? PickUp : NoAction;
+    if (hit(KEY_E))
+        usePressed = true;
+    int action = held(KEY_G) ? Waving : (held(KEY_E) || usePressed) ? PickUp : NoAction;
     // Test key: the next character of the list.
     if (hit(KEY_P))
         for (size_t i = 0; i < cast.characters.size(); i++)
@@ -171,7 +179,18 @@ void Room::frame(float elapsed, const Options &options) {
             replay = nullptr;
         if (record)
             record->add(c);
+        int level = world.level;
+        usePressed = false;
         step(c);
+        if (world.level != level) {
+            vision.changeFloor(world.limits);
+            previous = player;
+            previousX = cameraX = p.x;
+            previousZ = cameraZ = p.z;
+            heldAim = 0;
+            outlined[0] = outlined[1] = 0;
+            aroundCount = 0;
+        }
         // Tighten camera damping at high magnification to keep the full body visible.
         float follow = .088f + .075f * std::max(0.f, zoom - 2);
         follow = std::min(1.f, follow * options.cameraSpeed * .01f);
@@ -196,22 +215,29 @@ void Room::frame(float elapsed, const Options &options) {
     const Box &room = world.limits;
     float wide = room.right - room.x, deep = room.front - room.z;
     Box outside{room.x - .18f, room.z - 1.65f, room.right + .18f, room.front + .16f};
-    rect(outside.x, outside.z, wide + .36f, deep + 1.81f, {30, 36, 39, 255});
-    rect(room.x, room.z - 1.5f, wide, 1.5f, {56, 66, 70, 255});
-    for (int k = 0; k < wide; k++) {
-        float i = room.x + k;
-        rect(i, room.z - 1.5f, .021f, 1.5f, {40, 49, 51, 255});
-        if (k % 4 == 2) {
-            rect(i - .44f, room.z - 1.38f, .88f, .09f, {200, 227, 223, 255});
-            rect(i - .48f, room.z - 1.29f, .96f, 1.28f, {166, 222, 220, 17});
+    if (!world.house) {
+        rect(outside.x, outside.z, wide + .36f, deep + 1.81f, {30, 36, 39, 255});
+        rect(room.x, room.z - 1.5f, wide, 1.5f, {56, 66, 70, 255});
+        for (int k = 0; k < wide; k++) {
+            float i = room.x + k;
+            rect(i, room.z - 1.5f, .021f, 1.5f, {40, 49, 51, 255});
+            if (k % 4 == 2) {
+                rect(i - .44f, room.z - 1.38f, .88f, .09f, {200, 227, 223, 255});
+                rect(i - .48f, room.z - 1.29f, .96f, 1.28f, {166, 222, 220, 17});
+            }
         }
+        rect(room.x, room.z - .28f, wide, .12f, {177, 118, 62, 255});
+        rect(room.x, room.z, wide, deep, {42, 49, 52, 255});
+    } else {
+        outside = room;
+        rect(room.x, room.z, wide, deep, {55, 45, 41, 255});
     }
-    rect(room.x, room.z - .28f, wide, .12f, {177, 118, 62, 255});
-    rect(room.x, room.z, wide, deep, {42, 49, 52, 255});
     int firstX = int(lroundf(room.x / World::tile)), firstZ = int(lroundf(room.z / World::tile));
     int countX = int(lroundf(wide / World::tile)), countZ = int(lroundf(deep / World::tile));
     float extentX = w / (2 * scale), extentZ = h / (2 * scale * tilt);
     Box cameraBox{x - extentX, z - .69f / tilt - extentZ, x + extentX, z - .69f / tilt + extentZ};
+    cameraBox.x = std::max(room.x, cameraBox.x);
+    cameraBox.right = std::min(room.right - .001f, cameraBox.right);
     for (int tz = int(floorf(cameraBox.z / World::tile));
          tz <= int(floorf(cameraBox.front / World::tile)); tz++)
         for (int tx = int(floorf(cameraBox.x / World::tile));
@@ -219,6 +245,10 @@ void Room::frame(float elapsed, const Options &options) {
             int tone = world.tileAt(tx, tz);
             if (!tone)
                 continue;
+            if (tone >= Lawn) {
+                drawSurface(tx, tz, tone, tilt);
+                continue;
+            }
             int i = tx - firstX, j = tz - firstZ;
             float a = tx * World::tile, b = tz * World::tile;
             Color tile = {(unsigned char)tone, (unsigned char)(tone + 10), (unsigned char)(tone + 12),
@@ -234,6 +264,14 @@ void Room::frame(float elapsed, const Options &options) {
                 rect(a, b, .022f, .14f, LIGHTGRAY);
             }
         }
+    if (world.house)
+        world.visit(cameraBox, [&](ObjectId, const Fixture &o) {
+            if (o.flags & Solid) {
+                Box b = o.box;
+                for (float pad : {.05f, .12f, .20f})
+                    rect(b.x - pad, b.z - pad, b.right - b.x + 2*pad, b.front - b.z + 2*pad, {20, 15, 17, 30});
+            }
+        });
     drawItems(cameraBox, tilt, accentOf(options)); // Under the darkness, like the floor.
     vision.draw(tilt, outside);
     GroundView view{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
@@ -254,10 +292,12 @@ void Room::frame(float elapsed, const Options &options) {
         if (lit)
             world.remember(id);
         world.setOpen(id, o.open + (bubble.covers(o) - o.open) * ease);
-        if (o.seen)
-            vision.drawObject(tilt, o, lit,
-                              o.visual && o.visual <= sprites.size() ? sprites[o.visual - 1]
-                                                                     : Texture2D{});
+        if (o.seen) {
+            unsigned visual = o.visual;
+            if (o.piece == Door + 1 && !(o.flags & Solid))
+                ++visual;
+            vision.drawObject(tilt, o, lit, visual && visual <= sprites.size() ? sprites[visual - 1] : Texture2D{});
+        }
     }
     drawOutlines(accentOf(options));
     EndMode2D();

@@ -1,0 +1,211 @@
+# A casa da família. Medidas em cm como em debug.txt.
+sala -1150 -950 1150 950
+inicio 0 465 180
+piso -1150 -950 2300 1900 grama
+piso -800 -600 1600 1200 madeira
+piso -300 -600 350 450 azulejo
+piso 250 -600 550 650 ardosia
+piso -400 -100 650 100 passadeira
+piso -700 150 450 350 tapete
+piso -100 600 200 350 pedra
+piso -50 600 100 50 capacho
+piso 800 -300 350 200 pedra
+piso -750 -300 300 100 passadeira
+piso 350 200 350 250 passadeira
+
+# Fachada dos fundos, janelas do quarto, banheiro e pia
+movel reboco -800 -600 0 90 18
+movel janela -710 -600
+movel reboco -530 -600 0 230 18
+movel reboco -300 -600 0 100 18
+movel janela -200 -600 0 130 18
+movel reboco -70 -600 0 120 18
+movel reboco 50 -600 0 180 18
+movel reboco 230 -600 0 195 18
+movel janela 425 -600 0 200 18
+movel reboco 625 -600 0 175 18
+# Fachada da rua
+movel reboco -800 582 0 190 18
+movel janela -610 582 0 240 18
+movel reboco -370 582 0 310 18
+movel porta -60 582 0 120 18
+movel reboco 60 582 0 350 18
+movel janela 410 582 0 210 18
+movel reboco 620 582 0 180 18
+# Laterais e saída de serviço
+movel reboco -800 -582 1 322 18
+movel janela -800 -260 1 150 18
+movel reboco -800 -110 1 320 18
+movel janela -800 210 1
+movel reboco -800 390 1 192 18
+movel reboco 782 -582 1 322 18
+movel porta 782 -260 1 120 18
+movel reboco 782 -140 1 360 18
+movel janela 782 220 1
+movel reboco 782 400 1 182 18
+
+# Quarto
+movel reboco -300 -582 1 432 18
+movel reboco -782 -168 0 307 18
+movel porta -475 -168
+movel reboco -360 -168 0 60 18
+movel cama -715 -570
+movel criado -775 -560
+dentro lanterna
+dentro pilha 4
+movel criado -515 -560
+dentro analgesico
+movel roupeiro -459 -577
+dentro cachecol
+dentro bone
+dentro mochila_escolar
+item jaqueta -480 -275
+movel planta -770 -235
+movel caixa -390 -338
+dentro manta
+dentro toalha
+
+# Banheiro
+movel reboco 50 -582 1 432 18
+movel reboco -282 -168 0 87 18
+movel porta -195 -168
+movel reboco -80 -168 0 130 18
+movel banheira -275 -571
+movel vaso -47 -570
+movel lavatorio -280 -415
+dentro gaze 5
+dentro bandagem 3
+dentro antisseptico
+dentro antibiotico
+movel planta -19 -241
+
+# Acesso ao porão pelo corredor
+movel reboco 230 -582 1 432 18
+movel descer 82 -520
+# Cozinha
+movel geladeira 260 -578
+dentro agua 4
+dentro barra 3
+movel balcao 350 -578
+dentro arroz
+dentro feijao 6
+movel pia 448 -578
+dentro toalha
+movel fogao 578 -578
+movel balcao 658 -578
+dentro faca
+movel balcao 345 -300 0 170 75
+dentro agua
+dentro barra 2
+movel planta 712 -70
+movel reboco 230 -150 1 195 18
+movel reboco 248 27 0 92 18
+movel reboco 650 27 0 132 18
+
+# Sala de estar, estante e mesa de trabalho
+movel galeria -782 27 0 522 18
+movel tv -573 50
+dentro pilha 2
+movel estante -754 50
+dentro fita
+movel planta -383 57
+movel centro -557 214
+movel sofa -615 380
+movel poltrona -740 243
+movel planta -770 510
+movel escrivaninha -314 506
+dentro chave_fenda
+dentro fita
+movel cadeira -270 449
+movel planta -147 520
+# Sala de jantar e entrada
+movel jantar 435 275
+movel cadeira 450 219
+movel cadeira 536 219
+movel cadeira 450 374
+movel cadeira 536 374
+movel cadeira 382 298
+movel cadeira 606 298
+movel estante 658 56
+dentro agua 2
+movel planta 716 506
+movel balcao 135 510 0 157 65
+dentro luvas
+dentro mochila
+item botas 83 530
+veste camiseta
+veste calca
+veste botas
+veste cinto
+
+# Jardim e caminho até a calçada
+movel canteiro -600 615 0 230 53
+movel canteiro 405 615 0 230 53
+movel canteiro -708 -672
+movel canteiro 438 -672
+movel cerca_viva -1130 -930 0 2260 60
+movel cerca_viva -1130 861 0 1000 60
+movel cerca_viva 130 861 0 1000 60
+movel cerca_viva -1130 -869 1 1728 60
+movel cerca_viva 1070 -869 1 545 60
+movel cerca_viva 1070 -60 1 918 60
+movel caixa 880 -462
+dentro galao
+dentro corda
+
+# Porão em uma região separada. A escada dá para o sul.
+porao 2000 -500 3200 400
+piso 2000 -500 1200 900 cimento
+piso 2050 -350 350 150 ardosia
+piso 2650 -150 150 100 capacho
+movel tijolo 2000 -500 0 1200 18
+movel tijolo 2000 -482 1 864 18
+movel tijolo 3182 -482 1 864 18
+movel tijolo 2000 382 0 1200 18
+movel subir 2660 -478
+# Lavanderia e caldeira
+movel caldeira 2036 -470
+movel lavadora 2165 -470
+movel pia 2240 -470
+dentro toalha 2
+movel prateleira 2410 -470
+dentro agua 6
+dentro feijao 8
+dentro arroz
+# Oficina
+movel bancada 2910 -473
+dentro martelo
+dentro prego 60
+dentro chave_fenda
+dentro serrote
+dentro pe_de_cabra
+movel caixa 3083 -288
+dentro machado
+dentro corda
+movel caixa 3000 -288
+dentro fita 4
+item tabua 3110 -175 3
+# Despensa fechada
+movel tijolo 2018 -50 0 224 18
+movel porta 2242 -50
+movel tijolo 2357 -50 0 133 18
+movel tijolo 2490 -50 1 432 18
+movel prateleira 2027 -16
+dentro feijao 12
+dentro barra 4
+movel caixa 2388 273
+dentro gaze 4
+dentro atadura 2
+dentro torniquete
+movel caixa 2040 277
+dentro agua 10
+movel caixa 2122 277
+dentro manta
+# Armazenamento da oficina
+movel prateleira 2900 35
+dentro luvas
+dentro lanterna
+dentro pilha 12
+movel caixa 3080 285
+dentro espingarda
+dentro cartucho 24

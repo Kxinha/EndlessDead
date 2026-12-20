@@ -9,7 +9,7 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
     constexpr int step = 50; // Floor tile in centimetres.
     std::istringstream lines(text);
     std::string line;
-    bool room = false, entry = false;
+    bool room = false, entry = false, basement = false;
     int x0 = 0, z0 = 0, x1 = 0, z1 = 0;
     for (int number = 1; std::getline(lines, line); number++) {
         auto fail = [&](const std::string &why) { return "cena, linha " + std::to_string(number) + ": " + why; };
@@ -19,8 +19,8 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             continue;
         if (!room && word != "sala")
             return fail("a primeira linha deve ser sala X Z X Z");
-        if (word == "sala") {
-            if (room)
+        if (word == "sala" || word == "porao") {
+            if (basement || (word == "sala" && room))
                 return fail("sala repetida");
             if (!(in >> x0 >> z0 >> x1 >> z1))
                 return fail("use sala X Z X Z");
@@ -29,13 +29,19 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             // The view mask covers the whole room in one texture.
             if (x1 - x0 < 200 || z1 - z0 < 200 || x1 - x0 > 10000 || z1 - z0 > 10000)
                 return fail("cada lado da sala deve ter de 2 a 100 m");
-            world.limits = {x0 * .01f, z0 * .01f, x1 * .01f, z1 * .01f};
+            basement = word == "porao";
+            if (basement && (!entry || !world.stairs[0] || x0 * .01f < world.limits.right + 2))
+                return fail("o porão precisa de início e escada no térreo e 2 m de separação à direita");
+            holder = {};
+            world.limits = world.levels[basement] = {x0 * .01f, z0 * .01f, x1 * .01f, z1 * .01f};
             for (int j = 0; j < (z1 - z0) / step; j++)
                 for (int i = 0; i < (x1 - x0) / step; i++)
                     world.setTile(x0 / step + i, z0 / step + j,
                                   84 + (i / 2 * 13 + j / 2 * 57 + i / 2 * j / 2 * 7) % 8);
             room = true;
         } else if (word == "inicio") {
+            if (basement)
+                return fail("inicio deve ficar no térreo");
             float x, z, aim;
             if (!(in >> x >> z >> aim))
                 return fail("use inicio X Z OLHAR");
@@ -45,9 +51,20 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             entry = true;
         } else if (word == "piso") {
             int x, z, w, d, tone;
-            if (!(in >> x >> z >> w >> d >> tone))
+            if (!(in >> x >> z >> w >> d >> name))
                 return fail("use piso X Z LARGURA PROFUNDIDADE TOM");
-            if (x % step || z % step || w % step || d % step || w <= 0 || d <= 0 || tone < 0 || tone > 240)
+            const char *materials[] = {"grama", "madeira", "azulejo", "ardosia", "passadeira",
+                                       "tapete", "pedra", "cimento", "capacho"};
+            tone = -1;
+            for (int i = Lawn; i <= Mat; ++i)
+                if (name == materials[i - Lawn])
+                    tone = i, world.house = true;
+            if (tone < 0) {
+                std::istringstream number(name);
+                if (!(number >> tone) || !number.eof() || tone < 0 || tone > 240)
+                    return fail("piso desconhecido");
+            }
+            if (x % step || z % step || w % step || d % step || w <= 0 || d <= 0)
                 return fail("piso usa múltiplos de 50 e tom de 0 a 240");
             if (x < x0 || z < z0 || x + w > x1 || z + d > z1)
                 return fail("piso fora da sala");
@@ -76,6 +93,11 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                              : place(world, Kind(kind), x, z, int(turn), width, depth);
             if (!id)
                 return fail("o lugar está ocupado ou este móvel não aceita o ângulo");
+            if (kind == Stairs || kind == Steps) {
+                if (world.stairs[basement] || (kind == Steps) != basement)
+                    return fail("use uma escada de descer no térreo e uma de subir no porão");
+                world.stairs[basement] = id;
+            }
             auto b = world.get(id).box;
             constexpr float slack = .001f;
             if (b.x < world.limits.x - slack || b.z < world.limits.z - slack ||
@@ -119,5 +141,8 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
         return "cena sem sala";
     if (!entry)
         return "cena sem inicio";
+    if (world.stairs[0] && !world.stairs[1])
+        return "faltou a escada do porão";
+    world.selectLevel(0);
     return {};
 }

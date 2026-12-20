@@ -32,11 +32,11 @@ bool Carrier::reaches(const Items &items, const World &world, Place place) const
     if (place.kind == Place::Worn)
         return place.id == who;
     if (place.kind == Place::Floor)
-        return hypotf(place.x - x, place.z - z) <= floorReach && world.clearSight(x, z, place.x, place.z);
+        return hypotf(place.x - x, place.z - z) <= floorReach && world.clearReach(x, z, place.x, place.z);
     if (place.kind != Place::Furniture)
         return false;
     auto near = world.get(place.id).nearest(x, z);
-    return hypotf(near.x - x, near.z - z) <= furnitureReach && world.clearSight(x, z, near.x, near.z, place.id);
+    return hypotf(near.x - x, near.z - z) <= furnitureReach && world.clearReach(x, z, near.x, near.z, place.id);
 }
 Place Carrier::spot(const World &world) const {
     // A small spiral in front of the feet keeps dropped items apart.
@@ -47,7 +47,7 @@ Place Carrier::spot(const World &world) const {
     world.visit({px - .1f, pz - .1f, px + .1f, pz + .1f}, [&](ObjectId, const Fixture &o) {
         free = free && !(o.flags & Solid);
     });
-    return free && world.clearSight(x, z, px, pz) ? Place::floor(px, pz) : Place::floor(x, z);
+    return free && world.clearReach(x, z, px, pz) ? Place::floor(px, pz) : Place::floor(x, z);
 }
 Place Carrier::choose(const Items &items, const World &world, const Order &o, const char *&why) const {
     why = nullptr;

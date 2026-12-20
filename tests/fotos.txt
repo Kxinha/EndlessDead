@@ -131,3 +131,12 @@ inventario-barra --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=
 inventario-cinto-armas --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.2s 314,256; 0.3s 314,256"
 config-barra-rapida --tela hud --rolar 2000 --opcao quick_hidden=768 --opcao quick_empty=1
 barra-rapida-grande --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao quick_size=2 --opcao quick_opacity=50 --opcao quick_hidden=768
+
+# Escolha do mapa e a casa
+mapas --tela mapas
+casa --cena casa --zoom 79
+casa-janela --cena casa --pos -4.2,-2.3 --olhar 200 --zoom 145
+casa-porta --cena casa --trajeto "inicio -4.2 -0.7 180; 12 - 180 pegar; 60 - 180" --tela paineis --opcao hud_size=0
+casa-escada --cena casa --pos 1.5,-1.8 --olhar 180 --tela paineis --opcao hud_size=1
+casa-porao --cena casa --trajeto "inicio 1.5 -1.8 180; 12 - 180 pegar; 72 - 180" --tela paineis --opcao hud_size=2
+casa-volta --cena casa --trajeto "inicio 1.5 -1.8 180; 12 - 180 pegar; 72 - 180; 12 - 180 pegar; 72 - 0"

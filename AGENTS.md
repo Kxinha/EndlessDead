@@ -14,10 +14,10 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível e duas janelinhas na tela (barras e efeitos, escolhidas por olhinhos), habilidades (34, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), seleção de mapas em Jogar (Empty Tiles com a coluna, armário e itens originais, Casa com quintal e porão), inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível e duas janelinhas na tela (barras e efeitos, escolhidas por olhinhos), habilidades (34, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
-Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), regras das barras de status (a tela existe, nada as muda), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, efeito dos níveis de habilidade, leitura de livros, escolha de talentos, troca das outras teclas (só as dos inventários, da saúde e das habilidades mudam) e níveis de qualidade gráfica.
+Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), regras das barras de status (a tela existe, nada as muda), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, animação de rastejar, escolha de personagem no menu, efeito dos níveis de habilidade, leitura de livros, escolha de talentos, troca das outras teclas (só as dos inventários, da saúde e das habilidades mudam) e níveis de qualidade gráfica.
 
 ### Visão futura (não é autorização para fazer agora)
 Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks, LOD, veículos, roupas e armas no personagem, modos de jogo e persistência. Faça só o que for pedido. Não amplie uma tarefa por causa desta lista.
@@ -55,7 +55,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
 | `check_body` | malha fechada, guarda de boxe, cabeça no mouse, leitura dos GLB, `personagens.txt` e ossos ligados em qualquer movimento, em todo modelo listado e em corpos de outras proporções |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
-| `check_simulation` | cenas, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
+| `check_simulation` | cenas, portas, janelas, escada, acesso aos recipientes da casa, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
 | `check_items` | peso, volume, comprimento, pilhas, atalhos, tempos e 60 sequências de ordens ao acaso sem sumir nem duplicar item |
 | `check_health` | nomes únicos, lado certo de cada osso, ferimentos, vida e níveis dos efeitos |
 | `check_skills` | tabela, XP por nível, multiplicadores e o que dá XP ao se mover |
@@ -119,7 +119,9 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Cone de visão, sombras, memória | `src/vision.cpp` |
 | Shaders | `src/shaders/*.glsl` |
 | Números da bolha e da visão | `src/look.def` |
-| Sala, piso, móveis e ponto inicial | `assets/debug.txt`, lido por `src/scene.cpp` |
+| Mapas, pisos, móveis e ponto inicial | `assets/debug.txt` e `assets/casa.txt`, lidos por `src/scene.cpp` |
+| Sprites da casa, pisos e aviso de interação | `src/furniture.cpp` e `src/decor.cpp` |
+| Portas e escada | `Simulation::interaction` e `interact` em `src/simulation.h` |
 | Mundo e personagem sem janela, regras conferidas | `src/simulation.h` |
 | Opções de teste e trajetos | `src/launch.cpp`, `src/route.cpp` |
 | Recarga com o jogo aberto | `src/live.cpp` |
@@ -192,6 +194,10 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Mudar a sala:** edite `assets/debug.txt`, que explica o próprio formato. Não precisa recompilar. Para testar outra ideia, copie o arquivo e abra com `--cena arquivo.txt`.
 
+**Casa** (`--cena casa`). O térreo começa com `sala`. A linha `porao X Z X Z` inicia outra região retangular da mesma grade, pelo menos 2 m à direita do térreo. `descer` e `subir` são um par de móveis, um em cada andar. Deixe a saída livre 67 cm ao sul do centro da borda inferior. A tecla E (no trajeto, `pegar`) usa a porta ou escada mais próxima a até 1,25 m. Longe delas ainda faz o gesto. `world.limits` e a câmera seguem o andar, `Vision::changeFloor` guarda a memória do outro. IDs, inventário e estado das portas continuam. Vidro deixa ver e bloqueia movimento e alcance. Trocar de mapa no menu reinicia a partida. Escolher o mesmo mapa retoma a partida na sessão.
+
+**Arte da casa.** Os nomes de piso em `scene.cpp` seguem a ordem de `Surface` em `build.h`. Para uma peça nova, além do catálogo, desenhe em `Painter::draw`. `Room::loadDecor` cria uma textura por tipo e tamanho, com duas consecutivas para porta fechada e aberta. `Room::closeDecor` libera essas texturas. Confira com `--tela mapas`, `--cena casa --tela paineis` e os trajetos em `tests/fotos.txt`.
+
 **Ajustar bolha ou visão:** mude o número em `src/look.def`. Número novo: uma linha `LOOK(...)` lá e o uso no código.
 
 **Nova opção:** campo `int` em `Options`, uma linha em `fields` (`src/options.cpp`) e o controle na aba, em `src/menu.cpp`. Salvar, carregar, limitar e restaurar saem da tabela. Aplique o efeito onde for usado. Não mostre opção que não faz nada.
@@ -200,7 +206,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Cor de destaque:** nunca escreva laranja fixo. Use `c.accent` do `Canvas`, ou `accentOf(options)` fora dele, e `c.onAccent()` para texto por cima dela. `orange` é só para desenhos que não seguem o tema (ícones, gravidade de ferimento).
 
-**Ferir o personagem:** `simulation.health.hurt(BoneLayer, bone::Femur + 1, .8f)` (o `+ 1` é o lado esquerdo, e a força vai de 0 a 1). Só isso: o osso ou órgão pisca com contorno vermelho, a lista e a miniatura se atualizam. `heal` tira da lista. Falta criar: tipos de ferimento, sangramento, tratamento, efeito nos `stats` e morte. A conta da vida em `Health::recount` é provisória. Quando existir dano de verdade, tire o menu de teste (`HealthPage::drawMenu` e o botão direito em `drawWounds`) ou deixe-o só no Modo Debug.
+**Ferir o personagem:** `simulation.health.hurt(BoneLayer, bone::Femur + 1, .8f)` (o `+ 1` é o lado esquerdo, e a força vai de 0 a 1). Só isso: o osso ou órgão pisca com contorno vermelho, a lista e a miniatura se atualizam. `heal` tira da lista. Falta criar: tipos de ferimento, sangramento, tratamento, efeito nos `stats` e morte. A conta da vida em `Health::recount` é provisória. Quando existir dano de verdade, tire o menu de teste (`HealthPage::drawMenu` e o botão direito em `drawWounds`) ou deixe-o só em Empty Tiles.
 
 **Novo osso ou órgão:** osso e órgão são um nome em `src/health.h`, o texto em `src/health.cpp` (mesma ordem) e o desenho em `src/shapes.cpp` (metade esquerda do personagem, o espelho sai sozinho).
 
@@ -311,7 +317,7 @@ Antes de um pedido grande ou ambíguo, confirme com a pessoa o que ela quer ver 
 
 ## 9. Limitações e próximos passos possíveis
 
-- Cada cena é uma sala retangular de até 100 m por lado. Não há portas nem andares no formato. Outra parede externa ou janela ainda é desenhada em `Room::frame`.
+- Cada cena aceita um térreo e um porão, cada um com até 100 m por lado. Há uma única ligação por escada, sem movimento vertical contínuo. Janelas são fixas.
 - A textura da visão cobre uma região local (`Vision::init`). Num mundo grande ela precisa acompanhar a câmera, e a exploração deve ser salva por chunk.
 - `Items` é uma lista única e cada consulta percorre todos. Serve para uma sala. Num mundo grande, separe por chunk, como os objetos.
 - `World::unload` existe, mas não há carregamento automático nem gravação de chunks.

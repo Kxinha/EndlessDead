@@ -20,7 +20,7 @@ static const char help[] = R"(EndlessDead, opções de teste:
   --foto ARQUIVO.png   roda o trajeto, salva a imagem e fecha
   --fotos N            junta N momentos do trajeto na mesma imagem
   --tamanho LxA        tamanho da foto, padrão 1280x720
-  --tela NOME          jogo, paineis, inventario, saude, habilidades, inicio, geral, hud, video, controles, som ou debug
+  --tela NOME          jogo, paineis, inventario, saude, habilidades, inicio, mapas, geral, hud, video, controles, som ou debug
   --rato T             com --tela paineis, inventario, saude ou habilidades, mouse da foto: "0.2s 300,200; 0.3s 700,300 esq"
                        palavras: esq, dir, ctrl, shift, roda+, roda-
   --ferir LUGAR=N      ferimento de 0 a 1, como "Fêmur esquerdo=0.8" (repetível). Nomes em src/health.cpp
@@ -179,7 +179,7 @@ Launch::Launch(int count, char **args) {
         } else
             fail("Opção desconhecida: " + name);
     }
-    const char *screens[] = {"jogo", "paineis", "inventario", "saude", "habilidades", "inicio", "geral", "hud", "video", "controles", "som", "debug"};
+    const char *screens[] = {"jogo", "paineis", "inventario", "saude", "habilidades", "inicio", "mapas", "geral", "hud", "video", "controles", "som", "debug"};
     bool known = false;
     for (auto name : screens)
         known = known || screen == name;
@@ -255,9 +255,11 @@ int Launch::simulate() {
     Command c;
     while (route.next(c)) {
         float oldX = p.x, oldZ = p.z;
+        int level = game.world.level;
         game.step(c);
         now++;
-        walked += hypotf(p.x - oldX, p.z - oldZ);
+        if (level == game.world.level)
+            walked += hypotf(p.x - oldX, p.z - oldZ);
         top = std::max(top, p.speed);
         std::string error = game.check();
         if (!error.empty()) {

@@ -13,7 +13,7 @@ struct Box {
 struct Ground {
     float x, z;
 };
-enum Property : unsigned { Solid = 1, Opaque = 2, StopsShot = 4, Cutaway = 8 };
+enum Property : unsigned { Solid = 1, Opaque = 2, StopsShot = 4, Cutaway = 8, Glass = 16 };
 using ObjectId = unsigned;
 struct Fixture {
     Box box;    // Always the axis-aligned bounds, also for turned objects.
@@ -178,6 +178,15 @@ template <int Tiles = 32> class Grid {
   public:
     float maxRise() const { return tallest; }
     Box limits{-INFINITY, -INFINITY, INFINITY, INFINITY};
+    // Two disjoint regions share the object and item IDs. Only the active one is simulated and drawn.
+    Box levels[2]{};
+    ObjectId stairs[2]{};
+    int level = 0;
+    bool house = false;
+    void selectLevel(int n) {
+        level = n;
+        limits = levels[n];
+    }
     unsigned version() const { return revision; }
     size_t countChunks() const { return chunks.size(); }
     size_t countObjects() const { return objects.size() - 1 - freeIds.size(); } // slot 0 is "none"
@@ -194,6 +203,7 @@ template <int Tiles = 32> class Grid {
     }
     const Fixture &get(ObjectId id) const { return objects[id]; }
     void remember(ObjectId id) { objects[id].seen = true; }
+    void setVisual(ObjectId id, uint16_t visual) { objects[id].visual = visual; }
     void setOpen(ObjectId id, float open) { objects[id].open = open; }
     void setTile(int i, int j, uint16_t kind) {
         chunks[key(divFloor(i, Tiles), divFloor(j, Tiles))]
@@ -298,6 +308,9 @@ template <int Tiles = 32> class Grid {
     }
     bool clearSight(float x, float z, float tx, float tz, ObjectId ignore = 0) const {
         return hypotf(tx - x, tz - z) <= range && !trace(x, z, tx, tz, Opaque, ignore).id;
+    }
+    bool clearReach(float x, float z, float tx, float tz, ObjectId ignore = 0) const {
+        return !trace(x, z, tx, tz, Opaque | Glass, ignore).id;
     }
     void collide(float &x, float &z, float &vx, float &vz, float radius) const {
         visit({x - radius, z - radius, x + radius, z + radius}, [&](ObjectId, const Fixture &o) {

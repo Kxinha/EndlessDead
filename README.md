@@ -4,7 +4,14 @@ Vai desenvolver, com ou sem IA? Comece por [AGENTS.md](AGENTS.md).
 
 No Linux, execute ./Jogar.sh ou abra bin/EndlessDead64. Em Linux x86 de 32 bits, use bin/EndlessDead32. No Windows de 64 bits, abra bin/EndlessDead64.exe (testado no Windows 11 em máquina virtual, menu e atualização). Ao copiar o jogo, leve junto a pasta bin/assets. A pasta do executável deve permitir gravar settings.ini. Remover esse arquivo restaura os padrões.
 
-Escolha **Modo Debug**. Use **WASD** para se mover, **Shift** para correr e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. Segurar o **botão direito** põe em postura de combate: guarda alta, corpo voltado para o mouse, passo mais lento e sem correr. **C** agacha, **G** acena, **E** faz o gesto de pegar e **P** troca de personagem, para teste. Os **painéis no topo** da tela mostram seus itens e o que há em volta, **I** os esconde, **Tab** abre o inventário completo e **1 a 5** usam a barra rápida. **Esc** fecha o inventário ou volta ao menu. Para fechar, escolha **Sair** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
+Abra **Jogar** e escolha um mapa com o mouse ou com as setas e Enter.
+
+- **Empty Tiles** mantém a sala de testes original com a coluna, o armário e os itens.
+- **Casa** começa na sala de estar. Explore a cozinha e a sala de jantar, o quarto, o banheiro e o jardim. No corredor, ao lado do banheiro, a escada leva à lavanderia, à oficina e à despensa no porão. Use **E** perto de uma porta para abrir ou fechar. Afaste-se do vão para fechar. Na escada, use **E** para descer ou subir. As janelas deixam ver o outro lado, mas bloqueiam a passagem e o alcance das mãos.
+
+Cada andar lembra o que você já viu. Você leva seus itens ao mudar de andar. Voltar ao menu e escolher o mesmo mapa retoma a partida. Trocar de mapa ou sair do jogo descarta a partida atual.
+
+Use **WASD** para se mover, **Shift** para correr e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. Segurar o **botão direito** põe em postura de combate: guarda alta, corpo voltado para o mouse, passo mais lento e sem correr. **C** agacha, **G** acena, **E** longe das portas e escadas faz o gesto de pegar e **P** troca de personagem, para teste. Os **painéis no topo** da tela mostram seus itens e o que há em volta, **I** os esconde, **Tab** abre o inventário completo e **1 a 9 e 0** usam a barra rápida. **Esc** fecha o inventário ou volta ao menu. Para fechar, escolha **Sair** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
 
 O campo de visão horizontal tem 190° e parte da posição dos olhos projetada no piso. Em repouso, uma meia-volta de 180° termina em cerca de 0,50 s, incluindo o reposicionamento dos pés.
 
@@ -134,7 +141,7 @@ Os vídeos em capturas/ documentam versões anteriores.
 - A cabeça acompanha o ponteiro até 75° em relação ao peito e 40° para baixo. Um pescoço saudável gira [cerca de 73° para cada lado](https://link.springer.com/article/10.1186/s12998-018-0223-x) (146° no total) a [78°](https://experts.umn.edu/en/publications/normal-range-of-motion-of-the-cervical-spine-an-initial-goniometr/), conforme o estudo.
 - A postura de combate segue a do Project Zomboid, que é [mantida com o botão direito e tem velocidade própria](https://pzwiki.net/wiki/Nimble). Aqui ela é 20% mais lenta que o andar (`readyPace`, em `src/stance.h`), uma escolha nossa.
 - Custo medido em 19/12/2026 no PC de desenvolvimento, em um núcleo: 40 personagens por quadro gastam 0,83 ms com o corpo padrão (641 vértices) e 1,29 ms com o modelo de exemplo (986). O gasto acompanha os vértices. Falta medir em um Intel HD 4000 real. Repita com `bench_avatar`.
-- src/room.cpp interpola a câmera e a pose entre amostras de simulação, projeta o piso 2D, segue o jogador e desenha o corpo em câmera ortográfica. A memória visual vale para a sala durante a sessão. Tamanho da sala, móveis e ponto inicial vêm de assets/debug.txt.
+- src/room.cpp interpola a câmera e a pose entre amostras de simulação, projeta o piso 2D, segue o jogador e desenha o corpo em câmera ortográfica. A memória visual é separada por andar. Os mapas vêm de assets/debug.txt e assets/casa.txt. src/decor.cpp desenha os pisos da casa e src/furniture.cpp cria as texturas dos móveis ao carregar a cena.
 - src/world.h mantém tiles de piso, chunks e o índice espacial de objetos. src/cutaway.h consulta o campo visual e a linha de visão dos objetos.
 - src/scene.cpp lê as cenas em texto, descritas em assets/debug.txt. src/simulation.h reúne mundo e personagem sem janela, usado pelo jogo, pelos testes e por `--simular`.
 - src/items.cpp tem a lista de itens e as regras de espaço, src/carrier.cpp a fila de movimentos e a barra rápida, sem Raylib. src/panels.cpp e src/panels_draw.cpp fazem os painéis do topo, src/inventory.cpp a janela completa, com o retrato de src/portrait.cpp. Os dois só enviam ordens e dividem src/itemui.cpp e os desenhos de src/icons.cpp.
@@ -147,7 +154,7 @@ Os vídeos em capturas/ documentam versões anteriores.
 
 ## Grade e objetos
 
-As posições e caixas usam metros no plano XZ. Um tile de 50 cm tem um identificador de piso de 16 bits. Zero significa vazio. Hoje a sala usa o identificador como tom do piso. Um chunk de 32 × 32 tiles mede 16 × 16 m e gasta 2 KiB só para piso. Objetos ficam numa lista separada, indexada em setores de 4 × 4 m por referências. Um objeto cruzando divisas continua tendo uma só identidade e uma visita por consulta de área. Coordenadas negativas usam divisão para baixo.
+As posições e caixas usam metros no plano XZ. Um tile de 50 cm tem um identificador de piso de 16 bits. Zero significa vazio. Empty Tiles usa o identificador como tom do piso. A Casa usa materiais a partir de 241. Um chunk de 32 × 32 tiles mede 16 × 16 m e gasta 2 KiB só para piso. Objetos ficam numa lista separada, indexada em setores de 4 × 4 m por referências. Um objeto cruzando divisas continua tendo uma só identidade e uma visita por consulta de área. Coordenadas negativas usam divisão para baixo.
 
 Posicione móveis e construções com `place`, de src/build.h. Posições e tamanhos são centímetros inteiros, contados a partir do canto mínimo, e não dependem dos tiles do piso. `place` devolve zero se o espaço já estiver ocupado por outro objeto sólido. Giros ímpares trocam largura e profundidade. Largura e profundidade opcionais substituem as do catálogo. `snap` alinha a um passo qualquer, para um futuro editor, e nunca é obrigatório. Use uma parede longa em vez de vários segmentos: é um só objeto para colisão, sombra e desenho.
 

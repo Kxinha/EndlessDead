@@ -53,6 +53,8 @@ struct Hud {
         return save;
     }
     void draw(Room &room, Options &opts, Font font) {
+        if (!inventory.open && !room.typing)
+            room.prompt(opts, font);
         mini.draw(room, opts);
         status.draw(room, opts, font);
         panels.draw(room, opts, font);
@@ -75,7 +77,8 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     if (launch.screen == "inventario" || launch.screen == "saude" || launch.screen == "habilidades")
         hud.inventory.toggle(launch.screen == "saude" ? Inventory::BodyPage : launch.screen == "inventario" ? Inventory::ItemsPage : Inventory::SkillsPage);
     const bool holding = hud.inventory.open || launch.screen == "paineis";
-    Screen screen = launch.screen == "jogo" || holding ? Debug : launch.screen == "inicio" ? Home : Settings;
+    Screen screen = launch.screen == "jogo" || holding ? Debug : launch.screen == "inicio" ? Home :
+                    launch.screen == "mapas" ? Maps : Settings;
     for (int i = 0; i < TabCount; i++)
         if (launch.screen == tabs[i])
             menu.open(Tab(i), opts);
@@ -218,6 +221,7 @@ int main(int count, char **args) {
             launch.code = 1;
         menu.quit = true;
     }
+    std::string current = launch.sceneFile;
     while (!menu.quit && !WindowShouldClose()) {
         if (focused != IsWindowFocused()) {
             focused = !focused;
@@ -252,8 +256,27 @@ int main(int count, char **args) {
                 else
                     room.carrier.cancel();
             }
-        } else
+        } else {
             changed = menu.draw(screen, opts);
+            if (screen == Debug) {
+                std::string path = launch.assets + (menu.house ? "/casa.txt" : "/debug.txt");
+                if (path != current) {
+                    std::string text;
+                    menu.mapError = readText(path, text) ? room.open(text) : "Não foi possível abrir " + path;
+                    if (menu.mapError.empty()) {
+                        current = live.scene = path;
+                        hud.close();
+                        hud = Hud{};
+                        room.health = {};
+                        room.condition = {};
+                        room.skills = {};
+                        room.practice = 0;
+                        room.crouching = room.sprinting = false;
+                    } else
+                        screen = Maps;
+                }
+            }
+        }
         // Brightness previews while its slider moves.
         drawBrightness(screen == Settings ? menu.draft.brightness : opts.brightness);
         // The indicators would cover the tabs.
@@ -274,6 +297,7 @@ int main(int count, char **args) {
         launch.code = 1;
     diagnostics.stop();
     hud.close();
+    room.closeDecor();
     room.vision.close();
     room.avatar.close();
     room.cast.close();

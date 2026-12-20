@@ -2,9 +2,11 @@
 #include "options.h"
 #include "raylib.h"
 #include "updater.h"
-enum Screen { Home, Settings, Debug };
+enum Screen { Home, Maps, Settings, Debug };
 struct Menu {
     Font title, ui;
+    bool house = false;
+    std::string mapError;
     Options draft;
     bool quit = false, restart = false; // restart: quit and open the updated game
     Updater *updater = nullptr;

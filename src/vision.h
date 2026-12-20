@@ -8,6 +8,8 @@
 struct Vision {
     static constexpr float remembered = .6f; // Default light on explored places out of view.
     RenderTexture2D memory{}, shadow{};
+    RenderTexture2D otherMemory{}; // Kept while exploring the other floor.
+    void changeFloor(Box region);
     int shadowLoc, depthLoc;
     unsigned lastRevision = 0;
     Shader shader{}, obstacle{};

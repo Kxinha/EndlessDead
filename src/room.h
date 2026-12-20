@@ -12,10 +12,14 @@ struct Room : Simulation {
     std::string who; // Name of the character.
     float cameraX = 0, cameraZ = 0, previousX = 0, previousZ = 0, zoom = 1, target = 1, acc = 0;
     Vision vision;
-    std::vector<Texture2D> sprites; // Non-owning, shared by visual ID.
+    std::vector<Texture2D> sprites; // Shared by pieces of the same type and size.
+    void loadDecor();
+    void closeDecor();
+    void drawSurface(int tx, int tz, int tone, float tilt) const;
+    void prompt(const Options &options, Font font) const;
     DrawOrder visible;
     bool sprinting = false; // Only for the Shift toggle.
-    bool crouching = false;
+    bool crouching = false, usePressed = false;
     // Set by the inventory window: the mouse is over it, or the keyboard is writing in it.
     bool covered = false, typing = false;
     ItemId marked = 0; // Item on the floor to outline.

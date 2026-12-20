@@ -246,7 +246,8 @@ void Vision::drawObject(float tilt, const Fixture &item, bool inView, Texture2D 
     float dim = inView ? 1.f : explored;
     SetShaderValue(obstacle, projectionLoc, box, SHADER_UNIFORM_VEC4);
     SetShaderValue(obstacle, dimLoc, &dim, SHADER_UNIFORM_FLOAT);
-    float cutaway = item.flags & Cutaway ? 1.f : 0.f;
+    // Glass is already transparent. Keep the thin frame legible, without weakening the player bubble.
+    float cutaway = item.flags & Glass ? .52f : item.flags & Cutaway ? 1.f : 0.f;
     SetShaderValue(obstacle, cutawayLoc, &cutaway, SHADER_UNIFORM_FLOAT);
     BeginShaderMode(obstacle);
     SetShaderValueTexture(obstacle, objectShadow, shadow.texture);
@@ -255,12 +256,30 @@ void Vision::drawObject(float tilt, const Fixture &item, bool inView, Texture2D 
                    {box[0], box[1] * tilt, box[2], box[3] * tilt}, {}, 0, WHITE);
     EndShaderMode();
 }
+void Vision::changeFloor(Box region) {
+    std::swap(memory, otherMemory);
+    UnloadRenderTexture(shadow);
+    if (!memory.id) {
+        init(region);
+        return;
+    }
+    area = region;
+    shadow = LoadRenderTexture(memory.texture.width, memory.texture.height);
+    SetTextureFilter(shadow.texture, TEXTURE_FILTER_BILINEAR);
+    SetTextureWrap(shadow.texture, TEXTURE_WRAP_CLAMP);
+    prepare();
+}
 void Vision::resize(Box region) {
+    if (otherMemory.id)
+        UnloadRenderTexture(otherMemory);
+    otherMemory = {};
     UnloadRenderTexture(shadow);
     UnloadRenderTexture(memory);
     init(region);
 }
 void Vision::close() {
+    if (otherMemory.id)
+        UnloadRenderTexture(otherMemory);
     UnloadShader(shader);
     UnloadShader(obstacle);
     UnloadRenderTexture(shadow);

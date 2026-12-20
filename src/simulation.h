@@ -35,13 +35,55 @@ struct Simulation {
     int practice = 0; // Steps until the next XP.
     float before = 0; // Speed before the last step.
 
+    bool pressing = false, usingFixture = false;
+    ObjectId interaction() const {
+        const float x = player.x, z = player.z;
+        float best = 1.25f;
+        ObjectId found = 0;
+        world.visit({x - best, z - best, x + best, z + best}, [&](ObjectId id, const Fixture &o) {
+            if (o.piece != Door + 1 && id != world.stairs[world.level])
+                return;
+            const auto p = o.nearest(x, z);
+            float distance = hypotf(p.x - x, p.z - z);
+            if (distance < best && world.clearReach(x, z, p.x, p.z, id))
+                found = id, best = distance;
+        });
+        return found;
+    }
+    bool inDoor(const Fixture &door) const {
+        auto p = door.nearest(player.x, player.z);
+        return hypotf(p.x - player.x, p.z - player.z) < player.stance(&StanceInfo::radius);
+    }
+    void interact(ObjectId id) {
+        auto o = world.get(id);
+        if (o.piece == Door + 1) {
+            if (!(o.flags & Solid) && inDoor(o))
+                return;
+            o.flags = o.flags & Solid ? unsigned(Cutaway) : catalog[Door].flags;
+            world.replace(id, o); // Invalidates the shadow mask, keeping the same ID.
+        } else if (id && id == world.stairs[world.level]) {
+            const auto &other = world.get(world.stairs[1 - world.level]);
+            carrier.cancel();
+            start(other.center().x, other.box.front + .67f, 0);
+        }
+    }
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.
     void start(float x, float z, float aim) {
+        if (world.stairs[1])
+            world.selectLevel(x >= world.levels[1].x);
         player = standing(Stats(player.stats), x, z, aim);
     }
     void step(const Command &c) {
+        if (c.action == PickUp && !pressing) {
+            ObjectId target = interaction();
+            usingFixture = target != 0;
+            if (target)
+                interact(target);
+        }
+        pressing = c.action == PickUp;
         before = player.speed;
-        player.step(c.x, c.z, c.aim * pi / 180, c.run, &world, {c.stance, c.action, c.reach, c.ready});
+        player.step(c.x, c.z, c.aim * pi / 180, c.run, &world,
+                    {c.stance, pressing && usingFixture ? NoAction : c.action, c.reach, c.ready});
         carrier.step(items, world, player.x, player.z, player.angle);
         if (++practice >= 120) {
             practice = 0;

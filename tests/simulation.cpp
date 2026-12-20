@@ -14,7 +14,113 @@ static std::string sceneError(const std::string &text) {
     Start start;
     return readScene(text, world, start);
 }
+// Walkable grid for the house only. Check with the player radius, not just the tile centre.
+static void checkAccess(Simulation &game) {
+    auto &world = game.world;
+    Box b = world.limits;
+    int width = lroundf((b.right - b.x) * 10), depth = lroundf((b.front - b.z) * 10);
+    std::vector<char> visited(width * depth);
+    std::vector<int> queue;
+    auto tryStep = [&](int i, int j) {
+        int index = i + width * j;
+        if (i < 4 || j < 4 || i > width - 4 || j > depth - 4 || visited[index])
+            return;
+        visited[index] = 1;
+        float x = b.x + i * .1f, z = b.z + j * .1f, a = x, c = z, vx = 0, vz = 0;
+        world.collide(a, c, vx, vz, stanceTable[Standing].radius);
+        if (fabsf(x - a) + fabsf(z - c) < .001f)
+            queue.push_back(index);
+    };
+    std::vector<ObjectId> doors, containers;
+    world.visit(b, [&](ObjectId id, const Fixture &o) {
+        if (o.piece == Door + 1)
+            doors.push_back(id);
+        if (Carrier::storage(world, Place::furniture(id)).litres)
+            containers.push_back(id);
+    });
+    for (auto id : doors)
+        game.interact(id);
+    tryStep(lroundf((game.player.x - b.x) * 10), lroundf((game.player.z - b.z) * 10));
+    bool stairs = false;
+    for (size_t n = 0; n < queue.size(); ++n) {
+        int i = queue[n] % width, j = queue[n] / width;
+        auto &c = game.carrier;
+        c.x = game.player.x = b.x + i * .1f;
+        c.z = game.player.z = b.z + j * .1f;
+        stairs |= game.interaction() == world.stairs[world.level];
+        containers.erase(
+            std::remove_if(containers.begin(), containers.end(),
+                           [&](ObjectId id) { return c.reaches(game.items, world, Place::furniture(id)); }),
+            containers.end());
+        tryStep(i - 1, j);
+        tryStep(i + 1, j);
+        tryStep(i, j - 1);
+        tryStep(i, j + 1);
+    }
+    assert(stairs && containers.empty());
+}
+static void house() {
+    Simulation game;
+    Start entry;
+    auto &world = game.world;
+    assert(readScene(file("assets/casa.txt"), world, entry, &game.items).empty());
+    game.start(entry.x, entry.z, entry.aim);
+    assert(game.check().empty() && game.items.check().empty());
+    assert(!world.clearSight(-4.2f, -.8f, -4.2f, -2.4f));
+    assert(world.clearSight(-6, -5, -6, -7) && !world.clearReach(-6, -5, -6, -7));
+    assert(world.trace(-6, -5, -6, -7, Solid).id);
+    assert(!world.clearSight(-5, -5, -5, -7));
+    Command use;
+    use.action = PickUp;
+    game.start(-4.2f, -.8f, 180);
+    auto door = game.interaction();
+    assert(door && world.get(door).piece == Door + 1);
+    for (int i = 0; i < 12; ++i)
+        game.step(use);
+    assert(!(world.get(door).flags & Solid) && world.clearSight(-4.2f, -.8f, -4.2f, -2.4f));
+    game.start(-4.2f, -1.6f, 180);
+    game.step({});
+    game.step(use);
+    assert(!(world.get(door).flags & Solid));
+    game.start(-4.2f, -2.4f, 0);
+    game.step({});
+    game.step(use);
+    assert(world.get(door).flags & Opaque);
+    // Hold the direction key against the closed front door, then open it and walk through.
+    game.start(0, 5, 0);
+    Command walk;
+    walk.z = 1;
+    for (int i = 0; i < 120; ++i)
+        game.step(walk);
+    assert(game.player.z < 5.51f);
+    game.step(use);
+    for (int i = 0; i < 120; ++i)
+        game.step(walk);
+    assert(game.player.z > 6.5f && game.check().empty());
+    game.step(use);
+    assert(!world.clearSight(0, 5, 0, 7));
+    game.start(1.5f, -1.8f, 180);
+    game.step({});
+    auto boots = game.items.worn(Feet, 0);
+    assert(boots);
+    for (int i = 0; i < 12; ++i)
+        game.step(use);
+    assert(world.level == 1 && game.check().empty());
+    assert(game.interaction() == world.stairs[1]);
+    game.step({});
+    game.step(use);
+    assert(world.level == 0 && game.check().empty() && game.items.worn(Feet, 0) == boots);
+    assert(world.get(door).flags & Opaque);
+    game.start(entry.x, entry.z, entry.aim);
+    checkAccess(game);
+    game.start(1.5f, -1.8f, 180);
+    game.step({});
+    game.step(use);
+    assert(world.level == 1);
+    checkAccess(game);
+}
 int main() {
+    house();
     // Scenes: the two files load, and mistakes name their line.
     std::string scenes[] = {file("assets/debug.txt"), file("tests/cenas/moveis.txt")};
     for (auto &text : scenes)

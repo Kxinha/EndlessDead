@@ -5,6 +5,7 @@
 #include "menu.h"
 #include "minihealth.h"
 #include "panels.h"
+#include "statushud.h"
 #include "rlgl.h"
 #include "room.h"
 // Blending over the finished frame keeps black pixels black and needs no extra buffer.
@@ -25,6 +26,7 @@ static void drawBrightness(int percent) {
 // Everything over the game that uses the mouse.
 struct Hud {
     MiniHealth mini;
+    StatusHud status;
     Panels panels;
     Inventory inventory;
 
@@ -32,20 +34,25 @@ struct Hud {
     bool input(Room &room, Options &opts, const Pointer &mouse, float elapsed, bool keyboard) {
         bool save = inventory.input(room, opts, mouse, elapsed, keyboard);
         save |= mini.input(opts, mouse, !inventory.covers() && !panels.covers());
-        if (mini.clicked())
+        save |= status.input(room, opts, mini.covers() ? Pointer{} : mouse, !inventory.covers() && !panels.covers());
+        if (mini.clicked() || status.clicked())
             inventory.toggle(Inventory::BodyPage);
-        save |= panels.input(room, opts, mini.covers() ? Pointer{} : mouse, elapsed, !inventory.open, keyboard);
-        room.covered = inventory.covers() || panels.covers() || mini.covers();
+        const bool small = mini.covers() || status.covers();
+        save |= panels.input(room, opts, small ? Pointer{} : mouse, elapsed, !inventory.open, keyboard);
+        room.covered = inventory.covers() || panels.covers() || small;
         room.typing = inventory.writing();
-        if (mouse.pressed && !inventory.open && !room.covered)
+        // A click on a container opens it, as in Project Zomboid, but not in the combat stance.
+        if (mouse.pressed && !inventory.open && !room.covered && !room.aiming && room.player.ready < .1f)
             panels.reveal(room.pick(mouse.at));
         room.marked = inventory.open ? inventory.pointed() : panels.pointed();
         room.outlined[0] = inventory.open ? inventory.chosenFurniture() : panels.shown();
         room.outlined[1] = inventory.open ? inventory.touchedFurniture() : panels.touched();
+        room.aroundCount = inventory.open ? 0 : panels.around(room.around, 16);
         return save;
     }
     void draw(Room &room, Options &opts, Font font) {
         mini.draw(room, opts);
+        status.draw(room, opts, font);
         panels.draw(room, opts, font);
         inventory.draw(room, room.avatar, mini.anatomy, opts, font);
     }

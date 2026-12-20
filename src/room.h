@@ -20,6 +20,9 @@ struct Room : Simulation {
     bool covered = false, typing = false;
     ItemId marked = 0; // Item on the floor to outline.
     ObjectId outlined[2] = {}; // Furniture: the container on show and the one under the mouse.
+    ObjectId around[16] = {};  // Also lit: every container in reach, while the tab of all of them is on show.
+    int aroundCount = 0;
+    bool aiming = false;       // Right button held over the game: clicks do not open containers.
     Route *replay = nullptr, *record = nullptr; // Non-owning. Replay replaces the live input until it ends.
     // Replaces the world with a scene. On error keeps the current one and returns the reason.
     std::string open(const std::string &scene);

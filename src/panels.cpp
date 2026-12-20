@@ -11,8 +11,21 @@ ObjectId Panels::shown() const {
     const Side &s = sides[1];
     return on && s.visible && !s.collapsed && s.place.kind == Place::Furniture ? s.place.id : 0;
 }
+int Panels::around(ObjectId *out, int most) const {
+    const Side &s = sides[1];
+    int n = 0;
+    if (on && s.visible && !s.collapsed && s.place.kind == Place::Nearby)
+        for (const Button &b : s.buttons)
+            if (b.place.kind == Place::Furniture && n < most)
+                out[n++] = b.place.id;
+    return n;
+}
 bool Panels::belongs(const Simulation &game, const Item &item, const Place &place) const {
     const uint32_t who = game.carrier.who;
+    if (place.kind == Place::Nearby) // The tabs of everything.
+        return !game.items.onBody(item.place, who) && game.carrier.reaches(game.items, game.world, item.place);
+    if (place.kind == Place::Body && !place.slot)
+        return game.items.onBody(item.place, who);
     if (place.kind == Place::Floor)
         return item.place.kind == Place::Floor && game.carrier.reaches(game.items, game.world, item.place);
     if (place.kind != Place::Body)
@@ -27,9 +40,11 @@ void Panels::findButtons(const Simulation &game) {
     const Items &items = game.items;
     const Carrier &me = game.carrier;
     auto &mine = sides[0].buttons, &loot = sides[1].buttons;
-    const bool alone = loot.size() <= 1;
+    const bool alone = loot.size() <= 2;
     mine.clear(), loot.clear();
+    mine.push_back({bodyPlace, "Tudo", BodyIcon, weight, Items::carryLimit});
     mine.push_back({Place::pockets(), "Inventário", BodyIcon, weight, Items::carryLimit});
+    loot.push_back({nearbyPlace, "Tudo ao alcance", FloorIcon, 0, 0});
     auto bag = [&](std::vector<Button> &list, ItemId id, const Item &item) {
         const ItemType &t = itemTypes[item.type];
         list.push_back({Place::inside(id), t.name, item.type, items.held(Place::inside(id)), t.capacity});
@@ -52,13 +67,17 @@ void Panels::findButtons(const Simulation &game) {
             loot.push_back({p, catalog[f.piece - 1].title, FurnitureIcon, items.held(p), s.litres});
     });
     loot.push_back({floorPlace, "Chão", FloorIcon, onFloor, 0});
+    items.each([&](ItemId id, const Item &item) { // Kilograms of everything around, counted once.
+        if ((item.place.kind == Place::Floor || item.place.kind == Place::Furniture) && belongs(game, item, nearbyPlace))
+            loot[0].litres += items.kg(id);
+    });
     // Turning to a container shows it, as long as nothing is being done with the mouse.
     const int angle = int(lroundf(me.angle / (pi / 4))) & 7;
     const Button *faced = nullptr;
     if (angle != seenAngle && drag == Nothing && !menu.item) {
         float ax = me.x + sinf(me.angle) * .75f, az = me.z + cosf(me.angle) * .75f, best = .45f;
         for (const Button &b : loot) {
-            if (b.place.kind == Place::Floor)
+            if (b.place.kind == Place::Floor || b.place.kind == Place::Nearby)
                 continue;
             Ground g{};
             if (b.place.kind == Place::Furniture)
@@ -76,7 +95,7 @@ void Panels::findButtons(const Simulation &game) {
         for (size_t i = 0; i < s.buttons.size(); i++)
             if (s.buttons[i].place.same(s.place))
                 at = int(i);
-        if (&s == &sides[1] && alone && loot.size() > 1)
+        if (&s == &sides[1] && alone && loot.size() > 2)
             at = 0;
         if (&s == &sides[1] && faced)
             at = int(faced - loot.data());
@@ -377,7 +396,7 @@ void Panels::openMenu(const Simulation &game, int side, int row, ItemId item) {
     const Item &it = *game.items.get(item);
     for (const Side &each : sides)
         for (const Button &b : each.buttons)
-            if (b.place.kind != Place::Floor && !belongs(game, it, b.place) && !(side == 1 && each.place.same(b.place)))
+            if (b.place.kind != Place::Floor && !everything(b.place) && !belongs(game, it, b.place) && !(side == 1 && each.place.same(b.place)))
                 menu.targets.push_back({b.place, b.name});
 }
 // The container on show at the other side has some of these.

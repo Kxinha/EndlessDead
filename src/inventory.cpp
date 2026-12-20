@@ -880,7 +880,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
         float top = win.y + headH + 4, tall = win.height - headH - footH - 8, half = (win.width - wornW - 14) / 2;
         if (page == BodyPage) {
             const float items = std::clamp(win.width * .24f, 236.f, 380.f), body = win.width - items - 14;
-            health.draw(game, c, anatomy, mouse, {win.x + 4, top, body, tall}, scale);
+            health.draw(game, c, anatomy, mouse, {win.x + 4, top, body, tall}, scale, o, changed);
             drawHealing(game, c, o, {win.x + body + 10, top, items, tall}, scale);
             DrawRectangleRec({win.x + body + 6, top, c.line, tall}, edge);
         } else if (page == SkillsPage)

@@ -45,6 +45,15 @@ constexpr Field fields[] = {
     {"health_x", &Options::healthX, -1, 4000, Interface},
     {"health_y", &Options::healthY, 0, 1000, Interface},
     {"health_pinned", &Options::healthPinned, 0, 1, Interface},
+    {"bars_x", &Options::barsX, -1, 4000, Interface},
+    {"bars_y", &Options::barsY, 0, 1000, Interface},
+    {"bars_pinned", &Options::barsPinned, 0, 1, Interface},
+    {"bars_hidden", &Options::barsHidden, 0, 16383, Interface},
+    {"bars_dropped", &Options::barsDropped, 0, 1, Interface},
+    {"moods_x", &Options::moodsX, -1, 4000, Interface},
+    {"moods_y", &Options::moodsY, 0, 1000, Interface},
+    {"moods_pinned", &Options::moodsPinned, 0, 1, Interface},
+    {"moods_hidden", &Options::moodsHidden, 0, 16383, Interface},
     {"monitor", &Options::monitor, 0, 31, Video},
     {"mode", &Options::mode, 0, 2, Video},
     {"resolution", &Options::res, 0, sizeCount - 1, Video},
@@ -154,7 +163,8 @@ void Options::resizeHud(int size) {
     hudSize = size;
     const struct {
         int &x, &y, w;
-    } windows[] = {{inventoryX, inventoryY, inventoryW}, {packX, packY, packW}, {lootX, lootY, lootW}, {healthX, healthY, int(miniHealthW)}};
+    } windows[] = {{inventoryX, inventoryY, inventoryW}, {packX, packY, packW}, {lootX, lootY, lootW}, {healthX, healthY, int(miniHealthW)},
+                  {barsX, barsY, 180}, {moodsX, moodsY, 42}};
     for (auto &at : windows) {
         if (at.x >= 0) // Not centred.
             at.x = std::max(0, int(roundf((at.x + at.w * .5f) * k - at.w * .5f)));

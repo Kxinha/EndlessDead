@@ -146,6 +146,12 @@ const std::vector<int> &places() {
 }
 } // namespace
 
+void drawListIcon(float x, float y, Color accent, float alpha) {
+    for (int k = 0; k < 3; k++) {
+        DrawRectangleRec({x - 10, y + 5 + k * 6.f, 3, 3}, Fade(accent, alpha));
+        DrawRectangleRec({x - 4, y + 5 + k * 6.f, 14, 3}, Fade(paper, alpha));
+    }
+}
 void drawIcon(int kind, float x, float y, float size, float alpha) {
     const float u = size / 32;
     const int at = places()[kind + 3 + Slots + need::Count + viewCount];

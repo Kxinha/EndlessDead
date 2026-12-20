@@ -9,3 +9,4 @@ constexpr int slotIcon(int slot) { return -4 - slot; } // Grey shape of an empty
 constexpr int needIcon(int need) { return slotIcon(Slots) - need; } // Of src/condition.h.
 constexpr int viewIcon(int view) { return needIcon(need::Count) - view; } // Tabs of the body, of HealthPage::View.
 void drawIcon(int kind, float x, float y, float size, float alpha = 1);
+void drawListIcon(float x, float y, Color accent, float alpha); // "Everything": three lines, centred on x.

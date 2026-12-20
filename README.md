@@ -22,6 +22,8 @@ São dois, com os mesmos itens: os painéis do topo, para o dia a dia, e a janel
 
 ### Painéis do topo
 
+A primeira aba de cada painel é "Tudo": tudo o que você tem, e tudo ao alcance. Os móveis ao alcance ficam contornados na cor do tema, e clicar num deles no jogo o abre no painel (menos segurando o botão direito).
+
 Seguem o funcionamento dos painéis do Project Zomboid, com desenhos próprios. O da esquerda é seu, o da direita é o que está em volta. Fora de uso, só o título aparece: passe o mouse nele para abrir. Fecha 2 segundos depois de o mouse sair, ou na hora ao clicar fora ou entrar em postura de combate.
 
 | Ação | Como |
@@ -67,6 +69,8 @@ Cada quadrado em volta do personagem mostra o item principal daquela parte, e os
 Cada item tem peso, volume e comprimento. O corpo leva até 45 kg ao todo. Cada recipiente tem litros e uma abertura: a espingarda, de 115 cm, não entra na mochila, e vai no ombro ou nas mãos. Uma mochila dentro de outra ocupa o próprio volume mais o do conteúdo. Mover leva de cerca de 0,4 s a 4 s: a conta, com peso, volume, comprimento e acesso ao recipiente, fica em `Carrier::seconds`. Afastar-se ou apertar Esc cancela. Ainda não há uso dos itens, e o peso ainda não muda o movimento.
 
 ## Saúde
+
+Na tela de saúde, o olhinho ao lado de cada barra e no canto de cada quadrado de efeito escolhe o que aparece nas duas janelinhas do jogo (barras e efeitos, que movem, fixam e abrem a saúde com um clique). "Na tela, só as caídas" mostra só as barras que perderam a primeira secção.
 
 **H** abre a tela de saúde. Ela também abre pela aba **Saúde**, em cima da janela do **Tab**, e com um clique na miniatura do corpo no canto superior direito. A miniatura pode ser arrastada e fixada com o alfinete, e segue o tamanho da HUD.
 

@@ -14,7 +14,7 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível, habilidades (34, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), uma sala de teste ("Modo Debug") com uma coluna, um armário e itens, inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível e duas janelinhas na tela (barras e efeitos, escolhidas por olhinhos), habilidades (34, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
 Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), regras das barras de status (a tela existe, nada as muda), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, interiores, animação de rastejar, escolha de personagem no menu, efeito dos níveis de habilidade, leitura de livros, escolha de talentos, troca das outras teclas (só as dos inventários, da saúde e das habilidades mudam) e níveis de qualidade gráfica.
@@ -145,6 +145,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | O que dá XP ao se mover | `Simulation::practise`, em `src/simulation.h` |
 | Aba Habilidades (K) | `src/skillpage.h`, `src/skillpage.cpp` |
 | Miniatura do corpo na tela | `src/minihealth.h`, `src/minihealth.cpp` |
+| Janelinhas de barras e de efeitos na tela | `src/statushud.h`, `src/statushud.cpp` |
 | Retrato do personagem na janela (Tab) | `src/portrait.h`, `src/portrait.cpp` |
 | Lugares do corpo e suas camadas | `Slot` e `wearGroups` em `src/items.h` e `src/items.cpp` |
 | Menu do item, textos e medidas comuns aos dois | `src/itemui.h`, `src/itemui.cpp` |
@@ -278,6 +279,8 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Tamanho da HUD:** três opções, Small (70%), Normal (85%, padrão) e Large (100%), em Configurações, HUD (`hudSizes` em `src/options.h`). Os nomes em inglês foram pedidos assim. Toda HUD nova segue isso. Menu e configurações não são HUD. Em telas pequenas a redução para em 0,7 pixel por unidade, para o texto continuar legível.
 - **Abas da lista "Você carrega"** (janela do Tab): a primeira é sempre tudo, a segunda é sempre só o inventário do personagem (vestido, mãos e bolsos das roupas) e depois vem uma por bolsa equipada (`isBag`: mochila, pochete, cinto ou bolsa nas mãos). Soltar um item numa aba guarda nela. As três colunas começam alinhadas abaixo das abas. A lista "Perto de você" segue a mesma lógica: tudo ao alcance, chão, um por móvel e um por bolsa no chão. A aba "tudo" fica sempre à vista, e as outras rolam (setas, roda do mouse ou arrastando um item até a seta) quando não cabem.
 - **Cor do tema:** uma só para HUD, menu e configurações, guardada como matiz, saturação e brilho. O brilho mínimo é 40%, para não sumir no fundo preto.
+- **Aba Tudo nos painéis do topo:** é a primeira de cada faixa e a padrão. Em "meus itens" mostra tudo o que o personagem tem (`bodyPlace`), no saque tudo ao alcance (`nearbyPlace`). Os móveis ao alcance ficam contornados na cor do tema (`Room::around`, preenchido por `Panels::around`). Clicar num móvel no jogo abre-o no painel, só fora da postura de combate (`room.aiming`, que lê o mouse real).
+- **Janelinhas de status e efeitos:** movem e fixam como a miniatura, e clicar abre a Saúde. Na tela de saúde, o olhinho de cada barra (`barsHidden`) e de cada quadrado de efeito (`moodsHidden`) escolhe o que aparece. "Na tela, só as caídas" (`barsDropped`) mostra só as barras abaixo da primeira secção, e vale junto com os olhinhos. Somem quando não há nada para mostrar.
 - **Barra rápida** guarda atalhos: o item fica no recipiente dele, e isso define o tempo para sacá-lo. A tecla põe nas mãos ou devolve.
 - **Sliders** andam de 1 em 1.
 

@@ -50,10 +50,7 @@ void Inventory::drawFilters(const Canvas &c, Panel &panel, Rectangle a, float sc
             DrawRectangleRec({r.x, r.y, r.width, 2}, c.accent);
         const float x = r.x + r.width / 2, y = r.y + 4, alpha = active || over ? 1 : .6f;
         if (!f.place.kind) // A list.
-            for (int k = 0; k < 3; k++) {
-                DrawRectangleRec({x - 10, y + 5 + k * 6.f, 3, 3}, Fade(c.accent, alpha));
-                DrawRectangleRec({x - 4, y + 5 + k * 6.f, 14, 3}, Fade(paper, alpha));
-            }
+            drawListIcon(x, y, c.accent, alpha);
         else
             drawIcon(f.icon, x - 12, y, 24, alpha);
         if (!over)

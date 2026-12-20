@@ -45,6 +45,7 @@ std::string Room::open(const std::string &scene) {
     carrier = {};
     marked = 0;
     outlined[0] = outlined[1] = 0;
+    aroundCount = 0;
     if (vision.shader.id)
         vision.resize(world.limits);
     start(entry.x, entry.z, entry.aim);
@@ -106,12 +107,13 @@ ObjectId Room::pick(Vector2 screen) const {
     return found;
 }
 void Room::drawOutlines(Color accent) const {
-    for (int i : {1, 0}) {
-        if (!outlined[i])
+    for (int i = -aroundCount; i < 2; i++) {
+        const ObjectId id = i < 0 ? around[-1 - i] : outlined[1 - i];
+        if (!id || (i < 0 && (id == outlined[0] || id == outlined[1])))
             continue;
-        const Fixture &o = world.get(outlined[i]);
+        const Fixture &o = world.get(id);
         Rectangle r{o.box.x, (o.box.z - o.rise) * tilt, o.box.right - o.box.x, (o.box.front - o.box.z + o.rise) * tilt};
-        Color color = i ? WHITE : accent;
+        Color color = i == 0 ? WHITE : accent;
         DrawRectangleRec(r, Fade(color, .12f));
         DrawRectangleLinesEx(r, 2.5f / ground.zoom, color);
     }
@@ -132,6 +134,7 @@ void Room::frame(float elapsed, const Options &options) {
     if (!options.sprintToggle || (!inputX && !inputZ))
         sprinting = false;
     bool ready = !covered && IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
+    aiming = ready;
     sprint = (options.sprintToggle ? sprinting : sprint) && !ready;
     if (hit(KEY_C))
         crouching = !crouching;

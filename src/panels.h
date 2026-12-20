@@ -16,6 +16,8 @@ struct Panels {
     // Furniture to outline: the container on show and the one under the mouse in the strip.
     ObjectId shown() const;
     ObjectId touched() const { return on ? under : 0; }
+    // With the tab of everything around on show: every piece of furniture in reach. Returns how many.
+    int around(ObjectId *out, int most) const;
 
   private:
     enum Sorting { NameUp, NameDown, KindUp, KindDown, KgUp, KgDown };
@@ -86,6 +88,7 @@ struct Panels {
     float seenX = 0, seenZ = 0, weight = 0;
     int seenAngle = 99;
 
+    static bool everything(const Place &p) { return p.kind == Place::Nearby || (p.kind == Place::Body && !p.slot); }
     Frame frame(const Options &options, int side) const;
     bool strong(int side) const; // Has a row of buttons below.
     void rebuild(const Simulation &game);

@@ -233,7 +233,7 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         DrawRectangleRec({px - 5, cy, 10, 2}, pin);
         DrawRectangleRec({px - .75f, cy + 2, 1.5f, 5}, pin);
     }
-    const bool body0 = shownButton.place.kind == Place::Body, ground = shownButton.place.kind == Place::Floor;
+    const bool body0 = shownButton.place.kind == Place::Body, ground = shownButton.place.kind == Place::Floor || shownButton.place.kind == Place::Nearby;
     const char *text = load(number(shownButton.litres, 1), shownButton.capacity, body0 || ground ? "kg" : "L");
     const bool full = shownButton.capacity && shownButton.litres > shownButton.capacity * .95f;
     float loadW = c.width(text, textSize);
@@ -299,7 +299,7 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
             act("Pegar tudo", 0);
             if (other)
                 act("Mesmo tipo", 1);
-            if (!ground)
+            if (shownButton.place.kind != Place::Floor)
                 act("Mover para o chão", 2);
         }
     }
@@ -362,7 +362,10 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         DrawRectangleRec(r, Fade(WHITE, i == s.current ? .12f : over ? .07f : 0));
         if (i == s.current)
             DrawRectangleRec({r.x, r.y, 2, r.height}, c.accent);
-        drawIcon(button.icon, r.x + 4, r.y + 3, stripW - 6, i == s.current || over ? 1 : .6f);
+        if (everything(button.place))
+            drawListIcon(r.x + stripW / 2, r.y + 4, c.accent, i == s.current || over ? 1 : .6f);
+        else
+            drawIcon(button.icon, r.x + 4, r.y + 3, stripW - 6, i == s.current || over ? 1 : .6f);
         if (!over)
             continue;
         tip = button.name;

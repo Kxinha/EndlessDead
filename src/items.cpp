@@ -85,7 +85,8 @@ const ItemType itemTypes[] = {
     bothHands({"machado", "Machado", Weapon, 1.6f, 3, 70}),
     {"faca", "Faca", Weapon, .25f, .4f, 28},
     bothHands({"taco", "Taco de beisebol", Weapon, .95f, 2.5f, 84}),
-    bothHands({"espingarda", "Espingarda", Weapon, 3.4f, 6, 115, Shoulder}),
+    bothHands(alsoOn({"espingarda", "Espingarda", Weapon, 3.4f, 6, 115, Shoulder}, BackWeapon)),
+    {"pistola", "Pistola", Weapon, .9f, .6f, 20, Holster},
     {"cartucho", "Cartucho calibre 12", Ammo, .045f, .03f, 7},
     {"prego", "Prego", Supply, .004f, .002f, 7},
     {"tabua", "Tábua", Supply, 3, 6, 120},
@@ -96,12 +97,12 @@ const ItemType itemTypes[] = {
 };
 const int itemTypeCount = sizeof(itemTypes) / sizeof(*itemTypes);
 const char *const slotNames[Slots] = {
-    "Mão principal", "Cabeça", "Camisa", "Casaco", "Calça", "Calçado", "Costas", "Ombro", "Cinto", "Pochete", "Touca",
+    "Mão principal", "Cabeça", "Camisa", "Casaco", "Calça", "Calçado", "Costas", "Bandoleira", "Cinto", "Pochete", "Touca",
     "Acessório da cabeça", "Óculos", "Máscara", "Pescoço", "Camisa de baixo", "Colete", "Acessório do colete", "Luvas",
     "Luvas de baixo", "Calça de baixo", "Calça de cima", "Meias", "Sobrecinto", "Mão secundária", "Ouvidos",
     "Óculos de proteção", "Rosto", "Protetor de pescoço", "Porta-carregadores", "Ombreiras", "Braçais", "Cotoveleiras",
     "Antebraços", "Pulso", "Virilha", "Coxais", "Joelheiras", "Caneleiras", "Bolsa de peito", "Lanterna do cinto", "Coldre",
-    "Bornal de coxa", "Bornal de perna"};
+    "Bornal de coxa", "Bornal de perna", "Arma nas costas"};
 Slot slotNeeds(int slot) {
     switch (slot) {
     case VestGear:
@@ -109,6 +110,21 @@ Slot slotNeeds(int slot) {
     case BeltLight:
     case OverBelt: return Belt;
     default: return NoSlot;
+    }
+}
+uint32_t slotRegions(int slot) {
+    namespace r = region;
+    switch (slot) {
+    case NeckGuard: return r::bit(r::Neck);
+    case Shoulders: return r::both(r::Shoulder);
+    case UpperArms: return r::both(r::UpperArm);
+    case Elbows: return r::both(r::Elbow);
+    case Forearms: return r::both(r::Forearm);
+    case Groin: return r::bit(r::Groin);
+    case Thighs: return r::both(r::Thigh);
+    case Knees: return r::both(r::Knee);
+    case Shins: return r::both(r::Shin);
+    default: return 0;
     }
 }
 // The window draws them in this order: the head on top, six on the left, six on the right, then the main hand,
@@ -121,8 +137,8 @@ const WearGroup wearGroups[wearGroupCount] = {
     {"Colete", {Vest, MagPouch, VestGear, NoSlot, NoSlot}},
     {"Braços", {Elbows, Forearms, Shoulders, UpperArms, Wrist}},
     {"Luvas", {Gloves, GlovesUnder, NoSlot, NoSlot, NoSlot}},
-    {"Costas", {Back, NoSlot, NoSlot, NoSlot, NoSlot}},
-    {"Ombro e peito", {Shoulder, ChestBag, NoSlot, NoSlot, NoSlot}},
+    {"Costas", {Back, BackWeapon, NoSlot, NoSlot, NoSlot}},
+    {"Bandoleira e peito", {Shoulder, ChestBag, NoSlot, NoSlot, NoSlot}},
     {"Cintura", {Belt, OverBelt, Pouch, BeltLight, Holster}},
     {"Pernas", {Legs, LegsOver, LegsUnder, NoSlot, NoSlot}},
     {"Proteção das pernas", {Knees, Shins, Thighs, Groin, NoSlot}},

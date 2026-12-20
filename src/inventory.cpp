@@ -283,7 +283,7 @@ bool Inventory::input(Simulation &game, Options &o, const Pointer &pointer, floa
             dirty = true;
     } else if (keyboard)
         for (int i = 0; i < Carrier::quickSlots; i++)
-            if (IsKeyPressed(KEY_ONE + i)) { // Over an item it creates the shortcut.
+            if (IsKeyPressed(quickKey(i))) { // Over an item it creates the shortcut.
                 if (open && hovered)
                     game.carrier.assign(game.items, i, hovered);
                 else // Shift: into the other hand, keeping the main one.
@@ -341,7 +341,8 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
     const Items &items = game.items;
     Carrier &me = game.carrier;
     constexpr float quickStep = 50, quickCell = 46;
-    const float bottom = a.y + a.height - quickCell - 4, top = a.y + 24, tall = bottom - 28 - top;
+    constexpr int perRow = Carrier::quickSlots / 2; // The quick bar in two lines of five.
+    const float bottom = a.y + a.height - 2 * quickCell - 8, top = a.y + 24, tall = bottom - 28 - top;
     constexpr int rows = 6, last = wearGroupCount - 1;
     const float step = std::min(tall / (rows + 1), 66.f), size = std::min(step - 5, 48.f), middle = a.x + a.width / 2;
     const float first = top + (tall - size - 4 - rows * step) / 2;
@@ -442,11 +443,12 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
     // Shortcuts.
     c.label("BARRA RÁPIDA", a.x + 8, bottom - 21, 16, c.accent);
     for (int i = 0; i < Carrier::quickSlots; i++) {
-        Rectangle r{middle - quickStep * Carrier::quickSlots / 2 + i * quickStep + 2, bottom, quickCell, quickCell};
+        Rectangle r{middle - quickStep * perRow / 2 + i % perRow * quickStep + 2, bottom + i / perRow * (quickCell + 4),
+                    quickCell, quickCell};
         ItemId id = items.get(me.quick[i]) ? me.quick[i] : 0;
         bool over = c.hover(r.x, r.y, r.width, r.height);
         drawCell(game, c, r, 0, id, over);
-        c.label(TextFormat("%d", i + 1), r.x + 4, r.y + 2, 14, id ? c.accent : faint);
+        c.label(quickLabel(i), r.x + 4, r.y + 2, 14, id ? c.accent : faint);
         if (!over)
             continue;
         hovered = id;
@@ -712,7 +714,7 @@ void Inventory::drawPanel(Simulation &game, const Canvas &c, Panel &panel, Recta
             star(r.x + nameX + 10 + nameW, r.y + 12, c.accent);
         for (int i = 0; i < Carrier::quickSlots; i++) // The number of its shortcut.
             if (game.carrier.quick[i] == l.item)
-                c.label(TextFormat("%d", i + 1), r.x + 1, r.y + 5, 14, c.accent);
+                c.label(quickLabel(i), r.x + 1, r.y + 5, 14, c.accent);
         if (item->count > 1)
             rightLabel(c, part ? TextFormat("%d/%d", part, item->count) : TextFormat("%d", item->count), col.count, r.y + 3, 17, part ? c.accent : ink);
         rightLabel(c, amount(l.kg), col.kg, r.y + 3, 17, muted);
@@ -842,7 +844,7 @@ void Inventory::drawQuick(Simulation &game, const Canvas &c, float width) {
         bool over = open && c.hover(r.x, r.y, r.width, r.height), held = id && (id == hands.main || id == hands.off);
         DrawRectangleRec(r, {0, 0, 0, (unsigned char)(id || open ? 130 : 60)});
         DrawRectangleLinesEx(r, c.line, held || over ? c.accent : Fade(WHITE, id ? .22f : .1f));
-        c.label(TextFormat("%d", i + 1), r.x + 7, r.y + 9, 16, held ? c.accent : faint);
+        c.label(quickLabel(i), r.x + 7, r.y + 9, 16, held ? c.accent : faint);
         if (id) {
             drawIcon(items.get(id)->type, r.x + 18, r.y + 5, 26);
             fitted(c, items.type(id).name, r.x + 48, r.y + 9, 16, r.width - 52, held ? WHITE : muted);

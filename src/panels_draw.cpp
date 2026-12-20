@@ -63,7 +63,7 @@ void Panels::drawRow(const Simulation &game, const Canvas &c, const Side &s, con
     for (int i = 0; i < Carrier::quickSlots; i++)
         if (seenQuick[i] == row.id && &s == &sides[0]) {
             DrawRectangleRec({ix + 11, iy + 8, 8, 12}, BLACK);
-            c.label(TextFormat("%d", i + 1), ix + 12, iy + 8, 12, c.accent);
+            c.label(quickLabel(i), ix + 12, iy + 8, 12, c.accent);
         }
     if (item->favorite)
         star(ix + 2, iy + 15, c.accent);

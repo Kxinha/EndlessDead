@@ -240,6 +240,30 @@ int main() {
         assert(!strcmp(g.items.refuse(g.items.worn(Belt), 0, Place::pockets()), "tire antes o que está preso nele"));
         assert(itemTypes[T("shemagh")].fits(Face) && itemTypes[T("shemagh")].fits(Neck) && !itemTypes[T("faca")].fits(Neck));
     }
+    { // Rigid pieces protect exactly the regions of their place, the ones of the protection maps.
+        for (int i = 0; i < itemTypeCount; i++)
+            if (const ItemType &t = itemTypes[i]; t.wear != NoSlot && slotRegions(t.wear))
+                assert(t.covers == slotRegions(t.wear) && (t.guards[guard::Bullets] || t.guards[guard::Cuts]));
+    }
+    { // Drawing: a holster or a sling is almost instant, a backpack is slow. Ten shortcuts.
+        Game g(outfit + "item pistola 30 0\nitem espingarda 30 0\n");
+        ItemId pistol = g.find("pistola"), gun = g.find("espingarda"), bag = g.items.worn(Back);
+        g.stay({pistol, 0, Place::worn(Holster)});
+        float holster = Carrier::seconds(g.items, pistol, 0, Place::worn(MainHand));
+        g.stay({pistol, 0, Place::inside(bag)});
+        float backpack = Carrier::seconds(g.items, pistol, 0, Place::worn(MainHand));
+        assert(holster < .2f && backpack > holster * 3);
+        g.stay({gun, 0, Place::worn(Shoulder)});
+        float sling = Carrier::seconds(g.items, gun, 0, Place::worn(MainHand));
+        g.stay({gun, 0, Place::worn(BackWeapon)});
+        float back = Carrier::seconds(g.items, gun, 0, Place::worn(MainHand));
+        assert(sling < .4f && back > sling * 2);
+        g.carrier.assign(g.items, 9, gun);
+        g.carrier.use(g.items, 9), g.settle(); // The key 0 draws it and puts it back where it was.
+        assert(g.items.worn(MainHand) == gun);
+        g.carrier.use(g.items, 9), g.settle();
+        assert(g.items.worn(BackWeapon) == gun);
+    }
     // Any order, from anywhere, while walking: nothing appears, vanishes or breaks a rule.
     for (unsigned seed = 1; seed <= 60; seed++) {
         std::mt19937 rng(seed);

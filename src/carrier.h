@@ -11,7 +11,7 @@ struct Order {
     bool alone = false; // A two-handed item into the main hand leaves the other hand as it is.
 };
 struct Carrier {
-    static constexpr int quickSlots = 5, longest = 400; // Orders waiting.
+    static constexpr int quickSlots = 10, longest = 400; // Orders waiting.
     static constexpr float floorReach = 1.5f, furnitureReach = 1.1f; // Metres.
 
     uint32_t who = 0;
@@ -35,6 +35,8 @@ struct Carrier {
     // Null when the order could start now.
     const char *refuse(const Items &items, const World &world, const Order &o) const;
     static float seconds(const Items &items, ItemId item, int count, Place to);
+    // Seconds to reach a place on the body: a holster or a sling are at hand, a backpack is not.
+    static float reach(int slot);
 
     const std::vector<Order> &orders() const { return queue; } // The first one is in progress.
     float progress() const { return total > 0 ? std::min(1.f, elapsed / total) : 0; }

@@ -129,7 +129,7 @@ constexpr const char *slotDrawings[] = {
     "#mao", "#capacete", "camiseta", "jaqueta", "calca", "botas", "mochila", "espingarda", "cinto", "pochete", "#touca", "#visao",
     "#oculos", "#mascara", "#colar", "#regata", "#colete", "#bolso", "#luva", "#luva", "#calca_baixo", "calca", "#meia", "cinto",
     "#mao", "#fone", "#goggles", "#rosto", "#gorjal", "#carregador", "#ombreira", "#bracal", "#cotoveleira", "#antebraco",
-    "#relogio", "#virilha", "#coxal", "#joelheira", "#caneleira", "#bolsa_peito", "lanterna", "#coldre", "#bornal", "#bornal"};
+    "#relogio", "#virilha", "#coxal", "#joelheira", "#caneleira", "#bolsa_peito", "lanterna", "#coldre", "#bornal", "#bornal", "espingarda"};
 static_assert(sizeof slotDrawings / sizeof *slotDrawings == Slots, "one drawing for each place of the body");
 // In the order of need. Made for a square of its colour.
 constexpr const char *needDrawings[need::Count] = {

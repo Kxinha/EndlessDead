@@ -13,11 +13,14 @@ enum Slot : uint8_t {
     MainHand, Cap, Torso, Coat, Legs, Feet, Back, Shoulder, Belt, Pouch, HeadUnder, HeadGear, Eyes, Mask, Neck,
     TorsoUnder, Vest, VestGear, Gloves, GlovesUnder, LegsUnder, LegsOver, Socks, OverBelt,
     OffHand, Ears, Goggles, Face, NeckGuard, MagPouch, Shoulders, UpperArms, Elbows, Forearms, Wrist, Groin, Thighs,
-    Knees, Shins, ChestBag, BeltLight, Holster, ThighBag, LegBag, Slots, NoSlot = Slots
+    Knees, Shins, ChestBag, BeltLight, Holster, ThighBag, LegBag, BackWeapon, Slots, NoSlot = Slots
 };
 constexpr bool inHand(int slot) { return slot == MainHand || slot == OffHand; }
 // A place that only exists while another one is in use: pouches on the vest, the lamp on the belt.
 Slot slotNeeds(int slot);
+// Regions of src/regions.h that a rigid piece in this place protects, the same ones of the protection maps of the
+// health page. Zero for places without that rule (clothes cover what their own line says).
+uint32_t slotRegions(int slot);
 // Places worn on the same part of the body. The window shows the first one that is in use.
 struct WearGroup {
     static constexpr int most = 5;

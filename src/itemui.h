@@ -34,7 +34,9 @@ void rightLabel(const Canvas &c, const char *text, float right, float y, float s
 void bar(float x, float y, float w, float part);
 void star(float x, float y, Color color);
 
-constexpr float quickH = 36, quickW = 132; // One place of the quick bar, at the bottom of the screen.
+constexpr float quickH = 36, quickW = 104; // One place of the quick bar, at the bottom of the screen.
+const char *quickLabel(int slot); // "1" to "9", then "0".
+int quickKey(int slot);
 Rectangle quickPlace(int slot, float scale);
 int quickUnder(Vector2 at, float scale); // -1 outside the bar.
 

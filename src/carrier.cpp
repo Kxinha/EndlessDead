@@ -105,10 +105,27 @@ const char *Carrier::refuse(const Items &items, const World &world, const Order 
         return nullptr;
     return items.refuse(o.item, o.count, to, storage(world, to));
 }
+float Carrier::reach(int slot) {
+    switch (slot) {
+    case MainHand:
+    case OffHand: return .05f;
+    case Holster:
+    case BeltLight:
+    case MagPouch: return .08f;
+    case Shoulder: return .2f;  // Sling.
+    case BackWeapon: return .7f;
+    default: return .6f;        // Clothes take longer.
+    }
+}
 float Carrier::seconds(const Items &items, ItemId id, int count, Place to) {
+    const Place from = items.get(id)->place;
+    // Drawing from a holster or a sling into the hands, or back: only the reach, the weight barely counts.
+    if (from.kind == Place::Worn && to.kind == Place::Worn && (inHand(from.slot) != inHand(to.slot)))
+        if (const int slot = inHand(from.slot) ? to.slot : from.slot; reach(slot) < .5f)
+            return reach(slot) + .05f + .02f * items.kg(id, count);
     auto access = [&](const Place &p) {
         return p.kind == Place::Inside ? items.type(p.id).access : p.kind == Place::Floor ? .25f
-               : p.kind == Place::Furniture ? .12f : inHand(p.slot) ? .05f : .6f; // Clothes take longer.
+               : p.kind == Place::Furniture ? .12f : reach(p.slot);
     };
     const ItemType &t = items.type(id);
     float time = .15f + .07f * items.kg(id, count) + .012f * items.litres(id, count) + .002f * t.length;

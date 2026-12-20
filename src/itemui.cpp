@@ -59,6 +59,12 @@ void star(float x, float y, Color color) {
         DrawLineEx({x + sinf(a) * 5.5f, y - cosf(a) * 5.5f}, {x + sinf(b) * 5.5f, y - cosf(b) * 5.5f}, 1.4f, color);
     }
 }
+const char *quickLabel(int slot) {
+    static const char *const labels[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"};
+    static_assert(sizeof labels / sizeof *labels == Carrier::quickSlots, "a key for each place of the quick bar");
+    return labels[slot];
+}
+int quickKey(int slot) { return slot < 9 ? KEY_ONE + slot : KEY_ZERO; }
 Rectangle quickPlace(int slot, float scale) {
     float left = (GetScreenWidth() / scale - quickW * Carrier::quickSlots) / 2;
     return {left + slot * quickW + 2, GetScreenHeight() / scale - quickH - 8, quickW - 4, quickH};
@@ -112,7 +118,7 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
         if (it.count > 1 && !picks[0].count && !stuck)
             names[Half] = mine ? "Guardar metade perto" : "Pegar metade", names[One] = mine ? "Guardar 1 perto" : "Pegar 1";
         if (mine)
-            names[Quick] = "Pôr na barra rápida";
+            names[Quick] = "Barra rápida";
     }
     // Containers offered by name replace the general "put away".
     if (!mine || worn || (targets.empty() && !stuck))
@@ -126,12 +132,15 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
             names[Count + i] = targets[i].name;
     }
     constexpr const char *into = "Pôr em: ";
-    const float row = 28, lead = c.width(into, 17);
+    constexpr float box = 21; // One number of the quick bar, inside its line.
+    const float row = 28, lead = c.width(into, 17), boxes = box * Carrier::quickSlots + 10;
+    int quickPick = -1;
+    const char *swap = nullptr; // Item that a click on the number under the mouse replaces.
     int n = 0;
     float w = 0;
     for (int i = 0; i < most; i++)
         if (names[i])
-            n++, w = std::max(w, c.width(names[i], 17) + (i >= Count ? lead : 0) + 28);
+            n++, w = std::max(w, c.width(names[i], 17) + (i >= Count ? lead : 0) + (i == Quick ? boxes : 0) + 28);
     float x = std::min(corner.x, GetScreenWidth() / scale - w - 4), y = std::min(corner.y, GetScreenHeight() / scale - n * row - 4);
     DrawRectangleRec({x, y, w, n * row}, {8, 8, 8, 250});
     int picked = -1;
@@ -140,6 +149,22 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
             continue;
         Rectangle r{x, y + k++ * row, w, row};
         bool over = CheckCollisionPointRec(mouse.at, r);
+        if (i == Quick) { // The ten numbers: filled ones in the colour of the theme, this item's one solid.
+            c.label(names[i], r.x + 12, r.y + 5, 17, paper);
+            for (int q = 0; q < Carrier::quickSlots; q++) {
+                const Rectangle b{r.x + r.width - 8 - (Carrier::quickSlots - q) * box, r.y + 4, box - 2, row - 8};
+                const ItemId there = items.get(me.quick[q]) ? me.quick[q] : 0;
+                const bool on = CheckCollisionPointRec(mouse.at, b);
+                DrawRectangleRec(b, there == item ? c.accent : on ? Fade(WHITE, .25f) : Fade(WHITE, .06f));
+                DrawRectangleLinesEx(b, c.line, there ? c.accent : faint);
+                c.centered(quickLabel(q), b.x + b.width / 2, b.y + 2, 15, there == item ? c.onAccent() : there ? c.accent : muted);
+                if (on)
+                    quickPick = q, swap = there && there != item ? items.type(there).name : nullptr;
+            }
+            if (over && mouse.pressed && quickPick >= 0)
+                picked = i;
+            continue;
+        }
         if (over)
             DrawRectangleRec(r, c.accent);
         if (i >= Count)
@@ -149,10 +174,12 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
             picked = i;
     }
     DrawRectangleLinesEx({x, y, w, n * row}, c.line, faint);
+    if (swap) { // What leaves the quick bar.
+        const char *text = TextFormat("Troca: %s", swap);
+        DrawRectangleRec({x, y + n * row, c.width(text, 15) + 16, 22}, {8, 8, 8, 250});
+        c.label(text, x + 8, y + n * row + 2, 15, muted);
+    }
     Place there = mine ? away : take;
-    int free = 0;
-    while (free < Carrier::quickSlots - 1 && items.get(me.quick[free]))
-        free++;
     if (picked >= Count)
         send(game, targets[picked - Count].place);
     switch (picked) {
@@ -165,7 +192,7 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
     case Half: send(game, there, true); break;
     case One: me.order({item, 1, there}); break;
     case Drop: send(game, floorPlace); break;
-    case Quick: me.assign(items, free, item); break;
+    case Quick: me.assign(items, quickPick, item); break;
     case Star:
         for (const Order &o : picks)
             items.favorite(o.item, !it.favorite);

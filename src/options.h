@@ -12,11 +12,14 @@ struct Options {
     // The two panels at the top, yours and around you. Split is where the second column starts.
     int packX = -1, packY = 0, packW = 426, packH = 240, packSplit = 250, packPinned = 0;
     int lootX = -1, lootY = 0, lootW = 426, lootH = 240, lootSplit = 250, lootPinned = 0;
+    // Small human figure. X of -1 keeps it in the top right corner.
+    int healthX = -1, healthY = 8, healthPinned = 0;
     // Video. Resolution zero follows the monitor.
     int monitor = 0, mode = 2, res = 0, startFull = 1, vsync = 1, cap = 3, saveAway = 1, msaa = 1,
         brightness = 100;
     // Controls
-    int sprintToggle = 0, zoomSpeed = 100, zoomInvert = 0, keyInventory = 258, keyQuick = 73; // Raylib key codes, Tab and I.
+    int sprintToggle = 0, zoomSpeed = 100, zoomInvert = 0, keyInventory = 258, keyQuick = 73,
+        keyHealth = 72; // Raylib key codes: Tab, I and H.
     // Sound
     int ambient = 80, character = 80, steps = 80, music = 60;
     // Indicators. Corners: top left, top right, bottom left, bottom right.
@@ -49,6 +52,7 @@ constexpr float hudScaled(float whole, int size) { return std::max(whole * hudSi
 // The same for the canvas of the game HUD: at least 1280 x 720 units, more in the smaller sizes.
 // Everything drawn over the game uses it, so the three sizes work without other code.
 float canvasScale(const Options &options);
+constexpr float miniHealthW = 72, miniHealthH = 138; // In canvas units.
 constexpr int sizeCount = sizeof(sizes) / sizeof(*sizes);
 const char *keyName(int key); // In Portuguese. Valid until a few calls later.
 bool keyFree(int key);        // Not used by another command and known by name.

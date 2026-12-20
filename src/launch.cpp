@@ -18,9 +18,10 @@ static const char help[] = R"(EndlessDead, opções de teste:
   --foto ARQUIVO.png   roda o trajeto, salva a imagem e fecha
   --fotos N            junta N momentos do trajeto na mesma imagem
   --tamanho LxA        tamanho da foto, padrão 1280x720
-  --tela NOME          jogo, paineis, inventario, inicio, geral, video, controles, som ou debug
-  --rato T             com --tela paineis ou inventario, mouse da foto: "0.2s 300,200; 0.3s 700,300 esq"
+  --tela NOME          jogo, paineis, inventario, saude, inicio, geral, video, controles, som ou debug
+  --rato T             com --tela paineis, inventario ou saude, mouse da foto: "0.2s 300,200; 0.3s 700,300 esq"
                        palavras: esq, dir, ctrl, shift, roda+, roda-
+  --ferir LUGAR=N      ferimento de 0 a 1, como "Fêmur esquerdo=0.8" (repetível). Nomes em src/health.cpp
   --simular            sem janela: roda o trajeto e escreve o que aconteceu
   --semente N          com --simular, anda ao acaso. A mesma semente repete tudo
   --tempo S            duração do passeio ao acaso, padrão 60
@@ -116,6 +117,16 @@ Launch::Launch(int count, char **args) {
             std::string error = pointer.parse(value);
             if (!error.empty())
                 fail(error);
+        } else if (name == "--ferir") {
+            const size_t at = value.find('=');
+            Layer layer;
+            int place;
+            float severity = 0;
+            if (at == std::string::npos || !findPlace(value.substr(0, at).c_str(), layer, place) ||
+                sscanf(value.c_str() + at + 1, "%f", &severity) != 1 || !(severity > 0 && severity <= 1))
+                fail("Ferimento inválido: " + value);
+            else
+                health.hurt(layer, place, severity);
         } else if (name == "--opcao")
             settings.push_back(value);
         else if (name == "--trajeto") {
@@ -133,7 +144,7 @@ Launch::Launch(int count, char **args) {
         } else
             fail("Opção desconhecida: " + name);
     }
-    const char *screens[] = {"jogo", "paineis", "inventario", "inicio", "geral", "video", "controles", "som", "debug"};
+    const char *screens[] = {"jogo", "paineis", "inventario", "saude", "inicio", "geral", "video", "controles", "som", "debug"};
     bool known = false;
     for (auto name : screens)
         known = known || screen == name;

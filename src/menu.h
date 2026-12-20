@@ -17,7 +17,7 @@ struct Menu {
   private:
     Tab tab = General;
     int selected = 0, taken = 0; // taken: refused key, shown while binding.
-    int binding = 0; // Waiting for a new key: 1 panels, 2 window.
+    int binding = 0; // Waiting for a new key: 1 panels, 2 window, 3 health.
     int *drag = nullptr, *list = nullptr; // Slider being dragged and open drop-down.
     Rectangle listBox{};
     Options before; // Restored unless a new window mode is confirmed in time.

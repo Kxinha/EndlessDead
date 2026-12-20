@@ -36,6 +36,7 @@ item tabua -330 120 2
 item machado -390 70
 item galao -430 20
 item corda -255 30
+item tala -240 -120
 item mochila_escolar -410 120
 dentro fita 2
 dentro pilha 8
@@ -48,8 +49,11 @@ veste jaqueta
 veste cinto
 dentro chave_fenda
 veste pochete
+dentro torniquete
 dentro bandagem 2
 veste mochila
+dentro gaze 6
+dentro atadura 3
 dentro lanterna
 dentro faca
 dentro agua

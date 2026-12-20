@@ -38,6 +38,9 @@ constexpr Field fields[] = {
     {"loot_h", &Options::lootH, 130, 1000, General},
     {"loot_split", &Options::lootSplit, 120, 900, General},
     {"loot_pinned", &Options::lootPinned, 0, 1, General},
+    {"health_x", &Options::healthX, -1, 4000, General},
+    {"health_y", &Options::healthY, 0, 1000, General},
+    {"health_pinned", &Options::healthPinned, 0, 1, General},
     {"monitor", &Options::monitor, 0, 31, Video},
     {"mode", &Options::mode, 0, 2, Video},
     {"resolution", &Options::res, 0, sizeCount - 1, Video},
@@ -52,6 +55,7 @@ constexpr Field fields[] = {
     {"zoom_invert", &Options::zoomInvert, 0, 1, Controls},
     {"key_inventory", &Options::keyInventory, 32, 348, Controls},
     {"key_quick", &Options::keyQuick, 32, 348, Controls},
+    {"key_health", &Options::keyHealth, 32, 348, Controls},
     {"volume_ambient", &Options::ambient, 0, 100, Audio},
     {"volume_character", &Options::character, 0, 100, Audio},
     {"volume_steps", &Options::steps, 0, 100, Audio},
@@ -118,10 +122,14 @@ void Options::load() {
         this->*field.value = std::clamp(this->*field.value, field.low, field.high);
     if (!sized)
         resizeHud(wanted);
-    if (!keyFree(keyInventory))
-        keyInventory = Options().keyInventory;
-    if (!keyFree(keyQuick) || keyQuick == keyInventory)
-        keyQuick = keyInventory == KEY_I ? KEY_Q : KEY_I;
+    // A refused or repeated key goes back to the first one of these that is left.
+    int *const keys[] = {&keyInventory, &keyQuick, &keyHealth};
+    const int spare[] = {KEY_TAB, KEY_I, KEY_H};
+    for (int i = 0; i < 3; i++) {
+        auto used = [&](int key) { return std::any_of(keys, keys + i, [&](const int *other) { return *other == key; }); };
+        for (int k = i; !keyFree(*keys[i]) || used(*keys[i]); k = (k + 1) % 3)
+            *keys[i] = spare[k];
+    }
 }
 void Options::save() const {
     if (FILE *f = fopen("settings.ini", "w")) {
@@ -141,7 +149,7 @@ void Options::resizeHud(int size) {
     hudSize = size;
     const struct {
         int &x, &y, w;
-    } windows[] = {{inventoryX, inventoryY, inventoryW}, {packX, packY, packW}, {lootX, lootY, lootW}};
+    } windows[] = {{inventoryX, inventoryY, inventoryW}, {packX, packY, packW}, {lootX, lootY, lootW}, {healthX, healthY, int(miniHealthW)}};
     for (auto &at : windows) {
         if (at.x >= 0) // Not centred.
             at.x = std::max(0, int(roundf((at.x + at.w * .5f) * k - at.w * .5f)));

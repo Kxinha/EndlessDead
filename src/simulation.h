@@ -1,5 +1,6 @@
 #pragma once
 #include "carrier.h"
+#include "health.h"
 #include "motion.h"
 #include "route.h"
 
@@ -26,6 +27,7 @@ struct Simulation {
     Player player;
     Items items;
     Carrier carrier; // What the player does with them.
+    Health health;
     float before = 0; // Speed before the last step.
 
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.

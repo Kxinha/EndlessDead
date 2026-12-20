@@ -1,19 +1,23 @@
 #pragma once
+#include "healthpage.h"
 #include "itemui.h"
 #include "options.h"
 #include "portrait.h"
 
 // The inventory window and the quick bar. It only shows the items and sends orders to the Carrier.
 struct Inventory {
+    enum Page { ItemsPage, BodyPage, Pages };
     bool open = false;
+    Page page = ItemsPage;
 
     // Keyboard and mouse of the frame. Returns true when the position or size must be saved.
     bool input(Simulation &game, Options &options, const Pointer &pointer, bool keyboard);
-    void draw(Simulation &game, Avatar &avatar, Options &options, Font font);
+    void draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, Options &options, Font font);
+    void toggle(Page wanted); // Opens the page, or closes the window when it is already there.
     void close() { portrait.close(); }
     // Esc: closes the menu, the search or the window. False when nothing was open.
     bool escape();
-    bool covers() const { return open && (inside || dragging || moving || sizing || menu.item); }
+    bool covers() const { return open && (inside || dragging || moving || sizing || menu.item || health.asking()); }
     bool writing() const { return open && typing; }
     ItemId pointed() const { return open ? hovered : 0; }
 
@@ -32,7 +36,9 @@ struct Inventory {
         std::vector<Line> lines;
         float scroll = 0;
     } panels[2]; // Carried and nearby.
-    std::vector<ItemId> selection, scratch;
+    std::vector<ItemId> selection, scratch, healing;
+    HealthPage health;
+    float healingScroll = 0;
     std::vector<uint64_t> folded;
     Pointer mouse; // In canvas units.
     Sort sort = ByKind;
@@ -65,6 +71,11 @@ struct Inventory {
     void drawWorn(Simulation &game, const Canvas &c, Rectangle area);
     void drawCell(Simulation &game, const Canvas &c, Rectangle r, int icon, ItemId id, bool over);
     void drawPanel(Simulation &game, const Canvas &c, Panel &panel, Rectangle area, float scale);
+    void findHealing(const Simulation &game);
+    void drawHealing(Simulation &game, const Canvas &c, Rectangle area, float scale);
+    void drawTabs(const Canvas &c, const Options &options, Rectangle window);
+    void drawItemsHead(const Canvas &c, Rectangle window);
+    void leave(); // Drops what was being done in the page.
     void drawFooter(Simulation &game, const Canvas &c, Rectangle area);
     void drawDrag(Simulation &game, const Canvas &c);
     void drawQuick(Simulation &game, const Canvas &c, float width);

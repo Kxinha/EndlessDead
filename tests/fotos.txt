@@ -61,3 +61,13 @@ hud-large-1920x1080 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1920x10
 hud-large-tab --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=2
 hud-small-janela --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1024x768 --opcao hud_size=0
 hud-small-mover --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=0 --rato "0.1s 765,266; 0.1s 765,266 esq; 0.3s 340,93 esq; 0.5s 340,93 esq; 0.1s 340,93; 1.2s 500,108; 0.1s 500,108 dir; 0.3s 520,140"
+saude --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2
+saude-ferido --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --ferir "Fêmur esquerdo=0.9" --ferir "Coração=0.6" --ferir "Braço direito=0.2" --ferir "5ª costela direita=0.5" --ferir "Intestino delgado=0.4" --ferir "Crânio=0.3" --ferir "Coxa direita=0.7"
+saude-testar --tela saude --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --rato "0.1s 283,200; 0.1s 283,200 dir; 0.2s 300,269; 0.1s 300,269 esq; 0.2s 300,260; 0.1s 640,160; 0.1s 640,160 dir; 0.2s 640,160"
+saude-itens --tela saude --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --rato "0.1s 1000,380; 0.1s 1000,380 esq; 0.4s 1000,200 esq; 0.2s 1000,200 esq; 0.1s 1000,200; 2s 1000,300"
+saude-abas --tela saude --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --rato "0.2s 150,25; 0.1s 150,25 esq; 0.3s 340,25; 0.1s 340,25 esq; 0.2s 340,25"
+saude-estreita --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --opcao inventory_w=980 --opcao inventory_h=380 --ferir "Tíbia direita=0.5"
+miniatura-mover --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --ferir "Rim direito=0.5" --ferir "Mão esquerda=0.9" --rato "0.1s 1240,70; 0.1s 1240,70 esq; 0.4s 300,300 esq; 0.2s 300,300; 0.1s 300,300 esq; 0.3s 300,300"
+hud-small-saude --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=0 --ferir "Úmero direito=0.8"
+hud-normal-saude --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=1 --ferir "Úmero direito=0.8"
+hud-large-saude --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=2 --ferir "Úmero direito=0.8"

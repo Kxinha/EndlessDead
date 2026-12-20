@@ -62,6 +62,16 @@ Cada quadrado em volta do personagem mostra o item principal daquela parte, e os
 
 Cada item tem peso, volume e comprimento. O corpo leva até 45 kg ao todo. Cada recipiente tem litros e uma abertura: a espingarda, de 115 cm, não entra na mochila, e vai no ombro ou nas mãos. Uma mochila dentro de outra ocupa o próprio volume mais o do conteúdo. Mover leva de cerca de 0,4 s a 4 s: a conta, com peso, volume, comprimento e acesso ao recipiente, fica em `Carrier::seconds`. Afastar-se ou apertar Esc cancela. Ainda não há uso dos itens, e o peso ainda não muda o movimento.
 
+## Saúde
+
+**H** abre a tela de saúde. Ela também abre pela aba **Saúde**, em cima da janela do **Tab**, e com um clique na miniatura do corpo no canto superior direito. A miniatura pode ser arrastada e fixada com o alfinete, e segue o tamanho da HUD.
+
+- **Corpo**: esqueleto com 53 ossos ou grupos de ossos e 13 órgãos, com os nomes ao passar o mouse. O osso quebrado ou o órgão danificado pisca com contorno vermelho. Embaixo ficam a vida e a área dos status, ainda sem conteúdo.
+- **Ferimentos**: dos mais graves, dos mais leves ou dos recentes. Passar o mouse mostra o lugar no corpo.
+- **Itens de cura**: tudo o que está com você ou ao alcance, em qualquer recipiente. Arrastar, clique duplo e botão direito funcionam como no inventário.
+
+Ainda não há dano nem tratamento. Para experimentar, o botão direito no corpo cria um ferimento, e na lista ele é retirado. A queda da vida nesse teste é provisória.
+
 ## Atualização
 
 O item **Atualizar** do menu compara os arquivos prontos de `bin/` na branch `main` do GitHub com os instalados, pelo hash do Git, e baixa só o que mudou: o executável do seu sistema e `bin/assets`. Cada arquivo é conferido antes de substituir o antigo. Depois aparece **Reiniciar o jogo**. Nada é instalado sem clique. A busca ao abrir o jogo pode ser desligada na aba Geral. No Linux o download usa `curl` (ou `wget`), no Windows o próprio sistema. Por isso, ao publicar uma mudança, recompile e envie os executáveis de `bin/`, senão ninguém recebe.
@@ -70,7 +80,7 @@ O item **Atualizar** do menu compara os arquivos prontos de `bin/` na branch `ma
 
 - **Geral**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, tamanho da HUD (Small, Normal ou Large: inventários, barra rápida, menus do item e painel de desempenho), opacidade do inventário, pausa ao perder o foco e busca de atualização ao abrir.
 - **Vídeo**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
-- **Controles**: correr segurando ou alternando Shift, sensibilidade e direção da roda teclas dos dois inventários e lista de comandos. No modo alternado, parar encerra a corrida.
+- **Controles**: correr segurando ou alternando Shift, sensibilidade e direção da roda, teclas dos dois inventários e da saúde e lista de comandos. No modo alternado, parar encerra a corrida.
 - **Som**: quatro volumes guardados para a futura integração de áudio. Ainda não há reprodução.
 - **Debug**: painel em texto puro, sem cores nem gráficos, com FPS (média e 1% baixo), tempo de quadro (mínimo e máximo), personagem (posição, velocidade, aceleração, direção, estado, pés), mundo (chunk, tile, objetos, câmera), render (tela, VSync, OpenGL, versão, tempo aberto), uso total da CPU e só do jogo, clock médio e temperatura, uso de cada núcleo, uso, temperatura, clock e energia da GPU, VRAM, RAM do jogo e do computador, nomes da CPU e da GPU, posição e velocidade. Cada linha liga separada, e **F3** mostra ou esconde o painel inteiro em qualquer tela menos nas configurações. A leitura roda numa thread própria uma vez por segundo, então não pesa no quadro. GPU NVIDIA é lida pela NVML do driver (Linux e Windows), AMD e Intel pelo sysfs no Linux. O que o sistema não informa aparece como N/D.
 
@@ -97,6 +107,7 @@ Os vídeos em capturas/ documentam versões anteriores.
 - src/world.h mantém tiles de piso, chunks e o índice espacial de objetos. src/cutaway.h consulta o campo visual e a linha de visão dos objetos.
 - src/scene.cpp lê as cenas em texto, descritas em assets/debug.txt. src/simulation.h reúne mundo e personagem sem janela, usado pelo jogo, pelos testes e por `--simular`.
 - src/items.cpp tem a lista de itens e as regras de espaço, src/carrier.cpp a fila de movimentos e a barra rápida, sem Raylib. src/panels.cpp e src/panels_draw.cpp fazem os painéis do topo, src/inventory.cpp a janela completa, com o retrato de src/portrait.cpp. Os dois só enviam ordens e dividem src/itemui.cpp e os desenhos de src/icons.cpp.
+- src/health.cpp guarda vida e ferimentos, sem Raylib. src/shapes.cpp tem os pontos do corpo, dos ossos e dos órgãos, e src/anatomy.cpp os desenha uma única vez numa textura: por quadro, só o que está ferido ou sob o mouse é redesenhado. As proporções seguem frações da altura de Drillis e Contini, e os órgãos, os níveis usuais da coluna e das costelas ([projeções dos órgãos do tronco](https://en.wikipedia.org/wiki/File:Surface_projections_of_the_organs_of_the_trunk.png)). É um desenho simplificado, não um atlas. src/healthpage.cpp, src/healing.cpp e src/minihealth.cpp fazem as telas.
 - src/look.def guarda os números visuais da bolha e da visão. src/shaders/ guarda os shaders. Os dois são embutidos na compilação, e src/live.cpp só os relê com `--dev`.
 - src/launch.cpp trata as opções de teste (`--ajuda`) e src/route.cpp, os trajetos gravados.
 - src/build.h é o catálogo e o posicionamento universal de móveis e construções. Cadastre peças novas nele.

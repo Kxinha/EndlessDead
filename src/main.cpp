@@ -3,6 +3,7 @@
 #include "launch.h"
 #include "live.h"
 #include "menu.h"
+#include "minihealth.h"
 #include "panels.h"
 #include "rlgl.h"
 #include "room.h"
@@ -21,19 +22,38 @@ static void drawBrightness(int percent) {
     DrawRectangle(0, 0, w, h, {gain, gain, gain, 255});
     EndBlendMode();
 }
-// Both inventories. Returns true when the layout must be saved.
-static bool readInventory(Inventory &inventory, Panels &panels, Room &room, Options &opts, const Pointer &mouse, float elapsed, bool keyboard) {
-    bool save = inventory.input(room, opts, mouse, keyboard);
-    save |= panels.input(room, opts, mouse, elapsed, !inventory.open, keyboard);
-    room.covered = inventory.covers() || panels.covers();
-    room.typing = inventory.writing();
-    if (mouse.pressed && !inventory.open && !room.covered)
-        panels.reveal(room.pick(mouse.at));
-    room.marked = inventory.open ? inventory.pointed() : panels.pointed();
-    room.outlined[0] = panels.shown();
-    room.outlined[1] = panels.touched();
-    return save;
-}
+// Everything over the game that uses the mouse.
+struct Hud {
+    MiniHealth mini;
+    Panels panels;
+    Inventory inventory;
+
+    // Returns true when the layout must be saved.
+    bool input(Room &room, Options &opts, const Pointer &mouse, float elapsed, bool keyboard) {
+        bool save = inventory.input(room, opts, mouse, keyboard);
+        save |= mini.input(opts, mouse, !inventory.covers() && !panels.covers());
+        if (mini.clicked())
+            inventory.toggle(Inventory::BodyPage);
+        save |= panels.input(room, opts, mini.covers() ? Pointer{} : mouse, elapsed, !inventory.open, keyboard);
+        room.covered = inventory.covers() || panels.covers() || mini.covers();
+        room.typing = inventory.writing();
+        if (mouse.pressed && !inventory.open && !room.covered)
+            panels.reveal(room.pick(mouse.at));
+        room.marked = inventory.open ? inventory.pointed() : panels.pointed();
+        room.outlined[0] = panels.shown();
+        room.outlined[1] = panels.touched();
+        return save;
+    }
+    void draw(Room &room, Options &opts, Font font) {
+        mini.draw(room, opts);
+        panels.draw(room, opts, font);
+        inventory.draw(room, room.avatar, mini.anatomy, opts, font);
+    }
+    void close() {
+        mini.close();
+        inventory.close();
+    }
+};
 // Runs the route at a fixed pace, as fast as possible, and saves one image or a contact sheet.
 static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Diagnostics &diagnostics) {
     constexpr int pace = 4; // Simulation steps per drawn frame.
@@ -42,10 +62,10 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         launch.route.legs.push_back({std::max(60, int(launch.pointer.seconds() * 120)), {0, 0, room.player.angle * 180 / pi, false}});
     room.replay = &launch.route;
     const char *tabs[] = {"geral", "video", "controles", "som", "debug"};
-    Inventory inventory;
-    inventory.open = launch.screen == "inventario";
-    Panels panels;
-    const bool holding = inventory.open || launch.screen == "paineis";
+    Hud hud;
+    if (launch.screen == "inventario" || launch.screen == "saude")
+        hud.inventory.toggle(launch.screen == "saude" ? Inventory::BodyPage : Inventory::ItemsPage);
+    const bool holding = hud.inventory.open || launch.screen == "paineis";
     Screen screen = launch.screen == "jogo" || holding ? Debug : launch.screen == "inicio" ? Home : Settings;
     for (int i = 0; i < TabCount; i++)
         if (launch.screen == tabs[i])
@@ -62,15 +82,14 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         Pointer mouse;
         if (holding) {
             mouse = launch.pointer.next(elapsed);
-            readInventory(inventory, panels, room, opts, mouse, elapsed, false);
+            hud.input(room, opts, mouse, elapsed, false);
         }
         if (screen == Debug) {
             room.frame(elapsed, opts);
             diagnostics.draw(menu.ui, opts, &room);
         }
         if (holding) {
-            panels.draw(room, opts, menu.ui);
-            inventory.draw(room, room.avatar, opts, menu.ui);
+            hud.draw(room, opts, menu.ui);
             if (mouse.at.x >= 0) { // The photo has no cursor of its own.
                 DrawCircleV(mouse.at, 5, mouse.down ? ORANGE : WHITE);
                 DrawCircleLinesV(mouse.at, 5, BLACK);
@@ -91,7 +110,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         }
         EndDrawing();
     }
-    inventory.close();
+    hud.close();
     room.replay = nullptr;
     bool ok = ExportImage(sheet, launch.photo.c_str());
     UnloadImage(sheet);
@@ -147,8 +166,8 @@ int main(int count, char **args) {
     Room room;
     room.player.stats = launch.character.stats;
     room.open(launch.scene);
-    Inventory inventory;
-    Panels panels;
+    room.health = launch.health;
+    Hud hud;
     Live live;
     live.folder = launch.dev;
     live.scene = launch.sceneFile;
@@ -206,15 +225,14 @@ int main(int count, char **args) {
         live.poll(room);
         if (playing) {
             bool run = focused || !opts.pauseAway;
-            if (readInventory(inventory, panels, room, opts, Pointer::read(), GetFrameTime(), true)) {
+            if (hud.input(room, opts, Pointer::read(), GetFrameTime(), true)) {
                 opts.save();
                 active = opts;
             }
             room.frame(run ? std::min(.1f, GetFrameTime()) : 0, opts);
             diagnostics.draw(menu.ui, opts, &room); // Under the inventories.
-            panels.draw(room, opts, menu.ui);
-            inventory.draw(room, room.avatar, opts, menu.ui);
-            if (IsKeyPressed(KEY_ESCAPE) && !inventory.escape() && !panels.escape()) {
+            hud.draw(room, opts, menu.ui);
+            if (IsKeyPressed(KEY_ESCAPE) && !hud.inventory.escape() && !hud.panels.escape()) {
                 if (room.carrier.orders().empty())
                     screen = Home;
                 else
@@ -241,7 +259,7 @@ int main(int count, char **args) {
     if (room.record && !writeText(launch.record, recording.write()))
         launch.code = 1;
     diagnostics.stop();
-    inventory.close();
+    hud.close();
     room.vision.close();
     room.avatar.close();
     room.cast.close();

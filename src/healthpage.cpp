@@ -1,17 +1,17 @@
 #include "healthpage.h"
 
 float healthPulse(const Simulation &game) { return .5f + .5f * sinf(game.player.time * 5); }
-void lifeBar(Rectangle r, float life, float line) {
+void lifeBar(Rectangle r, float life, float line, float alpha) {
     const float part = life * .01f;
     Rectangle full = r;
     if (r.width > r.height)
         full.width *= part;
     else
         full.y += r.height * (1 - part), full.height *= part;
-    DrawRectangleRec(r, {10, 10, 10, 200});
-    DrawRectangleRec(full, part > .5f ? ColorLerp(Color{222, 160, 60, 255}, Color{112, 176, 96, 255}, part * 2 - 1)
-                                      : ColorLerp(warning, Color{222, 160, 60, 255}, part * 2));
-    DrawRectangleLinesEx(r, line, faint);
+    DrawRectangleRec(r, Fade({10, 10, 10, 200}, alpha));
+    DrawRectangleRec(full, Fade(part > .5f ? ColorLerp(Color{222, 160, 60, 255}, Color{112, 176, 96, 255}, part * 2 - 1)
+                                      : ColorLerp(warning, Color{222, 160, 60, 255}, part * 2), alpha));
+    DrawRectangleLinesEx(r, line, Fade(faint, alpha));
 }
 void HealthPage::drawBody(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, Rectangle a) {
     const Health &health = game.health;

@@ -12,6 +12,10 @@ bool MiniHealth::input(Options &o, const Pointer &mouse, bool enabled) {
     const bool corner = o.healthX < 0; // Never moved: stays in the corner whatever the screen is.
     bool save = false;
     chosen = false;
+    if (!o.healthShown) { // Turned off in the settings.
+        inside = held = moving = overPin = false;
+        return false;
+    }
     if (held && moving)
         o.healthX = int(std::max(0.f, at.x - grabbed.x)), o.healthY = int(at.y - grabbed.y);
     else if (corner)
@@ -38,6 +42,8 @@ bool MiniHealth::input(Options &o, const Pointer &mouse, bool enabled) {
     return save;
 }
 void MiniHealth::draw(const Simulation &game, const Options &o) {
+    if (!o.healthShown)
+        return;
     anatomy.prepare();
     const float scale = canvasScale(o), line = std::max(1.f, 1 / scale);
     const Color accent = accentOf(o);
@@ -46,14 +52,15 @@ void MiniHealth::draw(const Simulation &game, const Options &o) {
         box.x = float(int(GetScreenWidth() / scale - miniHealthW - 8));
     const bool lit = inside || held;
     BeginMode2D({{0, 0}, {0, 0}, 0, scale});
-    DrawRectangleRec(box, Fade(BLACK, lit ? .55f : .3f));
+    const float back = o.healthBack * .01f, front = o.healthFront * .01f;
+    DrawRectangleRec(box, Fade(BLACK, lit ? std::max(.55f, back) : back));
     if (lit)
         DrawRectangleLinesEx(box, line, moving ? accent : faint);
     const Figure f = Figure::inside({box.x + 3, box.y + 5, box.width - 13, box.height - 10});
     const Health &health = game.health;
     // The whole figure turns red as life drops, and each wounded part blinks in the colour of its worst wound.
     const unsigned char rest = (unsigned char)(90 + 165 * health.life / 100);
-    anatomy.silhouette(f, {255, rest, rest, (unsigned char)(lit ? 235 : 190)});
+    anatomy.silhouette(f, {255, rest, rest, (unsigned char)((lit ? 235 : 190) * front)});
     const float pulse = healthPulse(game);
     for (int p = 0; p < part::Count && !health.wounds.empty(); p++) {
         float worst = 0;
@@ -61,9 +68,9 @@ void MiniHealth::draw(const Simulation &game, const Options &o) {
             if (partOf(w.layer, w.place) == p)
                 worst = std::max(worst, w.severity);
         if (worst > 0)
-            markPlace(f, SkinLayer, p, Fade(severityColor(worst), .55f + .4f * pulse), BLANK, 0);
+            markPlace(f, SkinLayer, p, Fade(severityColor(worst), (.55f + .4f * pulse) * front), BLANK, 0);
     }
-    lifeBar({box.x + box.width - 9, box.y + pinSize + 4, 5, box.height - pinSize - 10}, health.life, line);
+    lifeBar({box.x + box.width - 9, box.y + pinSize + 4, 5, box.height - pinSize - 10}, health.life, line, front);
     if (lit || o.healthPinned) {
         const float x = box.x + box.width - 9, y = box.y + 10;
         const Color pin = overPin || o.healthPinned ? accent : muted;

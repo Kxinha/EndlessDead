@@ -12,23 +12,23 @@ constexpr const char *levels[needParts] = {"", "leve", "moderado", "forte", "ext
 
 } // namespace
 
-void needBar(Rectangle r, float level, Color tint) {
+void needBar(Rectangle r, float level, Color tint, float alpha) {
     const float step = (r.width + 2) / needParts;
     for (int i = 0; i < needParts; i++) {
         const Rectangle part{r.x + i * step, r.y, step - 2, r.height};
-        DrawRectangleRec(part, Fade(tint, .16f));
+        DrawRectangleRec(part, Fade(tint, .16f * alpha));
         const float full = std::clamp(level * needParts / 100 - i, 0.f, 1.f);
-        DrawRectangleRec({part.x, part.y, part.width * full, part.height}, tint);
+        DrawRectangleRec({part.x, part.y, part.width * full, part.height}, Fade(tint, alpha));
     }
 }
-void drawEffect(Rectangle r, int i, int strength, float pulse) {
+void drawEffect(Rectangle r, int i, int strength, float pulse, float alpha) {
     const float u = r.width / cell;
-    DrawRectangleRec(r, tints[i]);
-    drawIcon(needIcon(i), r.x + 8 * u, r.y + 4 * u, 30 * u);
+    DrawRectangleRec(r, Fade(tints[i], alpha));
+    drawIcon(needIcon(i), r.x + 8 * u, r.y + 4 * u, 30 * u, alpha);
     for (int k = 0; k < needParts - 1; k++) // How bad it is.
-        DrawRectangleRec({r.x + (5 + k * 9.25f) * u, r.y + r.height - 9 * u, 8 * u, 4 * u}, Fade(BLACK, k < strength ? .85f : .22f));
+        DrawRectangleRec({r.x + (5 + k * 9.25f) * u, r.y + r.height - 9 * u, 8 * u, 4 * u}, Fade(BLACK, (k < strength ? .85f : .22f) * alpha));
     if (strength == needParts - 1)
-        DrawRectangleLinesEx(r, 2, Fade(WHITE, pulse));
+        DrawRectangleLinesEx(r, 2, Fade(WHITE, pulse * alpha));
 }
 const char *effectLevelName(int strength) { return levels[std::clamp(strength, 0, needParts - 1)]; }
 void drawEye(float x, float y, bool open, Color color) {

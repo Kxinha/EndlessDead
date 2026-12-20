@@ -19,11 +19,11 @@ void pin(float x, float y, Color color) {
 void StatusHud::choose(const Simulation &game, const Options &o) {
     const Condition &condition = game.condition;
     barCount = moodCount = 0;
-    for (int i = 0; i < need::Count; i++) {
+    for (int i = 0; i < need::Count && (o.barsShown || o.moodsShown); i++) {
         const bool low = condition.effect(i) > 0;
-        if (!(o.barsHidden >> i & 1) && (!o.barsDropped || low))
+        if (o.barsShown && !(o.barsHidden >> i & 1) && (!o.barsDropped || low))
             shownBars[barCount++] = i;
-        if (low && !(o.moodsHidden >> i & 1))
+        if (o.moodsShown && low && !(o.moodsHidden >> i & 1))
             shownMoods[moodCount++] = i;
     }
     std::sort(shownMoods, shownMoods + moodCount, [&](int p, int q) {
@@ -92,7 +92,8 @@ void StatusHud::draw(const Simulation &game, const Options &o, Font font) {
     if (barCount) {
         const Rectangle box = barsBox(o);
         const bool lit = bars.inside || bars.held;
-        DrawRectangleRec(box, Fade(BLACK, lit ? .55f : .3f));
+        const float back = o.barsBack * .01f;
+        DrawRectangleRec(box, Fade(BLACK, lit ? std::max(.55f, back) : back));
         if (lit)
             DrawRectangleLinesEx(box, c.line, bars.moving ? c.accent : faint);
         // No names: the one under the mouse shows its own, so the window stays small.
@@ -101,7 +102,7 @@ void StatusHud::draw(const Simulation &game, const Options &o, Font font) {
         for (int k = 0; k < barCount; k++) {
             const int i = shownBars[k];
             const float rowH = rowOf(barCount), y = box.y + 3 + k * rowH;
-            needBar({box.x + 5, y + 1.5f, box.width - pinSize - 8, std::min(8.f, rowH - 3)}, condition.level[i], needTint(i));
+            needBar({box.x + 5, y + 1.5f, box.width - pinSize - 8, std::min(8.f, rowH - 3)}, condition.level[i], needTint(i), o.barsFront * .01f);
             if (bars.inside && !bars.held && !bars.overPin && at.y >= y && at.y < y + rowH)
                 over = i, overY = y;
         }
@@ -119,8 +120,8 @@ void StatusHud::draw(const Simulation &game, const Options &o, Font font) {
     if (moodCount) {
         const Rectangle box = moodsBox(o);
         const bool lit = moods.inside || moods.held;
+        DrawRectangleRec(box, Fade(BLACK, lit ? std::max(.45f, o.moodsBack * .01f) : o.moodsBack * .01f));
         if (lit) {
-            DrawRectangleRec(box, Fade(BLACK, .45f));
             DrawRectangleLinesEx(box, c.line, moods.moving ? c.accent : faint);
         }
         if (lit || o.moodsPinned)
@@ -130,7 +131,7 @@ void StatusHud::draw(const Simulation &game, const Options &o, Font font) {
         for (int k = 0; k < moodCount; k++) {
             const int i = shownMoods[k];
             const Rectangle r{box.x + 4, box.y + pinSize + k * (cell + gap), cell, cell};
-            drawEffect(r, i, condition.effect(i), pulse);
+            drawEffect(r, i, condition.effect(i), pulse, o.moodsFront * .01f);
             if (moods.inside && !moods.held && CheckCollisionPointRec(at, r))
                 named = i, over = r;
         }

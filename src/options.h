@@ -21,6 +21,10 @@ struct Options {
     // Small windows of status bars and of effects (src/statushud.h). X of -1 keeps them by the figure.
     // Hidden: one bit for each bar of src/condition.h. Dropped: only bars below their first section.
     int barsX = -1, barsY = 8, barsPinned = 0, barsHidden = 0, barsDropped = 0;
+    // Each small window over the game: shown or not, and the opacity of its back and of its drawing.
+    int healthShown = 1, healthBack = 30, healthFront = 100;
+    int barsShown = 1, barsBack = 30, barsFront = 100;
+    int moodsShown = 1, moodsBack = 0, moodsFront = 100;
     int moodsX = -1, moodsY = 154, moodsPinned = 0, moodsHidden = 0;
     // Video. Resolution zero follows the monitor.
     int monitor = 0, mode = 2, res = 0, startFull = 1, vsync = 1, cap = 3, saveAway = 1, msaa = 1,

@@ -36,9 +36,9 @@ struct HealthPage {
     void drawWounds(Simulation &game, const Canvas &c, const Pointer &mouse, Rectangle a, float scale);
 };
 Color needTint(int need); // Of the bar, or of the wounds.
-void needBar(Rectangle r, float level, Color tint); // Five sections, filled up to the level in percent.
-void drawEffect(Rectangle r, int need, int strength, float pulse); // Square of an effect, with its marks.
+void needBar(Rectangle r, float level, Color tint, float alpha = 1); // Five sections, filled up to the level in percent.
+void drawEffect(Rectangle r, int need, int strength, float pulse, float alpha = 1); // Square of an effect, with its marks.
 const char *effectLevelName(int strength); // leve, moderado...
 void drawEye(float x, float y, bool open, Color color); // Centred on the point.
 float healthPulse(const Simulation &game); // From 0 to 1 and back, for what must call attention.
-void lifeBar(Rectangle r, float life, float line); // Upright or lying down, by the larger side.
+void lifeBar(Rectangle r, float life, float line, float alpha = 1); // Upright or lying down, by the larger side.

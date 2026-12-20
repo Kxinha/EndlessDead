@@ -196,8 +196,21 @@ bool Menu::draw(Screen &screen, Options &live) {
                 c.radio(hudNames[i], b + i * 156, y + 30, size, i);
             if (size != o.hudSize)
                 o.resizeHud(size);
-            c.group("Inventário", right, y + 106, col, 92);
-            c.percent("Opacidade do fundo", b, y + 128, row, o.inventoryOpacity, 30, 100);
+            c.group("Inventário", right, y + 384, col, 76);
+            c.percent("Opacidade do fundo", b, y + 398, row, o.inventoryOpacity, 30, 100);
+            // The three small windows over the game: shown or not, and the opacity of back and drawing.
+            c.group("Janelinhas na tela", right, y + 106, col, 254);
+            struct { const char *name, *front; int &shown, &back, &drawing; } small[] = {
+                {"Miniatura do corpo", "Corpo", o.healthShown, o.healthBack, o.healthFront},
+                {"Barras de status", "Barras", o.barsShown, o.barsBack, o.barsFront},
+                {"Efeitos", "Ícones", o.moodsShown, o.moodsBack, o.moodsFront}};
+            const float half = (row - 16) / 2;
+            for (int i = 0; i < 3; i++) {
+                const float top = y + 126 + i * 80;
+                c.check(small[i].name, b, top, small[i].shown);
+                c.percent("Fundo", b, top + 20, half, small[i].back, 0, 100);
+                c.percent(small[i].front, b + half + 16, top + 20, half, small[i].drawing, 10, 100);
+            }
         } else if (tab == Video) {
             c.group("Tela", left, y, col, 252);
             const char *modes[] = {"Janela", "Sem bordas", "Tela cheia"};

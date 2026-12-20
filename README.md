@@ -70,7 +70,7 @@ Cada item tem peso, volume e comprimento. O corpo leva até 45 kg ao todo. Cada 
 
 ## Saúde
 
-Na tela de saúde, o olhinho ao lado de cada barra e no canto de cada quadrado de efeito escolhe o que aparece nas duas janelinhas do jogo (barras finas sem nome, que aparece só com o mouse em cima, e efeitos; as duas movem, fixam e abrem a saúde com um clique). "Na tela, só as caídas" mostra só as barras que perderam a primeira secção.
+Na tela de saúde, o olhinho ao lado de cada barra e no canto de cada quadrado de efeito escolhe o que aparece nas duas janelinhas do jogo (barras finas sem nome, que aparece só com o mouse em cima, e efeitos; as duas movem, fixam e abrem a saúde com um clique). "Na tela, só as caídas" mostra só as barras que perderam a primeira secção. Em Configurações, HUD, dá para desligar cada janelinha (corpo, barras, efeitos) e mudar a opacidade do fundo e do desenho de cada uma.
 
 **H** abre a tela de saúde. Ela também abre pela aba **Saúde**, em cima da janela do **Tab**, e com um clique na miniatura do corpo no canto superior direito. A miniatura pode ser arrastada e fixada com o alfinete, e segue o tamanho da HUD.
 

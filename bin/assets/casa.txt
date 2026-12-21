@@ -9,6 +9,7 @@ piso -400 -100 650 100 passadeira
 piso -700 150 450 350 tapete
 piso -100 600 200 350 pedra
 piso -50 600 100 50 capacho
+piso -50 500 100 50 capacho
 piso 800 -300 350 200 pedra
 piso -750 -300 300 100 passadeira
 piso 350 200 350 250 passadeira
@@ -27,9 +28,9 @@ movel reboco 625 -600 0 175 18
 # Fachada da rua
 movel reboco -800 582 0 190 18
 movel janela -610 582 0 240 18
-movel reboco -370 582 0 310 18
-movel porta -60 582 0 120 18
-movel reboco 60 582 0 350 18
+movel fachada -370 582 0 320 18
+movel porta -50 582
+movel fachada 50 582 2 360 18
 movel janela 410 582 0 210 18
 movel reboco 620 582 0 180 18
 # Laterais e saída de serviço
@@ -38,38 +39,38 @@ movel janela -800 -260 1 150 18
 movel reboco -800 -110 1 320 18
 movel janela -800 210 1
 movel reboco -800 390 1 192 18
-movel reboco 782 -582 1 322 18
-movel porta 782 -260 1 120 18
-movel reboco 782 -140 1 360 18
+movel reboco 782 -582 1 332 18
+movel porta 782 -250 1
+movel reboco 782 -150 1 370 18
 movel janela 782 220 1
 movel reboco 782 400 1 182 18
 
 # Quarto
 movel reboco -300 -582 1 432 18
-movel reboco -782 -168 0 307 18
-movel porta -475 -168
-movel reboco -360 -168 0 60 18
-movel cama -715 -570
-movel criado -775 -560
+movel reboco -782 -168 0 332 18
+movel porta -450 -168
+movel reboco -350 -168 0 50 18
+movel cama -705 -570
+movel criado -767 -558
 dentro lanterna
 dentro pilha 4
-movel criado -515 -560
+movel criado -522 -558
 dentro analgesico
 movel roupeiro -459 -577
 dentro cachecol
 dentro bone
 dentro mochila_escolar
-item jaqueta -480 -275
+item jaqueta -501 -281
 movel planta -770 -235
-movel caixa -390 -338
+movel comoda -416 -348
 dentro manta
 dentro toalha
 
 # Banheiro
 movel reboco 50 -582 1 432 18
-movel reboco -282 -168 0 87 18
-movel porta -195 -168
-movel reboco -80 -168 0 130 18
+movel reboco -282 -168 0 82 18
+movel porta -200 -168
+movel chaves -100 -168 0 150 18
 movel banheira -275 -571
 movel vaso -47 -570
 movel lavatorio -280 -415
@@ -77,11 +78,11 @@ dentro gaze 5
 dentro bandagem 3
 dentro antisseptico
 dentro antibiotico
-movel planta -19 -241
+movel cesto -12 -242
 
 # Acesso ao porão pelo corredor
 movel reboco 230 -582 1 432 18
-movel descer 82 -520
+movel descer 82 -575
 # Cozinha
 movel geladeira 260 -578
 dentro agua 4
@@ -92,11 +93,14 @@ dentro feijao 6
 movel pia 448 -578
 dentro toalha
 movel fogao 578 -578
-movel balcao 658 -578
+movel preparo 658 -578
 dentro faca
-movel balcao 345 -300 0 170 75
+movel ilha 345 -312
 dentro agua
 dentro barra 2
+movel lixeira 723 -474
+movel banqueta 356 -222
+movel banqueta 444 -222
 movel planta 712 -70
 movel reboco 230 -150 1 195 18
 movel reboco 248 27 0 92 18
@@ -110,26 +114,29 @@ movel estante -754 50
 dentro fita
 movel planta -383 57
 movel centro -557 214
-movel sofa -615 380
-movel poltrona -740 243
+movel luminaria -626 87
+movel lateral -688 402
+movel vitrola -294 516
+movel sofa -615 380 2
+movel poltrona -752 234 3
 movel planta -770 510
-movel escrivaninha -314 506
+movel escrivaninha 592 508
 dentro chave_fenda
 dentro fita
-movel cadeira -270 449
-movel planta -147 520
+movel cadeira 639 452
+movel cabideiro -133 514
 # Sala de jantar e entrada
 movel jantar 435 275
 movel cadeira 450 219
 movel cadeira 536 219
-movel cadeira 450 374
-movel cadeira 536 374
-movel cadeira 382 298
-movel cadeira 606 298
+movel cadeira 450 374 2
+movel cadeira 536 374 2
+movel cadeira 382 298 3
+movel cadeira 606 298 1
 movel estante 658 56
 dentro agua 2
-movel planta 716 506
-movel balcao 135 510 0 157 65
+movel luminaria 374 505
+movel aparador 135 526
 dentro luvas
 dentro mochila
 item botas 83 530
@@ -149,6 +156,8 @@ movel cerca_viva 130 861 0 1000 60
 movel cerca_viva -1130 -869 1 1728 60
 movel cerca_viva 1070 -869 1 545 60
 movel cerca_viva 1070 -60 1 918 60
+movel floreira 124 619
+movel floreira -235 619
 movel caixa 880 -462
 dentro galao
 dentro corda
@@ -165,6 +174,7 @@ movel tijolo 2000 382 0 1200 18
 movel subir 2660 -478
 # Lavanderia e caldeira
 movel caldeira 2036 -470
+movel cesto 2182 -358
 movel lavadora 2165 -470
 movel pia 2240 -470
 dentro toalha 2
@@ -173,6 +183,7 @@ dentro agua 6
 dentro feijao 8
 dentro arroz
 # Oficina
+movel ferramentas 2816 -473
 movel bancada 2910 -473
 dentro martelo
 dentro prego 60
@@ -186,9 +197,9 @@ movel caixa 3000 -288
 dentro fita 4
 item tabua 3110 -175 3
 # Despensa fechada
-movel tijolo 2018 -50 0 224 18
-movel porta 2242 -50
-movel tijolo 2357 -50 0 133 18
+movel tijolo 2018 -50 0 232 18
+movel porta 2250 -50
+movel tijolo 2350 -50 0 140 18
 movel tijolo 2490 -50 1 432 18
 movel prateleira 2027 -16
 dentro feijao 12
@@ -202,6 +213,7 @@ dentro agua 10
 movel caixa 2122 277
 dentro manta
 # Armazenamento da oficina
+movel radiador 2600 350
 movel prateleira 2900 35
 dentro luvas
 dentro lanterna

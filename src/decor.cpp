@@ -73,6 +73,32 @@ Color surface(int type, int x, int y, int edge, int i, int j, int step) {
         color = 0x3c7473;
     return paint(color, shade);
 }
+
+// Photos of the floors (scripts/texturas.py), in the order of Surface from Lawn, and the metres across each.
+struct FloorPhoto {
+    const char *file;
+    float metres;
+};
+constexpr FloorPhoto floorPhotos[] = {
+    {"floor_grass.png", 2},      {"floor_oak.png", 1.5f},       {"floor_tile.png", 1},     {"floor_slate.png", 1.2f},
+    {"floor_runner.png", 1},     {"floor_rug.png", 1},       {"floor_stone.png", 1.5f}, {"floor_concrete.png", 2},
+    {"floor_mat.png", .5f},      {"floor_parquet.png", 2}, {"floor_walnut.png", 1.2f}, {"floor_rustic.png", 1.4f},
+    {"floor_white_tile.png", 1}, {"floor_dark_tile.png", 1.2f}, {"floor_carpet.png", 1.5f}, {"floor_gravel.png", 1.5f}};
+static_assert(sizeof(floorPhotos) / sizeof(*floorPhotos) == SurfaceEnd - Lawn, "one photo per surface");
+// A photo resized once to the pixels per metre of the baked floor, read with wrapping.
+struct Swatch {
+    Image image{};
+    bool tried = false;
+    float mean = 128; // Brightness, for the materials that only borrow the grain of the photo.
+    Color at(int x, int y) const {
+        x %= image.width, y %= image.height;
+        return static_cast<const Color *>(image.data)[(y < 0 ? y + image.height : y) * image.width + (x < 0 ? x + image.width : x)];
+    }
+    float grain(int x, int y) const {
+        Color c = at(x, y);
+        return (c.r * .3f + c.g * .59f + c.b * .11f) / mean;
+    }
+};
 } // namespace
 
 // Bake materials, contact shadows and pools of lamplight once per map. The live sight mask
@@ -82,6 +108,30 @@ Texture2D Room::makeFloor(Box b) const {
     int step = std::min(42, 2048 / std::max(cols, rows) / 3 * 3);
     Image im = GenImageColor(cols * step, rows * step, BLACK);
     Color *pixels = static_cast<Color *>(im.data);
+    const float perMetre = step / World::tile;
+    Swatch swatches[SurfaceEnd - Lawn];
+    for (int j = 0; j < rows; j++)
+        for (int i = 0; i < cols; i++) {
+            int type = world.tileAt(i + lroundf(b.x / World::tile), j + lroundf(b.z / World::tile));
+            if (type < Lawn || type >= SurfaceEnd || swatches[type - Lawn].tried)
+                continue;
+            Swatch &s = swatches[type - Lawn];
+            s.tried = true;
+            s.image = LoadImage(("assets/" + std::string(floorPhotos[type - Lawn].file)).c_str());
+            if (!s.image.data)
+                continue; // Without the file, the drawn material below.
+            ImageFormat(&s.image, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            float scale = floorPhotos[type - Lawn].metres * perMetre / s.image.width;
+            ImageResize(&s.image, std::max(4, int(lroundf(s.image.width * scale))), std::max(4, int(lroundf(s.image.height * scale))));
+            double sum = 0;
+            for (int k = 0; k < s.image.width * s.image.height; k++) {
+                Color c = static_cast<Color *>(s.image.data)[k];
+                sum += c.r * .3 + c.g * .59 + c.b * .11;
+            }
+            s.mean = std::max(1.f, float(sum / (s.image.width * s.image.height)));
+        }
+    // World pixels: the photos line up across tiles and rooms.
+    const int originX = int(lroundf(b.x * perMetre)), originY = int(lroundf(b.z * perMetre));
     for (int j = 0; j < rows; j++)
         for (int i = 0; i < cols; i++) {
             int tx = i + lroundf(b.x / World::tile), tz = j + lroundf(b.z / World::tile);
@@ -93,13 +143,27 @@ Texture2D Room::makeFloor(Box b) const {
                     int edge = std::min(
                         {l ? x : step, r ? step - 1 - x : step, t ? y : step, d ? step - 1 - y : step});
                     int u = i * step + x, v = j * step + y;
-                    pixels[v * im.width + u] = surface(type, u, v, edge, i, j, step);
+                    const Swatch *s = type >= Lawn && type < SurfaceEnd ? &swatches[type - Lawn] : nullptr;
+                    int wx = originX + u, wy = originY + v;
+                    Color c;
+                    if (!s || !s->image.data)
+                        c = surface(type, u, v, edge, i, j, step);
+                    else if (type == Rug || type == Runner)
+                        c = tint(surface(type, u, v, edge, i, j, step), .25f + .75f * s->grain(wx, wy));
+                    else if (type == Mat)
+                        c = tint({138, 96, 64, 255}, s->grain(wx, wy));
+                    else
+                        c = s->at(wx, wy);
+                    pixels[v * im.width + u] = c;
                 }
         }
+    for (auto &s : swatches)
+        if (s.image.data)
+            UnloadImage(s.image);
     float density = step / World::tile;
     world.visit(b, [&](ObjectId, const Fixture &o) {
         Kind k = Kind(o.piece - 1);
-        if (!o.piece || k == Door || k == Stairs)
+        if (!o.piece || k == Door || k == Stairs || k == Rail)
             return;
         bool lamp = k == Nightstand || k == FloorLamp;
         float pad = lamp ? 1.6f : .52f;
@@ -123,6 +187,16 @@ Texture2D Room::makeFloor(Box b) const {
                     c = tint(c, shade);
             }
     });
+    // The opening of the stairs going down: transparent, so the floor leaves a hole in the depth buffer.
+    world.visit(b, [&](ObjectId, const Fixture &o) {
+        if (o.piece != Stairs + 1)
+            return;
+        int x0 = std::max(0, int(lroundf((o.box.x - b.x) * density))), x1 = std::min(im.width, int(lroundf((o.box.right - b.x) * density)));
+        int y0 = std::max(0, int(lroundf((o.box.z - b.z) * density))), y1 = std::min(im.height, int(lroundf((o.box.front - b.z) * density)));
+        for (int y = y0; y < y1; ++y)
+            for (int x = x0; x < x1; ++x)
+                pixels[y * im.width + x].a = 0;
+    });
     Texture2D result = LoadTextureFromImage(im);
     GenTextureMipmaps(&result);
     SetTextureFilter(result, TEXTURE_FILTER_TRILINEAR);
@@ -134,10 +208,7 @@ void Room::prompt(const Options &options, Font font) const {
     if (!id)
         return;
     const auto &o = world.get(id);
-    const char *text = o.piece != Door + 1 ? (world.level ? "Go upstairs" : "Go down to the basement")
-                       : o.flags & Solid   ? "Open door"
-                       : inDoor(o)         ? "Step back to close"
-                                           : "Close door";
+    const char *text = o.flags & Solid ? "Open door" : inDoor(o) ? "Step back to close" : "Close door";
     float scale = canvasScale(options);
     float x = GetScreenWidth() / scale / 2, y = GetScreenHeight() / scale - 144;
     int *drag = nullptr;

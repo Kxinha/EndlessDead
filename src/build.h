@@ -51,6 +51,7 @@ enum Kind : uint8_t {
     Dresser,
     Bin,
     ToolChest,
+    Rail,
     KindCount
 };
 struct Piece {
@@ -64,8 +65,15 @@ struct Piece {
     float litres = 0;
     uint16_t opening = 0; // Longest item in centimetres.
 };
-// Floor materials. Tones below Lawn are plain greys.
-enum Surface { Lawn = 241, Oak, Tile, Slate, Runner, Rug, Paving, Concrete, Mat };
+// Floor materials, in the order of their names in scene files (surfaceNames) and of their photos
+// (src/decor.cpp). Tones below Lawn are plain greys.
+enum Surface { Lawn = 241, Oak, Tile, Slate, Runner, Rug, Paving, Concrete, Mat, Parquet, Walnut, Rustic, WhiteTile,
+               DarkTile, Carpet, Gravel, SurfaceEnd };
+constexpr const char *surfaceNames[] = {"grass",  "wood",    "tile",   "slate",  "runner",     "rug",
+                                        "stone",  "concrete", "mat",   "parquet", "walnut",    "rustic",
+                                        "white_tile", "dark_tile", "carpet", "gravel"};
+static_assert(sizeof(surfaceNames) / sizeof(*surfaceNames) == SurfaceEnd - Lawn, "one name per surface");
+inline bool outdoors(int tone) { return tone == Lawn || tone == Paving || tone == Gravel; }
 constexpr unsigned high = Solid | Opaque | StopsShot | Cutaway, low = Solid;
 using grid::ceilingCm;
 // Real measures, rounded to the 10 cm grid. Add new furniture here, in the order of Kind.
@@ -76,8 +84,9 @@ constexpr Piece catalog[KindCount] = {
     {"jamb", grid::frameCm, grid::innerCm, ceilingCm, high, false, 0xe8e2d6},
     {"door", grid::leafCm, grid::innerCm, grid::doorCm, high, false, 0x8a5634},
     {"window", 120, grid::outerCm, ceilingCm, Solid | Glass | Cutaway, false, 0xe8e2d6},
-    {"downstairs", 100, 300, 0, low, false, 0x5a4a3c},
-    {"upstairs", 100, 300, ceilingCm, low | Cutaway, false, 0x7a6450},
+    // Stairs are walked on: only their railings (Rail, added with them) are solid. See flight below.
+    {"downstairs", 100, 300, 0, 0, false, 0x5a4a3c},
+    {"upstairs", 100, 300, grid::storeyCm, Cutaway, false, 0x7a6450},
     {"table", 160, 90, 75, Solid | Cutaway, true, 0x9a6a44},
     {"cabinet", 100, 50, 190, high, true, 0x7c6a58, "Cabinet", 250, 130},
     {"sofa", 200, 90, 85, low, false, 0x5d6f7c},
@@ -116,6 +125,7 @@ constexpr Piece catalog[KindCount] = {
     {"dresser", 100, 50, 90, low, false, 0x9a7656, "Dresser", 145, 80},
     {"bin", 30, 30, 50, low, false, 0x5a6266},
     {"tool_cart", 70, 50, 100, low, false, 0xa83a32, "Tool cart", 96, 80},
+    {"railing", 10, 100, 100, low, false, 0x5a4636},
 };
 // Optional alignment for editors: nearest multiple of step, also for negative values.
 inline int snap(int cm, int step) {
@@ -134,14 +144,67 @@ inline Fixture makePiece(Kind kind, int x, int z, int turn = 0, int width = 0, i
     item.turn = turn & 3;
     return item;
 }
+inline bool isStairs(int piece) { return piece == Stairs + 1 || piece == Steps + 1; }
 inline bool isFree(const World &world, const Fixture &item) {
-    // Touching sides are allowed, overlapping ones are not.
+    // Touching sides are allowed, overlapping ones are not. Stairs are walked on, but nothing stands on them.
     constexpr float gap = .001f;
     bool free = true;
     world.visit(item.box, [&](ObjectId, const Fixture &o) {
-        free = free && !((o.flags & Solid) && overlap(item, o, gap));
+        free = free && !((o.flags & Solid || isStairs(o.piece)) && overlap(item, o, gap));
     });
     return free;
+}
+// Stairs: one flight seen from both floors. The ground floor piece (downstairs) goes down from its entry, the
+// front edge along local +Z, towards the back. The basement piece (upstairs) goes up from its own entry. Placed
+// half a turn apart, they are the same flight: a point on one is the point of the other moved by the
+// difference of their centres. Walking past the middle of the flight changes the floor (Simulation::climb).
+constexpr float flightRise = grid::storeyCm * .01f;
+constexpr float railCm = 10; // Railings take this much of each side and of the back of the flight.
+// Fractions of the piece: u across its width, v from the back (0) to the entry (1). Outside is below 0 or above 1.
+inline Ground stairLocal(const Fixture &s, float x, float z) {
+    float fx = (x - s.box.x) / (s.box.right - s.box.x), fz = (z - s.box.z) / (s.box.front - s.box.z);
+    switch (s.turn & 3) {
+    case 1: return {fz, 1 - fx};
+    case 2: return {1 - fx, 1 - fz};
+    case 3: return {1 - fz, fx};
+    }
+    return {fx, fz};
+}
+// The inverse: a rectangle of the piece in those fractions, as world bounds.
+inline Box stairPart(const Fixture &s, float u0, float v0, float u1, float v1) {
+    auto at = [&](float u, float v) {
+        float fx = u, fz = v;
+        switch (s.turn & 3) {
+        case 1: fx = 1 - v, fz = u; break;
+        case 2: fx = 1 - u, fz = 1 - v; break;
+        case 3: fx = v, fz = 1 - u; break;
+        }
+        return Ground{s.box.x + (s.box.right - s.box.x) * fx, s.box.z + (s.box.front - s.box.z) * fz};
+    };
+    Ground a = at(u0, v0), b = at(u1, v1);
+    return {std::min(a.x, b.x), std::min(a.z, b.z), std::max(a.x, b.x), std::max(a.z, b.z)};
+}
+// Share of the way down, from 0 at the ground floor entry to 1 at the basement entry. Negative when off it.
+inline float flightDepth(const Fixture &s, float x, float z) {
+    Ground l = stairLocal(s, x, z);
+    if (l.x < 0 || l.x > 1 || l.z < 0 || l.z > 1)
+        return -1;
+    return s.piece == Steps + 1 ? l.z : 1 - l.z;
+}
+// Solid railings on both sides and at the back of the flight, inside its footprint.
+inline void addRails(World &world, ObjectId stairs) {
+    const Fixture s = world.get(stairs);
+    float wide = s.turn & 1 ? s.box.front - s.box.z : s.box.right - s.box.x;
+    float deep = s.turn & 1 ? s.box.right - s.box.x : s.box.front - s.box.z;
+    float side = railCm * .01f / wide, back = railCm * .01f / deep;
+    const Box parts[] = {stairPart(s, 0, 0, side, 1), stairPart(s, 1 - side, 0, 1, 1), stairPart(s, side, 0, 1 - side, back)};
+    for (Box b : parts) {
+        Fixture rail{b, catalog[Rail].height * .01f, catalog[Rail].flags};
+        rail.piece = Rail + 1;
+        rail.turn = s.turn;
+        rail.visual = uint16_t(s.piece); // The flight it belongs to, for the drawing.
+        world.add(rail);
+    }
 }
 // The landing is outside the lowest tread, along the furniture's local +Z axis.
 inline Ground landing(const Fixture &stairs) {
@@ -159,16 +222,21 @@ inline Ground landing(const Fixture &stairs) {
 // Furniture and columns. Returns zero when another solid object occupies the space.
 inline ObjectId place(World &world, Kind kind, int x, int z, int turn = 0, int width = 0,
                       int depth = 0) {
-    if (kind == Door || kind == Pane || kind == Jamb)
-        return 0; // Openings are cut into walls, see addDoor and addWindow.
+    if (kind == Door || kind == Pane || kind == Jamb || kind == Rail)
+        return 0; // Openings are cut into walls, see addDoor and addWindow. Railings come with stairs.
     auto item = makePiece(kind, x, z, turn, width, depth);
-    return isFree(world, item) ? world.add(item) : 0;
+    if (!isFree(world, item))
+        return 0;
+    ObjectId id = world.add(item);
+    if (kind == Stairs || kind == Steps)
+        addRails(world, id);
+    return id;
 }
 // x and z are the centre in centimetres. Pieces without anyAngle accept right angles only.
 inline ObjectId placeAngled(World &world, Kind kind, int x, int z, float degrees, int width = 0,
                             int depth = 0) {
     const Piece &p = catalog[kind];
-    if (kind <= Steps)
+    if (kind <= Steps || kind == Rail)
         return 0;
     auto item = turnedBox(x * .01f, z * .01f, (width > 0 ? width : p.width) * .01f,
                           (depth > 0 ? depth : p.depth) * .01f, degrees, p.height * .01f, p.flags);
@@ -190,7 +258,7 @@ inline ObjectId addWall(World &world, Kind kind, int x0, int z0, int x1, int z1,
     item.turn = x0 == x1;
     bool free = true;
     world.visit(item.box, [&](ObjectId, const Fixture &o) {
-        free = free && (isWall(o.piece) || !(o.flags & Solid) || !overlap(item, o, .001f));
+        free = free && (isWall(o.piece) || (!(o.flags & Solid) && !isStairs(o.piece)) || !overlap(item, o, .001f));
     });
     return free ? world.add(item) : 0;
 }
@@ -254,6 +322,27 @@ inline ObjectId addDoor(World &world, int x, int z) {
     world.add(openingPiece(Jamb, a, turned, kind));
     world.add(openingPiece(Jamb, b, turned, kind));
     return world.add(openingPiece(Door, leaf, turned, kind));
+}
+// An opening without a leaf, width centimetres centred on (x, z): a 10 cm jamb on each side and nothing
+// above, for open plans between rooms. Returns false when no single wall spans it.
+inline bool addDoorway(World &world, int x, int z, int width) {
+    Kind kind;
+    bool turned;
+    Box g = cutWall(world, x, z, width, kind, turned);
+    if (g.right <= g.x)
+        return false;
+    float f = grid::frameCm * .01f;
+    Box a = g, b = g;
+    if (turned) {
+        a.front = g.z + f;
+        b.z = g.front - f;
+    } else {
+        a.right = g.x + f;
+        b.x = g.right - f;
+    }
+    world.add(openingPiece(Jamb, a, turned, kind));
+    world.add(openingPiece(Jamb, b, turned, kind));
+    return true;
 }
 // A fixed window centred on (x, z) inside a wall. Sight passes, reach and motion do not.
 inline ObjectId addWindow(World &world, int x, int z, int width = 0) {

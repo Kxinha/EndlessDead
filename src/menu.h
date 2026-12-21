@@ -5,7 +5,10 @@
 enum Screen { Home, Maps, Settings, Debug };
 struct Menu {
     Font title, ui;
-    bool house = false;
+    int map = 0;             // Empty Tiles, House, Random House.
+    unsigned houseSeed = 0;  // Of the random house, new each time it is chosen.
+    bool canResume = false;
+    unsigned currentSeed = 0;
     std::string mapError;
     Options draft;
     bool quit = false, restart = false; // restart: quit and open the updated game

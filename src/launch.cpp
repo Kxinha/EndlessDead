@@ -1,4 +1,5 @@
 #include "launch.h"
+#include "housegen.h"
 #include "scene.h"
 #include "simulation.h"
 #include <cmath>
@@ -7,7 +8,7 @@
 #include <filesystem>
 
 static const char help[] = R"(EndlessDead test options
-  --scene NAME          assets/NAME.txt or a scene path
+  --scene NAME          assets/NAME.txt, a scene path, or random[:SEED] for a generated house
   --pos X,Z             starting position in meters
   --aim DEGREES         0 faces +Z, 90 faces +X, 180 faces -Z, 270 faces -X
   --character NAME      character from assets/characters.txt
@@ -73,7 +74,10 @@ Launch::Launch(int count, char **args) {
             return at != std::string::npos && sscanf(value.c_str() + at + 1, "%f%c", &out, &extra) == 1 && std::isfinite(out);
         };
         if (name == "--scene") {
-            sceneFile = std::filesystem::is_regular_file(value) ? path() : "assets/" + value + ".txt";
+            unsigned house;
+            sceneFile = randomScene(value, house)                  ? "random:" + std::to_string(house)
+                        : std::filesystem::is_regular_file(value) ? path()
+                                                                  : "assets/" + value + ".txt";
         } else if (name == "--dev") {
             dev = path();
             if (!std::filesystem::is_directory(dev + "/src/shaders"))
@@ -225,7 +229,12 @@ void Launch::loadScene() {
         sceneFile = dev.empty() ? "assets/debug.txt" : dev + "/assets/debug.txt";
     World probe;
     Start entry;
-    std::string error = readText(sceneFile, scene) ? readScene(scene, probe, entry) : "could not open file";
+    unsigned house;
+    const bool generated = randomScene(sceneFile, house);
+    if (generated)
+        scene = generateHouse(house);
+    std::string error = generated || readText(sceneFile, scene) ? readScene(scene, probe, entry)
+                                                                                   : "could not open file";
     if (error.empty())
         return;
     if (chosen || headless || !photo.empty())

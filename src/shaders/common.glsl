@@ -9,6 +9,13 @@ uniform float edgeCos;
 uniform float softness;
 uniform float remembered;
 uniform int passId;
+// Light of each spot of the floor (Room::loadDecor): daylight from the windows, lamps, a dim ambient indoors.
+// Plain white when the rich lighting option is off.
+uniform sampler2D lightMap;
+uniform float rich; // 1 with the rich lighting option.
+vec3 tint(vec2 point) {
+    return texture2D(lightMap, (point - bounds.xy) / bounds.zw).rgb;
+}
 // 0 is hidden and 1 is fully visible. Both ramps stay inside the visible side.
 float visibility(vec2 point) {
     vec2 ray = point - eye.xy;

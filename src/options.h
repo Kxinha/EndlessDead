@@ -34,8 +34,9 @@ struct Options {
     // hidden; one bit for each place hidden. The keys work all the same.
     int quickSize = 1, quickOpacity = 100, quickEmpty = 0, quickHidden = 0;
     // Video. Resolution zero follows the monitor.
+    // lighting: 1 adds the light of windows and lamps, finer shading and a pass over the image (Room::frame).
     int monitor = 0, mode = 2, res = 0, startFull = 1, vsync = 1, cap = 3, saveAway = 1, msaa = 1,
-        brightness = 100;
+        brightness = 100, lighting = 0;
     // Controls
     int sprintToggle = 0, zoomSpeed = 100, zoomInvert = 0, keyInventory = 258, keyQuick = 73,
         keyHealth = 72, keySkills = 75; // Raylib key codes: Tab, I, H and K.

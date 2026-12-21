@@ -104,11 +104,11 @@ Vector3 Avatar::update(const Player &p) {
     UpdateMeshBuffer(mesh, 0, mesh.vertices, mesh.vertexCount * sizeof(V), 0);
     UpdateMeshBuffer(mesh, 3, mesh.colors, mesh.vertexCount * sizeof(Color), 0);
     // Midpoint between eyes on the front of the head, in world space.
-    return frames[Head].point(body->rig.eyes) * p.scale + V{p.x, 0, p.z};
+    return frames[Head].point(body->rig.eyes) * p.scale + V{p.x, p.lift, p.z};
 }
 void Avatar::draw(const Player &p) const {
     Matrix place = MatrixScale(p.scale, p.scale, p.scale);
-    DrawMesh(mesh, body->material, MatrixMultiply(place, MatrixTranslate(p.x, 0, p.z)));
+    DrawMesh(mesh, body->material, MatrixMultiply(place, MatrixTranslate(p.x, p.lift, p.z)));
 }
 void Avatar::close() {
     if (mesh.vertexCount)

@@ -1,4 +1,5 @@
 #undef NDEBUG
+#include "../src/housegen.h"
 #include "../src/look.h"
 #include "../src/scene.h"
 #include "../src/simulation.h"
@@ -15,7 +16,7 @@ static std::string sceneError(const std::string &text) {
     return readScene(text, world, start);
 }
 // Walkable grid for the house only. Check with the player radius, not just the tile centre.
-static void checkAccess(Simulation &game) {
+static void checkAccess(Simulation &game, bool needStairs = true, const std::string &scene = "house") {
     auto &world = game.world;
     Box b = world.limits;
     int width = lroundf((b.right - b.x) * 10), depth = lroundf((b.front - b.z) * 10);
@@ -47,7 +48,8 @@ static void checkAccess(Simulation &game) {
         auto &c = game.carrier;
         c.x = game.player.x = b.x + i * .1f;
         c.z = game.player.z = b.z + j * .1f;
-        stairs |= game.interaction() == world.stairs[world.level];
+        stairs |= world.stairs[world.level] &&
+                  flightDepth(world.get(world.stairs[world.level]), game.player.x, game.player.z) >= 0;
         containers.erase(
             std::remove_if(containers.begin(), containers.end(),
                            [&](ObjectId id) { return c.reaches(game.items, world, Place::furniture(id)); }),
@@ -58,9 +60,41 @@ static void checkAccess(Simulation &game) {
         tryStep(i, j + 1);
     }
     for (auto id : containers)
-        fprintf(stderr, "out of reach: %s at %.2f %.2f\n", catalog[world.get(id).piece - 1].name,
-                world.get(id).box.x, world.get(id).box.z);
-    assert(stairs && containers.empty());
+        fprintf(stderr, "%s, floor %d, out of reach: %s at %.2f %.2f\n", scene.c_str(), world.level,
+                catalog[world.get(id).piece - 1].name, world.get(id).box.x, world.get(id).box.z);
+    if (!stairs && needStairs)
+        fprintf(stderr, "%s, floor %d: stairs out of reach\n", scene.c_str(), world.level);
+    assert((stairs || !needStairs) && containers.empty());
+}
+// Walks along the flight from the landing of the ground floor (down) or of the basement (up) until the
+// body leaves the stairs on the other floor. The height of the feet never jumps, also where the floor changes.
+static void takeStairs(Simulation &game, bool down) {
+    auto &world = game.world;
+    const Fixture &from = world.get(world.stairs[down ? 0 : 1]);
+    Ground at = landing(from);
+    // The flight goes down along local -Z of the ground piece: towards -Z, +X, +Z or -X.
+    const Ground ways[4] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+    Ground way = ways[world.get(world.stairs[0]).turn & 3];
+    if (!down)
+        way = {-way.x, -way.z};
+    game.start(at.x, at.z, atan2f(way.x, way.z) * 180 / pi);
+    assert(world.level == (down ? 0 : 1) && game.player.lift == 0);
+    Command walk;
+    walk.x = way.x;
+    walk.z = way.z;
+    walk.aim = atan2f(way.x, way.z) * 180 / pi;
+    float height = game.player.lift - flightRise * world.level;
+    bool on = false;
+    for (int i = 0; i < 120 * 8; ++i) {
+        game.step(walk);
+        float now = game.player.lift - flightRise * world.level;
+        assert(fabsf(now - height) < .05f && game.check().empty());
+        height = now;
+        on |= game.player.lift != 0;
+        if (on && game.player.lift == 0)
+            break;
+    }
+    assert(on && world.level == (down ? 1 : 0) && game.player.lift == 0);
 }
 static void house() {
     Simulation game;
@@ -108,27 +142,86 @@ static void house() {
     game.step({});
     game.step(use);
     assert(!world.clearSight(3, 5, 3, 7));
-    game.start(7.3f, 2.9f, 180);
-    game.step({});
     auto boots = game.items.worn(Feet, 0);
     assert(boots);
-    for (int i = 0; i < 12; ++i)
-        game.step(use);
-    assert(world.level == 1 && game.check().empty());
-    assert(game.interaction() == world.stairs[1]);
-    game.step({});
-    game.step(use);
-    assert(world.level == 0 && game.check().empty() && game.items.worn(Feet, 0) == boots);
-    assert(world.get(door).flags & Opaque);
+    takeStairs(game, true);
+    takeStairs(game, false);
+    assert(game.items.worn(Feet, 0) == boots && world.get(door).flags & Opaque);
     game.start(entry.x, entry.z, entry.aim);
     checkAccess(game);
-    game.start(7.3f, 2.9f, 180);
-    game.step({});
-    game.step(use);
-    assert(world.level == 1);
+    takeStairs(game, true);
     checkAccess(game);
 }
+// Random houses (src/housegen.cpp) load as they are, the same seed gives the same text, and from the start
+// every container, both floors and the stairs can be reached.
+static void randomHouses() {
+    int basements = 0, rooms = 0, tables = 0;
+    for (unsigned seed = 1; seed <= 80; ++seed) {
+        std::string text = generateHouse(seed);
+        assert(text == generateHouse(seed));
+        Simulation game;
+        Start entry;
+        auto error = readScene(text, game.world, entry, &game.items);
+        if (!error.empty())
+            fprintf(stderr, "seed %u: %s\n", seed, error.c_str());
+        assert(error.empty() && text.find("furniture") != std::string::npos);
+        for (auto key : {"furniture fridge ", "furniture stove ", "furniture toilet ", "furniture sofa ",
+                         "furniture bed ", "furniture sink ", "inside "})
+            assert(text.find(key) != std::string::npos);
+        assert(text.find("furniture stove ") == text.rfind("furniture stove "));
+        tables += text.find("furniture coffee_table ") != std::string::npos;
+        game.start(entry.x, entry.z, entry.aim);
+        assert(game.check().empty() && game.items.check().empty());
+        bool below = game.world.stairs[1];
+        const std::string name = "random:" + std::to_string(seed);
+        checkAccess(game, below, name);
+        if (below) {
+            takeStairs(game, true);
+            checkAccess(game, true, name);
+            basements++;
+        }
+        for (size_t at = 0; (at = text.find("\npaint ", at)) != std::string::npos; ++at)
+            rooms++;
+    }
+    assert(tables > 20);
+    assert(basements > 20 && basements < 70 && rooms > 80 * 6);
+    unsigned seed = 0;
+    assert(!randomScene("random:12x", seed) && !randomScene("random:-1", seed));
+    assert(!randomScene("random:4294967296", seed) && randomScene("random:0", seed) && seed == 0);
+    assert(randomScene("random:42", seed) && seed == 42 && randomScene("random", seed) && !randomScene("house", seed));
+}
 int main() {
+    // In a 70 cm aisle the standing body fits, the 80 cm crawling body does not.
+    Simulation aisle;
+    aisle.world.add({{-3, -1, 0, -.35f}, 1, Solid});
+    aisle.world.add({{-3, .35f, 0, 1}, 1, Solid});
+    aisle.start(-1, 0, 90);
+    Command crawl;
+    crawl.stance = Crawling;
+    for (int i = 0; i < 120; i++) {
+        aisle.step(crawl);
+        assert(aisle.check().empty());
+    }
+    crawl.x = 1;
+    crawl.aim = 90;
+    for (int i = 0; i < 480; i++) {
+        aisle.step(crawl);
+        assert(aisle.check().empty());
+    }
+    assert(aisle.player.x > .5f && aisle.player.posture[Crawling] == 1);
+    // The hedge can push a running player back into the corner of the crate.
+    Simulation corner;
+    corner.world.add({{6.5f, -6.5f, 7.5f, -5.9f}, 1, Solid});
+    corner.world.add({{8, -7.5f, 8.5f, 8.5f}, 1, Solid});
+    corner.start(7.68f, -4, 180);
+    Command run;
+    run.z = -1;
+    run.run = true;
+    for (int i = 0; i < 180; i++) {
+        corner.step(run);
+        assert(corner.world.fits(corner.player.x, corner.player.z, .32f, corner.world.limits));
+    }
+    randomHouses();
     house();
     // Scenes: the two files load, and mistakes name their line.
     std::string scenes[] = {file("assets/debug.txt"), file("tests/cenas/moveis.txt")};
@@ -141,14 +234,25 @@ int main() {
                                       "furniture upstairs 800 -200 3\n";
     assert(sceneError(room + "furniture downstairs 100 -200 1\nbasement 650 -500 1700 500\n").find("gap of 2 m") != std::string::npos);
     assert(sceneError(stairs + "furniture table 1100 -150") == "blocked stair landing");
+    assert(sceneError(room + "furniture downstairs 100 -200 1\nbasement 700 -500 1700 500\nfurniture upstairs 800 -200 1\n")
+               .find("half a turn") != std::string::npos);
+    assert(sceneError(stairs + "furniture table 150 -190").find("occupied") != std::string::npos); // Nothing on the treads.
+    assert(sceneError(room + "furniture downstairs 100 -200 1 80 300").find("narrow") != std::string::npos);
+    assert(sceneError(room + "paint 0 0 1000 500 cream").find("outside") != std::string::npos);
     Simulation rotated;
     Start pos;
     assert(readScene(stairs, rotated.world, pos).empty());
-    rotated.start(.33f, -1.5f, 90);
-    rotated.interact(rotated.interaction());
-    assert(rotated.world.level == 1 && fabsf(rotated.player.x - 11.67f) < .001f && rotated.check().empty());
-    rotated.interact(rotated.interaction());
-    assert(rotated.world.level == 0 && fabsf(rotated.player.x - .33f) < .001f && rotated.check().empty());
+    takeStairs(rotated, true);
+    assert(rotated.player.x > 11 && rotated.player.x < 11.8f && fabsf(rotated.player.z + 1.5f) < .2f);
+    takeStairs(rotated, false);
+    assert(rotated.player.x < 1 && rotated.player.x > .2f);
+    // Off the treads, the railings hold the body in: walking across the flight never leaves it.
+    rotated.start(2.5f, -1.5f, 0);
+    Command across;
+    across.z = 1;
+    for (int i = 0; i < 240; ++i)
+        rotated.step(across);
+    assert(rotated.world.level == 0 && rotated.player.z < -1.1f && rotated.check().empty());
     assert(!sceneError("").empty() && !sceneError("room -500 -500 500 500\n").empty());
     for (auto bad : {"furniture taable 0 0", "furniture table", "furniture table 450 0", "furniture table 0 0 5", "furniture wall 0 0", "furniture table 5 0", "wall 0 0 100 100", "door 0 0",
                      "rotated wall 0 0 45", "floor 10 0 50 50 90", "floor 0 0 50 50 300", "start 900 0 0", "start 0 0 90",

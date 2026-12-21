@@ -1,4 +1,5 @@
 #include "diagnostics.h"
+#include "housegen.h"
 #include "inventory.h"
 #include "launch.h"
 #include "live.h"
@@ -207,6 +208,8 @@ int main(int count, char **args) {
     room.vision.init(room.world.limits);
     room.target = room.zoom = opts.zoom * .01f;
     room.apply(opts);
+    // Raylib logs every mipmap refresh in the lighting pass. Keep runtime warnings and errors.
+    SetTraceLogLevel(LOG_WARNING);
     if (launch.placed)
         room.start(launch.x, launch.z, launch.aim);
     else if (launch.aimed)
@@ -229,6 +232,7 @@ int main(int count, char **args) {
         menu.quit = true;
     }
     std::string current = launch.sceneFile;
+    menu.canResume = randomScene(current, menu.currentSeed);
     while (!menu.quit && !WindowShouldClose()) {
         if (focused != IsWindowFocused()) {
             focused = !focused;
@@ -270,12 +274,17 @@ int main(int count, char **args) {
         } else {
             changed = menu.draw(screen, opts);
             if (screen == Debug) {
-                std::string path = launch.assets + (menu.house ? "/house.txt" : "/debug.txt");
+                std::string path = menu.map == 2 ? "random:" + std::to_string(menu.houseSeed)
+                                                 : launch.assets + (menu.map ? "/house.txt" : "/debug.txt");
                 if (path != current) {
                     std::string text;
-                    menu.mapError = readText(path, text) ? room.open(text) : "Could not open " + path;
+                    if (menu.map == 2)
+                        text = generateHouse(menu.houseSeed);
+                    menu.mapError = menu.map == 2 || readText(path, text) ? room.open(text) : "Could not open " + path;
                     if (menu.mapError.empty()) {
                         current = live.scene = path;
+                        menu.canResume = menu.map == 2;
+                        menu.currentSeed = menu.houseSeed;
                         hud.close();
                         hud = Hud{};
                         room.health = {};
@@ -309,6 +318,9 @@ int main(int count, char **args) {
     diagnostics.stop();
     hud.close();
     room.closeDecor();
+    room.closeImage();
+    if (room.cutout.id)
+        UnloadShader(room.cutout);
     room.vision.close();
     room.avatar.close();
     room.cast.close();

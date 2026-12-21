@@ -45,6 +45,63 @@ int main() {
         assert(memory > 120 && memory < 170);
         v.close();
     }
+    // A leaning player cannot cast the view from inside or behind thin walls.
+    World corridor;
+    auto door = corridor.add({{0, -6, .05f, 6}, 2.1f, Opaque | Solid});
+    Ground eyes = sightOrigin(corridor, -.32f, 0, 1, 0, .45f);
+    assert(eyes.x < -.06f && eyes.x > -.1f);
+    Vision close;
+    close.init({-10, -8, 10, 8});
+    auto nearWall = [&](bool shut) {
+        Ground eye = sightOrigin(corridor, -.32f, 0, 1, 0, .45f);
+        BeginDrawing();
+        ClearBackground(WHITE);
+        close.update(corridor, eye.x, eye.z, PI / 2);
+        BeginMode2D({{320, 256}, {}, 0, 32});
+        close.draw(close.area);
+        EndMode2D();
+        Image pixels = LoadImageFromScreen();
+        EndDrawing();
+        assert(GetImageColor(pixels, 315, 128).r > 180 || !shut);
+        assert((GetImageColor(pixels, 390, 256).r == 0) == shut);
+        UnloadImage(pixels);
+    };
+    nearWall(true);
+    corridor.remove(door);
+    nearWall(false);
+    // The basement starts unexplored. A return restores exactly the old memory and refreshes shadows.
+    Texture2D upstairs = close.memory.texture;
+    close.changeFloor({12, -4, 20, 4});
+    assert(close.memory.texture.id != upstairs.id && !close.source);
+    Image basement = LoadImageFromTexture(close.memory.texture);
+    assert(GetImageColor(basement, 128, 128).r == 0);
+    UnloadImage(basement);
+    close.changeFloor({-10, -8, 10, 8});
+    assert(close.memory.texture.id == upstairs.id && !close.source);
+    Image explored = LoadImageFromTexture(close.memory.texture);
+    assert(GetImageColor(explored, 390, 256).r > 250);
+    UnloadImage(explored);
+    // The optional lighting multiplies visible floor without changing the stored view.
+    Image tint = GenImageColor(1, 1, {128, 64, 32, 255});
+    close.light = LoadTextureFromImage(tint);
+    UnloadImage(tint);
+    for (bool on : {true, false}) {
+        close.setRich(on);
+        BeginDrawing();
+        ClearBackground(WHITE);
+        close.update(corridor, 0, 0, PI / 2);
+        BeginMode2D({{320, 256}, {}, 0, 32});
+        close.draw(close.area);
+        EndMode2D();
+        Image pixels = LoadImageFromScreen();
+        EndDrawing();
+        Color sample = GetImageColor(pixels, 390, 256);
+        assert(abs(sample.r - (on ? 128 : 255)) <= 1 && abs(sample.g - (on ? 64 : 255)) <= 1);
+        assert(GetImageColor(pixels, 64, 256).r == 0);
+        UnloadImage(pixels);
+    }
+    UnloadTexture(close.light);
+    close.close();
     Vision col;
     col.init({-10, -8, 10, 8});
     // Only objects between the body and the camera open.
@@ -115,9 +172,10 @@ int main() {
     // Reloading: the project files work, and a broken or missing one keeps the previous shaders.
     const std::string files = std::string(SOURCE_DIR) + "/src/shaders", copy = "test-shaders";
     assert(col.loadShaders(files));
-    unsigned int kept = col.shader.id, keptSolid = col.solid.id;
+    unsigned int kept = col.shader.id, keptSolid = col.solid.id, keptPost = col.post.id;
+    assert(keptPost);
     MakeDirectory(copy.c_str());
-    for (std::string name : {"common", "floor", "solid"}) {
+    for (std::string name : {"common", "floor", "solid", "vertex", "post"}) {
         std::string text;
         assert(readText(files + "/" + name + ".glsl", text));
         if (name == "floor")
@@ -125,7 +183,7 @@ int main() {
         assert(writeText(copy + "/" + name + ".glsl", text));
     }
     assert(!col.loadShaders(copy) && !col.loadShaders("missing"));
-    assert(col.shader.id == kept && col.solid.id == keptSolid);
+    assert(col.shader.id == kept && col.solid.id == keptSolid && col.post.id == keptPost);
     BeginDrawing();
     col.update(world, 0, 0, 1);
     EndDrawing();

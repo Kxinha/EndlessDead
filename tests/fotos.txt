@@ -137,9 +137,9 @@ mapas --screen maps
 casa --scene house --zoom 79
 casa-janela --scene house --pos 4.5,-4.6 --aim 180 --zoom 120
 casa-porta --scene house --route "start -1.2 -1.8 270; 12 - 270 pickup; 60 - 270" --screen panels --option hud_size=0
-casa-escada --scene house --pos 7.3,2.9 --aim 180 --screen panels --option hud_size=1
-casa-porao --scene house --route "start 7.3 2.9 180; 12 - 180 pickup; 72 - 180" --screen panels --option hud_size=2
-casa-volta --scene house --route "start 7.3 2.9 180; 12 - 180 pickup; 72 - 180; 12 - 180 pickup; 72 - 0"
+casa-escada --scene house --pos 7.3,-0.27 --aim 0 --screen panels --option hud_size=1
+casa-porao --scene house --route "start 7.3 -0.27 0; 2.4s s 0" --screen panels --option hud_size=2
+casa-volta --scene house --route "start 7.3 -0.27 0; 2.4s s 0; 0.6s - 180; 2.5s w 180"
 casa-escala --scene house --pos 3,7 --aim 180 --zoom 165
 casa-cozinha --scene house --pos 5.5,-2.5 --aim 180 --zoom 112
 casa-corredor --scene house --pos -0.5,-1.5 --aim 180 --zoom 112
@@ -150,4 +150,8 @@ casa-banho --scene house --pos -0.5,-1.7 --aim 180 --zoom 140
 casa-sem-animacao --scene house --route "start 3 6.8 180; 30 - 180 pickup; 0.5s w 180" --option wall_slide=0 --zoom 75
 health-no-widget --screen health --option health_shown=0 --option hud_size=2
 inventory-max --screen inventory --option inventory_h=720 --option hud_size=2 --option quick_size=2
-stairs-view --scene house --pos 7.3,2.9 --aim 180
+stairs-view --scene house --pos 7.3,-0.27 --aim 0
+stairs-flight --scene house --route "start 7.3 -0.27 0; 2.3s s 0" --photos 9 --size 640x360 --option lighting=1
+random-entry --scene random:42
+random-living --scene random:42 --pos 4.5,4 --aim 225 --option lighting=1
+house-light --scene house --pos 3,4.5 --aim 180 --zoom 95 --option lighting=1

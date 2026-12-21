@@ -1,12 +1,15 @@
 # Scene coordinates are centimeters. X increases to the right and Z down on the plan.
 # room X Z X Z                   minimum and maximum corners on the 50 cm tile grid
 # start X Z AIM                  heading in degrees, 0 points along +Z, 90 along +X
-# floor X Z WIDTH DEPTH TONE     50 cm grid, gray 0-240 or a material (see src/scene.cpp)
+# floor X Z WIDTH DEPTH TONE     50 cm grid, gray 0-240 or a material (see src/build.h)
 # wall X Z X Z [THICKNESS]       axis on the 10 cm grid, 15 cm thick by default
 # facade X Z X Z [THICKNESS]     exterior wall, 20 cm by default
 # door X Z                       center of a 100 cm opening with 10 cm jambs
 # window X Z [WIDTH]             center of a window, default width 120 cm
+# doorway X Z [WIDTH]            passage without a door, default width 120 cm
+# paint X Z WIDTH DEPTH NAME     wall finish inside this area, names in src/paints.h
 # furniture NAME X Z [TURN [WIDTH DEPTH]]   minimum corner, 0-3 quarter turns from +Z
+# style N                        color variant of the preceding furniture, 0-255
 # rotated NAME X Z DEGREES [WIDTH DEPTH]    center, arbitrary angle
 # item NAME X Z [COUNT]          on the ground
 # wear NAME                      equipped

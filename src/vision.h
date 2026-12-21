@@ -10,12 +10,22 @@ struct Vision {
     // The camera looks down this many radians from the corner at +X +Z (see Room::frame).
     static constexpr float pitch = 30 * 3.14159265f / 180;
     RenderTexture2D memory{}, shadow{};
-    RenderTexture2D otherMemory{}; // Kept while exploring the other floor.
+    RenderTexture2D otherMemory{}, otherShadow{}; // Kept while exploring the other floor.
     void changeFloor(Box region);
     int shadowLoc;
     unsigned lastRevision = 0;
     Shader shader{}, solid{};
-    int eyeLoc, passLoc, solidEye, solidShadow, opacityLoc;
+    int eyeLoc, passLoc, solidEye, solidShadow, opacityLoc, detailLoc[2]{};
+    Texture2D detail[2]{}; // Materials of walls and furniture, see src/paints.h.
+    Texture2D paint{}, unpainted{}; // Paint of the walls of the floor on show (Room::loadDecor), or none.
+    int paintLoc = -1;
+    // Rich lighting (Options::lighting): the light map of the floor on show (Room::loadDecor), and the pass over
+    // the whole image (shaders/post.glsl). Off, a white texel stands in for the map.
+    Texture2D light{}, white{};
+    Shader post{};
+    int lightLoc[2]{-1, -1}, richLoc[2]{-1, -1}, texelLoc = -1;
+    float rich = 0;
+    void setRich(bool on);
     float oldX = 100, oldZ = 100, oldAngle = 100;
     Box area{};
     const World *source = nullptr;

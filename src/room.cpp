@@ -12,14 +12,14 @@ namespace {
 constexpr float pitch = Vision::pitch, middle = .9f; // Looks at the middle of the body.
 // Ground metres along -X and along -Z hidden behind each metre of height.
 const float lean = cosf(pitch) / sinf(pitch) * .70710678f;
-Camera3D diagonal(float x, float z, float height) {
+Camera3D diagonal(float x, float z, float height, float y = 0) {
     float back = 40, c = cosf(pitch) * back * .70710678f, up = sinf(pitch) * back;
-    return {{x + c, middle + up, z + c}, {x, middle, z}, {0, 1, 0}, height, CAMERA_ORTHOGRAPHIC};
+    return {{x + c, y + middle + up, z + c}, {x, y + middle, z}, {0, 1, 0}, height, CAMERA_ORTHOGRAPHIC};
 }
-// Where the mouse points at the height of the middle of the body.
+// Where the mouse points at the height of the middle of the body (camera.target).
 Ground aimed(Vector2 mouse, const Camera3D &camera) {
     Ray ray = GetScreenToWorldRay(mouse, camera);
-    float t = ray.direction.y < -1e-4f ? (ray.position.y - middle) / -ray.direction.y : 0;
+    float t = ray.direction.y < -1e-4f ? (ray.position.y - camera.target.y) / -ray.direction.y : 0;
     return {ray.position.x + ray.direction.x * t, ray.position.z + ray.direction.z * t};
 }
 // Draw between simulation samples, even when display refresh exceeds 120 Hz.
@@ -36,6 +36,7 @@ Player sample(const Player &a, const Player &b, float t) {
     v.scale = mix(a.scale, b.scale);
     v.launch = mix(a.launch, b.launch);
     v.limp = mix(a.limp, b.limp);
+    v.lift = mix(a.lift, b.lift);
     for (int i = 0; i < Stances; i++)
         v.posture[i] = mix(a.posture[i], b.posture[i]);
     if (a.action == b.action)
@@ -79,8 +80,11 @@ void Room::start(float x, float z, float aim) {
     previous = player;
     heldAim = aim;
     heldReach = 0;
-    cameraX = previousX = x;
-    cameraZ = previousZ = z;
+    cameraX = previousX = player.x;
+    cameraZ = previousZ = player.z;
+    eyeReach = .1f;
+    freshView = true;
+    cameraY = previousY = player.lift;
     acc = 0;
 }
 std::string Room::become(const Character &character) {
@@ -93,6 +97,11 @@ std::string Room::become(const Character &character) {
 }
 void Room::apply(const Options &o) {
     vision.setLook(o.bubble * .01f, o.explored * .01f);
+    vision.setRich(o.lighting);
+    if (!o.lighting)
+        closeImage();
+    else
+        loadLights();
     slide = o.wallSlide;
 }
 // A simple shape per category until the items have their own pictures. Drawn on the ground plane.
@@ -126,6 +135,13 @@ void Room::drawItems(const Box &area, Color accent) const {
 }
 // Lowered height of a piece in the cutaway, or its full height.
 float Room::cutHeight(const Fixture &o) const {
+    if (o.piece == Steps + 1 || (o.piece == Rail + 1 && o.visual == Steps + 1)) {
+        // The basement flight and its railings rise above their own height. While the character climbs one
+        // that goes up towards the camera, the treads ahead would hide the body: they stop a little above it.
+        bool towards = (o.turn == 1 || o.turn == 2) && world.level == 1 &&
+                       flightDepth(world.get(world.stairs[1]), player.x, player.z) >= 0;
+        return towards ? std::max(.05f, player.lift + .3f) : flightRise + 1;
+    }
     float full = o.piece == Door + 1 || o.piece == Pane + 1 ? ceilingCm * .01f : o.rise;
     full = modelHeightOf(o, full);
     // Walls keep a low stub that outlines the room. A door leaf would read as a plank on the floor.
@@ -238,8 +254,9 @@ void Room::frame(float elapsed, const Options &options) {
         previous = p;
         previousX = cameraX;
         previousZ = cameraZ;
+        previousY = cameraY;
         if (!covered) {
-            Ground at = aimed(GetMousePosition(), diagonal(cameraX, cameraZ, height));
+            Ground at = aimed(GetMousePosition(), diagonal(cameraX, cameraZ, height, cameraY));
             float dx = at.x - p.x, dz = at.z - p.z;
             heldAim = (hypotf(dx, dz) > .08f ? atan2f(dx, dz) : p.angle) * 180 / pi;
             heldReach = hypotf(dx, dz);
@@ -253,11 +270,17 @@ void Room::frame(float elapsed, const Options &options) {
         usePressed = false;
         step(c);
         if (world.level != level) {
+            // The stairs moved the body to the same point of the flight on the other floor: so does the camera.
             vision.changeFloor(world.limits);
-            previous = player;
-            previousX = cameraX = p.x;
-            previousZ = cameraZ = p.z;
-            heldAim = p.angle * RAD2DEG;
+            previous.shift(moved.x, moved.z);
+            previous.lift += movedUp;
+            previousX += moved.x;
+            previousZ += moved.z;
+            previousY += movedUp;
+            cameraX += moved.x;
+            cameraZ += moved.z;
+            cameraY += movedUp;
+            freshView = true;
             outlined[0] = outlined[1] = 0;
             aroundCount = 0;
         }
@@ -266,25 +289,51 @@ void Room::frame(float elapsed, const Options &options) {
         follow = std::min(1.f, follow * options.cameraSpeed * .01f);
         cameraX += (p.x - cameraX) * follow;
         cameraZ += (p.z - cameraZ) * follow;
+        cameraY += (p.lift - cameraY) * follow;
         acc -= dt;
     }
     float alpha = acc / dt;
     float x = previousX + (cameraX - previousX) * alpha, z = previousZ + (cameraZ - previousZ) * alpha;
+    float y = previousY + (cameraY - previousY) * alpha;
     Player p = sample(previous, player, alpha);
-    view = diagonal(x, z, height);
-    Vector3 eyes = avatar.update(p);
+    view = diagonal(x, z, height, y);
+    Vector3 head = avatar.update(p);
     float gaze = p.angle + p.twist;
+    // The view starts at the eyes, but not at every sway of the head: shadows cast from a bobbing point
+    // swim across the floor, more the farther they fall. Only how far ahead of the body the eyes are, along
+    // the gaze, counts, and it eases over a third of a second (bending to pick up still leans forward).
+    float fx = sinf(gaze), fz = cosf(gaze);
+    float ahead = std::clamp((head.x - p.x) * fx + (head.z - p.z) * fz, 0.f, .45f);
+    eyeReach += (ahead - eyeReach) * (1 - expf(-3 * elapsed));
+    Ground eyes = sightOrigin(world, p.x, p.z, fx, fz, eyeReach);
     vision.update(world, eyes.x, eyes.z, gaze);
     // Ground seen on screen, plus the tallest piece that can reach into it from below.
     const Box &room = world.limits;
     // Project the four viewport corners at floor and ceiling height. A tall wall can
     // still cover the bottom corner long after its footprint has left the viewport.
     float span = (w / h + 1 / sinf(pitch)) * height * .5f * .70710678f;
-    float back = span + middle * lean;
-    float front = span + (std::max(world.maxRise(), ceilingCm * .01f) - middle) * lean;
+    float back = span + (middle + std::max(0.f, y)) * lean + flightRise * lean * (y < 0);
+    float front = span + (std::max(world.maxRise(), ceilingCm * .01f) - middle - std::min(0.f, y)) * lean;
     Box sight{x - back, z - back, x + front, z + front};
     Box shown{std::max(room.x, sight.x), std::max(room.z, sight.z), std::min(room.right, sight.right),
               std::min(room.front, sight.front)};
+    // Rich lighting: the view goes to a texture first, then through shaders/post.glsl to the screen.
+    bool rich = options.lighting && vision.post.id;
+    vision.light = lighting[world.level];
+    if (rich) {
+        int iw = int(w), ih = int(h);
+        if (image.texture.width != iw || image.texture.height != ih) {
+            closeImage();
+            image = LoadRenderTexture(iw, ih);
+            if (image.id)
+                SetTextureWrap(image.texture, TEXTURE_WRAP_CLAMP);
+        }
+        rich = image.id != 0;
+    }
+    if (rich) {
+        BeginTextureMode(image);
+        ClearBackground(BLACK);
+    }
     BeginMode3D(view);
     rlDisableBackfaceCulling();
     // Floor, items and the darkness of the view lie on the ground, without depth.
@@ -295,26 +344,40 @@ void Room::frame(float elapsed, const Options &options) {
     // near +1 m: floor and fog would float above the walls' base. Shift it back to the ground.
     rlTranslatef(0, 0, 1);
     auto tile = flooring[world.level];
-    if (tile.id)
+    if (tile.id) {
+        // The floor alone writes depth: what lies below it (the stairwell, a body going down) only shows
+        // through the hole of the stairs, where the texture is transparent.
+        rlEnableDepthMask();
+        BeginShaderMode(cutout);
         DrawTexturePro(tile, {0, 0, float(tile.width), float(tile.height)},
                        {room.x, room.z, room.right - room.x, room.front - room.z}, {}, 0, WHITE);
-    for (int i = 0; i < 4; ++i)
-        DrawCircleV({p.x + .03f, p.z + .03f}, (.36f - .05f * i) * p.scale / bodyScale, {10, 8, 8, 26});
+        EndShaderMode();
+        rlDrawRenderBatchActive();
+        rlDisableDepthMask();
+    }
+    rlDisableDepthTest();
+    if (fabsf(p.lift) < .05f)
+        for (int i = 0; i < 4; ++i)
+            DrawCircleV({p.x + .03f, p.z + .03f}, (.36f - .05f * i) * p.scale / bodyScale, {10, 8, 8, 26});
     drawItems(shown, accentOf(options)); // Under the darkness, like the floor.
     vision.draw(room);
+    rlDrawRenderBatchActive();
+    rlEnableDepthTest();
     rlPopMatrix();
     rlEnableDepthMask();
     // Walls and furniture. The depth buffer sorts them and the body.
     GroundView seen{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
     Bubble cut(p.x, p.z, vision.bubbleScale, vision.look);
-    float ease = slide ? 1 - expf(-vision.look.cutRate * elapsed) : 1; // Off: straight to the stub.
+    float ease = slide && !freshView ? 1 - expf(-vision.look.cutRate * elapsed) : 1; // Off: straight to the stub.
+    freshView = false;
     visible.clear();
     bool glass = false;
     world.visit(sight, [&](ObjectId id, const Fixture &o) {
         if (o.box.overlaps(room)) // Only the floor on show: the other one lies elsewhere on the grid.
             visible.push_back(id);
     });
-    const Pass pass{vision.memory.texture.id};
+    const Pass pass{vision.memory.texture.id, eyes.x, eyes.z};
+    vision.paint = painting[world.level];
     vision.beginSolids();
     for (auto id : visible) {
         const auto &o = world.get(id);
@@ -348,4 +411,25 @@ void Room::frame(float elapsed, const Options &options) {
     rlEnableDepthTest();
     rlEnableBackfaceCulling();
     EndMode3D();
+    // Fade briefly across the change of floor, but keep the stairs visible if the player stops.
+    if (world.stairs[1]) {
+        float depth = flightDepth(world.get(world.stairs[world.level]), p.x, p.z);
+        float t = std::clamp(fabsf(depth - .5f) / .3f, 0.f, 1.f);
+        if (depth >= 0 && t < 1) {
+            float shade = .15f + .55f * std::min(1.f, p.speed);
+            DrawRectangle(0, 0, int(w), int(h), Fade(BLACK, shade * (1 - t * t * (3 - 2 * t))));
+        }
+    }
+    if (rich) {
+        EndTextureMode();
+        bool first = image.texture.mipmaps == 1;
+        GenTextureMipmaps(&image.texture);
+        if (first)
+            SetTextureFilter(image.texture, TEXTURE_FILTER_TRILINEAR);
+        float texel[] = {1 / w, 1 / h};
+        BeginShaderMode(vision.post);
+        SetShaderValue(vision.post, vision.texelLoc, texel, SHADER_UNIFORM_VEC2);
+        DrawTextureRec(image.texture, {0, 0, w, -h}, {0, 0}, WHITE); // Render textures are upside down.
+        EndShaderMode();
+    }
 }

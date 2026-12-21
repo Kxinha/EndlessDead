@@ -5,6 +5,7 @@
 #include "itemui.h"
 #include <algorithm>
 #include <cmath>
+#include <ctime>
 namespace {
 const char *tabs[] = {"General", "HUD", "Video", "Controls", "Sound", "Debug"};
 const char *resolutionName(int i) { return i ? TextFormat("%d x %d", sizes[i][0], sizes[i][1]) : "Automatic"; }
@@ -100,14 +101,17 @@ bool Menu::draw(Screen &screen, Options &live) {
                                                      : "Check for updates";
         const bool maps = screen == Maps;
         const char *home[] = {"Play", "Settings", update, "Quit"};
-        const char *places[] = {"Empty Tiles", "House", "Back"};
+        const char *places[] = {"Empty Tiles", "House", "Random House", canResume ? "Resume House" : "Back", "Back"};
         const char **items = maps ? places : home;
-        const int itemCount = maps ? 3 : 4;
+        const int itemCount = maps && canResume ? 5 : 4;
         if (maps) {
             c.label("CHOOSE A MAP", 95, 322, 19, c.accent);
             c.label("Test room with items and a cabinet.", 440, 384, 20, muted);
-            c.label("House with a yard and basement. Press E at doors and stairs.", 440, 448, 20, muted);
-            c.label(mapError.c_str(), 95, 584, 19, c.accent);
+            c.label("Press E at doors. Walk onto the stairs to reach the basement.", 440, 448, 20, muted);
+            c.label("Start over with new rooms, furniture and loot.", 440, 512, 20, muted);
+            if (canResume)
+                c.label(TextFormat("Continue exploring your house (seed %u).", currentSeed), 440, 576, 20, muted);
+            c.label(mapError.c_str(), 440, 640, 19, c.accent);
         }
         bool chosen = !asking && IsKeyPressed(KEY_ENTER);
         if (!asking)
@@ -130,10 +134,14 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.label(updater->message().c_str(), 440, 368 + 64 * 2 + 16, 19, busy || u == Updater::Failed ? muted : paper);
         }
         if (maps && (esc || chosen)) {
-            if (esc || selected == 2)
+            if (esc || selected == itemCount - 1)
                 screen = Home;
             else {
-                house = selected == 1;
+                map = selected == 3 ? 2 : selected;
+                if (selected == 3)
+                    houseSeed = currentSeed;
+                else if (map == 2) // Any number will do: the same one gives the same house.
+                    houseSeed = unsigned(GetTime() * 1000) ^ unsigned(time(nullptr)) * 2654435761u;
                 screen = Debug;
             }
             selected = 0;
@@ -153,7 +161,7 @@ bool Menu::draw(Screen &screen, Options &live) {
                     screen = selected ? Settings : Maps;
             }
         }
-        c.label("BUILD 0.4", 95, 660, 16, faint);
+        c.label("BUILD 0.4", 95, maps && canResume ? 693 : 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;
@@ -316,14 +324,15 @@ bool Menu::draw(Screen &screen, Options &live) {
             // Borderless always covers the monitor.
             select("Resolution", resolutionName(o.mode == 1 ? 0 : o.res), o.res, a, y + 130, o.mode != 1);
             c.check("Always start in fullscreen", a, y + 212, o.startFull);
-            c.group("Display", right, y, col, 128);
+            c.group("Display", right, y, col, 166);
             c.percent("Brightness", b, y + 22, row, o.brightness, 50, 150);
             c.check("Anti-aliasing, 4x MSAA (restart required)", b, y + 92, o.msaa);
-            c.group("Performance", right, y + 158, col, 172);
-            c.slider("FPS limit", b, y + 180, row, o.cap, 0, capCount - 1,
+            c.check("Rich lighting (windows, lamps and glow)", b, y + 130, o.lighting);
+            c.group("Performance", right, y + 196, col, 172);
+            c.slider("FPS limit", b, y + 218, row, o.cap, 0, capCount - 1,
                      caps[o.cap] ? TextFormat("%d", caps[o.cap]) : "Unlimited", capCount);
-            c.check("Vertical sync", b, y + 250, o.vsync);
-            c.check("Limit to 30 FPS in the background", b, y + 288, o.saveAway);
+            c.check("Vertical sync", b, y + 288, o.vsync);
+            c.check("Limit to 30 FPS in the background", b, y + 326, o.saveAway);
         } else if (tab == Controls) {
             c.group("Running", left, y, col, 76);
             c.radio("Hold Shift", a, y + 30, o.sprintToggle, 0);

@@ -10,10 +10,18 @@ struct Room : Simulation {
     Avatar avatar;
     std::string who; // Name of the character.
     float cameraX = 0, cameraZ = 0, previousX = 0, previousZ = 0, zoom = 1, target = 1, acc = 0;
+    float cameraY = 0, previousY = 0; // Follows the body up and down stairs.
+    float eyeReach = .1f;             // Eyes ahead of the body on the ground, smoothed: see Room::frame.
+    Shader cutout{}; // Floors with depth and a hole over the stairwell.
     Vision vision;
     void loadDecor();
+    void loadLights();
     void closeDecor();
+    void closeImage();
     Texture2D flooring[2]{};
+    Texture2D painting[2]{}; // Paint of the walls per floor, 10 cm per texel (see shaders/solid.glsl).
+    Texture2D lighting[2]{}; // Light map per floor for the rich lighting option, 20 cm per texel.
+    RenderTexture2D image{}; // The 3D view, before shaders/post.glsl, with rich lighting.
     Texture2D makeFloor(Box region) const;
     void prompt(const Options &options, Font font) const;
     std::vector<ObjectId> visible; // Reused between frames.
@@ -33,6 +41,7 @@ struct Room : Simulation {
     // Changes the character in the game, with its look and stats. On error keeps the current look.
     std::string become(const Character &character);
     void apply(const Options &);
+    bool freshView = true; // No wall animation on the first frame of a new floor.
     bool slide = true; // Walls ease down instead of jumping to the stub.
     ObjectId pick(Vector2 screen) const; // Furniture drawn at a point. Zero if none.
     void frame(float elapsed, const Options &);

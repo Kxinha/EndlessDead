@@ -1,21 +1,52 @@
 R"GLSL(
-// Walls and furniture in 3D. Each vertex carries a ground point just outside its face (texture
-// coordinate, in metres): the face is lit as much as the character sees that point of the floor, or
-// as much as it was seen before. So a wall face lights exactly where the floor in front of it does.
+// Walls and furniture in 3D. Each vertex carries a ground point (texture coordinate, in metres) chosen by
+// src/props.cpp: just outside a solid face, on the eye's side of a solid top, a little inside a low piece.
+// The face is lit as much as the character sees that point of the floor, or as much as it was seen before.
+// The alpha of the colour is the material: its grey detail comes from detailA (1 to 4) or detailB (5 to 8).
+// With rich lighting the light map tints it, faces darken near the floor and glazed, metal and stone ones shine.
 varying vec4 fragColor;
+varying vec3 fragPosition;
+varying vec3 fragNormal;
 uniform float opacity;
+uniform sampler2D detailA;
+uniform sampler2D detailB;
+uniform sampler2D paintMap; // Paint of the walls in each room: colour, and the material in alpha.
 void main() {
     vec2 spot = fragTexCoord;
-    // Tops of opaque pieces: alpha below 1 asks to look that far towards the eye, past the shadow core.
-    float push = (1. - fragColor.a) * 2.55;
-    vec2 back = eye.xy - spot;
-    float far = length(back);
-    if (push > 0. && far > .001)
-        spot += back / far * min(push, far);
     vec2 uv = clamp((spot - bounds.xy) / bounds.zw, .001, .999);
     // A piece is drawn once part of it was seen. Its faces never seen stay very dark, not black,
     // so they read as the unknown side of something known instead of a hole.
     float light = max(max(visibility(spot), texture2D(texture0, uv).r * remembered), .16 * remembered);
-    gl_FragColor = vec4(fragColor.rgb * light, opacity);
+    vec3 n = normalize(fragNormal);
+    float shade = n.y > .5 ? 1. : .7 + .1 * n.x - .1 * n.z;
+    // Two metres per repeat, on the plane of the face.
+    vec2 st = (n.y > .5 ? fragPosition.xz : vec2(fragPosition.x + fragPosition.z, -fragPosition.y)) * .5;
+    float id = floor(fragColor.a * 255. + .5);
+    vec3 base = fragColor.rgb;
+    bool lamp = id == 10.;
+    if (lamp) id = 4.;
+    if (id == 9.) { // Inner face of a wall: the paint of the room in front of it, or plain plaster.
+        vec4 paint = texture2D(paintMap, uv);
+        base = paint.a > 0. ? paint.rgb : base;
+        id = paint.a > 0. ? floor(paint.a * 255. + .5) : 1.;
+    }
+    // Both fetches always: a branch around them would break the mipmaps at the edges of faces.
+    vec4 a = texture2D(detailA, st), b = texture2D(detailB, st);
+    float grain = id < .5 ? .5 : dot(a, vec4(equal(vec4(id), vec4(1., 2., 3., 4.)))) +
+                                 dot(b, vec4(equal(vec4(id), vec4(5., 6., 7., 8.))));
+    vec3 lighting = light * tint(spot);
+    vec3 color = base * (2. * grain) * shade * lighting;
+    if (rich > .5) {
+        // Less light reaches the foot of walls and furniture.
+        float low = n.y > .5 ? 1. : mix(.66, 1., smoothstep(0., .7, fragPosition.y));
+        // Broad highlights on horizontal surfaces from a light across the room.
+        vec3 between = normalize(vec3(-.4, .9, -.5) + vec3(.61, .5, .61));
+        float shine = id == 5. ? .23 : id == 6. ? .14 : id == 8. ? .10 : id == 3. ? .025 : 0.;
+        float spec = shine * pow(max(dot(n, between), 0.), 28.);
+        color = color * low + spec * lighting;
+        if (lamp)
+            color += vec3(.85, .62, .30) * light * (grain + .5);
+    }
+    gl_FragColor = vec4(color, opacity);
 }
 )GLSL"

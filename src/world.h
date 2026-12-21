@@ -187,6 +187,14 @@ template <int Tiles = grid::chunkTiles> class Grid {
     ObjectId stairs[2]{};
     int level = 0;
     bool house = false;
+    // Only for the drawing: a number that tells scenes apart (it picks the colours of furniture sets) and the
+    // paint of the walls of each area (an index of paints in src/paints.h).
+    unsigned style = 0;
+    struct PaintArea {
+        Box area;
+        uint8_t paint;
+    };
+    std::vector<PaintArea> paintAreas;
     void selectLevel(int n) {
         level = n;
         limits = levels[n];
@@ -315,6 +323,21 @@ template <int Tiles = grid::chunkTiles> class Grid {
     }
     bool clearReach(float x, float z, float tx, float tz, ObjectId ignore = 0) const {
         return !trace(x, z, tx, tz, Opaque | Glass, ignore).id;
+    }
+    bool fits(float x, float z, float radius, Box bounds) const {
+        // A clamped float can round just beyond the x87 result for the same edge.
+        float clearance = radius - .0001f;
+        if (x < bounds.x + clearance || x > bounds.right - clearance ||
+            z < bounds.z + clearance || z > bounds.front - clearance)
+            return false;
+        bool free = true;
+        visit({x - radius, z - radius, x + radius, z + radius}, [&](ObjectId, const Fixture &o) {
+            if (free && (o.flags & Solid)) {
+                Ground q = o.nearest(x, z);
+                free = hypotf(q.x - x, q.z - z) >= clearance;
+            }
+        });
+        return free;
     }
     void collide(float &x, float &z, float &vx, float &vz, float radius) const {
         visit({x - radius, z - radius, x + radius, z + radius}, [&](ObjectId, const Fixture &o) {

@@ -36,12 +36,14 @@ struct Simulation {
     float before = 0; // Speed before the last step.
 
     bool pressing = false, usingFixture = false;
+    Ground moved{}; // How far the last floor change moved the character, for the camera.
+    float movedUp = 0; // And how much higher its floor lies now than the one it left.
     ObjectId interaction() const {
         const float x = player.x, z = player.z;
         float best = 1.25f;
         ObjectId found = 0;
         world.visit({x - best, z - best, x + best, z + best}, [&](ObjectId id, const Fixture &o) {
-            if (o.piece != Door + 1 && id != world.stairs[world.level])
+            if (o.piece != Door + 1)
                 return;
             const auto p = o.nearest(x, z);
             float distance = hypotf(p.x - x, p.z - z);
@@ -61,12 +63,29 @@ struct Simulation {
                 return;
             o.flags = o.flags & Solid ? unsigned(Cutaway) : catalog[Door].flags;
             world.replace(id, o); // Invalidates the shadow mask, keeping the same ID.
-        } else if (id && id == world.stairs[world.level]) {
-            const auto &other = world.get(world.stairs[1 - world.level]);
-            carrier.cancel();
-            Ground exit = landing(other);
-            start(exit.x, exit.z, -90.f * other.turn);
         }
+    }
+    // Stairs: the body goes down or up with the flight. Past its middle the character is moved to the same
+    // point of the flight on the other floor (see flightDepth in build.h), still walking.
+    void climb() {
+        player.lift = 0;
+        if (!world.stairs[1])
+            return;
+        const Fixture &here = world.get(world.stairs[world.level]);
+        float depth = flightDepth(here, player.x, player.z);
+        if (depth < 0)
+            return;
+        // A small dead band prevents roundoff from switching floors while standing on the midpoint.
+        if (world.level ? depth < .4999f : depth > .5001f) {
+            Ground a = here.center(), b = world.get(world.stairs[1 - world.level]).center();
+            moved = {b.x - a.x, b.z - a.z};
+            movedUp = world.level ? -flightRise : flightRise;
+            player.shift(moved.x, moved.z);
+            carrier.x = player.x;
+            carrier.z = player.z;
+            world.selectLevel(1 - world.level);
+        }
+        player.lift = flightRise * (world.level - depth);
     }
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.
     void start(float x, float z, float aim) {
@@ -76,6 +95,7 @@ struct Simulation {
         carrier.x = x;
         carrier.z = z;
         carrier.angle = player.angle;
+        climb();
     }
     void step(const Command &c) {
         if (c.action == PickUp && !pressing) {
@@ -88,6 +108,7 @@ struct Simulation {
         before = player.speed;
         player.step(c.x, c.z, c.aim * pi / 180, c.run, &world,
                     {c.stance, pressing && usingFixture ? NoAction : c.action, c.reach, c.ready});
+        climb();
         carrier.step(items, world, player.x, player.z, player.angle);
         if (++practice >= 120) {
             practice = 0;

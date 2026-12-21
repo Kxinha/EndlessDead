@@ -14,6 +14,7 @@ struct Player : Gait {
     static constexpr float neckTurn = 1.2f, neckDrop = .7f, aimHeight = .85f;
     float lookTurn = 0, lookDrop = 0;
     float ready = 0; // Combat stance, from 0 to 1.
+    float lift = 0;  // Height of the feet above the floor, in metres: stairs. Set by the simulation.
     int action = NoAction, asked = NoAction;
     float actionTime = 0;
 
@@ -42,6 +43,18 @@ struct Player : Gait {
         lookTurn += std::clamp((turn - lookTurn) * (bodyFollows ? .30f : .10f), -.06f, .06f);
         lookDrop += std::clamp((drop * ahead - lookDrop) * .09f, -.03f, .03f);
     }
+    // Moves the body and both feet in the world without any motion, as when a flight of stairs takes the
+    // character to the same point seen from the other floor.
+    void shift(float dx, float dz) {
+        x += dx;
+        z += dz;
+        for (auto &foot : feet) {
+            foot.x += dx / scale;
+            foot.z += dz / scale;
+            foot.startX += dx / scale;
+            foot.startZ += dz / scale;
+        }
+    }
     void step(float dx, float dz, float aim, bool sprint, const World *world = nullptr, Intent intent = {}) {
         time += dt;
         const float pointer = aim;
@@ -64,8 +77,13 @@ struct Player : Gait {
         // Running stands up first.
         if (sprint && (dx || dz))
             intent.stance = Standing;
-        bool settled = true;
-        for (int i = 0; i < Stances; i++) {
+        // A wider stance must fit before the blend starts. Keep moving through a narrow aisle
+        // in the current stance and retry as soon as the player reaches open floor.
+        float wantedRadius = stanceTable[intent.stance].radius;
+        bool roomToChange = !world || wantedRadius <= stance(&StanceInfo::radius) + .0001f ||
+                            world->fits(x, z, wantedRadius, world->limits);
+        bool settled = roomToChange;
+        for (int i = 0; roomToChange && i < Stances; i++) {
             posture[i] += .045f * ((i == intent.stance) - posture[i]);
             settled = settled && fabsf((i == intent.stance) - posture[i]) < .0005f;
         }
@@ -183,11 +201,11 @@ struct Player : Gait {
         }
         if (!dx && !dz && hypotf(vx, vz) < .03f)
             vx = vz = accelX = accelZ = 0;
+        const Ground origin{x, z};
         x += vx * dt;
         z += vz * dt;
         if (world) {
             const float radius = stance(&StanceInfo::radius);
-            world->collide(x, z, vx, vz, radius);
             auto axis = [radius](float &p, float &v, float lo, float hi) {
                 float bounded = std::clamp(p, lo + radius, hi - radius);
                 if (p != bounded) {
@@ -195,8 +213,21 @@ struct Player : Gait {
                     v = 0;
                 }
             };
-            axis(x, vx, world->limits.x, world->limits.right);
-            axis(z, vz, world->limits.z, world->limits.front);
+            // A second contact can push the body back into the first one. Resolve short slides,
+            // then reject the step if wedged between two surfaces. Free movement takes one query.
+            for (int pass = 0; pass < 3; ++pass) {
+                Ground before{x, z};
+                world->collide(x, z, vx, vz, radius);
+                axis(x, vx, world->limits.x, world->limits.right);
+                axis(z, vz, world->limits.z, world->limits.front);
+                if ((x == before.x && z == before.z) || world->fits(x, z, radius, world->limits))
+                    break;
+                if (pass == 2) {
+                    x = origin.x;
+                    z = origin.z;
+                    vx = vz = 0;
+                }
+            }
         }
         speed = hypotf(vx, vz);
         float inverse = 1.f / std::max(.5f, speed);

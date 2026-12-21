@@ -95,7 +95,7 @@ furniture stool 400 -280
 furniture bin 740 -170
 
 # Living and dining room
-furniture downstairs 680 -60
+furniture downstairs 680 40 2
 furniture tv -190 100 1
 inside battery 2
 furniture lamp -190 280

@@ -2,6 +2,16 @@
 #include "vision.h"
 #include <cmath>
 
+// Leaning over an item can put the projected eyes inside a wall or beyond a thin door.
+// Keep both the visibility mask and the cutaway on the player's side, two mask texels clear.
+inline Ground sightOrigin(const World &world, float x, float z, float fx, float fz, float reach) {
+    constexpr float margin = .065f;
+    auto hit = world.trace(x, z, x + fx * (reach + margin), z + fz * (reach + margin), Opaque);
+    if (hit.id)
+        reach = std::max(0.f, hit.distance - margin);
+    return {x + fx * reach, z + fz * reach};
+}
+
 // Coordinates are in ground metres. The camera looks from the corner at +X +Z (Vision::pitch).
 struct GroundView {
     float x, z, fx, fz;

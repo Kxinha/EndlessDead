@@ -77,6 +77,7 @@ constexpr Field fields[] = {
     {"save_away", &Options::saveAway, 0, 1, Video},
     {"msaa", &Options::msaa, 0, 1, Video},
     {"brightness", &Options::brightness, 50, 150, Video},
+    {"lighting", &Options::lighting, 0, 1, Video},
     {"sprint_toggle", &Options::sprintToggle, 0, 1, Controls},
     {"zoom_speed", &Options::zoomSpeed, 25, 300, Controls},
     {"zoom_invert", &Options::zoomInvert, 0, 1, Controls},

@@ -15,6 +15,12 @@ constexpr auto solidShader =
 constexpr auto mask =
 #include "shaders/floor.glsl"
     ;
+constexpr auto solidVertex =
+#include "shaders/vertex.glsl"
+    ;
+constexpr auto postShader =
+#include "shaders/post.glsl"
+    ;
 } // namespace
 void Vision::init(Box region) {
     area = region;
@@ -36,11 +42,11 @@ void Vision::init(Box region) {
 }
 // Reads src/shaders from folder, or uses the embedded text. A broken file keeps the last shaders.
 bool Vision::loadShaders(const std::string &folder) {
-    std::string text[] = {common, mask, solidShader};
+    std::string text[] = {common, mask, solidShader, solidVertex, postShader};
     if (!folder.empty()) {
-        const char *names[] = {"common", "floor", "solid"};
+        const char *names[] = {"common", "floor", "solid", "vertex", "post"};
         const std::string head = "R\"GLSL(", tail = ")GLSL\"";
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 5; i++) {
             if (!readText(folder + "/" + names[i] + ".glsl", text[i]))
                 return false;
             size_t from = text[i].find(head), to = text[i].rfind(tail);
@@ -50,23 +56,55 @@ bool Vision::loadShaders(const std::string &folder) {
         }
     }
     Shader first = LoadShaderFromMemory(nullptr, (text[0] + text[1]).c_str());
-    Shader second = LoadShaderFromMemory(nullptr, (text[0] + text[2]).c_str());
+    Shader second = LoadShaderFromMemory(text[3].c_str(), (text[0] + text[2]).c_str());
+    Shader third = LoadShaderFromMemory(nullptr, text[4].c_str());
     // Raylib returns zero when a shader does not compile and its default one when it does not link.
     auto failed = [](const Shader &s) { return !s.id || s.id == rlGetShaderIdDefault(); };
-    if (shader.id && (failed(first) || failed(second))) {
+    if (shader.id && (failed(first) || failed(second) || failed(third))) {
         UnloadShader(first);
         UnloadShader(second);
+        UnloadShader(third);
         return false;
     }
     if (shader.id) {
         UnloadShader(shader);
         UnloadShader(solid);
+        if (post.id)
+            UnloadShader(post);
     }
     shader = first;
     solid = second;
+    post = failed(third) ? Shader{} : third; // Without it the rich lighting keeps only its light map.
+    texelLoc = post.id ? GetShaderLocation(post, "texel") : -1;
+    lightLoc[0] = GetShaderLocation(shader, "lightMap");
+    lightLoc[1] = GetShaderLocation(solid, "lightMap");
+    richLoc[0] = GetShaderLocation(shader, "rich");
+    richLoc[1] = GetShaderLocation(solid, "rich");
     solidEye = GetShaderLocation(solid, "eye");
     solidShadow = GetShaderLocation(solid, "shadowMap");
     opacityLoc = GetShaderLocation(solid, "opacity");
+    detailLoc[0] = GetShaderLocation(solid, "detailA");
+    detailLoc[1] = GetShaderLocation(solid, "detailB");
+    paintLoc = GetShaderLocation(solid, "paintMap");
+    if (!unpainted.id) {
+        Image none = GenImageColor(1, 1, BLANK);
+        unpainted = LoadTextureFromImage(none);
+        UnloadImage(none);
+        none = GenImageColor(1, 1, WHITE);
+        white = LoadTextureFromImage(none);
+        UnloadImage(none);
+    }
+    if (!detail[0].id) // Grey detail of the materials (src/props.h). Missing files: plain colours.
+        for (int i = 0; i < 2; i++) {
+            Image image = LoadImage(i ? "assets/detail_b.png" : "assets/detail_a.png");
+            if (!image.data)
+                image = GenImageColor(4, 4, {128, 128, 128, 128});
+            detail[i] = LoadTextureFromImage(image);
+            UnloadImage(image);
+            GenTextureMipmaps(&detail[i]);
+            SetTextureFilter(detail[i], TEXTURE_FILTER_TRILINEAR);
+            SetTextureWrap(detail[i], TEXTURE_WRAP_REPEAT);
+        }
     eyeLoc = GetShaderLocation(shader, "eye");
     passLoc = GetShaderLocation(shader, "passId");
     shadowLoc = GetShaderLocation(shader, "shadowMap");
@@ -83,6 +121,7 @@ void Vision::prepare() {
         SetShaderValue(program, GetShaderLocation(program, "bounds"), bounds, SHADER_UNIFORM_VEC4);
     }
     setLook(bubbleScale, explored);
+    setRich(rich > 0);
     float resolution = density;
     SetShaderValue(shader, GetShaderLocation(shader, "density"), &resolution, SHADER_UNIFORM_FLOAT);
     source = nullptr; // Redraw the mask and send the eye again.
@@ -210,11 +249,19 @@ void Vision::update(const World &world, float x, float z, float angle) {
 void Vision::draw(Box cover) const {
     Rectangle part = {(cover.x - area.x) * density, (cover.z - area.z) * density,
                       (cover.right - cover.x) * density, (cover.front - cover.z) * density};
+    BeginBlendMode(BLEND_MULTIPLIED); // Light times the floor under it (shaders/floor.glsl).
     BeginShaderMode(shader);
     SetShaderValueTexture(shader, shadowLoc, shadow.texture);
+    SetShaderValueTexture(shader, lightLoc[0], rich > 0 && light.id ? light : white);
     DrawTexturePro(memory.texture, part, {cover.x, cover.z, cover.right - cover.x, cover.front - cover.z}, {}, 0,
                    WHITE);
     EndShaderMode();
+    EndBlendMode();
+}
+void Vision::setRich(bool on) {
+    rich = on;
+    for (int i : {0, 1})
+        SetShaderValue(i ? solid : shader, richLoc[i], &rich, SHADER_UNIFORM_FLOAT);
 }
 void Vision::setLook(float bubble, float light) {
     bubbleScale = bubble;
@@ -226,6 +273,16 @@ void Vision::beginSolids(float opacity) const {
     BeginShaderMode(solid);
     SetShaderValue(solid, opacityLoc, &opacity, SHADER_UNIFORM_FLOAT);
     SetShaderValueTexture(solid, solidShadow, shadow.texture);
+    SetShaderValueTexture(solid, detailLoc[0], detail[0]);
+    SetShaderValueTexture(solid, detailLoc[1], detail[1]);
+    SetShaderValueTexture(solid, paintLoc, paint.id ? paint : unpainted);
+    // Raylib lends four texture units to a shader (1 to 4, all taken above): the light map takes the next one
+    // itself. Raylib never touches that unit, so it stays bound until the faces are drawn.
+    const int unit = 5;
+    rlActiveTextureSlot(unit);
+    rlEnableTexture(rich > 0 && light.id ? light.id : white.id);
+    rlActiveTextureSlot(0);
+    SetShaderValue(solid, lightLoc[1], &unit, SHADER_UNIFORM_INT);
 }
 void Vision::endSolids() const {
     rlSetTexture(0);
@@ -233,30 +290,37 @@ void Vision::endSolids() const {
 }
 void Vision::changeFloor(Box region) {
     std::swap(memory, otherMemory);
-    UnloadRenderTexture(shadow);
+    std::swap(shadow, otherShadow);
     if (!memory.id) {
         init(region);
         return;
     }
     area = region;
-    shadow = LoadRenderTexture(memory.texture.width, memory.texture.height);
-    SetTextureFilter(shadow.texture, TEXTURE_FILTER_BILINEAR);
-    SetTextureWrap(shadow.texture, TEXTURE_WRAP_CLAMP);
+    // Reuse both targets on the way back. prepare() forces a fresh silhouette mask.
     prepare();
 }
 void Vision::resize(Box region) {
-    if (otherMemory.id)
+    if (otherMemory.id) {
         UnloadRenderTexture(otherMemory);
-    otherMemory = {};
+        UnloadRenderTexture(otherShadow);
+    }
+    otherMemory = otherShadow = {};
     UnloadRenderTexture(shadow);
     UnloadRenderTexture(memory);
     init(region);
 }
 void Vision::close() {
-    if (otherMemory.id)
+    for (auto *t : {&detail[0], &detail[1], &unpainted, &white})
+        if (t->id)
+            UnloadTexture(*t), *t = {};
+    if (otherMemory.id) {
         UnloadRenderTexture(otherMemory);
+        UnloadRenderTexture(otherShadow);
+    }
     UnloadShader(shader);
     UnloadShader(solid);
+    if (post.id)
+        UnloadShader(post);
     UnloadRenderTexture(shadow);
     UnloadRenderTexture(memory);
 }

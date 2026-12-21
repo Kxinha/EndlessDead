@@ -1,7 +1,25 @@
 #include "scene.h"
 #include "carrier.h"
+#include "paints.h"
 #include "stance.h"
 #include <sstream>
+namespace {
+unsigned mix(unsigned v) {
+    v = (v ^ (v >> 16)) * 0x45d9f3bu;
+    v = (v ^ (v >> 16)) * 0x45d9f3bu;
+    return v ^ (v >> 16);
+}
+// Furniture that comes in sets: every piece of a set in one scene shares its colours.
+int setOf(int kind) {
+    switch (kind) {
+    case Sink: case Counter: case Island: return 1;
+    case Fridge: case Stove: case Washer: return 2;
+    case Chair: case Stool: return 3;
+    case Tub: case Toilet: return 4;
+    }
+    return 0;
+}
+} // namespace
 
 std::string readScene(const std::string &text, World &world, Start &start, Items *items) {
     Items unused;
@@ -12,6 +30,10 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
     std::string line;
     bool room = false, entry = false, basement = false;
     int x0 = 0, z0 = 0, x1 = 0, z1 = 0;
+    ObjectId styled = 0; // The last piece of furniture, for "style".
+    world.style = 2166136261u;
+    for (char c : text)
+        world.style = (world.style ^ (unsigned char)c) * 16777619u;
     for (int number = 1; std::getline(lines, line); number++) {
         auto fail = [&](const std::string &why) { return "scene, line " + std::to_string(number) + ": " + why; };
         std::istringstream in(line.substr(0, line.find('#')));
@@ -58,11 +80,9 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             int x, z, w, d, tone;
             if (!(in >> x >> z >> w >> d >> name))
                 return fail("use floor X Z WIDTH DEPTH TONE");
-            const char *materials[] = {"grass", "wood", "tile", "slate", "runner",
-                                       "rug", "stone", "concrete", "mat"};
             tone = -1;
-            for (int i = Lawn; i <= Mat; ++i)
-                if (name == materials[i - Lawn])
+            for (int i = Lawn; i < SurfaceEnd; ++i)
+                if (name == surfaceNames[i - Lawn])
                     tone = i, world.house = true;
             if (tone < 0) {
                 std::istringstream number(name);
@@ -94,18 +114,25 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 return fail("wall outside room");
             if (!addWall(world, kind, a, b, c, d, thick))
                 return fail("walls must be horizontal or vertical and clear of furniture");
-        } else if (word == "door" || word == "window") {
+        } else if (word == "door" || word == "window" || word == "doorway") {
             int x, z, width = 0;
             if (!(in >> x >> z))
                 return fail("use " + word + (word == "door" ? " X Z" : " X Z [WIDTH]"));
-            if (word == "window" && !(in >> width))
+            if (word != "door" && !(in >> width))
                 in.clear(), width = 0;
             if (!grid::on(x) || !grid::on(z) || !grid::on(width) || width < 0 || width > 400)
                 return fail("doors and windows must follow the 10 cm grid");
-            auto id = word == "door" ? addDoor(world, x, z) : addWindow(world, x, z, width);
+            if (word == "doorway" && width && width < 60)
+                return fail("doorways are at least 60 cm wide");
+            auto id = word == "door"     ? addDoor(world, x, z)
+                      : word == "window" ? addWindow(world, x, z, width)
+                                         : ObjectId(addDoorway(world, x, z, width ? width : 120));
             if (!id)
                 return fail("center the opening on a wall that spans its full width");
+            if (word == "door") // All the doors of a scene have the same leaf (props.cpp).
+                world.setVisual(id, uint16_t(world.get(id).visual | (mix(world.style + 99) % 6) << 2));
             holder = {};
+            styled = 0;
         } else if (word == "furniture" || word == "rotated") {
             int x, z, width = 0, depth = 0;
             float turn = 0;
@@ -128,6 +155,11 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             bool angled = word == "rotated";
             if (!angled && (turn != int(turn) || turn < 0 || turn > 3))
                 return fail("use 0 to 3 quarter turns for furniture or rotated for other angles");
+            if (kind == Stairs || kind == Steps) {
+                int w = width ? width : catalog[kind].width, d = depth ? depth : catalog[kind].depth;
+                if (w < 2 * railCm + 2 * stanceTable[Standing].radius * 100 || d < 100)
+                    return fail("stair flight too narrow or short");
+            }
             auto id = angled ? placeAngled(world, Kind(kind), x, z, turn, width, depth)
                              : place(world, Kind(kind), x, z, int(turn), width, depth);
             if (!id)
@@ -137,12 +169,39 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                     return fail("use downstairs on the ground floor and upstairs in the basement");
                 world.stairs[basement] = id;
             }
+            // Colours: a set shares the scene's choice, other pieces pick by their place. "style" may change it.
+            unsigned position = unsigned(x) * 7919u + unsigned(z) * 104729u + kind;
+            unsigned pick = setOf(kind) ? mix(world.style * 31 + setOf(kind)) : mix(world.style ^ mix(position));
+            if (kind > Steps)
+                world.setVisual(id, uint16_t(pick & 255));
+            styled = kind > Steps ? id : 0;
             auto b = world.get(id).box;
             constexpr float slack = .001f;
             if (b.x < world.limits.x - slack || b.z < world.limits.z - slack ||
                 b.right > world.limits.right + slack || b.front > world.limits.front + slack)
                 return fail("furniture outside room");
             holder = Place::furniture(id);
+        } else if (word == "style") {
+            int variant;
+            if (!(in >> variant) || variant < 0 || variant > 255)
+                return fail("use style N, from 0 to 255");
+            if (!styled)
+                return fail("style must follow furniture");
+            world.setVisual(styled, uint16_t(variant));
+        } else if (word == "paint") {
+            int x, z, w, d;
+            if (!(in >> x >> z >> w >> d >> name))
+                return fail("use paint X Z WIDTH DEPTH NAME");
+            if (!grid::on(x) || !grid::on(z) || !grid::on(w) || !grid::on(d) || w <= 0 || d <= 0)
+                return fail("paint areas must follow the 10 cm grid");
+            if (x < x0 || z < z0 || int64_t(x) + w > x1 || int64_t(z) + d > z1)
+                return fail("paint outside room");
+            int paint = 0;
+            while (paint < paintCount && name != paints[paint].name)
+                paint++;
+            if (paint == paintCount)
+                return fail("unknown paint '" + name + "'");
+            world.paintAreas.push_back({{x * .01f, z * .01f, (x + w) * .01f, (z + d) * .01f}, uint8_t(paint)});
         } else if (word == "item" || word == "wear" || word == "inside") {
             int count = 1;
             float x = 0, z = 0;
@@ -182,18 +241,15 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
         return "scene has no start";
     if (world.stairs[0] && !world.stairs[1])
         return "missing basement stairs";
+    if (world.stairs[0]) { // One flight seen from both floors, see flightDepth in build.h.
+        const Fixture &a = world.get(world.stairs[0]), &b = world.get(world.stairs[1]);
+        float aw = a.box.right - a.box.x, ad = a.box.front - a.box.z, bw = b.box.right - b.box.x, bd = b.box.front - b.box.z;
+        if (fabsf(aw - bw) > .001f || fabsf(ad - bd) > .001f || ((a.turn + 2) & 3) != b.turn)
+            return "upstairs must have the size of downstairs and half a turn more";
+    }
     // Validate after placement so furniture added later cannot block a spawn or a return trip.
     auto canStand = [&](Ground p, Box bounds) {
-        constexpr float r = stanceTable[Standing].radius;
-        if (p.x < bounds.x + r || p.x > bounds.right - r || p.z < bounds.z + r || p.z > bounds.front - r)
-            return false;
-        bool free = true;
-        world.visit({p.x - r, p.z - r, p.x + r, p.z + r}, [&](ObjectId, const Fixture &o) {
-            Ground q = o.nearest(p.x, p.z);
-            if ((o.flags & Solid) && hypotf(q.x - p.x, q.z - p.z) < r - .001f)
-                free = false;
-        });
-        return free;
+        return world.fits(p.x, p.z, stanceTable[Standing].radius, bounds);
     };
     if (!canStand({start.x, start.z}, world.levels[0]))
         return "blocked start";

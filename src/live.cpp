@@ -13,7 +13,7 @@ bool Live::poll(Room &room) {
         return differs;
     };
     long sum = 0;
-    for (auto name : {"common", "floor", "solid"})
+    for (auto name : {"common", "floor", "solid", "vertex", "post"})
         sum += GetFileModTime((source + "shaders/" + name + ".glsl").c_str());
     if (changed(looks, GetFileModTime((source + "look.def").c_str())) && readText(source + "look.def", text)) {
         error = room.vision.look.parse(text);

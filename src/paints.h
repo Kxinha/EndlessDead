@@ -1,0 +1,20 @@
+#pragma once
+// Grey detail drawn over the colour of a face, from assets/detail_a.png and detail_b.png (one per
+// channel, see scripts/texturas.py). The solid shader reads the number from the alpha of the vertex colour.
+enum Finish : unsigned char { Plain, Plaster, Brick, Grain, Cloth, Metal, Glaze, Cement, Stone, Wallpaint, Lampshade };
+// Wallpaint: plaster that takes the paint of the room in front of the face (the paint map of Room::loadDecor).
+// Paints of the walls of a room, by name in scene files ("paint X Z WIDTH DEPTH NAME"). A finish other than
+// plaster gives tiles, bare concrete or bare brick to a whole room. The first is the plaster of the catalog.
+struct Paint {
+    const char *name;
+    unsigned color;
+    Finish material = Plaster;
+};
+inline constexpr Paint paints[] = {
+    {"plaster", 0xd8d2c4}, {"white", 0xeae8e2}, {"cream", 0xe6dcc4}, {"sand", 0xd2c29e},  {"sage", 0xb2bea2},
+    {"mint", 0xbcd6c6},    {"sky", 0xb6c8d6},   {"blush", 0xdec2ba}, {"grey", 0xb2b4b2},  {"lilac", 0xc6bad2},
+    {"butter", 0xe6da9e},  {"terracotta", 0xc68e78}, {"navy", 0x56647a}, {"olive", 0x98987a},
+    {"concrete", 0x9a9c98, Cement}, {"tiles", 0xe8ecea, Glaze}, {"blue_tiles", 0xb4cad4, Glaze},
+    {"green_tiles", 0xa8c4b0, Glaze}, {"brick", 0xa86d52, Brick},
+};
+inline constexpr int paintCount = sizeof(paints) / sizeof(paints[0]);

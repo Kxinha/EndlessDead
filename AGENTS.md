@@ -14,10 +14,10 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), seleção de mapas em Play (Empty Tiles com a coluna, armário e itens originais, House com quintal e porão), inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível e duas janelinhas na tela (barras e efeitos, escolhidas por olhinhos), habilidades (34, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), seleção de mapas em Play (Empty Tiles com a coluna, armário e itens originais, House com quintal e porão e Random House com casas geradas por semente), inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível e duas janelinhas na tela (barras e efeitos, escolhidas por olhinhos), habilidades (34, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
-Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), regras das barras de status (a tela existe, nada as muda), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, animação de rastejar, escolha de personagem no menu, efeito dos níveis de habilidade, leitura de livros, escolha de talentos, troca das outras teclas (só as dos inventários, da saúde e das habilidades mudam) e níveis de qualidade gráfica.
+Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), regras das barras de status (a tela existe, nada as muda), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mundo aberto procedural, animação de rastejar, escolha de personagem no menu, efeito dos níveis de habilidade, leitura de livros, escolha de talentos, troca das outras teclas (só as dos inventários, da saúde e das habilidades mudam) e níveis de qualidade gráfica.
 
 ### Visão futura (não é autorização para fazer agora)
 Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks, LOD, veículos, roupas e armas no personagem, modos de jogo e persistência. Faça só o que for pedido. Não amplie uma tarefa por causa desta lista.
@@ -55,7 +55,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
 | `check_body` | malha fechada, guarda de boxe, cabeça no mouse, leitura dos GLB, `characters.txt` e ossos ligados em qualquer movimento, em todo modelo listado e em corpos de outras proporções |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
-| `check_simulation` | cenas, portas, janelas, escada, acesso aos recipientes da casa, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
+| `check_simulation` | cenas, portas, janelas, escada, acesso aos recipientes da casa e de 80 casas geradas, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
 | `check_items` | peso, volume, comprimento, pilhas, atalhos, tempos e 60 sequências de ordens ao acaso sem sumir nem duplicar item |
 | `check_health` | nomes únicos, lado certo de cada osso, ferimentos, vida e níveis dos efeitos |
 | `check_skills` | tabela, XP por nível, multiplicadores e o que dá XP ao se mover |
@@ -122,7 +122,9 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Mapas, pisos, móveis e ponto inicial | `assets/debug.txt` e `assets/house.txt`, lidos por `src/scene.cpp` |
 | Forma 3D de paredes, portas, janelas, escada e móveis | `src/props.cpp` |
 | Pisos por andar, lado de fora das paredes, luzes e aviso de interação | `src/furniture.cpp` e `src/decor.cpp` |
-| Portas e escada | `Simulation::interaction` e `interact` em `src/simulation.h` |
+| Portas e escada | `Simulation::interaction`, `interact` e `climb` em `src/simulation.h` |
+| Plantas, distribuição de móveis e itens | `src/housegen.cpp` |
+| Texturas e acabamento | `scripts/texturas.py`, `src/decor.cpp`, `src/paints.h` e `src/furniture.cpp` |
 | Mundo e personagem sem janela, regras conferidas | `src/simulation.h` |
 | Opções de teste e trajetos | `src/launch.cpp`, `src/route.cpp` |
 | Recarga com o jogo aberto | `src/live.cpp` |
@@ -165,7 +167,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 1. `main.cpp` chama `Menu::draw` ou `Room::frame`.
 2. `Room::frame` lê a entrada e avança a simulação em passos fixos de 1/120 s (`dt`), guardando `previous` e `player`.
 3. A pose desenhada é interpolada entre os dois (`sample`). Campo novo de `Player` que apareça no desenho precisa entrar em `sample`, senão treme.
-4. Ordem do desenho: chão, itens no chão e escuridão da visão (deitados no plano, sem profundidade), depois paredes, móveis e corpo, ordenados pelo depth buffer, vidro e contornos.
+4. O piso escreve profundidade exceto no vão da escada. Itens e máscara de visão ficam no plano do piso. Paredes, móveis e corpo usam profundidade, seguidos pelo vidro e pelos contornos. Com `Rich lighting` o pós-processamento ocorre antes da HUD.
 
 ### Convenções que causam erros se ignoradas
 - Mundo em **metros**, no plano XZ. A câmera fica no canto +X +Z: +X vai para a direita e para baixo na tela, +Z para a esquerda e para baixo. Ângulo 0 aponta para +Z. WASD é girado para a tela (`Room::frame`); trajetos e a simulação usam os eixos do mundo.
@@ -173,12 +175,12 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 - `Gait` (incluindo `feet`) usa **unidades do corpo**: metros divididos por `scale` do próprio personagem (`bodyScale` é só o padrão, de 1,75 m). Converta ao misturar com o mundo.
 - Nos pares, o índice 0 (`feet[0]`, `Thigh`, `LeftHand`) é o lado **direito** do personagem, em x negativo. O 1 é o esquerdo.
 - `Body` é compartilhado e não muda. O que é de cada personagem fica em `Avatar`.
-- Os objetos são caixas com a altura real em metros (`rise`). Não há física vertical. `visual` é livre para o desenho (`src/props.cpp`): nas aberturas guarda o tipo da parede em volta.
+- Os objetos são caixas com a altura real em metros (`rise`). A altura nas escadas segue o lance. `visual` em `src/props.cpp` identifica a paleta, o tipo de parede das aberturas ou o lance do corrimão.
 - ID de objeto zero significa "nenhum". IDs removidos são reutilizados.
 
 ## 4. Receitas
 
-**Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`, com medidas reais em centímetros (largura e profundidade múltiplas de 10). Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. A forma 3D é uma lista de caixas em `src/props.cpp` (sem ela, vira um bloco da cor do catálogo). Na cena: `furniture table 160 90 [GIRO]`.
+**Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`, com medidas reais em centímetros (largura e profundidade múltiplas de 10). Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. Para móveis com paleta, insira o tipo antes de `Rail`, defina os materiais em `model` e as cores em `palettes` em `src/props.cpp`. Na cena: `furniture table 160 90 [GIRO]`.
 
 **Paredes, portas e janelas (sistema universal):** `wall X0 Z0 X1 Z1 [ESP]` (interna, 15 cm) e `facade ...` (externa, 20 cm, tijolo do lado de fora) ficam centradas na linha e se estendem meia espessura nas pontas, então cantos e cruzamentos fecham sozinhos. `door X Z` corta 100 cm da parede que passa pelo ponto: dois batentes de 10 cm e a folha de 80 × 210 cm. `window X Z [LARGURA]` corta a largura pedida (padrão 120), com peitoril a 90 cm e verga a 210 cm. No código: `addWall`, `addDoor`, `addWindow` (`src/build.h`). `place` recusa porta, janela e batente. Medidas da casa (pé-direito 2,70 m, espessuras) estão em `src/grid.h`.
 
@@ -196,9 +198,11 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Mudar a sala:** edite `assets/debug.txt`, que explica o próprio formato. Não precisa recompilar. Para testar outra ideia, copie o arquivo e abra com `--scene arquivo.txt`.
 
-**House** (`--scene house`). O térreo começa com `room`. A linha `basement X Z X Z` inicia outra região retangular da mesma grade, pelo menos 2 m à direita do térreo. `downstairs` e `upstairs` são um par de móveis, um em cada andar. Deixe livre a saída a 67 cm do centro da borda do degrau mais baixo, na direção local +Z da escada. A rotação da escada também gira a saída. A tecla E (no trajeto, `pickup`) usa a porta ou escada mais próxima a até 1,25 m. Longe delas ainda faz o gesto. `world.limits` e a câmera seguem o andar, `Vision::changeFloor` guarda a memória do outro. IDs, inventário e estado das portas continuam. Vidro deixa ver e bloqueia movimento e alcance. Trocar de mapa no menu reinicia a partida. Escolher o mesmo mapa retoma a partida na sessão.
+**House** (`--scene house`). O térreo começa com `room`. A linha `basement X Z X Z` inicia outra região retangular da mesma grade, pelo menos 2 m à direita do térreo. `downstairs` e `upstairs` são um par de móveis, um em cada andar. Deixe livre a saída a 67 cm do centro da borda de entrada do lance, na direção local +Z da escada. A rotação da escada também gira a saída. As escadas precisam ter as mesmas dimensões nos dois andares e orientações opostas. Caminhar entre os corrimãos atualiza `Player::lift`. No meio do lance, `Simulation::climb` muda de região mantendo a posição relativa, a passada e a velocidade. `Vision::changeFloor` guarda a memória do outro andar. E (`pickup`) usa a porta mais próxima a até 1,25 m ou faz o gesto de pegar. IDs, inventário e estado das portas continuam. Vidro deixa ver e bloqueia movimento e alcance. Trocar de mapa no menu reinicia a partida. Escolher o mesmo mapa fixo retoma a partida na sessão.
 
-**Arte da casa.** Tudo é geometria 3D simples feita no código (`src/props.cpp`), sem sprites nem atlas: cada peça é uma lista de caixas com cor. Só as faces viradas para a câmera (+X, +Z e topo) são desenhadas. A luz de cada vértice vem da visão no chão logo à frente da face (`src/shaders/solid.glsl`). Os nomes de piso em `scene.cpp` seguem a ordem de `Surface` em `build.h`, e o piso é gerado por andar em `src/furniture.cpp`. Confira com `--screen maps`, `--scene house --screen panels` e as fotos `casa-*` de `tests/fotos.txt`.
+**Random House** gera um lote por partida. `--scene random:42` repete a semente 42. `Resume House` retoma a casa atual e mostra a semente. `generateHouse` monta a cena em centímetros e testa com `readScene`. A verificação de acesso em `House::reachable` considera portas abertas, raio do corpo com folga, passagens, patamares e alcance de cada recipiente.
+
+**Arte da casa.** `src/props.cpp` monta prismas com materiais e paletas por tipo. `style N` depois de um móvel escolhe a variante e `paint X Z W D NAME` define o acabamento das paredes na área. `src/decor.cpp` prepara o piso por andar. As imagens ficam em `assets/`. `Rich lighting` na aba Video ativa mapas de luz estáticos e o pós-processamento de `src/shaders/post.glsl`. O campo de visão continua dinâmico nos dois modos. Confira as fotos `stairs-flight`, `random-living` e `house-light` de `tests/fotos.txt`.
 
 **Ajustar bolha ou visão:** mude o número em `src/look.def`. Número novo: uma linha `LOOK(...)` lá e o uso no código.
 
@@ -224,7 +228,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Novo modelo ou animação:** siga `modelos/LEIA.md`. O arquivo vai em `assets/`, sem subpasta, porque a atualização dos jogadores só lê arquivos soltos. A animação usa as medidas do esqueleto: nunca escreva tamanho de perna ou braço fixo em `pose.cpp`, use `rig`.
 
-**Nova postura ou ação:** uma linha na tabela de `src/stance.h`. O nome dela é o nome da animação e a palavra do trajeto. A tecla fica em `Room::frame`.
+**Nova postura ou ação:** uma linha na tabela de `src/stance.h`. O nome dela é o nome da animação e a palavra do trajeto. A tecla fica em `Room::frame`. Se a postura pede um raio maior, `Player::step` espera até haver espaço segundo `World::fits`.
 
 **Mudar um personagem (skill, trait, ferimento):** cada `Player` tem `stats` (altura, andar, lado, correr, mancar), que pode mudar a qualquer passo. Guarde a base e a lista de efeitos e recalcule sempre do zero: `player.stats = resolve(base, {alto, pernaFerida})`. Não desfaça efeito na conta. A altura muda aos poucos (`Player::growth`), a velocidade pela aceleração normal, e a animação se ajusta sozinha. Nunca escreva altura ou velocidade fixa no código novo. Para experimentar: `--stat height=2.0 --stat run=3`. Atributo novo: campo em `Stats`, linha em `statFields` e o uso. `limp` vai de -1 (perna direita) a 1 (esquerda) e só muda o jeito de andar: a velocidade menor vem de `walk` e `run`. Ainda não existem a lista de efeitos nem a escolha no início.
 
@@ -321,7 +325,7 @@ Antes de um pedido grande ou ambíguo, confirme com a pessoa o que ela quer ver 
 
 ## 9. Limitações e próximos passos possíveis
 
-- Cada cena aceita um térreo e um porão, cada um com até 100 m por lado. Há uma única ligação por escada, sem movimento vertical contínuo. Janelas são fixas.
+- Cada cena aceita um térreo e um porão, cada um com até 100 m por lado. Há uma única ligação por escada com altura interpolada. Janelas são fixas.
 - A textura da visão cobre uma região local (`Vision::init`). Num mundo grande ela precisa acompanhar a câmera, e a exploração deve ser salva por chunk.
 - `Items` é uma lista única e cada consulta percorre todos. Serve para uma sala. Num mundo grande, separe por chunk, como os objetos.
 - `World::unload` existe, mas não há carregamento automático nem gravação de chunks.

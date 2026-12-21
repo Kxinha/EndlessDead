@@ -12,7 +12,9 @@ void main() {
     vec2 inset = .02 / bounds.zw;
     vec2 uv = clamp(fragTexCoord, inset, 1. - inset);
     float seen = texture2D(texture0, uv).r;
-    float light = max(visibility(bounds.xy + uv * bounds.zw), seen * remembered);
-    gl_FragColor = vec4(0., 0., 0., 1. - light);
+    vec2 spot = bounds.xy + uv * bounds.zw;
+    float light = max(visibility(spot), seen * remembered);
+    // Multiplied with the floor under it (Vision::draw).
+    gl_FragColor = vec4(tint(spot) * light, 1.);
 }
 )GLSL"

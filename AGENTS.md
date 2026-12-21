@@ -8,7 +8,7 @@ Escreva para os donos do projeto em **português do Brasil**, de forma simples. 
 
 Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A movimentação busca a fluidez de Hatred e Zomboid. Dois amigos desenvolvem juntos, quase tudo por meio de IAs.
 
-- **Visual:** cenário 2D em perspectiva 3/4 ortográfica. Personagem (e, no futuro, zumbis e veículos) em 3D low-poly.
+- **Visual:** câmera ortográfica na diagonal, do canto +X +Z, 30° acima do chão, como no Project Zomboid. Paredes, móveis e personagem (e, no futuro, zumbis e veículos) em 3D low-poly; piso e névoa da visão no chão.
 - **Interface:** estilo AMOLED, fundo preto puro, bordas finas cinza e uma cor de destaque escolhida pelo jogador (laranja por padrão).
 - **Alvo:** PC antigo. Intel HD 4000, 2 núcleos, 4 GB de RAM, 60 FPS. Desempenho é prioridade em toda decisão.
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
@@ -106,7 +106,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Painel de desempenho (F3) na tela | `src/diagnostics.cpp`, `src/memory.cpp` |
 | Atualização pelo GitHub (menu) | `src/updater.cpp` |
 | Leitura de CPU, GPU, VRAM e RAM | `src/hwstats.cpp` (NVML, /proc, sysfs, Windows) |
-| Teclado, câmera, zoom, chão, ordem do quadro | `src/room.cpp` |
+| Teclado, câmera diagonal, zoom, chão, mira, ordem do quadro | `src/room.cpp` |
 | Altura e velocidades de cada personagem, efeitos de traits e ferimentos | `src/stats.h` |
 | Velocidade, aceleração, giro do personagem | `src/motion.h` (`Player::step`) |
 | Passos, apoio dos pés, ritmo das pernas | `src/gait.h` (`animate`, `pivot`, `swingKey`) |
@@ -120,7 +120,8 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Shaders | `src/shaders/*.glsl` |
 | Números da bolha e da visão | `src/look.def` |
 | Mapas, pisos, móveis e ponto inicial | `assets/debug.txt` e `assets/casa.txt`, lidos por `src/scene.cpp` |
-| Sprites da casa, pisos e aviso de interação | `src/furniture.cpp` e `src/decor.cpp` |
+| Forma 3D de paredes, portas, janelas, escada e móveis | `src/props.cpp` |
+| Pisos por andar, lado de fora das paredes, luzes e aviso de interação | `src/furniture.cpp` e `src/decor.cpp` |
 | Portas e escada | `Simulation::interaction` e `interact` em `src/simulation.h` |
 | Mundo e personagem sem janela, regras conferidas | `src/simulation.h` |
 | Opções de teste e trajetos | `src/launch.cpp`, `src/route.cpp` |
@@ -157,28 +158,29 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Se um objeto está à vista | `src/cutaway.h` |
 | Abertura em volta do personagem | `src/bubble.h` |
 | Chunks, colisão, tiros (`trace`), consultas | `src/world.h` |
-| Móveis e paredes: catálogo e posicionamento | `src/build.h` |
-| Quem é desenhado na frente | `src/order.h` |
+| Grade de 10 cm, tiles, chunks e medidas da casa | `src/grid.h` |
+| Móveis, paredes, portas e janelas: catálogo e posicionamento | `src/build.h` |
 
 ### Como um quadro funciona
 1. `main.cpp` chama `Menu::draw` ou `Room::frame`.
 2. `Room::frame` lê a entrada e avança a simulação em passos fixos de 1/120 s (`dt`), guardando `previous` e `player`.
 3. A pose desenhada é interpolada entre os dois (`sample`). Campo novo de `Player` que apareça no desenho precisa entrar em `sample`, senão treme.
-4. Ordem do desenho: chão, itens no chão, escuridão da visão, objetos ordenados e, por último, o corpo 3D.
+4. Ordem do desenho: chão, itens no chão e escuridão da visão (deitados no plano, sem profundidade), depois paredes, móveis e corpo, ordenados pelo depth buffer, vidro e contornos.
 
 ### Convenções que causam erros se ignoradas
-- Mundo em **metros**, no plano XZ. X cresce para a direita e Z para baixo na tela. Ângulo 0 aponta para +Z.
-- `src/build.h` usa **centímetros inteiros**, a partir do canto mínimo. `placeAngled` usa o centro.
+- Mundo em **metros**, no plano XZ. A câmera fica no canto +X +Z: +X vai para a direita e para baixo na tela, +Z para a esquerda e para baixo. Ângulo 0 aponta para +Z. WASD é girado para a tela (`Room::frame`); trajetos e a simulação usam os eixos do mundo.
+- `src/build.h` e as cenas usam **centímetros inteiros, múltiplos de 10** (`grid::cm`). Móveis a partir do canto mínimo, `placeAngled` pelo centro, paredes pela linha do eixo.
 - `Gait` (incluindo `feet`) usa **unidades do corpo**: metros divididos por `scale` do próprio personagem (`bodyScale` é só o padrão, de 1,75 m). Converta ao misturar com o mundo.
 - Nos pares, o índice 0 (`feet[0]`, `Thigh`, `LeftHand`) é o lado **direito** do personagem, em x negativo. O 1 é o esquerdo.
 - `Body` é compartilhado e não muda. O que é de cada personagem fica em `Avatar`.
-- Os objetos são 2D com altura visual (`rise`). Não há física vertical.
-- `visual` zero é o desenho de teste. Sprites começam em 1, em `Room::sprites`.
+- Os objetos são caixas com a altura real em metros (`rise`). Não há física vertical. `visual` é livre para o desenho (`src/props.cpp`): nas aberturas guarda o tipo da parede em volta.
 - ID de objeto zero significa "nenhum". IDs removidos são reutilizados.
 
 ## 4. Receitas
 
-**Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`. Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. Posicione com uma linha na cena: `movel mesa 163 91`. Posições livres: nada precisa alinhar à grade do piso.
+**Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`, com medidas reais em centímetros (largura e profundidade múltiplas de 10). Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. A forma 3D é uma lista de caixas em `src/props.cpp` (sem ela, vira um bloco da cor do catálogo). Na cena: `movel mesa 160 90 [GIRO]`.
+
+**Paredes, portas e janelas (sistema universal):** `parede X0 Z0 X1 Z1 [ESP]` (interna, 15 cm) e `fachada ...` (externa, 20 cm, tijolo do lado de fora) ficam centradas na linha e se estendem meia espessura nas pontas, então cantos e cruzamentos fecham sozinhos. `porta X Z` corta 100 cm da parede que passa pelo ponto: dois batentes de 10 cm e a folha de 80 × 210 cm. `janela X Z [LARGURA]` corta a largura pedida (padrão 120), com peitoril a 90 cm e verga a 210 cm. No código: `addWall`, `addDoor`, `addWindow` (`src/build.h`). `place` recusa porta, janela e batente. Medidas da casa (pé-direito 2,70 m, espessuras) estão em `src/grid.h`.
 
 **Novo item:** uma linha em `itemTypes` (`src/items.cpp`): nome, categoria, kg, litros e comprimento de uma unidade. Com `wear`, vai num lugar do corpo. Com capacidade e abertura, vira recipiente. Teste com `item nome X Z` na cena. O desenho dele é uma linha em `src/icons.cpp`. Sem ela, aparece um quadrado na cor da categoria.
 
@@ -196,9 +198,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Casa** (`--cena casa`). O térreo começa com `sala`. A linha `porao X Z X Z` inicia outra região retangular da mesma grade, pelo menos 2 m à direita do térreo. `descer` e `subir` são um par de móveis, um em cada andar. Deixe a saída livre 67 cm ao sul do centro da borda inferior. A tecla E (no trajeto, `pegar`) usa a porta ou escada mais próxima a até 1,25 m. Longe delas ainda faz o gesto. `world.limits` e a câmera seguem o andar, `Vision::changeFloor` guarda a memória do outro. IDs, inventário e estado das portas continuam. Vidro deixa ver e bloqueia movimento e alcance. Trocar de mapa no menu reinicia a partida. Escolher o mesmo mapa retoma a partida na sessão.
 
-**Escala da casa.** A grade usa tiles de 50 cm. A altura física é medida em centímetros a partir do chão. Em `src/build.h`, `riseCm` converte a altura para a projeção da câmera usada pelo personagem de 1,75 m. O pé-direito mede 260 cm. A coordenada de `movel porta X Z [GIRO]` marca o início do módulo de 100 cm. Use `place` para que ele crie os dois batentes fixos de 10 cm e a folha de 80 × 210 cm. Só a folha muda de estado. Mantenha os batentes livres de outros sólidos.
-
-**Arte da casa.** Os nomes de piso em `scene.cpp` seguem a ordem de `Surface` em `build.h`. O piso é gerado por andar em `src/decor.cpp`. Para um móvel novo, defina as medidas no catálogo e modele a peça em `modelos/moveis.py`. Inclua os giros usados na planta. Na raiz, rode `blender -b --python-exit-code 1 -P modelos/moveis.py` com Blender 4.3. Versione juntos `assets/moveis.png` e `assets/moveis.txt`. Em `src/furniture.cpp`, `architecture` desenha a estrutura e `Room::loadDecor` compartilha texturas por tipo, giro e tamanho, com duas consecutivas para porta fechada e aberta. `Room::closeDecor` libera essas texturas. Confira com `--tela mapas`, `--cena casa --tela paineis` e os trajetos em `tests/fotos.txt`.
+**Arte da casa.** Tudo é geometria 3D simples feita no código (`src/props.cpp`), sem sprites nem atlas: cada peça é uma lista de caixas com cor. Só as faces viradas para a câmera (+X, +Z e topo) são desenhadas. A luz de cada vértice vem da visão no chão logo à frente da face (`src/shaders/solid.glsl`). Os nomes de piso em `scene.cpp` seguem a ordem de `Surface` em `build.h`, e o piso é gerado por andar em `src/furniture.cpp`. Confira com `--tela mapas`, `--cena casa --tela paineis` e as fotos `casa-*` de `tests/fotos.txt`.
 
 **Ajustar bolha ou visão:** mude o número em `src/look.def`. Número novo: uma linha `LOOK(...)` lá e o uso no código.
 
@@ -273,8 +273,9 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Os movimentos atuais são a base de todos os personagens.** Trocar o modelo 3D não pode exigir refazer animação nem controle. Movimento novo entra na base (`pose.cpp` com medidas de `rig`, ou um clipe em `animacoes.glb`), nunca preso a um modelo. Confira nos modelos existentes e em `modelos/conferir.txt`.
 - **Giro de 180° parado** em cerca de 0,5 s, com reposicionamento dos pés.
 - **Visão:** 190°, bordas suaves. Preto puro só no que nunca foi visto. Áreas lembradas ficam levemente escuras.
+- **Câmera diagonal** (pedido dos donos, como no Project Zomboid): ortográfica, do canto +X +Z, 30° de inclinação. Não volte para a vista alinhada aos eixos.
 - **Bolha e recorte convivem.** A bolha mostra sempre o personagem atrás de objetos. O recorte abre objetos que tapam piso visível, perto ou longe. Vale sempre o mais transparente dos dois: aproximar-se nunca pode deixar sólida uma parte já transparente. A base do objeto nunca abre nem escurece: o corpo é desenhado por cima dela. Remover um ao mexer no outro já foi um erro.
-- **A grade não limita a construção.** Paredes podem ter 5, 10 ou 20 cm, e móveis têm qualquer medida. Parede longa é um objeto só.
+- **Grade de 10 cm** (`src/grid.h`): toda posição e medida de planta é múltipla de 10 cm. Tiles de piso de 50 cm, chunks de 32 tiles (16 m) e setores de 8 tiles (4 m) para as consultas. Paredes de 5 a 40 cm, em passos de 5, centradas na linha. Pé-direito 2,70 m, portas de 80 × 210 cm em vão de 100 cm. Parede longa é um objeto só.
 - **Ângulo livre** só para móveis, veículos e entulho. Paredes ficam retas.
 - **Tela cheia** em toda abertura, por padrão. Fundo do menu totalmente preto.
 - **Inventário híbrido:** lista, e não grade de encaixe. Peso (kg) é do corpo todo, até 45 kg, e a mochila não o reduz. Volume (L) e comprimento máximo são de cada recipiente. Mover leva tempo, maior para o que é pesado e grande. O jogo não pausa e o personagem anda com a janela aberta. Arrastar move, Ctrl+clique seleciona vários, um clique no título minimiza o recipiente, Shift+clique passa para o outro lado.

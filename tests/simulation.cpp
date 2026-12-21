@@ -57,6 +57,9 @@ static void checkAccess(Simulation &game) {
         tryStep(i, j - 1);
         tryStep(i, j + 1);
     }
+    for (auto id : containers)
+        fprintf(stderr, "fora de alcance: %s em %.2f %.2f\n", catalog[world.get(id).piece - 1].name,
+                world.get(id).box.x, world.get(id).box.z);
     assert(stairs && containers.empty());
 }
 static void house() {
@@ -69,40 +72,43 @@ static void house() {
     assert(error.empty());
     game.start(entry.x, entry.z, entry.aim);
     assert(game.check().empty() && game.items.check().empty());
-    assert(!world.clearSight(-4.f, -.8f, -4.f, -2.4f));
-    assert(world.clearSight(-6, -5, -6, -7) && !world.clearReach(-6, -5, -6, -7));
-    assert(world.trace(-6, -5, -6, -7, Solid).id);
-    assert(!world.clearSight(-5, -5, -5, -7));
+    // Bedroom door in the wall at x = -1.5, kitchen window in the facade at z = -5.
+    assert(!world.clearSight(-.8f, -3, -2.4f, -3));
+    assert(world.clearSight(4.2f, -4, 4.2f, -6) && !world.clearReach(4.2f, -4, 4.2f, -6));
+    assert(world.trace(4.2f, -4, 4.2f, -6, Solid).id);
+    assert(!world.clearSight(2.7f, -4.5f, 2.7f, -6));
     Command use;
     use.action = PickUp;
-    game.start(-4.f, -.8f, 180);
+    game.start(-.8f, -3, 270);
     auto door = game.interaction();
     assert(door && world.get(door).piece == Door + 1);
     for (int i = 0; i < 12; ++i)
         game.step(use);
-    assert(!(world.get(door).flags & Solid) && world.clearSight(-4.f, -.8f, -4.f, -2.4f));
-    game.start(-4.f, -1.6f, 180);
+    assert(!(world.get(door).flags & Solid) && world.clearSight(-.8f, -3, -2.4f, -3));
+    game.start(-.8f, -2.2f, 270);
     game.step({});
     game.step(use);
     assert(!(world.get(door).flags & Solid));
-    game.start(-4.f, -2.4f, 0);
+    game.start(-2.2f, -3, 90);
     game.step({});
     game.step(use);
     assert(world.get(door).flags & Opaque);
     // Hold the direction key against the closed front door, then open it and walk through.
-    game.start(0, 5, 0);
+    game.start(3.5f, 3.3f, 0);
     Command walk;
     walk.z = 1;
     for (int i = 0; i < 120; ++i)
         game.step(walk);
-    assert(game.player.z < 5.51f);
+    assert(game.player.z < 3.6f);
     game.step(use);
     for (int i = 0; i < 120; ++i)
         game.step(walk);
-    assert(game.player.z > 6.5f && game.check().empty());
+    assert(game.player.z > 4.5f && game.check().empty());
+    game.start(3.5f, 4.8f, 180);
+    game.step({});
     game.step(use);
-    assert(!world.clearSight(0, 5, 0, 7));
-    game.start(1.5f, -1.8f, 180);
+    assert(!world.clearSight(3.5f, 3, 3.5f, 5));
+    game.start(5.3f, 2.6f, 180);
     game.step({});
     auto boots = game.items.worn(Feet, 0);
     assert(boots);
@@ -116,7 +122,7 @@ static void house() {
     assert(world.get(door).flags & Opaque);
     game.start(entry.x, entry.z, entry.aim);
     checkAccess(game);
-    game.start(1.5f, -1.8f, 180);
+    game.start(5.3f, 2.6f, 180);
     game.step({});
     game.step(use);
     assert(world.level == 1);
@@ -131,7 +137,7 @@ int main() {
     std::string room = "sala -500 -500 500 500\ninicio 0 0 90\n";
     assert(sceneError(room).empty());
     assert(!sceneError("").empty() && !sceneError("sala -500 -500 500 500\n").empty());
-    for (auto bad : {"movel meza 0 0", "movel mesa", "movel mesa 450 0", "movel mesa 0 0 5", "movel parede 0 0 0 100",
+    for (auto bad : {"movel meza 0 0", "movel mesa", "movel mesa 450 0", "movel mesa 0 0 5", "movel parede 0 0", "movel mesa 5 0", "parede 0 0 100 100", "porta 0 0",
                      "girado parede 0 0 45", "piso 10 0 50 50 90", "piso 0 0 50 50 300", "inicio 900 0 0",
                      "sala 0 0 500 500", "movel mesa 0 0 0 100 50 9", "abc"})
         assert(sceneError(room + bad).find("linha 3") != std::string::npos);
@@ -285,7 +291,7 @@ int main() {
     }
     // Visual numbers: the reader understands the embedded file.
     Look look, fresh;
-    assert(look.parse("\n" + file("src/look.def")).empty() && look.bubbleClear == fresh.bubbleClear);
+    assert(look.parse("\n" + file("src/look.def")).empty() && look.cutReach == fresh.cutReach);
     assert(look.parse("\nLOOK(sight, 100.f, 1, 2)").empty() && look.sight == 100);
     assert(!look.parse("\nLOOK(nada, 1.f, 1, 2)").empty() && look.sight == 100);
 }

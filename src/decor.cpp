@@ -99,9 +99,9 @@ Texture2D Room::makeFloor(Box b) const {
     float density = step / World::tile;
     world.visit(b, [&](ObjectId, const Fixture &o) {
         Kind k = Kind(o.piece - 1);
-        if (k == Door)
+        if (!o.piece || k == Door || k == Stairs)
             return;
-        bool lamp = k == Nightstand || k == FloorLamp || k == Console;
+        bool lamp = k == Nightstand || k == FloorLamp;
         float pad = lamp ? 1.6f : .52f;
         auto a = o.box;
         int x0 = std::max(0, int((a.x - b.x - pad) * density)),

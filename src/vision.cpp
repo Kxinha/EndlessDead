@@ -9,8 +9,8 @@ constexpr int density = 32;
 constexpr auto common =
 #include "shaders/common.glsl"
     ;
-constexpr auto columnShader =
-#include "shaders/object.glsl"
+constexpr auto solidShader =
+#include "shaders/solid.glsl"
     ;
 constexpr auto mask =
 #include "shaders/floor.glsl"
@@ -36,9 +36,9 @@ void Vision::init(Box region) {
 }
 // Reads src/shaders from folder, or uses the embedded text. A broken file keeps the last shaders.
 bool Vision::loadShaders(const std::string &folder) {
-    std::string text[] = {common, mask, columnShader};
+    std::string text[] = {common, mask, solidShader};
     if (!folder.empty()) {
-        const char *names[] = {"common", "floor", "object"};
+        const char *names[] = {"common", "floor", "solid"};
         const std::string head = "R\"GLSL(", tail = ")GLSL\"";
         for (int i = 0; i < 3; i++) {
             if (!readText(folder + "/" + names[i] + ".glsl", text[i]))
@@ -49,7 +49,6 @@ bool Vision::loadShaders(const std::string &folder) {
             text[i] = text[i].substr(from + head.size(), to - from - head.size());
         }
     }
-    // Compile the small obstacle pass separately to keep its branches off the full screen.
     Shader first = LoadShaderFromMemory(nullptr, (text[0] + text[1]).c_str());
     Shader second = LoadShaderFromMemory(nullptr, (text[0] + text[2]).c_str());
     // Raylib returns zero when a shader does not compile and its default one when it does not link.
@@ -61,22 +60,16 @@ bool Vision::loadShaders(const std::string &folder) {
     }
     if (shader.id) {
         UnloadShader(shader);
-        UnloadShader(obstacle);
+        UnloadShader(solid);
     }
     shader = first;
-    obstacle = second;
-    bubbleLoc = GetShaderLocation(obstacle, "bubble");
-    bubbleSizeLoc = GetShaderLocation(obstacle, "bubbleSize");
-    obstacleEye = GetShaderLocation(obstacle, "eye");
-    objectShadow = GetShaderLocation(obstacle, "shadowMap");
-    cutawayLoc = GetShaderLocation(obstacle, "cutaway");
+    solid = second;
+    solidEye = GetShaderLocation(solid, "eye");
+    solidShadow = GetShaderLocation(solid, "shadowMap");
+    opacityLoc = GetShaderLocation(solid, "opacity");
     eyeLoc = GetShaderLocation(shader, "eye");
     passLoc = GetShaderLocation(shader, "passId");
-    projectionLoc = GetShaderLocation(obstacle, "projection");
-    dimLoc = GetShaderLocation(obstacle, "dim");
     shadowLoc = GetShaderLocation(shader, "shadowMap");
-    turnedLoc = GetShaderLocation(obstacle, "turned");
-    depthLoc = GetShaderLocation(obstacle, "footprint");
     prepare();
     return true;
 }
@@ -84,7 +77,7 @@ bool Vision::loadShaders(const std::string &folder) {
 void Vision::prepare() {
     float bounds[] = {area.x, area.z, area.right - area.x, area.front - area.z};
     float limit = cosf(look.sight / 2 * DEG2RAD);
-    for (auto program : {shader, obstacle}) {
+    for (auto program : {shader, solid}) {
         SetShaderValue(program, GetShaderLocation(program, "edgeCos"), &limit, SHADER_UNIFORM_FLOAT);
         SetShaderValue(program, GetShaderLocation(program, "softness"), &look.softness, SHADER_UNIFORM_FLOAT);
         SetShaderValue(program, GetShaderLocation(program, "bounds"), bounds, SHADER_UNIFORM_VEC4);
@@ -199,7 +192,7 @@ void Vision::update(const World &world, float x, float z, float angle) {
     oldAngle = angle;
     float eye[] = {x, z, sinf(angle), cosf(angle)};
     SetShaderValue(shader, eyeLoc, eye, SHADER_UNIFORM_VEC4);
-    SetShaderValue(obstacle, obstacleEye, eye, SHADER_UNIFORM_VEC4);
+    SetShaderValue(solid, solidEye, eye, SHADER_UNIFORM_VEC4);
     int passId = 1;
     SetShaderValue(shader, passLoc, &passId, SHADER_UNIFORM_INT);
     BeginTextureMode(memory);
@@ -214,46 +207,28 @@ void Vision::update(const World &world, float x, float z, float angle) {
     passId = 0;
     SetShaderValue(shader, passLoc, &passId, SHADER_UNIFORM_INT);
 }
-void Vision::draw(float tilt, Box cover) const {
+void Vision::draw(Box cover) const {
     Rectangle part = {(cover.x - area.x) * density, (cover.z - area.z) * density,
                       (cover.right - cover.x) * density, (cover.front - cover.z) * density};
     BeginShaderMode(shader);
     SetShaderValueTexture(shader, shadowLoc, shadow.texture);
-    DrawTexturePro(memory.texture, part,
-                   {cover.x, cover.z * tilt, cover.right - cover.x, (cover.front - cover.z) * tilt}, {},
-                   0, WHITE);
+    DrawTexturePro(memory.texture, part, {cover.x, cover.z, cover.right - cover.x, cover.front - cover.z}, {}, 0,
+                   WHITE);
     EndShaderMode();
 }
 void Vision::setLook(float bubble, float light) {
     bubbleScale = bubble;
     explored = light;
-    SetShaderValue(shader, GetShaderLocation(shader, "remembered"), &explored, SHADER_UNIFORM_FLOAT);
+    for (auto program : {shader, solid})
+        SetShaderValue(program, GetShaderLocation(program, "remembered"), &explored, SHADER_UNIFORM_FLOAT);
 }
-void Vision::setBubble(float tilt, Bubble bubble) {
-    float place[] = {bubble.x, bubble.z, tilt};
-    SetShaderValue(obstacle, bubbleLoc, place, SHADER_UNIFORM_VEC3);
-    float size[] = {bubble.reach, bubble.outer};
-    SetShaderValue(obstacle, bubbleSizeLoc, size, SHADER_UNIFORM_VEC2);
+void Vision::beginSolids(float opacity) const {
+    BeginShaderMode(solid);
+    SetShaderValue(solid, opacityLoc, &opacity, SHADER_UNIFORM_FLOAT);
+    SetShaderValueTexture(solid, solidShadow, shadow.texture);
 }
-void Vision::drawObject(float tilt, const Fixture &item, bool inView, Texture2D sprite) const {
-    // A single quad limits the extra fragment work to the projected obstacle.
-    auto b = item.box;
-    float box[] = {b.x, b.z - item.rise, b.right - b.x, b.front - b.z + item.rise};
-    float foot[] = {b.front - b.z, item.open, sprite.id ? 1.f : 0.f};
-    SetShaderValue(obstacle, depthLoc, foot, SHADER_UNIFORM_VEC3);
-    float shape[] = {item.c, item.s, item.halfW, item.halfD};
-    SetShaderValue(obstacle, turnedLoc, shape, SHADER_UNIFORM_VEC4);
-    float dim = inView ? 1.f : explored;
-    SetShaderValue(obstacle, projectionLoc, box, SHADER_UNIFORM_VEC4);
-    SetShaderValue(obstacle, dimLoc, &dim, SHADER_UNIFORM_FLOAT);
-    // Glass is already transparent. Keep the thin frame legible, without weakening the player bubble.
-    float cutaway = item.flags & Glass ? .52f : item.flags & Cutaway ? 1.f : 0.f;
-    SetShaderValue(obstacle, cutawayLoc, &cutaway, SHADER_UNIFORM_FLOAT);
-    BeginShaderMode(obstacle);
-    SetShaderValueTexture(obstacle, objectShadow, shadow.texture);
-    auto texture = sprite.id ? sprite : memory.texture;
-    DrawTexturePro(texture, {0, 0, float(texture.width), float(texture.height)},
-                   {box[0], box[1] * tilt, box[2], box[3] * tilt}, {}, 0, WHITE);
+void Vision::endSolids() const {
+    rlSetTexture(0);
     EndShaderMode();
 }
 void Vision::changeFloor(Box region) {
@@ -281,7 +256,7 @@ void Vision::close() {
     if (otherMemory.id)
         UnloadRenderTexture(otherMemory);
     UnloadShader(shader);
-    UnloadShader(obstacle);
+    UnloadShader(solid);
     UnloadRenderTexture(shadow);
     UnloadRenderTexture(memory);
 }

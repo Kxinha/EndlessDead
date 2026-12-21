@@ -1,10 +1,27 @@
 #include "room.h"
+#include "bubble.h"
 #include "cutaway.h"
 #include "icons.h"
+#include "props.h"
+#include "rlgl.h"
 
 #include <cmath>
 namespace {
-constexpr float tilt = groundTilt;
+// The camera looks down 30 degrees from the corner at +X +Z, like the classic dimetric view. W moves
+// up the screen, towards -X -Z. Orthographic: size on screen does not change with distance.
+constexpr float pitch = Vision::pitch, middle = .9f; // Looks at the middle of the body.
+// Ground metres along -X and along -Z hidden behind each metre of height.
+const float lean = cosf(pitch) / sinf(pitch) * .70710678f;
+Camera3D diagonal(float x, float z, float height) {
+    float back = 40, c = cosf(pitch) * back * .70710678f, up = sinf(pitch) * back;
+    return {{x + c, middle + up, z + c}, {x, middle, z}, {0, 1, 0}, height, CAMERA_ORTHOGRAPHIC};
+}
+// Where the mouse points at the height of the middle of the body.
+Ground aimed(Vector2 mouse, const Camera3D &camera) {
+    Ray ray = GetScreenToWorldRay(mouse, camera);
+    float t = ray.direction.y < -1e-4f ? (ray.position.y - middle) / -ray.direction.y : 0;
+    return {ray.position.x + ray.direction.x * t, ray.position.z + ray.direction.z * t};
+}
 // Draw between simulation samples, even when display refresh exceeds 120 Hz.
 Player sample(const Player &a, const Player &b, float t) {
     Player v = b;
@@ -75,48 +92,62 @@ std::string Room::become(const Character &character) {
     return error;
 }
 void Room::apply(const Options &o) { vision.setLook(o.bubble * .01f, o.explored * .01f); }
-// A simple shape per category until the items have their own pictures.
-void Room::drawItems(const Box &view, float tilt, Color accent) const {
+// A simple shape per category until the items have their own pictures. Drawn on the ground plane.
+void Room::drawItems(const Box &area, Color accent) const {
     static constexpr Color tones[Categories] = {{196, 92, 70, 255}, {214, 222, 222, 255}, {222, 160, 60, 255},
                                                 {120, 132, 146, 255}, {170, 60, 56, 255}, {164, 122, 80, 255},
                                                 {86, 112, 150, 255}, {92, 116, 78, 255}};
     items.each([&](ItemId id, const Item &item) {
         const Place &p = item.place;
-        if (p.kind != Place::Floor || p.x < view.x - 1 || p.x > view.right + 1 || p.z < view.z - 1 || p.z > view.front + 1)
+        if (p.kind != Place::Floor || p.x < area.x || p.x > area.right || p.z < area.z || p.z > area.front)
             return;
         const ItemType &t = itemTypes[item.type];
-        // Length and a width that gives the right volume for something a few centimetres tall.
-        float length = std::max(.12f, t.length * .01f), width = std::clamp(t.litres * .001f / length / .06f, .05f, .42f);
-        // The ID picks an angle that never changes while the item lies there.
-        float turn = t.wear == NoSlot || slotKind(t.wear) == Shoulder ? float(id % 1024 * 47 % 150) - 75 : 0;
-        Vector2 at{p.x, p.z * tilt};
+        float length = std::max(.12f, t.length * .01f);
+        if (id == marked)
+            DrawCircleV({p.x, p.z}, length * .62f, Fade(accent, .55f));
         if (world.house) {
-            if (id == marked)
-                DrawCircleV(at, length*.55f, Fade(accent,.48f));
-            drawIcon(item.type,at.x-length/2,at.y-length/2,length);
+            drawIcon(item.type, p.x - length / 2, p.z - length / 2, length);
             return;
         }
-        auto box = [&](float grow, float down, Color c) {
-            Rectangle r{at.x, at.y + down, length + grow, (width + grow) * .8f};
+        // Length and a width that gives the right volume for something a few centimetres tall.
+        float width = std::clamp(t.litres * .001f / length / .06f, .05f, .42f);
+        // The ID picks an angle that never changes while the item lies there.
+        float turn = t.wear == NoSlot || slotKind(t.wear) == Shoulder ? float(id % 1024 * 47 % 150) - 75 : 0;
+        auto box = [&](float grow, Color c) {
+            Rectangle r{p.x, p.z, length + grow, width + grow};
             DrawRectanglePro(r, {r.width / 2, r.height / 2}, turn, c);
         };
-        box(.05f, .015f, id == marked ? accent : Color{12, 14, 15, 190});
-        box(0, 0, tones[t.category]);
-        box(-.03f, -.008f, Fade(WHITE, .12f));
+        box(.04f, {12, 14, 15, 190});
+        box(0, tones[t.category]);
     });
 }
+// Lowered height of a piece in the cutaway, or its full height.
+float Room::cutHeight(const Fixture &o) const {
+    float full = o.piece == Door + 1 || o.piece == Pane + 1 ? ceilingCm * .01f : o.rise;
+    if (o.piece == Nightstand + 1 || o.piece == Television + 1 || o.piece == Stove + 1)
+        full *= 1.6f; // Lamp, screen and splash guard stand above the catalog body.
+    return full + (vision.look.cutStub - full) * o.open;
+}
 ObjectId Room::pick(Vector2 screen) const {
-    if (!ground.zoom)
+    if (!view.fovy)
         return 0;
-    Vector2 at = GetScreenToWorld2D(screen, ground);
-    at.y /= tilt;
+    Ray ray = GetScreenToWorldRay(screen, view);
+    // The ray falls 1 / tan(pitch) metres along the ground per metre of height.
+    float top = std::max(world.maxRise(), ceilingCm * .01f) + middle;
+    float t0 = (ray.position.y - top) / -ray.direction.y, t1 = ray.position.y / -ray.direction.y;
+    Vector3 a = {ray.position.x + ray.direction.x * t0, 0, ray.position.z + ray.direction.z * t0};
+    Vector3 b = {ray.position.x + ray.direction.x * t1, 0, ray.position.z + ray.direction.z * t1};
     ObjectId found = 0;
-    float front = -INFINITY;
-    world.visit({at.x, at.y, at.x, at.y + world.maxRise()}, [&](ObjectId id, const Fixture &o) {
-        if (o.box.overlaps(world.limits) && o.seen && o.piece && at.y >= o.box.z - o.rise &&
-            at.y <= o.box.front && o.box.front > front)
-            found = id, front = o.box.front;
-    });
+    float best = INFINITY;
+    world.visit({std::min(a.x, b.x), std::min(a.z, b.z), std::max(a.x, b.x), std::max(a.z, b.z)},
+                [&](ObjectId id, const Fixture &o) {
+                    if (!o.box.overlaps(world.limits) || !o.seen || !o.piece)
+                        return;
+                    float h = std::max(.05f, cutHeight(o));
+                    auto hit = GetRayCollisionBox(ray, {{o.box.x, 0, o.box.z}, {o.box.right, h, o.box.front}});
+                    if (hit.hit && hit.distance < best)
+                        found = id, best = hit.distance;
+                });
     return found;
 }
 void Room::drawOutlines(Color accent) const {
@@ -125,10 +156,11 @@ void Room::drawOutlines(Color accent) const {
         if (!id || (i < 0 && (id == outlined[0] || id == outlined[1])))
             continue;
         const Fixture &o = world.get(id);
-        Rectangle r{o.box.x, (o.box.z - o.rise) * tilt, o.box.right - o.box.x, (o.box.front - o.box.z + o.rise) * tilt};
+        float h = std::max(.05f, cutHeight(o)), w = o.box.right - o.box.x, d = o.box.front - o.box.z;
+        Vector3 centre = {(o.box.x + o.box.right) / 2, h / 2, (o.box.z + o.box.front) / 2};
         Color color = i == 0 ? WHITE : accent;
-        DrawRectangleRec(r, Fade(color, .12f));
-        DrawRectangleLinesEx(r, 2.5f / ground.zoom, color);
+        DrawCubeV(centre, {w + .02f, h + .02f, d + .02f}, Fade(color, .14f));
+        DrawCubeWiresV(centre, {w + .02f, h + .02f, d + .02f}, color);
     }
 }
 void Room::frame(float elapsed, const Options &options) {
@@ -139,19 +171,22 @@ void Room::frame(float elapsed, const Options &options) {
     target = std::clamp(target + wheel, .55f, 3.15f);
     auto held = [&](int key) { return !typing && IsKeyDown(key); };
     auto hit = [&](int key) { return !typing && IsKeyPressed(key); };
-    int inputX = held(KEY_D) - held(KEY_A), inputZ = held(KEY_S) - held(KEY_W);
+    int keysX = held(KEY_D) - held(KEY_A), keysZ = held(KEY_S) - held(KEY_W);
+    // Keys follow the screen: up is -X -Z in the world, right is +X -Z.
+    float inputX = (keysX + keysZ) * .70710678f, inputZ = (keysZ - keysX) * .70710678f;
+    bool moving = keysX || keysZ;
     bool sprint = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
     if (IsKeyPressed(KEY_LEFT_SHIFT) || IsKeyPressed(KEY_RIGHT_SHIFT))
         sprinting = !sprinting;
     // Stopping ends a toggled run.
-    if (!options.sprintToggle || (!inputX && !inputZ))
+    if (!options.sprintToggle || !moving)
         sprinting = false;
     bool ready = !covered && IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
     aiming = ready;
     sprint = (options.sprintToggle ? sprinting : sprint) && !ready;
     if (hit(KEY_C))
         crouching = !crouching;
-    if (sprint && (inputX || inputZ))
+    if (sprint && moving)
         crouching = false;
     if (hit(KEY_E))
         usePressed = true;
@@ -166,7 +201,7 @@ void Room::frame(float elapsed, const Options &options) {
                 break;
             }
     zoom += (target - zoom) * (1 - expf(-12 * elapsed));
-    float scale = h / 7.6f * zoom;
+    const float height = 7.6f / zoom; // Metres from the bottom to the top of the screen.
 
     acc += elapsed;
     while (acc >= dt) {
@@ -174,14 +209,13 @@ void Room::frame(float elapsed, const Options &options) {
         previous = p;
         previousX = cameraX;
         previousZ = cameraZ;
-        float dx = GetMouseX() - w / 2 - (p.x - cameraX) * scale;
-        float dz = (GetMouseY() - h / 2) / tilt - (p.z - cameraZ) * scale;
         if (!covered) {
-            heldAim = (hypotf(dx, dz) > 10 ? atan2f(dx, dz) : p.angle) * 180 / pi;
-            heldReach = hypotf(dx, dz) / scale;
+            Ground at = aimed(GetMousePosition(), diagonal(cameraX, cameraZ, height));
+            float dx = at.x - p.x, dz = at.z - p.z;
+            heldAim = (hypotf(dx, dz) > .08f ? atan2f(dx, dz) : p.angle) * 180 / pi;
+            heldReach = hypotf(dx, dz);
         }
-        Command c{float(inputX), float(inputZ), heldAim, sprint, crouching ? Crouching : Standing, action, heldReach,
-                  ready};
+        Command c{inputX, inputZ, heldAim, sprint, crouching ? Crouching : Standing, action, heldReach, ready};
         if (replay && !replay->next(c))
             replay = nullptr;
         if (record)
@@ -208,111 +242,73 @@ void Room::frame(float elapsed, const Options &options) {
     float alpha = acc / dt;
     float x = previousX + (cameraX - previousX) * alpha, z = previousZ + (cameraZ - previousZ) * alpha;
     Player p = sample(previous, player, alpha);
-    // World units are metres. The floor uses the same projection as the 3D pass.
-    Camera2D floor = {{w / 2, h / 2 + .69f * scale}, {x, z * tilt}, 0, scale};
+    view = diagonal(x, z, height);
     Vector3 eyes = avatar.update(p);
     float gaze = p.angle + p.twist;
     vision.update(world, eyes.x, eyes.z, gaze);
-    ground = floor;
-    BeginMode2D(floor);
-    auto rect = [](float a, float b, float width, float depth, Color c) {
-        DrawRectangleRec({a, b * tilt, width, depth * tilt}, c);
-    };
-    // The floor and the walls around it follow the limits of the scene.
+    // Ground seen on screen, plus the tallest piece that can reach into it from below.
     const Box &room = world.limits;
-    float wide = room.right - room.x, deep = room.front - room.z;
-    Box outside{room.x - .18f, room.z - 1.65f, room.right + .18f, room.front + .16f};
-    if (!world.house) {
-        rect(outside.x, outside.z, wide + .36f, deep + 1.81f, {30, 36, 39, 255});
-        rect(room.x, room.z - 1.5f, wide, 1.5f, {56, 66, 70, 255});
-        for (int k = 0; k < wide; k++) {
-            float i = room.x + k;
-            rect(i, room.z - 1.5f, .021f, 1.5f, {40, 49, 51, 255});
-            if (k % 4 == 2) {
-                rect(i - .44f, room.z - 1.38f, .88f, .09f, {200, 227, 223, 255});
-                rect(i - .48f, room.z - 1.29f, .96f, 1.28f, {166, 222, 220, 17});
-            }
-        }
-        rect(room.x, room.z - .28f, wide, .12f, {177, 118, 62, 255});
-        rect(room.x, room.z, wide, deep, {42, 49, 52, 255});
-    } else {
-        outside = room;
-        auto tile = flooring[world.level];
+    float reach = hypotf(w / h * height, height / sinf(pitch)) * .5f + 1.5f;
+    Box sight{x - reach, z - reach, x + reach, z + reach};
+    Box shown{std::max(room.x, sight.x), std::max(room.z, sight.z), std::min(room.right, sight.right),
+              std::min(room.front, sight.front)};
+    BeginMode3D(view);
+    rlDisableBackfaceCulling();
+    // Floor, items and the darkness of the view lie on the ground, without depth.
+    rlDisableDepthMask();
+    rlPushMatrix();
+    rlRotatef(90, 1, 0, 0); // Lays the 2D plane down: (x, y) becomes (x, 0, y).
+    auto tile = flooring[world.level];
+    if (tile.id)
         DrawTexturePro(tile, {0, 0, float(tile.width), float(tile.height)},
-                       {room.x, room.z * tilt, wide, deep * tilt}, {}, 0, WHITE);
-    }
-    int firstX = int(lroundf(room.x / World::tile)), firstZ = int(lroundf(room.z / World::tile));
-    int countX = int(lroundf(wide / World::tile)), countZ = int(lroundf(deep / World::tile));
-    float extentX = w / (2 * scale), extentZ = h / (2 * scale * tilt);
-    Box cameraBox{x - extentX, z - .69f / tilt - extentZ, x + extentX, z - .69f / tilt + extentZ};
-    cameraBox.x = std::max(room.x, cameraBox.x);
-    cameraBox.right = std::min(room.right - .001f, cameraBox.right);
-    if (!world.house)
-        for (int tz = int(floorf(cameraBox.z / World::tile));
-             tz <= int(floorf(cameraBox.front / World::tile)); tz++)
-            for (int tx = int(floorf(cameraBox.x / World::tile));
-                 tx <= int(floorf(cameraBox.right / World::tile)); tx++) {
-                int tone = world.tileAt(tx, tz);
-                if (!tone)
-                    continue;
-                int i = tx - firstX, j = tz - firstZ;
-                float a = tx * World::tile, b = tz * World::tile;
-                Color tile = {(unsigned char)tone, (unsigned char)(tone + 10), (unsigned char)(tone + 12),
-                              255};
-                rect(a, b, .5f - (i % 2) * .012f, .5f - (j % 2) * .012f, tile);
-                Color stripe = {193, 153, 83, 255};
-                if (i == 1 || i == countX - 2)
-                    rect(a + .215f, b, .07f, .5f, stripe);
-                if (j == 1 || j == countZ - 2)
-                    rect(a, b + .215f, .5f, .07f, stripe);
-                if (i % 4 == 0 && j % 4 == 0) {
-                    rect(a, b, .14f, .022f, LIGHTGRAY);
-                    rect(a, b, .022f, .14f, LIGHTGRAY);
-                }
-            }
-    if (world.house)
-        for (int i = 0; i < 5; ++i) {
-            float r = .4f - .046f * i;
-            DrawCircleV({p.x + .045f, p.z * tilt}, r * .67f, {15, 10, 10, 22});
-        }
-    drawItems(cameraBox, tilt, accentOf(options)); // Under the darkness, like the floor.
-    vision.draw(tilt, outside);
-    GroundView view{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
-    visible.ids.clear();
-    Box query = cameraBox;
-    query.front += world.maxRise();
-    world.visit(query, [&](ObjectId id, const Fixture &o) {
-        if (o.box.z - (o.piece == Door + 1 ? riseCm(ceilingCm) : o.rise) <= cameraBox.front)
-            visible.ids.push_back(id);
+                       {room.x, room.z, room.right - room.x, room.front - room.z}, {}, 0, WHITE);
+    for (int i = 0; i < 4; ++i)
+        DrawCircleV({p.x + .03f, p.z + .03f}, (.36f - .05f * i) * p.scale / bodyScale, {10, 8, 8, 26});
+    drawItems(shown, accentOf(options)); // Under the darkness, like the floor.
+    vision.draw(room);
+    rlPopMatrix();
+    rlEnableDepthMask();
+    // Walls and furniture. The depth buffer sorts them and the body.
+    GroundView seen{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
+    Bubble cut(p.x, p.z, vision.bubbleScale, vision.look);
+    float ease = 1 - expf(-vision.look.cutRate * elapsed);
+    visible.clear();
+    bool glass = false;
+    world.visit(sight, [&](ObjectId id, const Fixture &o) {
+        if (o.box.overlaps(room)) // Only the floor on show: the other one lies elsewhere on the grid.
+            visible.push_back(id);
     });
-    visible.sort(world);
-    Bubble bubble(p.x, p.z, tilt, vision.bubbleScale, vision.look, p.scale / bodyScale);
-    vision.setBubble(tilt, bubble);
-    float ease = 1 - expf(-vision.look.bubbleRate * elapsed);
-    for (auto id : visible.ids) {
-        auto &o = world.get(id);
-        bool lit = view.sees(world, id);
-        if (lit)
+    const Pass pass{vision.memory.texture.id};
+    vision.beginSolids();
+    for (auto id : visible) {
+        const auto &o = world.get(id);
+        if (seen.sees(world, id))
             world.remember(id);
-        world.setOpen(id, o.open + (bubble.covers(o) - o.open) * ease);
-        if (o.seen) {
-            unsigned visual = o.visual;
-            if (o.piece == Door + 1 && !(o.flags & Solid))
-                ++visual;
-            Fixture surface = o;
-            if (o.piece == Door + 1)
-                surface.rise = riseCm(ceilingCm); // Include the lintel above the moving leaf.
-            vision.drawObject(tilt, surface, lit,
-                              visual && visual <= sprites.size() ? sprites[visual - 1] : Texture2D{});
-        }
+        // Lowered when it hides the body, or floor the character sees. Its base always stays.
+        bool lower = cut.covers(o) || (o.flags & Cutaway && o.rise >= cut.low && o.seen &&
+                                        seen.hides(world, id, o.rise, lean));
+        world.setOpen(id, o.open + (lower - o.open) * ease);
+        if (!o.seen)
+            continue;
+        drawFixture(o, cutHeight(o), false, pass);
+        glass |= o.piece == Pane + 1;
     }
-    drawOutlines(accentOf(options));
-    EndMode2D();
-    float back = cameraBack;
-    float center = z - .69f / tilt;
-    Camera3D camera = {
-        {x, tilt * 30, center + back * 30}, {x, 0, center}, {0, 1, 0}, h / scale, CAMERA_ORTHOGRAPHIC};
-    BeginMode3D(camera);
+    vision.endSolids();
     avatar.draw(p);
+    if (glass) {
+        rlDisableDepthMask();
+        vision.beginSolids(.32f);
+        for (auto id : visible)
+            if (world.get(id).seen && world.get(id).piece == Pane + 1)
+                drawFixture(world.get(id), cutHeight(world.get(id)), true, pass);
+        vision.endSolids();
+        rlEnableDepthMask();
+    }
+    rlDrawRenderBatchActive();
+    rlDisableDepthTest();
+    drawOutlines(accentOf(options));
+    rlDrawRenderBatchActive();
+    rlEnableDepthTest();
+    rlEnableBackfaceCulling();
     EndMode3D();
 }

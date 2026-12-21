@@ -9,7 +9,9 @@ Abra **Jogar** e escolha um mapa com o mouse ou com as setas e Enter.
 - **Empty Tiles** mantém a sala de testes original com a coluna, o armário e os itens.
 - **Casa** começa na sala de estar. Explore a cozinha e a sala de jantar, o quarto, o banheiro e o jardim. No corredor, ao lado do banheiro, a escada leva à lavanderia, à oficina e à despensa no porão. Use **E** perto de uma porta para abrir ou fechar. Afaste-se do vão para fechar. Na escada, use **E** para descer ou subir. As janelas deixam ver o outro lado, mas bloqueiam a passagem e o alcance das mãos.
 
-Na Casa, cada tile mede 50 cm. O personagem de 1,75 m passa por portas de 2,10 m de altura e 80 cm de largura. Junto com os dois batentes de 10 cm, cada porta ocupa dois tiles. O pé-direito mede 2,60 m. Os móveis, dos bancos da ilha às estantes da oficina, seguem a mesma escala do personagem.
+A câmera olha na diagonal, do canto sudeste, 30° acima do chão. W anda para o alto da tela, S para baixo, A e D para os lados. Paredes e móveis entre você e a câmera abaixam sozinhos para não esconder o personagem nem o chão que ele vê.
+
+Tudo segue uma grade de 10 cm (`src/grid.h`), com tiles de piso de 50 cm e chunks de 16 m. O pé-direito mede 2,70 m, as paredes internas 15 cm e as externas 20 cm. As portas têm 80 × 210 cm, num vão de 100 cm com dois batentes de 10 cm. As janelas têm peitoril a 90 cm e verga a 2,10 m. Camas, sofás, bancadas e armários usam medidas comuns de mercado.
 
 Cada andar lembra o que você já viu. Você leva seus itens ao mudar de andar. Voltar ao menu e escolher o mesmo mapa retoma a partida. Trocar de mapa ou sair do jogo descarta a partida atual.
 
@@ -151,19 +153,20 @@ Os vídeos em capturas/ documentam versões anteriores.
 - src/look.def guarda os números visuais da bolha e da visão. src/shaders/ guarda os shaders. Os dois são embutidos na compilação, e src/live.cpp só os relê com `--dev`.
 - src/launch.cpp trata as opções de teste (`--ajuda`) e src/route.cpp, os trajetos gravados.
 - src/build.h é o catálogo e o posicionamento universal de móveis e construções. Cadastre peças novas nele.
-- src/vision.cpp projeta a sombra dos obstáculos opacos em uma máscara local compartilhada pelo piso, pela memória e pelo recorte. Máscara e memória usam 32 amostras por metro. A borda suave de 12 cm (`softness`, em src/look.def) é desenhada como geometria em degradê, sem passe de desfoque, e fica sempre do lado visível. Áreas nunca vistas ficam em preto puro. Áreas memorizadas fora da visão mantêm 60% da luz por padrão (opção da aba Geral). O shader dos objetos recorta a parte que encobre piso visível e mantém a base sólida. A bolha do personagem (item abaixo) só soma transparência: o que o recorte já abriu continua aberto quando o personagem se aproxima. A base fica sempre sólida e com a cor normal.
-- src/bubble.h define a abertura redonda em volta do personagem. Objetos com `Cutaway` que estejam entre ele e a câmera ficam quase transparentes dentro dela, com borda suave. A abertura e o fechamento são graduais (`Fixture::open`). O tamanho base fica em `bubbleClear` e `bubbleOuter`, em src/look.def, multiplicado pela opção da aba Geral. É só desenho: não altera colisão, visão ou tiros.
+- src/vision.cpp projeta a sombra dos obstáculos opacos em uma máscara local compartilhada pelo piso, pela memória e pelo recorte. Máscara e memória usam 32 amostras por metro. A borda suave de 12 cm (`softness`, em src/look.def) é desenhada como geometria em degradê, sem passe de desfoque, e fica sempre do lado visível. Áreas nunca vistas ficam em preto puro. Áreas memorizadas fora da visão mantêm 60% da luz por padrão (opção da aba Geral). Paredes e móveis altos que tapam o chão que o personagem vê (`GroundView::hides`, amostras atrás da peça na direção da câmera) baixam inteiros até 30 cm (`cutStub`), sem buracos nem fragmentos. A bolha do personagem (item abaixo) só soma: o que já baixou continua baixo quando ele se aproxima.
+- src/bubble.h decide o que fica entre o personagem e a câmera: peças com `Cutaway`, de pelo menos 1,2 m (`cutLow`), do lado da câmera e a até 7 m (`cutReach`, vezes a opção da aba Geral) baixam aos poucos (`Fixture::open`, `cutRate`). É só desenho: não altera colisão, visão ou tiros.
 
 ## Grade e objetos
 
 As posições e caixas usam metros no plano XZ. Um tile de 50 cm tem um identificador de piso de 16 bits. Zero significa vazio. Empty Tiles usa o identificador como tom do piso. A Casa usa materiais a partir de 241. Um chunk de 32 × 32 tiles mede 16 × 16 m e gasta 2 KiB só para piso. Objetos ficam numa lista separada, indexada em setores de 4 × 4 m por referências. Um objeto cruzando divisas continua tendo uma só identidade e uma visita por consulta de área. Coordenadas negativas usam divisão para baixo.
 
-Posicione móveis e construções com `place`, de src/build.h. Posições e tamanhos são centímetros inteiros, contados a partir do canto mínimo, e não dependem dos tiles do piso. `place` devolve zero se o espaço já estiver ocupado por outro objeto sólido. Giros ímpares trocam largura e profundidade. Largura e profundidade opcionais substituem as do catálogo. `snap` alinha a um passo qualquer, para um futuro editor, e nunca é obrigatório. Use uma parede longa em vez de vários segmentos: é um só objeto para colisão, sombra e desenho.
+Posicione móveis com `place`, de src/build.h, e paredes com `addWall`, `addDoor` e `addWindow`. Posições e tamanhos são centímetros inteiros na grade de 10 cm (`src/grid.h`); móveis contam do canto mínimo, paredes da linha central. `place` devolve zero se o espaço já estiver ocupado por outro objeto sólido. Giros ímpares trocam largura e profundidade. Largura e profundidade opcionais substituem as do catálogo. `snap` alinha a um passo qualquer, para um futuro editor, e nunca é obrigatório. Use uma parede longa em vez de vários segmentos: é um só objeto para colisão, sombra e desenho.
 
 ```cpp
-auto parede = place(world, Wall, -200, -350, 0, 300);       // 3 m, espessura padrão de 10 cm
-auto divisoria = place(world, Wall, 137, 42, 1, 185, 5);    // 1,85 m por 5 cm, girada
-auto mesa = place(world, Table, 163, 91, 0, 142, 68);       // medidas próprias
+auto parede = addWall(world, Wall, -200, -350, 100, -350);   // 3 m, 15 cm, centrada na linha
+auto divisoria = addWall(world, Wall, 140, 40, 140, 230, 5); // 1,90 m por 5 cm, ao longo de Z
+auto porta = addDoor(world, -50, -350);                      // vão de 100 cm, devolve a folha
+auto mesa = place(world, Table, 160, 90, 0, 140, 70);        // medidas próprias
 auto hit = world.trace(0, 1.3f, 300, 1.3f, StopsShot);
 ```
 
@@ -174,9 +177,7 @@ auto cadeira = placeAngled(world, Table, 310, 120, 37, 45, 45);
 world.replace(carro, turnedBox(x, z, 4.2f, 1.8f, graus, 1.1f, Solid | StopsShot | Cutaway));
 ```
 
-src/order.h ordena o desenho de trás para frente. A comparação par a par só roda quando há objeto girado na tela.
-
-Cada peça do catálogo define tamanho, elevação visual projetada no piso, propriedades e um índice de sprite compartilhado. O índice zero usa o desenho de teste. Os demais começam em 1 em `Room::sprites`. A textura pertence a quem a carregou. O atlas em `assets/moveis.png` tem um índice em `assets/moveis.txt` com nome, giro em quartos de volta e retângulo em pixels. O jogo usa a vista frontal quando não há uma vista específica para o giro. Ângulos livres usam o desenho de teste. Para gerar o atlas na raiz do projeto, use Blender 4.3 com `blender -b --python-exit-code 1 -P modelos/moveis.py`. O jogador já recebe as imagens prontas. `World::add` aceita caixas livres em metros para casos que não usam o catálogo.
+Cada peça do catálogo define largura, profundidade e altura reais em centímetros, propriedades e cor. `src/props.cpp` monta a forma 3D de cada tipo com caixas simples e desenha só as faces voltadas para a câmera. A luz de cada face vem da textura da visão no chão, um pouco à frente dela, então uma parede vista de um lado não acende do outro. Paredes usam `addWall` (centradas na linha), portas `addDoor` e janelas `addWindow`, que cortam a parede existente. `World::add` aceita caixas livres em metros para casos que não usam o catálogo.
 
 Use `replace` para mudar uma caixa ou suas propriedades e `remove` para liberar o ID. IDs removidos podem ser reutilizados. Não altere o índice durante `visit`. `unload(cx,cz)` descarta o piso do chunk se não houver referências a objetos nele. Ainda não existe persistência nem carregamento automático. A grade só cria chunks ao escrever. Espaços sem dados são tratados como livres nas consultas, portanto um futuro carregador deve garantir os dados de colisão antes de validar um disparo.
 

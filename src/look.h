@@ -26,7 +26,6 @@ struct Look {
             if (!known)
                 return "look.def: nome desconhecido " + want;
         }
-        fresh.bubbleOuter = std::max(fresh.bubbleOuter, fresh.bubbleClear + .01f);
         *this = fresh;
         return {};
     }

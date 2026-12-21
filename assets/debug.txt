@@ -1,21 +1,31 @@
 # Sala do Modo Debug. Mude, salve e abra o jogo: não precisa recompilar.
-# Medidas em centímetros inteiros. X cresce para a direita e Z para baixo na tela.
+# Medidas em centímetros inteiros, na grade de 10 cm (src/grid.h). X cresce para a direita e Z para baixo
+# na planta. A câmera olha da diagonal: W anda para o canto de cima da tela (X e Z menores).
 #
-#   sala X Z X Z                      canto superior esquerdo e canto inferior direito, múltiplos de 50
-#   inicio X Z OLHAR                  onde o personagem começa. 0 baixo, 90 direita, 180 cima, 270 esquerda
-#   piso X Z LARGURA PROFUNDIDADE TOM tom de cinza de 1 a 240, 0 sem piso. Múltiplos de 50
-#   movel NOME X Z [GIRO [LARGURA PROFUNDIDADE]]     canto superior esquerdo, giro de 0 a 3 quartos de volta
+#   sala X Z X Z                      canto mínimo e canto máximo, múltiplos de 50 (um piso = 50 x 50 cm)
+#   inicio X Z OLHAR                  onde o personagem começa. 0 olha para +Z, 90 para +X, 180 para -Z
+#   piso X Z LARGURA PROFUNDIDADE TOM tom de cinza de 1 a 240, 0 sem piso, ou um material. Múltiplos de 50
+#   parede X Z X Z [ESPESSURA]        parede reta no eixo da linha, 15 cm se omitida, de 5 a 40 cm
+#   fachada X Z X Z [ESPESSURA]       parede externa, de tijolo, 20 cm se omitida
+#   porta X Z                         centro de um vão de 100 cm numa parede: batentes de 10 e folha de 80
+#   janela X Z [LARGURA]              centro de uma janela numa parede, 120 cm se omitida
+#   movel NOME X Z [GIRO [LARGURA PROFUNDIDADE]]     canto mínimo, giro de 0 a 3 quartos de volta
 #   girado NOME X Z GRAUS [LARGURA PROFUNDIDADE]     centro do móvel, qualquer ângulo
 #
 #   item NOME X Z [QUANTIDADE]        no chão
 #   veste NOME                        já no corpo do personagem
 #   dentro NOME [QUANTIDADE]          no último móvel ou recipiente (item, veste ou dentro) escrito acima
 #
-# Itens: nomes em src/items.cpp.
-# Nomes: coluna, parede, mesa, armario (catálogo em src/build.h). Parede e coluna não aceitam ângulo livre.
+# Itens: nomes em src/items.cpp. Móveis, medidas reais e alturas: catálogo em src/build.h.
+# Pisos: grama, madeira, azulejo, ardosia, passadeira, tapete, pedra, cimento, capacho.
+# Paredes, portas e janelas ficam retas. A frente de um móvel (giro 0) olha para +Z.
 
 sala -1000 -800 1000 800
 inicio -350 0 90
+parede -1000 -800 1000 -800 20
+parede 1000 -800 1000 800 20
+parede 1000 800 -1000 800 20
+parede -1000 800 -1000 -800 20
 movel coluna -50 -50
 
 movel armario -400 -260

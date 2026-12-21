@@ -1,4 +1,5 @@
 #pragma once
+#include "grid.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -17,16 +18,16 @@ enum Property : unsigned { Solid = 1, Opaque = 2, StopsShot = 4, Cutaway = 8, Gl
 using ObjectId = unsigned;
 struct Fixture {
     Box box;    // Always the axis-aligned bounds, also for turned objects.
-    float rise; // Extrusion in projected ground metres.
+    float rise; // Height above the floor in metres.
     unsigned flags;
-    uint16_t visual = 0; // Shared sprite index, zero selects the debug material.
+    uint16_t visual = 0; // Free for the renderer.
     bool seen = false;
     // Only for free angles, see turnedBox. Zero half sizes mean a straight box.
     float halfW = 0, halfD = 0, c = 1, s = 0;
     float open = 0; // Drawing only: 1 lets the bubble around the player cut through.
     uint8_t piece = 0; // Catalog entry plus one, see build.h. Zero is something else.
 
-    uint8_t turn = 0; // Sprite orientation in quarter turns.
+    uint8_t turn = 0; // Orientation in quarter turns. Walls: 1 runs along Z.
     bool turned() const { return halfW > 0; }
     Ground center() const { return {(box.x + box.right) / 2, (box.z + box.front) / 2}; }
     // World to object axes, relative to the centre, and a direction back to the world.
@@ -116,11 +117,13 @@ struct Hit {
 };
 
 // All positions are metres. Zero means empty ground or no hit.
-template <int Tiles = 32> class Grid {
+// Sizes come from src/grid.h: 50 cm tiles, 4 m sectors of the object index, 16 m chunks.
+template <int Tiles = grid::chunkTiles> class Grid {
   public:
-    static constexpr float tile = .5f, binSize = 4.f, span = Tiles * tile, range = 300.f;
-    static constexpr int bins = Tiles / 8;
-    static_assert(Tiles >= 8 && Tiles % 8 == 0);
+    static constexpr float tile = grid::tileCm * .01f, binSize = grid::sectorTiles * tile;
+    static constexpr float span = Tiles * tile, range = 300.f;
+    static constexpr int bins = Tiles / grid::sectorTiles;
+    static_assert(Tiles >= grid::sectorTiles && Tiles % grid::sectorTiles == 0);
     struct Chunk {
         std::array<uint16_t, Tiles * Tiles> floor{};
         std::array<std::vector<ObjectId>, bins * bins> objects;
@@ -354,4 +357,4 @@ template <int Tiles = 32> class Grid {
         });
     }
 };
-using World = Grid<32>;
+using World = Grid<>;

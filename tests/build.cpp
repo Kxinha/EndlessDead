@@ -3,68 +3,73 @@
 #include <cassert>
 static bool near(float a, float b) { return fabsf(a - b) < 1e-4f; }
 int main() {
-    // Project a metre at the same scale as the orthographic body pass.
-    assert(near(groundTilt * groundTilt + cameraBack * cameraBack, 1.f));
-    assert(near(catalog[Door].rise * groundTilt, 2.10f * cameraBack));
-    assert(near(catalog[Plaster].rise * groundTilt, 2.60f * cameraBack));
-    assert(near(catalog[Table].rise * groundTilt, .75f * cameraBack));
-    for (int turn : {0, 1}) {
-        World room;
-        auto leaf = place(room, Door, 0, 0, turn);
-        assert(leaf && room.countObjects() == 3);
-        auto door = room.get(leaf);
-        assert(near(turn ? door.box.z : door.box.x, .10f));
-        assert(near(turn ? door.box.front : door.box.right, .90f));
-        // The opening spans exactly two 50 cm tiles including both posts.
-        auto ray = [&](float x) {
-            return turn ? room.trace(-1, x, 1, x, Solid | Opaque).id
-                        : room.trace(x, -1, x, 1, Solid | Opaque).id;
-        };
-        assert(ray(.5f) == leaf);
-        door.flags = Cutaway;
-        room.replace(leaf, door);
-        assert(!ray(.101f) && !ray(.899f) && !ray(-.001f) && !ray(2 * World::tile + .001f));
-        for (float x : {.05f, .95f}) {
-            auto post = ray(x);
-            assert(post && room.get(post).piece == Jamb + 1);
-            assert((room.get(post).flags & (Solid | Opaque)) == (Solid | Opaque));
-        }
-        assert(!place(room, Door, 0, 0, turn) && room.countObjects() == 3);
-    }
+    // Real heights: 2.70 m ceiling, 2.10 m doors, 75 cm tables.
+    assert(near(catalog[Wall].height * .01f, 2.7f) && near(catalog[Door].height * .01f, 2.1f));
+    assert(near(catalog[Table].height * .01f, .75f));
+    for (int k = 0; k < KindCount; k++) // Footprints on the grid, walls in 5 cm steps. Heights are real.
+        assert(grid::on(catalog[k].width) &&
+               (k <= Pane ? catalog[k].depth % 5 == 0 : grid::on(catalog[k].depth)));
+    // Walls are centred on the line and close their corners.
     World w;
-    auto table = place(w, Table, -75, 50);
-    auto b = w.get(table).box;
-    assert(table && near(b.x, -.75f) && near(b.z, .5f) && near(b.right, .75f) && near(b.front, 1.25f));
-    assert(!place(w, Cabinet, 0, 80));       // Overlap.
-    auto side = place(w, Cabinet, 75, 50, 1); // Touching, rotated.
-    b = w.get(side).box;
+    auto wall = addWall(w, Wall, 0, 0, 400, 0);
+    auto b = w.get(wall).box;
+    assert(wall && near(b.x, -.075f) && near(b.right, 4.075f) && near(b.z, -.075f) && near(b.front, .075f));
+    assert(addWall(w, Facade, 0, 0, 0, 300) && w.get(wall).turn == 0);
+    assert(!addWall(w, Wall, 0, 0, 100, 100) && !addWall(w, Table, 0, 0, 100, 0) && !addWall(w, Wall, 5, 5, 5, 5));
+    // A door: two 10 cm jambs and an 80 cm leaf, all in the line of the wall.
+    auto leaf = addDoor(w, 200, 0);
+    assert(leaf && w.countObjects() == 6); // Two wall halves, the facade, two jambs and the leaf.
+    auto door = w.get(leaf);
+    assert(near(door.box.x, 1.6f) && near(door.box.right, 2.4f) && near(door.rise, 2.1f));
+    auto ray = [&](float x) { return w.trace(x, -1, x, 1, Solid | Opaque).id; };
+    assert(ray(2) == leaf && ray(1.55f) && w.get(ray(1.55f)).piece == Jamb + 1);
+    assert(isWall(w.get(ray(1.4f)).piece) && isWall(w.get(ray(2.6f)).piece));
+    assert(!addDoor(w, 200, 0));           // The wall is no longer there.
+    assert(!place(w, Door, 0, 200) && !place(w, Pane, 0, 200));
+    // A window lets sight through and stops motion.
+    World v;
+    addWall(v, Facade, -300, 0, 300, 0);
+    auto pane = addWindow(v, 0, 0);
+    assert(pane && near(v.get(pane).box.right - v.get(pane).box.x, 1.2f));
+    assert(v.clearSight(0, -1, 0, 1) && !v.clearSight(2, -1, 2, 1));
+    float x = 0, z = -1, vx = 0, vz = 4.6f;
+    for (int i = 0; i < 120; i++) {
+        z += vz / 120;
+        v.collide(x, z, vx, vz, .32f);
+    }
+    assert(z < 0);
+    // Furniture: minimum corner, rotation, no overlap.
+    World f;
+    auto table = place(f, Table, -80, 50);
+    b = f.get(table).box;
+    assert(table && near(b.x, -.8f) && near(b.z, .5f) && near(b.right, .8f) && near(b.front, 1.4f));
+    assert(!place(f, Cabinet, 0, 80));
+    auto side = place(f, Cabinet, 80, 50, 1);
+    b = f.get(side).box;
     assert(side && near(b.right - b.x, .5f) && near(b.front - b.z, 1));
+    assert(!addWall(f, Wall, -200, 100, 200, 100)); // Through the table.
     // One 40 m wall crosses chunks and keeps a single identity.
-    auto wall = place(w, Wall, -2000, -500, 0, 4000);
+    auto longWall = addWall(f, Wall, -2000, -500, 2000, -500);
     int visits = 0;
-    w.visit({-30, -6, 30, -4}, [&](ObjectId id, const Fixture &) {
-        assert(id == wall);
+    f.visit({-30, -6, 30, -4}, [&](ObjectId id, const Fixture &) {
+        assert(id == longWall);
         ++visits;
     });
     assert(visits == 1);
-    assert(!w.clearSight(0, 0, 0, -10) && w.clearSight(0, 0, 0, 10)); // Tables do not block sight.
-    w.remove(table);
-    assert(place(w, Table, -75, 50));
-    // Any thickness at any centimetre blocks sight, shots and a full-speed runner.
-    for (int thick : {5, 7, 10, 20}) {
+    assert(!f.clearSight(0, 0, 0, -10) && f.clearSight(0, 0, 0, 10)); // Tables do not block sight.
+    // Any thickness blocks sight, shots and a full-speed runner.
+    for (int thick : {5, 10, 20, 40}) {
         World t;
-        auto id = place(t, Wall, -137, 203, 0, 311, thick);
+        auto id = addWall(t, Wall, -300, 200, 300, 200, thick);
         b = t.get(id).box;
-        assert(id && near(b.x, -1.37f) && near(b.z, 2.03f) && near(b.front - b.z, thick * .01f));
+        assert(id && near(b.front - b.z, thick * .01f));
         assert(!t.clearSight(0, 0, 0, 4) && t.trace(0, 0, 0, 4, StopsShot).id == id);
-        float x = 0, z = 0, vx = 0, vz = 4.6f;
+        x = 0, z = 0, vx = 0, vz = 4.6f;
         for (int i = 0; i < 240; i++) {
             z += vz / 120;
             t.collide(x, z, vx, vz, .32f);
         }
         assert(z < b.z);
-        assert(!place(t, Cabinet, 0, 203 + thick - 1)); // One centimetre inside.
-        assert(place(t, Cabinet, 0, 203 + thick));
     }
     assert(snap(37, 25) == 25 && snap(38, 25) == 50 && snap(-38, 25) == -50 && snap(37, 1) == 37);
 }

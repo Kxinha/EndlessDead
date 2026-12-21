@@ -1,5 +1,6 @@
 #undef NDEBUG
 #include "cutaway.h"
+#include "bubble.h"
 #include "route.h"
 #include <cassert>
 #include <cmath>
@@ -19,7 +20,7 @@ int main() {
             ClearBackground(WHITE);
             v.update(world, -3 * x + offset * z, -3 * z - offset * x, a);
             BeginMode2D({{320, 256}, {}, 0, 32});
-            v.draw(1, v.area);
+            v.draw(v.area);
             EndMode2D();
             Image im = LoadImageFromScreen();
             if (i == 0 && first) {
@@ -44,98 +45,19 @@ int main() {
         assert(memory > 120 && memory < 170);
         v.close();
     }
-    // Cutaway: at the side, the upper left covers visible floor and the lower right does not.
     Vision col;
     col.init({-10, -8, 10, 8});
-    auto look = [&](float x, float z, float heading) {
-        BeginDrawing();
-        ClearBackground(WHITE);
-        col.update(world, x, z, heading);
-        BeginMode2D({{320, 256}, {}, 0, 128});
-        col.drawObject(1, world.get(id), true);
-        EndMode2D();
-        Image im = LoadImageFromScreen();
-        EndDrawing();
-        return im;
-    };
-    Image side = look(-1, 0, PI / 2);
-    assert(GetImageColor(side, 275, 135).r > 220);
-    assert(GetImageColor(side, 366, 174).r < 180);
-    assert(GetImageColor(side, 320, 256).r < 180);
-    UnloadImage(side);
-    Image front = look(0, 2, PI);
-    assert(GetImageColor(front, 275, 135).r < 180);
-    // The collision boundary at z = -0.5 must not draw a seam on solid pixels.
-    for (int y = 189; y <= 195; ++y)
-        assert(GetImageColor(front, 320, y).r == GetImageColor(front, 320, 200).r);
-    UnloadImage(front);
-    Image angled = look(1.3f, 2.9f, -2.65f);
-    for (int y = 189; y <= 195; ++y)
-        assert(GetImageColor(angled, 320, y).r == GetImageColor(angled, 320, 200).r);
-    UnloadImage(angled);
-    Image rear = look(0, -3, 0);
-    assert(GetImageColor(rear, 275, 135).r > 220);
-    assert(GetImageColor(rear, 320, 256).r < 180);
-    UnloadImage(rear);
-    // Bubble: with the eye in front nothing is cut, so only the bubble may clear the object.
-    col.update(world, 0, 2, PI);
-    auto sample = [&](ObjectId item, float open, float x, float z) {
-        BeginDrawing();
-        ClearBackground(WHITE);
-        world.setOpen(item, open);
-        col.setBubble(1, {x, z, 1});
-        BeginMode2D({{320, 256}, {}, 0, 128});
-        col.drawObject(1, world.get(item), true);
-        EndMode2D();
-        Image im = LoadImageFromScreen();
-        EndDrawing();
-        return im;
-    };
-    auto red = [](const Image &im, int x, int y) { return int(GetImageColor(im, x, y).r); };
-    Image whole = sample(id, 0, 0, -.8f), cut = sample(id, 1, 0, -.8f), far = sample(id, 1, 3, -.8f);
-    for (int y = 0; y < 320; y++)
-        for (int x = 250; x < 390; x++)
-            assert(red(whole, x, y) == red(far, x, y));
-    for (int y = 185; y <= 195; ++y) // No seam at the collision boundary.
-        assert(red(whole, 320, y) == red(whole, 320, 200));
-    assert(red(whole, 320, 120) < 180 && red(cut, 320, 120) > 220); // Upper part opens.
-    Image low = sample(id, 1, 0, -.3f); // The base keeps its colour inside the bubble.
-    for (int y = 196; y < 320; y++)
-        assert(red(low, 320, y) == red(whole, 320, y));
-    UnloadImage(low);
-    assert(red(cut, 320, 315) == red(whole, 320, 315));             // Beyond the bubble.
-    assert(red(cut, 320, 188) < red(cut, 320, 160) - 20); // The bubble closes gradually.
-    for (int y = 161; y <= 190; y++)
-        assert(abs(red(cut, 320, y) - red(cut, 320, y - 1)) < 12);
-    // Seen from behind, the cutaway works alone and the bubble only adds to it.
-    col.update(world, 0, -3, 0);
-    Image alone = sample(id, 0, 0, -.8f), apart = sample(id, 1, 5, -.8f), both = sample(id, 1, 0, .6f);
-    assert(red(alone, 320, 120) > 220 && red(alone, 320, 200) < 180);
-    assert(red(apart, 320, 120) == red(alone, 320, 120));
-    assert(red(both, 320, 70) > 220);
-    // Walking up to the object never makes a clear part solid again.
-    for (float z = 3; z > -1; z -= .25f) {
-        Image step = sample(id, 1, 0, z);
-        for (int y = 20; y < 190; y += 2) // Above the solid base.
-            if (red(alone, 320, y) > 220)
-                assert(red(step, 320, y) >= red(alone, 320, y) - 2);
-        UnloadImage(step);
-    }
-    UnloadImage(alone);
-    UnloadImage(apart);
-    UnloadImage(both);
-    UnloadImage(whole);
-    UnloadImage(cut);
-    UnloadImage(far);
     // Only objects between the body and the camera open.
+    // The camera sits at +X +Z: only tall pieces on that side of the body, within reach, are lowered.
     const auto &box = world.get(id);
-    constexpr float tilt = .59f;
-    assert(Bubble(0, -.8f, tilt).covers(box));
-    assert(Bubble(.7f, -.8f, tilt).covers(box));
-    assert(!Bubble(0, .8f, tilt).covers(box));  // Object behind.
-    assert(!Bubble(.8f, 0, tilt).covers(box));  // Beside.
-    assert(!Bubble(0, -2.4f, tilt).covers(box)); // Too far to hide the feet.
-    assert(!Bubble(2, -.8f, tilt).covers(box));
+    assert(Bubble(-.8f, -.8f).covers(box));
+    assert(Bubble(-.8f, 0).covers(box));
+    assert(!Bubble(.8f, .8f).covers(box));  // The camera sees the body in front of it.
+    assert(!Bubble(.8f, -.8f).covers(box)); // Beside, on the diagonal.
+    assert(!Bubble(-9, -9).covers(box));    // Too far.
+    Fixture low = box;
+    low.rise = .8f; // Counters and tables never hide a standing body.
+    assert(!Bubble(-.8f, -.8f).covers(low));
     auto wall = world.add({{1.5f, -1, 2.5f, 1}, 1, Opaque | Cutaway});
     GroundView view{-2, 0, 1, 0};
     assert(!view.sees(world, wall));
@@ -148,7 +70,7 @@ int main() {
         ClearBackground(WHITE);
         col.update(world, -3, 0, PI / 2);
         BeginMode2D({{320, 256}, {}, 0, 32});
-        col.draw(1, col.area);
+        col.draw(col.area);
         EndMode2D();
         Image pixels = LoadImageFromScreen();
         EndDrawing();
@@ -168,7 +90,7 @@ int main() {
     ClearBackground(WHITE);
     soft.update(world, -2, 0, PI / 2);
     BeginMode2D({{320, 256}, {}, 0, 128});
-    soft.draw(1, soft.area);
+    soft.draw(soft.area);
     EndMode2D();
     Image fade = LoadImageFromScreen();
     EndDrawing();
@@ -189,34 +111,12 @@ int main() {
     UnloadImage(fade);
     soft.close();
     world.remove(caster);
-    // A 45 degree box: solid base, see-through upper part, empty bounding corners.
-    auto diagonal = world.add(turnedBox(0, 0, 1.4f, 1.4f, 45, 1, Opaque | Cutaway));
-    Vision turnedView;
-    turnedView.init({-10, -8, 10, 8});
-    BeginDrawing();
-    ClearBackground(WHITE);
-    turnedView.update(world, 0, -3, 0);
-    BeginMode2D({{320, 256}, {}, 0, 128});
-    turnedView.draw(1, turnedView.area);
-    world.setOpen(diagonal, 1);
-    turnedView.setBubble(1, {0, -.8f, 1});
-    turnedView.drawObject(1, world.get(diagonal), true);
-    EndMode2D();
-    Image shape = LoadImageFromScreen();
-    EndDrawing();
-    assert(GetImageColor(shape, 320, 256).r < 180);       // Base.
-    assert(GetImageColor(shape, 320, 60).r > 200);        // Opened over visible floor.
-    assert(GetImageColor(shape, 200, 12).r > 250);        // Outside the silhouette.
-    assert(GetImageColor(shape, 320, 256 + 220).r == 0);  // Its shadow.
-    UnloadImage(shape);
-    turnedView.close();
-    world.remove(diagonal);
     // Reloading: the project files work, and a broken or missing one keeps the previous shaders.
     const std::string files = std::string(SOURCE_DIR) + "/src/shaders", copy = "shaders-teste";
     assert(col.loadShaders(files));
-    unsigned int kept = col.shader.id, keptObstacle = col.obstacle.id;
+    unsigned int kept = col.shader.id, keptSolid = col.solid.id;
     MakeDirectory(copy.c_str());
-    for (std::string name : {"common", "floor", "object"}) {
+    for (std::string name : {"common", "floor", "solid"}) {
         std::string text;
         assert(readText(files + "/" + name + ".glsl", text));
         if (name == "floor")
@@ -224,7 +124,7 @@ int main() {
         assert(writeText(copy + "/" + name + ".glsl", text));
     }
     assert(!col.loadShaders(copy) && !col.loadShaders("nada"));
-    assert(col.shader.id == kept && col.obstacle.id == keptObstacle);
+    assert(col.shader.id == kept && col.solid.id == keptSolid);
     BeginDrawing();
     col.update(world, 0, 0, 1);
     EndDrawing();

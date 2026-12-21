@@ -1,6 +1,5 @@
 #undef NDEBUG
 #include "../src/build.h"
-#include "../src/order.h"
 #include <cassert>
 #include <random>
 // Random turned boxes are compared with independent brute-force geometry.
@@ -79,19 +78,11 @@ int main() {
     World p;
     auto table = placeAngled(p, Table, 0, 0, 30);
     assert(table && p.get(table).turned());
-    assert(!placeAngled(p, Wall, 500, 500, 45));
+    assert(!placeAngled(p, Wall, 500, 500, 45) && !placeAngled(p, Wall, 500, 500, 0));
     auto straight = placeAngled(p, Cabinet, 500, 0, -90);
     assert(straight && !p.get(straight).turned());
     assert(fabsf(p.get(straight).box.right - p.get(straight).box.x - .5f) < 1e-4f);
     assert(!placeAngled(p, Cabinet, 40, 20, 10));
     // Inside the bounding box of the table, outside the table itself.
     assert(place(p, Cabinet, 62, -52, 0, 10, 10));
-    // A wide turned box whose front edge is lower, but which lies behind the small one.
-    World o;
-    auto wide = o.add(turnedBox(0, 0, 6, .2f, 45, 1, Solid));
-    auto small = o.add({{-2, -.5f, -1.5f, 0}, 1, Solid});
-    DrawOrder order;
-    order.ids = {wide, small};
-    order.sort(o);
-    assert(order.ids[0] == wide && order.ids[1] == small);
 }

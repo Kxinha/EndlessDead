@@ -1,7 +1,6 @@
 #pragma once
 #include "cast.h"
 #include "options.h"
-#include "order.h"
 #include "scene.h"
 #include "simulation.h"
 #include "vision.h"
@@ -12,13 +11,12 @@ struct Room : Simulation {
     std::string who; // Name of the character.
     float cameraX = 0, cameraZ = 0, previousX = 0, previousZ = 0, zoom = 1, target = 1, acc = 0;
     Vision vision;
-    std::vector<Texture2D> sprites; // Shared by pieces of the same type and size.
     void loadDecor();
     void closeDecor();
     Texture2D flooring[2]{};
     Texture2D makeFloor(Box region) const;
     void prompt(const Options &options, Font font) const;
-    DrawOrder visible;
+    std::vector<ObjectId> visible; // Reused between frames.
     bool sprinting = false; // Only for the Shift toggle.
     bool crouching = false, usePressed = false;
     // Set by the inventory window: the mouse is over it, or the keyboard is writing in it.
@@ -39,8 +37,9 @@ struct Room : Simulation {
     void frame(float elapsed, const Options &);
 
   private:
-    Camera2D ground{};
+    Camera3D view{}; // Diagonal camera of the last frame, for the mouse.
     float heldAim = 0, heldReach = 0; // Degrees and metres, kept while the mouse is covered.
+    float cutHeight(const Fixture &o) const;
     void drawOutlines(Color accent) const;
-    void drawItems(const Box &view, float tilt, Color accent) const;
+    void drawItems(const Box &view, Color accent) const;
 };

@@ -6,7 +6,7 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
     Items unused;
     Items &things = items ? *items : unused;
     Place holder; // Where "dentro" puts things.
-    constexpr int step = 50; // Floor tile in centimetres.
+    constexpr int step = grid::tileCm;
     std::istringstream lines(text);
     std::string line;
     bool room = false, entry = false, basement = false;
@@ -71,6 +71,36 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             for (int j = 0; j < d / step; j++)
                 for (int i = 0; i < w / step; i++)
                     world.setTile(x / step + i, z / step + j, tone);
+        } else if (word == "parede" || word == "fachada") {
+            int a, b, c, d, thick = 0;
+            if (!(in >> a >> b >> c >> d))
+                return fail("use " + word + " X Z X Z [ESPESSURA]");
+            if (!(in >> thick))
+                in.clear(), thick = 0;
+            if (!grid::on(a) || !grid::on(b) || !grid::on(c) || !grid::on(d))
+                return fail("paredes ficam na grade de 10 cm");
+            if (thick && (thick < 5 || thick > 40 || thick % 5))
+                return fail("espessura de 5 a 40 cm, de 5 em 5");
+            Kind kind = word == "parede" ? Wall : Facade;
+            float t = (thick ? thick : catalog[kind].depth) * .005f + .001f;
+            const Box &r = world.limits;
+            if (std::min(a, c) * .01f < r.x - t || std::max(a, c) * .01f > r.right + t ||
+                std::min(b, d) * .01f < r.z - t || std::max(b, d) * .01f > r.front + t)
+                return fail("parede fora da sala");
+            if (!addWall(world, kind, a, b, c, d, thick))
+                return fail("a parede deve ser reta, na horizontal ou na vertical, e sem móveis no caminho");
+        } else if (word == "porta" || word == "janela") {
+            int x, z, width = 0;
+            if (!(in >> x >> z))
+                return fail("use " + word + (word == "porta" ? " X Z" : " X Z [LARGURA]"));
+            if (word == "janela" && !(in >> width))
+                in.clear(), width = 0;
+            if (!grid::on(x) || !grid::on(z) || !grid::on(width) || width < 0 || width > 400)
+                return fail("portas e janelas ficam na grade de 10 cm");
+            auto id = word == "porta" ? addDoor(world, x, z) : addWindow(world, x, z, width);
+            if (!id)
+                return fail("o centro do vão deve ficar sobre uma parede que cubra todo o vão");
+            holder = {};
         } else if (word == "movel" || word == "girado") {
             int x, z, width = 0, depth = 0;
             float turn = 0;
@@ -81,16 +111,18 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                     return fail("falta a profundidade");
             if (width < 0 || depth < 0 || width > 10000 || depth > 10000)
                 return fail("medida inválida");
+            if (!grid::on(x) || !grid::on(z) || !grid::on(width) || !grid::on(depth))
+                return fail("posições e medidas ficam na grade de 10 cm");
             int kind = 0;
             while (kind < KindCount && name != catalog[kind].name)
                 kind++;
             if (kind == KindCount)
                 return fail("móvel desconhecido '" + name + "'");
+            if (kind == Wall || kind == Facade || kind == Door || kind == Pane || kind == Jamb)
+                return fail("use parede X Z X Z, porta X Z ou janela X Z");
             bool angled = word == "girado";
             if (!angled && (turn != int(turn) || turn < 0 || turn > 3))
                 return fail("movel usa giro de 0 a 3 quartos de volta. Use girado para outros ângulos");
-            if (kind == Door && (angled || (width && width != 100) || (depth && depth != 18)))
-                return fail("use movel porta X Z [GIRO] para o módulo de 100 por 18 cm");
             auto id = angled ? placeAngled(world, Kind(kind), x, z, turn, width, depth)
                              : place(world, Kind(kind), x, z, int(turn), width, depth);
             if (!id)
@@ -101,8 +133,6 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 world.stairs[basement] = id;
             }
             auto b = world.get(id).box;
-            if (kind == Door)
-                b = makePiece(Door, x, z, int(turn), catalog[Door].width + 2 * jambCm).box;
             constexpr float slack = .001f;
             if (b.x < world.limits.x - slack || b.z < world.limits.z - slack ||
                 b.right > world.limits.right + slack || b.front > world.limits.front + slack)

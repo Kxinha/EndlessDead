@@ -176,7 +176,7 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
         line("Chunk", "%d, %d   (%zu carregados)", floorDiv(p.x, World::span), floorDiv(p.z, World::span),
              room->world.countChunks());
         line("Tile", "%d, %d   piso %d", tx, tz, int(room->world.tileAt(tx, tz)));
-        line("Objetos", "%zu no mundo   %zu na tela", room->world.countObjects(), room->visible.ids.size());
+        line("Objetos", "%zu no mundo   %zu na tela", room->world.countObjects(), room->visible.size());
         line("Câmera", "x %.2f   z %.2f   zoom %.2fx", room->cameraX, room->cameraZ, room->zoom);
     }
     if (o.showRender) {

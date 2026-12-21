@@ -40,17 +40,8 @@ struct Simulation {
     float movedUp = 0; // And how much higher its floor lies now than the one it left.
     ObjectId interaction() const {
         const float x = player.x, z = player.z;
-        float best = 1.25f;
-        ObjectId found = 0;
-        world.visit({x - best, z - best, x + best, z + best}, [&](ObjectId id, const Fixture &o) {
-            if (o.piece != Door + 1)
-                return;
-            const auto p = o.nearest(x, z);
-            float distance = hypotf(p.x - x, p.z - z);
-            if (distance < best && world.clearReach(x, z, p.x, p.z, id))
-                found = id, best = distance;
-        });
-        return found;
+        int floor = world.tileAt(int(floorf(x / World::tile)), int(floorf(z / World::tile)));
+        return nearbyOpening(world, x, z, floor && !outdoors(floor) && floor != Mat);
     }
     bool inDoor(const Fixture &door) const {
         auto p = door.nearest(player.x, player.z);
@@ -62,8 +53,11 @@ struct Simulation {
             if (!(o.flags & Solid) && inDoor(o))
                 return;
             o.flags = o.flags & Solid ? unsigned(Cutaway) : catalog[Door].flags;
-            world.replace(id, o); // Invalidates the shadow mask, keeping the same ID.
-        }
+        } else if (o.piece == Pane + 1) {
+            o.flags ^= Opaque; // Curtains change sight only. The fixed pane still blocks passage and reach.
+        } else
+            return;
+        world.replace(id, o); // Invalidates the shadow mask, keeping the same ID.
     }
     // Stairs: the body goes down or up with the flight. Past its middle the character is moved to the same
     // point of the flight on the other floor (see flightDepth in build.h), still walking.

@@ -129,8 +129,6 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                                          : ObjectId(addDoorway(world, x, z, width ? width : 120));
             if (!id)
                 return fail("center the opening on a wall that spans its full width");
-            if (word == "door") // All the doors of a scene have the same leaf (props.cpp).
-                world.setVisual(id, uint16_t(world.get(id).visual | (mix(world.style + 99) % 6) << 2));
             holder = {};
             styled = 0;
         } else if (word == "furniture" || word == "rotated") {

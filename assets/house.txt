@@ -6,6 +6,9 @@ floor -800 -600 1600 1200 wood
 floor -200 -600 300 350 tile
 floor 100 -600 700 500 slate
 floor -100 100 300 250 rug
+floor -600 -350 200 150 rug
+floor -650 350 150 100 rug
+floor -150 -400 100 50 runner
 floor 250 600 100 500 stone
 floor 250 600 100 50 mat
 floor 800 -400 400 100 stone
@@ -69,7 +72,7 @@ furniture chair -520 460 2
 # Bathroom
 furniture bathtub -190 -590
 furniture toilet 50 -500
-furniture basin -180 -310 2
+furniture basin -190 -340 3
 inside gauze 5
 inside bandage 3
 inside antiseptic

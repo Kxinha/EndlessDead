@@ -208,7 +208,10 @@ void Room::prompt(const Options &options, Font font) const {
     if (!id)
         return;
     const auto &o = world.get(id);
-    const char *text = o.flags & Solid ? "Open door" : inDoor(o) ? "Step back to close" : "Close door";
+    const char *text = o.piece == Pane + 1 ? (o.flags & Opaque ? "Open curtains" : "Close curtains")
+                       : o.flags & Solid    ? "Open door"
+                       : inDoor(o)          ? "Step back to close"
+                                            : "Close door";
     float scale = canvasScale(options);
     float x = GetScreenWidth() / scale / 2, y = GetScreenHeight() / scale - 144;
     int *drag = nullptr;

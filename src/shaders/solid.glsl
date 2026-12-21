@@ -38,6 +38,15 @@ void main() {
     vec4 a = texture2D(detailA, st), b = texture2D(detailB, st);
     float grain = id < .5 ? .5 : dot(a, vec4(equal(vec4(id), vec4(1., 2., 3., 4.)))) +
                                  dot(b, vec4(equal(vec4(id), vec4(5., 6., 7., 8.))));
+    // Keep only a faint suggestion of plaster and timber. Glazed wall tiles keep their grout.
+    if (id == 1.) grain = mix(.5, grain, .38);
+    if (id == 3.) grain = mix(.5, grain, .22);
+    if (id == 11.) grain = .5; // Smooth porcelain.
+    if (id == 12.) {
+        // Broad diagonal reflections in the blue silvering, fixed to the world.
+        float stripe = fract((fragPosition.x + fragPosition.z - fragPosition.y * .63) * 1.18);
+        grain = .49 + .065 * (1. - smoothstep(.10, .26, abs(stripe - .5)));
+    }
     vec3 lighting = light * tint(spot);
     vec3 color = base * (2. * grain) * shade * lighting;
     if (rich > .5) {
@@ -45,7 +54,7 @@ void main() {
         float low = n.y > .5 ? 1. : mix(.66, 1., smoothstep(0., .7, fragPosition.y));
         // Broad highlights on horizontal surfaces from a light across the room.
         vec3 between = normalize(vec3(-.4, .9, -.5) + vec3(.61, .5, .61));
-        float shine = id == 5. ? .23 : id == 6. ? .14 : id == 8. ? .10 : id == 3. ? .025 : 0.;
+        float shine = id == 11. ? .13 : id == 5. ? .23 : id == 6. ? .14 : id == 8. ? .10 : id == 3. ? .025 : 0.;
         float spec = shine * pow(max(dot(n, between), 0.), 28.);
         color = color * low + spec * lighting;
         if (lamp)

@@ -9,8 +9,12 @@ O jogo e os comandos de teste estão em inglês. Para adaptar cenas ou trajetos 
 Abra **Play** e escolha um mapa com o mouse ou com as setas e Enter.
 
 - **Empty Tiles** mantém a sala de testes original com a coluna, o armário e os itens.
-- **House** começa no caminho do jardim, em frente à porta. Explore a cozinha e a sala de jantar, o quarto, o banheiro e o jardim. No canto da sala, a escada leva à lavanderia, à oficina e à despensa no porão. Use **E** perto de uma porta para abrir ou fechar. Afaste-se do vão para fechar. Para subir ou descer, caminhe entre os corrimãos. Você pode parar e voltar no meio da escada. As janelas deixam ver o outro lado, mas bloqueiam a passagem e o alcance das mãos.
+- **House** começa no caminho do jardim, em frente à porta. Explore a cozinha e a sala de jantar, o quarto, o banheiro e o jardim. No canto da sala, a escada leva à lavanderia, à oficina e à despensa no porão. Use **E** perto de uma porta para abrir ou fechar. Afaste-se do vão para fechar. Para subir ou descer, caminhe entre os corrimãos. Você pode parar e voltar no meio da escada. O vidro impede a passagem e o alcance das mãos.
 - **Random House** cria outra casa a cada escolha. A planta, as janelas, o porão, os móveis, os acabamentos e os itens variam. Use **Resume House** para continuar na casa atual depois de voltar ao menu. Anote a semente mostrada ali para recriar a casa inicial com `./bin/EndlessDead64 --scene random:42`, substituindo 42 pela semente desejada.
+
+Em **House** e **Random House**, aproxime-se de uma janela por dentro e pressione **E** para fechar ou abrir as cortinas. Elas começam abertas. Quando fechadas, bloqueiam a visão nos dois sentidos. O que você já explorou continua na memória do mapa. A iluminação ambiente pré-calculada permanece a mesma.
+
+Cada casa usa um tom natural de madeira para portas e móveis, com batentes e rodapés mais escuros. Quartos e banheiros têm tapetes. A louça é de porcelana branca e os espelhos têm acabamento azul. O gerador reserva espaço para alcançar as cortinas, por isso algumas sementes antigas podem produzir outra disposição dos móveis.
 
 Em **Settings > Video**, marque **Rich lighting** para ativar a luz das janelas, dos abajures e das lâmpadas, reflexos de materiais e brilho suave. A opção vem desligada para poupar processamento. O piso texturizado e as variações de móveis funcionam nos dois modos.
 
@@ -20,7 +24,7 @@ Tudo segue uma grade de 10 cm (`src/grid.h`), com tiles de piso de 50 cm e chunk
 
 Cada andar lembra o que você já viu. Você leva seus itens ao mudar de andar. Voltar ao menu e escolher o mesmo mapa fixo retoma a partida. Trocar de mapa ou sair do jogo descarta a partida atual.
 
-Use **WASD** para se mover, **Shift** para correr e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. Segurar o **botão direito** põe em postura de combate: guarda alta, corpo voltado para o mouse, passo mais lento e sem correr. **C** agacha, **G** acena, **E** longe das portas faz o gesto de pegar e **P** troca de personagem, para teste. Os **painéis no topo** da tela mostram seus itens e o que há em volta, **I** os esconde, **Tab** abre o inventário completo e **1 a 9 e 0** usam a barra rápida. **Esc** fecha o inventário ou volta ao menu. Para fechar, escolha **Quit** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
+Use **WASD** para se mover, **Shift** para correr e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. Segurar o **botão direito** põe em postura de combate: guarda alta, corpo voltado para o mouse, passo mais lento e sem correr. **C** agacha, **G** acena, **E** longe das portas e cortinas faz o gesto de pegar e **P** troca de personagem, para teste. Os **painéis no topo** da tela mostram seus itens e o que há em volta, **I** os esconde, **Tab** abre o inventário completo e **1 a 9 e 0** usam a barra rápida. **Esc** fecha o inventário ou volta ao menu. Para fechar, escolha **Quit** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
 
 O campo de visão horizontal tem 190° e parte da posição dos olhos projetada no piso. Em repouso, uma meia-volta de 180° termina em cerca de 0,50 s, incluindo o reposicionamento dos pés.
 

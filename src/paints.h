@@ -1,7 +1,8 @@
 #pragma once
 // Grey detail drawn over the colour of a face, from assets/detail_a.png and detail_b.png (one per
 // channel, see scripts/texturas.py). The solid shader reads the number from the alpha of the vertex colour.
-enum Finish : unsigned char { Plain, Plaster, Brick, Grain, Cloth, Metal, Glaze, Cement, Stone, Wallpaint, Lampshade };
+enum Finish : unsigned char { Plain, Plaster, Brick, Grain, Cloth, Metal, Glaze, Cement, Stone, Wallpaint, Lampshade,
+                              Porcelain, Mirror };
 // Wallpaint: plaster that takes the paint of the room in front of the face (the paint map of Room::loadDecor).
 // Paints of the walls of a room, by name in scene files ("paint X Z WIDTH DEPTH NAME"). A finish other than
 // plaster gives tiles, bare concrete or bare brick to a whole room. The first is the plaster of the catalog.

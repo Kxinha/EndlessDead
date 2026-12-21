@@ -64,6 +64,7 @@ struct Opening {
     Side side;
     int at, width; // Centre along the wall and width.
     bool passage;  // Door or doorway, else window.
+    ObjectId pane = 0;
 };
 struct Space {
     Use use;
@@ -301,6 +302,31 @@ struct House {
         for (int g : goals)
             if (seen[g] != 2)
                 return false;
+        // A free square behind a sofa may be isolated. Require a path to the curtains from the
+        // entrance before accepting furniture, allowing a sideways reach past the window frame.
+        for (const auto &room : spaces) {
+            if (room.below != under)
+                continue;
+            for (const auto &o : room.openings) {
+                if (o.passage)
+                    continue;
+                WallFrame f{o.side, room.inner()};
+                int half = o.width / 2 + 40;
+                bool reached = false;
+                for (int n = 40; !reached && n <= std::min(160, f.depth()); n += 10)
+                    for (int t = std::max(f.start(), o.at - half); t <= std::min(f.end(), o.at + half); t += 10) {
+                        auto p = f.map(t, n, t, n);
+                        int i = (p.x0 - in.x0) / 10, j = (p.z0 - in.z0) / 10;
+                        if (seen[j * cols + i] == 2 &&
+                            nearbyOpening(world, p.x0 * .01f, p.z0 * .01f, true) == o.pane) {
+                            reached = true;
+                            break;
+                        }
+                    }
+                if (!reached)
+                    return false;
+            }
+        }
         // Every container of the floor within reach of some free spot, with nothing in between.
         for (auto &p : placed) {
             if (!p.container)
@@ -392,6 +418,32 @@ struct House {
     }
 
     // ---- Rooms ----
+    // Fit a rug to the exposed floor after furnishing. No random draws: existing seeds keep their layout.
+    void rug(const Space &room) {
+        const Rect r = room.r;
+        bool bath = room.use == Bath;
+        int length = bath ? 100 : room.use == Master ? 200 : 150;
+        int width = bath ? 50 : 100;
+        int best = -1;
+        Rect chosen{};
+        for (int turn : {0, 1}) {
+            int w = turn ? width : length, d = turn ? length : width;
+            for (int z = r.z0 + 50; z + d <= r.z1 - 50; z += 50)
+                for (int x = r.x0 + 50; x + w <= r.x1 - 50; x += 50) {
+                    Rect patch{x, z, x + w, z + d};
+                    int exposed = w * d;
+                    for (auto &b : bodies)
+                        if (patch.overlaps(b))
+                            exposed -= (std::min(x + w, b.x1) - std::max(x, b.x0)) *
+                                       (std::min(z + d, b.z1) - std::max(z, b.z0));
+                    int score = exposed - abs(2 * x + w - r.x0 - r.x1) - abs(2 * z + d - r.z0 - r.z1);
+                    if (score > best)
+                        best = score, chosen = patch;
+                }
+        }
+        if (best >= 0)
+            floor(chosen, bath ? "runner" : "rug");
+    }
     void bedroom(const Space &room, bool master) {
         Kind bed = master ? Bed : Single;
         const Piece &b = catalog[bed];
@@ -983,10 +1035,11 @@ struct House {
                         continue;
                     int x, z;
                     wallPoint(s.r, side, at, x, z);
-                    if (!addWindow(world, x, z, width))
+                    ObjectId pane = addWindow(world, x, z, width);
+                    if (!pane)
                         continue;
                     openings.push_back("window " + num(x) + " " + num(z) + " " + num(width));
-                    addOpening(s, side, at, width, false);
+                    s.openings.push_back({side, at, width, false, pane});
                 }
             }
         }
@@ -1099,6 +1152,8 @@ struct House {
             case Hall: hall(s); break;
             default: break;
             }
+            if (s.use == Master || s.use == Bedroom || s.use == Bath)
+                rug(s);
         }
     }
     void basement() {

@@ -59,8 +59,8 @@ const Palette palettes[] = {
                {0x8c908e, steel, 0xa07850}, {walnut, steel, 0x2c2c2e}, {0xd8d0c0, brass, 0x8a8a86}}, 7},
     {Island, {{0xe8e6e0, steel, 0xd8d6d0}, {0x5a6a5a, brass, 0x2c2c2e}, {oak, steel, 0xd8d6d0}, {0x3e4c62, brass, 0xe4e2dc},
               {0x8c908e, steel, 0xa07850}, {walnut, steel, 0x2c2c2e}, {0xd8d0c0, brass, 0x8a8a86}}, 7},
-    {Tub, {{0xf0f0ec}, {0xece4d4}, {0xdce6ea}}, 3},
-    {Toilet, {{0xf0f0ec, 0xf0f0ec}, {0xf0f0ec, oak}, {0xece4d4, 0xece4d4}, {0xf0f0ec, 0x2c2e30}}, 4},
+    {Tub, {{0xfafaf8}}, 1},
+    {Toilet, {{0xfafaf8, 0xf3f4f3}}, 1},
     {Basin, {{oak, steel}, {whitePaint, steel}, {walnut, brass}, {0x3e4c62, brass}, {greyPaint, steel}}, 5},
     {Bench, {{oak, 0x5a5e60}, {pine, 0x3a4a5a}, {0x9a7a52, 0x6a2e2a}}, 3},
     {Rack, {{0x6a7072}, {0x2e3032}, {0x3a5a7a}, {0xa8aca8}}, 4},
@@ -212,6 +212,49 @@ Ground toGround(const Fixture &o, float u, float v) {
     const Box &b = o.box;
     return {b.x + (b.right - b.x) * fx, b.z + (b.front - b.z) * fz};
 }
+// Two pleated sheets, gathered at the tiebacks when open. Vertex shading softens the folds
+// without an extra texture or a separate shader. Both sides are visible through the pane.
+void curtains(const Fixture &o, const Light &light, float cut, float wide, float overhang, float v,
+              float bottom, float top) {
+    bool closed = o.flags & Opaque;
+    int strips = closed ? std::max(8, 2 * int(ceilf(wide / .14f))) : 8;
+    float nx = o.turn ? 1.f : 0.f, nz = 1 - nx;
+    float panel = closed ? .5f + overhang : std::min(.18f, .13f / wide) + overhang;
+    rlCheckRenderBatchLimit(2 * 3 * strips * 4);
+    rlSetTexture(light.pass.texture);
+    rlBegin(RL_QUADS);
+    rlNormal3f(nx, 0, nz);
+    for (int side : {0, 1}) {
+        auto point = [&](int i, int row) {
+            constexpr float heights[] = {0, .38f, .42f, 1};
+            constexpr float widths[] = {1.12f, .58f, .58f, 1.34f};
+            float t = float(i) / strips;
+            float u = panel * t * (closed ? 1 : widths[row]) - overhang;
+            float y = bottom + (top - bottom) * heights[row];
+            if (!row)
+                y += i % 2 ? .016f : 0;
+            auto p = toGround(o, side ? 1 - u : u, v + (i % 2 ? .065f : -.065f));
+            auto sample = outside(light, p, nx, nz);
+            rlTexCoord2f(sample.x, sample.z);
+            rlVertex3f(p.x, std::min(y, cut), p.z);
+        };
+        for (int row = 0; row < 3; ++row) {
+            for (int i = 0; i < strips; ++i) {
+                bool tie = !closed && row == 1;
+                Face ridge{tie ? 0xa17c48U : 0xf0e5d1U, Cloth};
+                Face valley{tie ? 0x75522eU : 0xada08dU, Cloth};
+                paint(i % 2 ? ridge : valley);
+                point(i, row);
+                point(i, row + 1);
+                paint(i % 2 ? valley : ridge);
+                point(i + 1, row + 1);
+                point(i + 1, row);
+            }
+        }
+    }
+    rlEnd();
+}
+
 // Puts a ring in the order prism expects, whatever the turn did to it.
 void order(Ground *ring, float *lo, float *hi, int n) {
     float area = 0;
@@ -261,8 +304,12 @@ struct Builder {
             hi[i] = std::min(hi[i], cut) * .01f;
         }
         order(ring, lo, hi, n);
-        Face side{resolve(color), m};
-        Face up = clipped ? Face{cap, Plain} : Face{resolve(topColor ? topColor : color), topColor ? topMaterial : m};
+        // Material takes precedence over the local palette (upholstery, handles, worktops).
+        auto finish = [&](unsigned value, Finish material) {
+            return Face{material == Grain ? light.pass.timber.body : resolve(value), material};
+        };
+        Face side = finish(color, m);
+        Face up = clipped ? Face{cap, Plain} : (topColor ? finish(topColor, topMaterial) : side);
         prism(ring, n, lo, hi, side, up, light);
     }
     void box(float x0, float z0, float x1, float z1, float y0, float y1, unsigned color, Finish m = Plain,
@@ -416,7 +463,7 @@ void model(Builder &b, int kind) {
         b.round(12, 12, 38, 38, 0, 28, Main, Cement);
         b.round(10, 10, 40, 40, 26, 32, Main, Cement, 0x3a2a1e, Cement);
         // Narrow, folded leaves radiating out from a central stem.
-        b.round(23, 23, 27, 27, 32, 86, 0x4a5a2a, Grain);
+        b.round(23, 23, 27, 27, 32, 86, 0x4a5a2a, Plain);
         for (int i = 0; i < 15; ++i) {
             float angle = i * 2.4f + (b.seed % 16) * .4f;
             float x = cosf(angle), z = sinf(angle);
@@ -503,8 +550,8 @@ void model(Builder &b, int kind) {
         b.box(-lip, -lip, W + lip, D + lip, 86, 90, Third, Stone);
         if (kind == Sink) {
             float c = W / 2;
-            b.box(c - 30, 12, c + 30, 48, 90, 90.4f, 0xa8aeb2, Metal);
-            b.box(c - 26, 15, c + 26, 45, 90.4f, 90.6f, 0x5a6064, Metal);
+            b.box(c - 30, 12, c + 30, 48, 90, 90.4f, 0xfafaf8, Porcelain);
+            b.box(c - 26, 15, c + 26, 45, 90.4f, 90.6f, 0xd7e1e5, Porcelain);
             b.round(c - 2.5f, 5, c + 2.5f, 10, 90, 108, steel, Metal);
             b.box(c - 1.5f, 6, c + 1.5f, 22, 104, 107, steel, Metal);
         } else if (b.seed % 3 == 0) // A kettle or a jar here and there.
@@ -529,11 +576,11 @@ void model(Builder &b, int kind) {
         b.box(0, 0, W, 4, 90, 100, Main, Metal);
         break;
     case Tub:
-        b.box(0, 0, W, 7, 0, 55, Main, Glaze);
-        b.box(0, D - 7, W, D, 0, 55, Main, Glaze);
-        b.box(0, 7, 7, D - 7, 0, 55, Main, Glaze);
-        b.box(W - 7, 7, W, D - 7, 0, 55, Main, Glaze);
-        b.box(7, 7, W - 7, D - 7, 0, 16, shade(b.resolve(Main), .9f), Glaze);
+        b.box(0, 0, W, 7, 0, 55, Main, Porcelain);
+        b.box(0, D - 7, W, D, 0, 55, Main, Porcelain);
+        b.box(0, 7, 7, D - 7, 0, 55, Main, Porcelain);
+        b.box(W - 7, 7, W, D - 7, 0, 55, Main, Porcelain);
+        b.box(7, 7, W - 7, D - 7, 0, 16, shade(b.resolve(Main), .9f), Porcelain);
         b.round(2, D / 2 - 3, 6, D / 2 + 3, 55, 68, steel, Metal);
         b.box(2, D / 2 - 1.5f, 14, D / 2 + 1.5f, 64, 67, steel, Metal);
         break;
@@ -541,20 +588,20 @@ void model(Builder &b, int kind) {
         b.box(2, 0, W - 2, D - 2, 8, 80, Main, Grain);
         b.box(4, 0, W - 4, D - 6, 0, 8, dark);
         b.fronts(2, W - 2, D - 2, 9, 79, W > 50 ? 2 : 1, 1, Main, false);
-        b.box(0, 0, W, D, 80, 85, 0xf0f0ec, Glaze);
-        b.box(9, 11, W - 9, D - 7, 85, 85.4f, 0xdfe6ea, Glaze);
-        b.box(13, 14, W - 13, D - 10, 85.4f, 85.6f, 0xb8c4cc, Glaze);
+        b.box(0, 0, W, D, 80, 85, 0xf0f0ec, Porcelain);
+        b.box(9, 11, W - 9, D - 7, 85, 85.4f, 0xdfe6ea, Porcelain);
+        b.box(13, 14, W - 13, D - 10, 85.4f, 85.6f, 0xd0dde2, Porcelain);
         b.round(W / 2 - 2, 3, W / 2 + 2, 7, 85, 98, Second, Metal);
         b.box(W / 2 - 1, 3, W / 2 + 1, 14, 95, 97, Second, Metal);
         b.box(6, 0, W - 6, 2, 100, 172, Second, Metal);
-        b.box(8, 2, W - 8, 2.4f, 102, 170, 0x9ab0bc, Glaze);
+        b.box(8, 2, W - 8, 2.4f, 102, 170, 0x91c8e3, Mirror);
         break;
     case Toilet:
-        b.box(3, 0, W - 3, 18, 40, 80, Main, Glaze);
-        b.box(2, 0, W - 2, 19, 80, 82, Main, Glaze);
-        b.round(10, 20, 30, 56, 0, 30, Main, Glaze);
-        b.round(4, 17, W - 4, 68, 30, 40, Main, Glaze);
-        b.round(4, 17, W - 4, 68, 40, 43, Second, Glaze);
+        b.box(3, 0, W - 3, 18, 40, 80, Main, Porcelain);
+        b.box(2, 0, W - 2, 19, 80, 82, Main, Porcelain);
+        b.round(10, 20, 30, 56, 0, 30, Main, Porcelain);
+        b.round(4, 17, W - 4, 68, 30, 40, Main, Porcelain);
+        b.round(4, 17, W - 4, 68, 40, 43, Second, Porcelain);
         b.box(W / 2 - 3, 6, W / 2 + 3, 12, 82, 83, steel, Metal);
         break;
     case Washer:
@@ -730,6 +777,7 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     // Walls and the frames of their openings: brick outside a facade, the paint of the room inside.
     const int wall = (o.visual & 3) ? (o.visual & 3) - 1 : kind;
     const bool masonry = isWall(o.piece) || kind == Jamb || kind == Door || kind == Pane;
+    const Face trim{pass.timber.trim, Grain};
     const Face plaster{catalog[Wall].color, Wallpaint};
     const Face brick{catalog[Facade].color, Brick};
     const Face xFace = wall == Facade && o.visual & OutdoorX ? brick : plaster;
@@ -746,6 +794,11 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         order(ring, lo, hi, 4);
         prism(ring, 4, lo, hi, side, clipped ? Face{cap} : top, light, walls ? &xFace : nullptr, walls ? &zFace : nullptr);
     };
+    // The skirting continues below the sill on the visible indoor face.
+    if (!glass && (isWall(o.piece) || kind == Pane) && !(o.visual & (o.turn ? OutdoorX : OutdoorZ))) {
+        float v = o.turn ? -.09f : 1.f;
+        block(o, 0, v, 1, v + .09f, 0, .09f, trim, trim, false);
+    }
     if (kind == Pane) { // Sill, frame, glass and lintel, as thick as the wall.
         const float sill = grid::sillCm * .01f, head = grid::windowTopCm * .01f;
         const float wide = o.turn ? o.box.front - o.box.z : o.box.right - o.box.x, post = .05f / std::max(.1f, wide);
@@ -755,13 +808,21 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         }
         block(o, 0, 0, 1, 1, 0, sill, plaster, {0xe8e2d6, Stone});
         block(o, 0, 0, 1, 1, head, wallTop, plaster, {cap});
-        const Face frame{0xe8e6e0};
+        const Face frame = trim;
         block(o, 0, .36f, post, .64f, sill, head, frame, frame, false);
         block(o, 1 - post, .36f, 1, .64f, sill, head, frame, frame, false);
         block(o, 0, .36f, 1, .64f, sill, sill + .05f, frame, frame, false);
         block(o, 0, .36f, 1, .64f, head - .05f, head, frame, frame, false);
         if (wide > 1.f)
             block(o, .5f - post / 2, .4f, .5f + post / 2, .6f, sill, head, frame, frame, false);
+        // Place the rail and the two fabric panels on the room side of the glass.
+        bool positive = !(o.visual & (o.turn ? OutdoorX : OutdoorZ));
+        bool front = o.turn ? !positive : positive;
+        float v = front ? 1.14f : -.14f;
+        float overhang = std::min(.15f, .08f / wide);
+        block(o, -overhang, v - .08f, 1 + overhang, v + .08f, head + .07f, head + .10f, trim, trim, false);
+        if (cut > sill - .15f)
+            curtains(o, light, cut, wide, overhang, v, sill - .15f, head + .07f);
         return;
     }
     if (glass)
@@ -773,8 +834,8 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         straight.turn = o.turn ? 1 : 0;
         float wide = o.turn ? o.box.front - o.box.z : o.box.right - o.box.x;
         float deep = o.turn ? o.box.right - o.box.x : o.box.front - o.box.z;
-        static constexpr unsigned leaves[] = {0x8a5634, 0xe4e0d8, 0x6b4a33, 0xb08a5c, 0x8c908e, 0x5a3a2a};
-        const Face wood{leaves[((o.visual >> 2) & 7) % 6], Grain}, knob{brass, Metal};
+        const Face wood{pass.timber.body, Grain}, knob{brass, Metal};
+        block(o, 0, -.12f, 1, 1.12f, grid::doorCm * .01f, grid::doorCm * .01f + .1f, trim, trim, false);
         block(o, 0, 0, 1, 1, grid::doorCm * .01f, wallTop, plaster, {cap});
         const float h = std::min(grid::doorCm * .01f, cut);
         if (o.flags & Solid) {
@@ -801,7 +862,7 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     const float wide = o.turn & 1 ? o.box.front - o.box.z : o.box.right - o.box.x;
     const float side = railCm * .01f / std::max(wide, .01f);
     constexpr int treadCount = 16;
-    const Face tread{0x9a7a58, Grain}, riser{0x6a5444, Grain}, nosing{0xc6a17a, Grain};
+    const Face tread{pass.timber.body, Grain}, riser = trim, nosing{shade(pass.timber.body, 1.12f), Grain};
     if (kind == Stairs) {
         // Going down into the floor from the entry. The floor writes depth and has a hole here, so only the
         // opening shows the treads (Room::frame).
@@ -830,7 +891,7 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         const float u = o.turn & 1 ? o.box.front - o.box.z : o.box.right - o.box.x;
         const float v = o.turn & 1 ? o.box.right - o.box.x : o.box.front - o.box.z;
         const bool along = v > u; // Side railings run along the flight, the back one across it.
-        const Face post{0x4a3a2c, Grain}, hand{0x6a5038, Grain}, shaft{0x5e5850, Plaster};
+        const Face post = trim, hand{pass.timber.body, Grain}, shaft{0x5e5850, Plaster};
         if (down)
             block(o, 0, 0, 1, 1, -flightRise, 0, shaft, shaft, false);
         if (!along) {
@@ -870,7 +931,12 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         prism(ring, 4, lo, hi, hand, hand, light);
         return;
     }
-    if (isWall(o.piece) || kind == Jamb) {
+    if (kind == Jamb) {
+        block(o, 0, 0, 1, 1, 2.2f, wallTop, plaster, {cap});
+        block(o, 0, -.12f, 1, 1.12f, 0, 2.2f, trim, trim, false);
+        return;
+    }
+    if (isWall(o.piece)) {
         block(o, 0, 0, 1, 1, 0, p.height * .01f, plaster, {cap});
         return;
     }

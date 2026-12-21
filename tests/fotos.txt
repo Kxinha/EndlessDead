@@ -167,3 +167,14 @@ camera-silhueta --scene debug --pos 2,-1.2 --aim 270 --dummy -1.2,-1.2
 camera-costas --scene debug --pos 2,-1.2 --aim 90 --dummy -1.2,-1.2
 camera-bloqueado --scene debug --pos 2,2 --aim 225 --dummy -1.2,-1.2
 camera-vidro --scene house --pos 6,7.5 --aim 180 --dummy 6,4.5
+
+# Interior finishes, bedroom rugs, bath mats and curtain visibility
+interior-quarto --scene house --pos -4,-3 --aim 210 --zoom 148
+interior-solteiro --scene house --pos -4,3 --aim 315 --zoom 120
+interior-banho --scene house --pos -.4,-3.2 --aim 225 --zoom 163
+interior-porta --scene house --pos 3,1 --aim 180 --zoom 170
+interior-aleatorio --scene random:42 --pos -4,-3 --aim 220 --zoom 140
+interior-louca --scene random:4 --pos .5,-2.5 --aim 220 --zoom 148
+cortina-aberta --scene house --pos -5.95,-5 --aim 180 --zoom 163 --dummy -5,-7
+cortina-fechada --scene house --route "start -5.95 -5 180; 12 - 180 pickup; 60 - 180" --zoom 163 --dummy -5,-7
+cortina-reaberta --scene house --route "start -5.95 -5 180; 12 - 180 pickup; 60 - 180; 12 - 180 pickup; 60 - 180" --zoom 163 --dummy -5,-7

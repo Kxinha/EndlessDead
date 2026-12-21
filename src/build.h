@@ -344,10 +344,35 @@ inline bool addDoorway(World &world, int x, int z, int width) {
     world.add(openingPiece(Jamb, b, turned, kind));
     return true;
 }
-// A fixed window centred on (x, z) inside a wall. Sight passes, reach and motion do not.
+// A fixed window starts with open curtains. Closing them adds Opaque without changing collision.
 inline ObjectId addWindow(World &world, int x, int z, int width = 0) {
     Kind kind;
     bool turned;
     Box g = cutWall(world, x, z, width > 0 ? width : catalog[Pane].width, kind, turned);
     return g.right > g.x ? world.add(openingPiece(Pane, g, turned, kind)) : 0;
+}
+
+// The generator tests curtain access with the same selection rule used by the interaction prompt.
+inline ObjectId nearbyOpening(const World &world, float x, float z, bool indoors) {
+    // Allow reaching a curtain across a sofa. Doors keep their original reach.
+    float best = 1.8f;
+    ObjectId found = 0;
+    world.visit({x - best, z - best, x + best, z + best}, [&](ObjectId id, const Fixture &o) {
+        if (o.piece != Door + 1 && !(indoors && o.piece == Pane + 1))
+            return;
+        auto p = o.nearest(x, z);
+        if (o.piece == Pane + 1) {
+            // Aim inside the frame so the adjoining wall does not block a sideways reach.
+            if (o.turn)
+                p.z += (o.center().z - p.z) * .1f;
+            else
+                p.x += (o.center().x - p.x) * .1f;
+        }
+        float distance = hypotf(p.x - x, p.z - z);
+        if (o.piece == Door + 1 && distance >= 1.25f)
+            return;
+        if (distance < best && world.clearReach(x, z, p.x, p.z, id))
+            found = id, best = distance;
+    });
+    return found;
 }

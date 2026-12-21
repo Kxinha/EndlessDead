@@ -202,6 +202,10 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Random House** gera um lote por partida. `--scene random:42` repete a semente 42. `Resume House` retoma a casa atual e mostra a semente. `generateHouse` monta a cena em centímetros e testa com `readScene`. A verificação de acesso em `House::reachable` considera portas abertas, raio do corpo com folga, passagens, patamares e alcance de cada recipiente.
 
+**Cortinas.** Toda janela começa com cortinas abertas. A tecla E no lado de dentro alterna `Opaque` na própria `Pane`, preservando `Glass`, a colisão e o alcance. `World::replace` atualiza a máscara de visão. Confira tanto `clearSight` como `seesActor` nos dois sentidos e as fotos `cortina-*`. O mapa estático de luz rica não muda durante a interação.
+
+**Acabamentos.** Em `src/props.h`, `houseTimber(world.style)` escolhe um par de tons naturais por casa. Use `Grain` para a madeira dos móveis e a guarnição escura para batentes e rodapés. Use `Porcelain` para louça lisa, `Mirror` para espelhos azuis e `Glaze` para os azulejos das paredes. O gerador verifica o acesso às cortinas e procura espaço livre para tapetes nos quartos e banheiros. Confira as fotos `interior-*` e os testes de acesso em `tests/simulation.cpp`.
+
 **Arte da casa.** `src/props.cpp` monta prismas com materiais e paletas por tipo. `style N` depois de um móvel escolhe a variante e `paint X Z W D NAME` define o acabamento das paredes na área. `src/decor.cpp` prepara o piso por andar. As imagens ficam em `assets/`. `Rich lighting` na aba Video ativa mapas de luz estáticos e o pós-processamento de `src/shaders/post.glsl`. O campo de visão continua dinâmico nos dois modos. Confira as fotos `stairs-flight`, `random-living` e `house-light` de `tests/fotos.txt`.
 
 **Ajustar bolha ou visão:** mude o número em `src/look.def`. Número novo: uma linha `LOOK(...)` lá e o uso no código.

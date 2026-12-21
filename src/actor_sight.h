@@ -18,7 +18,8 @@ inline bool seesActor(const World &world, ActorEyes from, ActorEyes to, float de
         float a = from.y + (to.y - from.y) * enter;
         float b = from.y + (to.y - from.y) * leave;
         if (o.piece == Pane + 1)
-            return std::min(a, b) <= grid::sillCm * .01f || std::max(a, b) >= grid::windowTopCm * .01f;
+            return (o.flags & Opaque) || std::min(a, b) <= grid::sillCm * .01f ||
+                   std::max(a, b) >= grid::windowTopCm * .01f;
         if (o.piece == Door + 1)
             return (o.flags & Opaque) || std::max(a, b) >= grid::doorCm * .01f;
         return (o.flags & (Opaque | Solid)) && !(o.flags & Glass) && std::min(a, b) <= o.rise;

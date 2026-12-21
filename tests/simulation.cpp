@@ -2,6 +2,7 @@
 #include "../src/housegen.h"
 #include "../src/look.h"
 #include "../src/scene.h"
+#include "../src/rooms.h"
 #include "../src/simulation.h"
 #include <cassert>
 #include <cstdio>
@@ -32,10 +33,12 @@ static void checkAccess(Simulation &game, bool needStairs = true, const std::str
         if (fabsf(x - a) + fabsf(z - c) < .001f)
             queue.push_back(index);
     };
-    std::vector<ObjectId> doors, containers;
+    std::vector<ObjectId> doors, containers, curtains;
     world.visit(b, [&](ObjectId id, const Fixture &o) {
         if (o.piece == Door + 1)
             doors.push_back(id);
+        if (o.piece == Pane + 1)
+            curtains.push_back(id);
         if (Carrier::storage(world, Place::furniture(id)).litres)
             containers.push_back(id);
     });
@@ -50,6 +53,11 @@ static void checkAccess(Simulation &game, bool needStairs = true, const std::str
         c.z = game.player.z = b.z + j * .1f;
         stairs |= world.stairs[world.level] &&
                   flightDepth(world.get(world.stairs[world.level]), game.player.x, game.player.z) >= 0;
+        if (!curtains.empty()) {
+            auto target = game.interaction();
+            if (target)
+                curtains.erase(std::remove(curtains.begin(), curtains.end(), target), curtains.end());
+        }
         containers.erase(
             std::remove_if(containers.begin(), containers.end(),
                            [&](ObjectId id) { return c.reaches(game.items, world, Place::furniture(id)); }),
@@ -59,6 +67,10 @@ static void checkAccess(Simulation &game, bool needStairs = true, const std::str
         tryStep(i, j - 1);
         tryStep(i, j + 1);
     }
+    for (auto id : curtains)
+        fprintf(stderr, "%s: curtains out of reach at %.2f %.2f\n", scene.c_str(),
+                world.get(id).center().x, world.get(id).center().z);
+    assert(curtains.empty());
     for (auto id : containers)
         fprintf(stderr, "%s, floor %d, out of reach: %s at %.2f %.2f\n", scene.c_str(), world.level,
                 catalog[world.get(id).piece - 1].name, world.get(id).box.x, world.get(id).box.z);
@@ -96,6 +108,23 @@ static void takeStairs(Simulation &game, bool down) {
     }
     assert(on && world.level == (down ? 1 : 0) && game.player.lift == 0);
 }
+// Test the finished map, including adjacent bedrooms and bathrooms separated by doors.
+static void checkRugs(const World &world) {
+    Rooms rooms;
+    rooms.build(world, world.limits);
+    world.visit(world.limits, [&](ObjectId, const Fixture &o) {
+        bool bath = o.piece == Toilet + 1;
+        if (!bath && o.piece != Bed + 1 && o.piece != Single + 1)
+            return;
+        int room = rooms.at(o.center().x, o.center().z);
+        assert(room);
+        for (int i = 0; i < rooms.width * rooms.depth; ++i)
+            if (rooms.labels[i] == room &&
+                world.tileAt(rooms.x0 + i % rooms.width, rooms.z0 + i / rooms.width) == (bath ? Runner : Rug))
+                return;
+        assert(false && "Missing rug in a bedroom or bathroom");
+    });
+}
 static void house() {
     Simulation game;
     Start entry;
@@ -106,6 +135,7 @@ static void house() {
     assert(error.empty());
     game.start(entry.x, entry.z, entry.aim);
     assert(game.check().empty() && game.items.check().empty());
+    checkRugs(world);
     // Bedroom door in the wall at x = -2, kitchen window in the facade at z = -6.
     assert(!world.clearSight(-1.2f, -1.8f, -2.8f, -1.8f));
     assert(world.clearSight(4.5f, -5, 4.5f, -7) && !world.clearReach(4.5f, -5, 4.5f, -7));
@@ -113,6 +143,22 @@ static void house() {
     assert(!world.clearSight(7, -5.5f, 7, -7));
     Command use;
     use.action = PickUp;
+    // Curtains are operated from the room. Holding E must not repeatedly toggle them.
+    game.start(6, 7, 180);
+    assert(!game.interaction());
+    game.start(6, 5, 0);
+    auto pane = game.interaction();
+    assert(pane && world.get(pane).piece == Pane + 1 && world.clearSight(6, 5, 6, 7));
+    auto version = world.version();
+    unsigned flags = world.get(pane).flags;
+    game.step(use);
+    game.step(use);
+    assert(world.version() != version && world.get(pane).flags == (flags | Opaque));
+    assert(!world.clearSight(6, 5, 6, 7) && !world.clearSight(6, 7, 6, 5));
+    game.step({});
+    game.step(use);
+    assert(world.get(pane).flags == flags && world.clearSight(6, 5, 6, 7) && !world.clearReach(6, 5, 6, 7));
+    game.step({});
     game.start(-1.4f, -1.6f, 270);
     auto door = game.interaction();
     assert(door && world.get(door).piece == Door + 1);
@@ -169,6 +215,7 @@ static void randomHouses() {
                          "furniture bed ", "furniture sink ", "inside "})
             assert(text.find(key) != std::string::npos);
         assert(text.find("furniture stove ") == text.rfind("furniture stove "));
+        checkRugs(game.world);
         tables += text.find("furniture coffee_table ") != std::string::npos;
         game.start(entry.x, entry.z, entry.aim);
         assert(game.check().empty() && game.items.check().empty());

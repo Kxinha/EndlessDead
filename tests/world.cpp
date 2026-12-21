@@ -16,8 +16,14 @@ static void actorSight() {
     w.remove(id);
     assert(addWall(w, Wall, -200, -200, 200, -200));
     assert(!seesActor(w, player, enemy));
-    assert(addWindow(w, 0, -200));
-    assert(seesActor(w, player, enemy));
+    auto pane = addWindow(w, 0, -200);
+    assert(pane && seesActor(w, player, enemy));
+    auto open = w.get(pane), closed = open;
+    closed.flags |= Opaque;
+    w.replace(pane, closed);
+    assert(!seesActor(w, player, enemy) && !seesActor(w, enemy, player));
+    w.replace(pane, open);
+    assert(seesActor(w, player, enemy) && seesActor(w, enemy, player));
     player.y = .8f;
     assert(!seesActor(w, player, enemy));
     player.y = enemy.y = 2.3f;

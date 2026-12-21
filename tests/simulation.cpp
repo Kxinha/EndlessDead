@@ -139,6 +139,7 @@ int main() {
     assert(sceneError(room + "furniture table 0 0") == "blocked start");
     const std::string stairs = room + "furniture downstairs 100 -200 1\nbasement 700 -500 1700 500\n"
                                       "furniture upstairs 800 -200 3\n";
+    assert(sceneError(room + "furniture downstairs 100 -200 1\nbasement 650 -500 1700 500\n").find("gap of 2 m") != std::string::npos);
     assert(sceneError(stairs + "furniture table 1100 -150") == "blocked stair landing");
     Simulation rotated;
     Start pos;

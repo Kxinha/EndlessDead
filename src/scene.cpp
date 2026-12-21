@@ -23,15 +23,17 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
         if (word == "room" || word == "basement") {
             if (basement || (word == "room" && room))
                 return fail("duplicate room");
+            // Compare the floor gap in whole centimeters. On x87, 700 * .01f can be less than 7.
+            const int groundRight = x1;
             if (!(in >> x0 >> z0 >> x1 >> z1))
                 return fail("use room X Z X Z");
             if (x0 % step || z0 % step || x1 % step || z1 % step)
                 return fail("room boundaries must be multiples of 50");
             // The view mask covers the whole room in one texture.
-            if (x1 - x0 < 200 || z1 - z0 < 200 || x1 - x0 > 10000 || z1 - z0 > 10000)
+            if (int64_t(x1) - x0 < 200 || int64_t(z1) - z0 < 200 || int64_t(x1) - x0 > 10000 || int64_t(z1) - z0 > 10000)
                 return fail("each side must be between 2 and 100 m");
             basement = word == "basement";
-            if (basement && (!entry || !world.stairs[0] || x0 * .01f < world.limits.right + 2))
+            if (basement && (!entry || !world.stairs[0] || int64_t(x0) < int64_t(groundRight) + 200))
                 return fail("basement requires a start, stairs on the ground floor and a gap of 2 m to the right");
             holder = {};
             world.limits = world.levels[basement] = {x0 * .01f, z0 * .01f, x1 * .01f, z1 * .01f};
@@ -69,7 +71,7 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             }
             if (x % step || z % step || w % step || d % step || w <= 0 || d <= 0)
                 return fail("floor requires multiples of 50 and a tone from 0 to 240");
-            if (x < x0 || z < z0 || x + w > x1 || z + d > z1)
+            if (x < x0 || z < z0 || int64_t(x) + w > x1 || int64_t(z) + d > z1)
                 return fail("floor outside room");
             for (int j = 0; j < d / step; j++)
                 for (int i = 0; i < w / step; i++)

@@ -72,43 +72,43 @@ static void house() {
     assert(error.empty());
     game.start(entry.x, entry.z, entry.aim);
     assert(game.check().empty() && game.items.check().empty());
-    // Bedroom door in the wall at x = -1.5, kitchen window in the facade at z = -5.
-    assert(!world.clearSight(-.8f, -3, -2.4f, -3));
-    assert(world.clearSight(4.2f, -4, 4.2f, -6) && !world.clearReach(4.2f, -4, 4.2f, -6));
-    assert(world.trace(4.2f, -4, 4.2f, -6, Solid).id);
-    assert(!world.clearSight(2.7f, -4.5f, 2.7f, -6));
+    // Bedroom door in the wall at x = -2, kitchen window in the facade at z = -6.
+    assert(!world.clearSight(-1.2f, -1.8f, -2.8f, -1.8f));
+    assert(world.clearSight(4.5f, -5, 4.5f, -7) && !world.clearReach(4.5f, -5, 4.5f, -7));
+    assert(world.trace(4.5f, -5, 4.5f, -7, Solid).id);
+    assert(!world.clearSight(7, -5.5f, 7, -7));
     Command use;
     use.action = PickUp;
-    game.start(-.8f, -3, 270);
+    game.start(-1.4f, -1.6f, 270);
     auto door = game.interaction();
     assert(door && world.get(door).piece == Door + 1);
     for (int i = 0; i < 12; ++i)
         game.step(use);
-    assert(!(world.get(door).flags & Solid) && world.clearSight(-.8f, -3, -2.4f, -3));
-    game.start(-1.5f, -3, 270); // Standing in the doorway: it cannot close.
+    assert(!(world.get(door).flags & Solid) && world.clearSight(-1.2f, -1.8f, -2.8f, -1.8f));
+    game.start(-2, -1.8f, 270); // Standing in the doorway: it cannot close.
     game.step({});
     game.step(use);
     assert(!(world.get(door).flags & Solid));
-    game.start(-2.2f, -3, 90);
+    game.start(-2.8f, -1.8f, 90);
     game.step({});
     game.step(use);
     assert(world.get(door).flags & Opaque);
     // Hold the direction key against the closed front door, then open it and walk through.
-    game.start(3.5f, 3.3f, 0);
+    game.start(3, 5.3f, 0);
     Command walk;
     walk.z = 1;
     for (int i = 0; i < 120; ++i)
         game.step(walk);
-    assert(game.player.z < 3.6f);
+    assert(game.player.z < 5.6f);
     game.step(use);
     for (int i = 0; i < 120; ++i)
         game.step(walk);
-    assert(game.player.z > 4.5f && game.check().empty());
-    game.start(3.5f, 4.8f, 180);
+    assert(game.player.z > 6.5f && game.check().empty());
+    game.start(3, 6.8f, 180);
     game.step({});
     game.step(use);
-    assert(!world.clearSight(3.5f, 3, 3.5f, 5));
-    game.start(5.3f, 2.6f, 180);
+    assert(!world.clearSight(3, 5, 3, 7));
+    game.start(7.3f, 2.9f, 180);
     game.step({});
     auto boots = game.items.worn(Feet, 0);
     assert(boots);
@@ -122,7 +122,7 @@ static void house() {
     assert(world.get(door).flags & Opaque);
     game.start(entry.x, entry.z, entry.aim);
     checkAccess(game);
-    game.start(5.3f, 2.6f, 180);
+    game.start(7.3f, 2.9f, 180);
     game.step({});
     game.step(use);
     assert(world.level == 1);

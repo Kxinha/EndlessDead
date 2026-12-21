@@ -126,7 +126,9 @@ float Room::cutHeight(const Fixture &o) const {
     float full = o.piece == Door + 1 || o.piece == Pane + 1 ? ceilingCm * .01f : o.rise;
     if (o.piece == Nightstand + 1 || o.piece == Television + 1 || o.piece == Stove + 1)
         full *= 1.6f; // Lamp, screen and splash guard stand above the catalog body.
-    return full + (vision.look.cutStub - full) * o.open;
+    // Walls keep a low stub that outlines the room. A door leaf would read as a plank on the floor.
+    float stub = o.piece == Door + 1 ? 0 : vision.look.cutStub;
+    return full + (stub - full) * o.open;
 }
 ObjectId Room::pick(Vector2 screen) const {
     if (!view.fovy)
@@ -258,6 +260,9 @@ void Room::frame(float elapsed, const Options &options) {
     rlDisableDepthMask();
     rlPushMatrix();
     rlRotatef(90, 1, 0, 0); // Lays the 2D plane down: (x, y) becomes (x, 0, y).
+    // rlgl gives 2D vertices a depth near -1 (rlVertex2f), which this rotation turns into a height
+    // near +1 m: floor and fog would float above the walls' base. Shift it back to the ground.
+    rlTranslatef(0, 0, 1);
     auto tile = flooring[world.level];
     if (tile.id)
         DrawTexturePro(tile, {0, 0, float(tile.width), float(tile.height)},

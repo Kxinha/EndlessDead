@@ -7,7 +7,7 @@ No Linux, execute ./Jogar.sh ou abra bin/EndlessDead64. Em Linux x86 de 32 bits,
 Abra **Jogar** e escolha um mapa com o mouse ou com as setas e Enter.
 
 - **Empty Tiles** mantém a sala de testes original com a coluna, o armário e os itens.
-- **Casa** começa na sala de estar. Explore a cozinha e a sala de jantar, o quarto, o banheiro e o jardim. No corredor, ao lado do banheiro, a escada leva à lavanderia, à oficina e à despensa no porão. Use **E** perto de uma porta para abrir ou fechar. Afaste-se do vão para fechar. Na escada, use **E** para descer ou subir. As janelas deixam ver o outro lado, mas bloqueiam a passagem e o alcance das mãos.
+- **Casa** começa na sala de estar. Explore a cozinha e a sala de jantar, o quarto, o banheiro e o jardim. No canto da sala, a escada leva à lavanderia, à oficina e à despensa no porão. Use **E** perto de uma porta para abrir ou fechar. Afaste-se do vão para fechar. Na escada, use **E** para descer ou subir. As janelas deixam ver o outro lado, mas bloqueiam a passagem e o alcance das mãos.
 
 A câmera olha na diagonal, do canto sudeste, 30° acima do chão. W anda para o alto da tela, S para baixo, A e D para os lados. Paredes e móveis entre você e a câmera abaixam sozinhos para não esconder o personagem nem o chão que ele vê.
 

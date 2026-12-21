@@ -8,7 +8,7 @@ constexpr Color tints[need::Count] = { // Slightly faded on purpose.
     {195, 145, 87, 255}, {87, 139, 191, 255}, {136, 122, 193, 255}, {125, 178, 107, 255}, {209, 192, 105, 255},
     {188, 100, 153, 255}, {179, 80, 75, 255}, {101, 122, 170, 255}, {78, 163, 154, 255}, {133, 186, 207, 255},
     {159, 170, 88, 255}, {76, 140, 99, 255}, {201, 113, 79, 255}, {158, 127, 98, 255}};
-constexpr const char *levels[needParts] = {"", "leve", "moderado", "forte", "extremo"};
+constexpr const char *levels[needParts] = {"", "mild", "moderate", "severe", "extreme"};
 
 } // namespace
 
@@ -39,7 +39,7 @@ void drawEye(float x, float y, bool open, Color color) {
         DrawLineEx({x - 7, y + 5}, {x + 7, y - 5}, 1.5f, color);
 }
 
-static_assert(Options::needColors == need::Count, "one colour per status");
+static_assert(Options::needColors == need::Count, "one color per status");
 Color needTint(int need, const Options &o) {
     if (need >= need::Count)
         return warning;
@@ -51,7 +51,7 @@ void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer 
     Condition &condition = game.condition;
     c.label("STATUS", a.x + 8, a.y + 3, 16, c.accent);
     { // The small window of bars can leave out the ones still in their first section.
-        const char *text = "Na tela, só as caídas";
+        const char *text = "Show only low bars";
         const float w = c.width(text, 14), x = a.x + a.width - 12 - w, y = a.y + 4;
         const bool over = c.hover(x - 22, y - 2, w + 24, 20);
         DrawRectangleLinesEx({x - 20, y + 1, 14, 14}, c.line, over ? c.accent : faint);
@@ -99,10 +99,10 @@ void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer 
     }
     y += 8;
     DrawRectangleRec({left, y - 4, wide, c.line}, edge);
-    c.label("EFEITOS", left, y + 2, 16, c.accent);
+    c.label("EFFECTS", left, y + 2, 16, c.accent);
     y += titleH;
     if (!low)
-        c.label("Nenhum efeito", left, y + 2, 15, faint);
+        c.label("No effects", left, y + 2, 15, faint);
     int named = -1;
     Rectangle box{};
     for (int at = 0; at < low; at++) {
@@ -129,7 +129,7 @@ void HealthPage::drawCondition(Simulation &game, const Canvas &c, const Pointer 
         DrawRectangleRec({view.x + view.width - 4, view.y + conditionScroll / total * view.height, 3, view.height * view.height / total}, faint);
     if (named < 0)
         return;
-    const char *text = TextFormat("%s: %s%s", needNames[named], levels[condition.effect(named)], o.moodsHidden >> named & 1 ? " (oculto na tela)" : "");
+    const char *text = TextFormat("%s: %s%s", needNames[named], levels[condition.effect(named)], o.moodsHidden >> named & 1 ? " (hidden on HUD)" : "");
     const float w = c.width(text, 16) + 14, x = std::clamp(box.x, a.x, a.x + a.width - w);
     const float top = std::max(view.y, box.y - 26);
     DrawRectangleRec({x, top, w, 23}, {10, 10, 10, 245});

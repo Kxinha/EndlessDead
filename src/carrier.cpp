@@ -53,7 +53,7 @@ Place Carrier::choose(const Items &items, const World &world, const Order &o, co
     why = nullptr;
     const Item *item = items.get(o.item);
     if (!item)
-        why = "não está mais lá";
+        why = "no longer there";
     if (!item || (o.to.kind != Place::Body && o.to.kind != Place::Nearby && o.to.kind != Place::Floor))
         return item ? o.to : Place{};
     if (o.to.kind == Place::Floor)
@@ -98,7 +98,7 @@ const char *Carrier::refuse(const Items &items, const World &world, const Order 
     if (why)
         return why;
     if (!reaches(items, world, items.get(o.item)->place) || !reaches(items, world, to))
-        return "longe demais";
+        return "out of reach";
     // A used place on the body is emptied first.
     ItemId other = to.kind == Place::Worn ? items.worn(Slot(to.slot), who) : 0;
     if (other && other != o.item && items.type(o.item).fits(to.slot))
@@ -206,9 +206,9 @@ void Carrier::step(Items &items, const World &world, float px, float pz, float f
         return;
     const Item *item = items.get(queue.front().item);
     if (!item)
-        return fail(items, "não está mais lá");
+        return fail(items, "no longer there");
     if (!reaches(items, world, item->place) || !reaches(items, world, target))
-        return fail(items, "longe demais");
+        return fail(items, "out of reach");
     elapsed += stepTime;
     if (elapsed >= total)
         finish(items, world);
@@ -232,7 +232,7 @@ void Carrier::use(const Items &items, int slot, bool other) {
 void Carrier::assign(const Items &items, int slot, ItemId id) {
     const Item *item = items.get(id);
     if (id && (!item || !items.onBody(item->place, who))) {
-        notice = "A barra rápida só aceita o que está com você";
+        notice = "Only items you carry can go on the quick bar";
         noticeTime = 4;
         return;
     }

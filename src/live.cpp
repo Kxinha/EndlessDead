@@ -17,13 +17,13 @@ void Live::poll(Room &room) {
     if (changed(looks, GetFileModTime((source + "look.def").c_str())) && readText(source + "look.def", text)) {
         error = room.vision.look.parse(text);
         room.vision.prepare();
-        fprintf(stderr, "look.def: %s\n", error.empty() ? "recarregado" : error.c_str());
+        fprintf(stderr, "look.def: %s\n", error.empty() ? "reloaded" : error.c_str());
     }
     if (changed(shaders, sum))
         fprintf(stderr, "shaders: %s\n",
-                room.vision.loadShaders(source + "shaders") ? "recarregados" : "com erro, mantidos os anteriores");
+                room.vision.loadShaders(source + "shaders") ? "reloaded" : "error, keeping previous shaders");
     // Files of the characters, also when Blender exports over them.
-    sum = GetFileModTime((folder + "/assets/personagens.txt").c_str()) + GetFileModTime((folder + "/assets/animacoes.glb").c_str());
+    sum = GetFileModTime((folder + "/assets/characters.txt").c_str()) + GetFileModTime((folder + "/assets/animacoes.glb").c_str());
     for (auto &c : room.cast.characters)
         if (!c.file.empty())
             sum += GetFileModTime((folder + "/assets/" + c.file).c_str());
@@ -37,7 +37,7 @@ void Live::poll(Room &room) {
         if (!room.avatar.body) // Something to see until the file is right.
             room.cast.dress(room.avatar, {});
         error = error.empty() ? worse : error;
-        fprintf(stderr, "personagens: %s\n", error.empty() ? "recarregados" : error.c_str());
+        fprintf(stderr, "characters: %s\n", error.empty() ? "reloaded" : error.c_str());
     }
     bool first = !scenes;
     if (changed(scenes, GetFileModTime(scene.c_str())) && !first && readText(scene, text)) {
@@ -45,6 +45,6 @@ void Live::poll(Room &room) {
         error = room.open(text);
         if (error.empty()) // Stay where the player was. Collision pushes it out of new objects.
             room.start(x, z, aim);
-        fprintf(stderr, "%s: %s\n", scene.c_str(), error.empty() ? "recarregada" : error.c_str());
+        fprintf(stderr, "%s: %s\n", scene.c_str(), error.empty() ? "reloaded" : error.c_str());
     }
 }

@@ -239,7 +239,7 @@ void Updater::install() {
 }
 
 void Updater::doCheck() {
-    say(Checking, "Procurando no GitHub...");
+    say(Checking, "Checking GitHub...");
     fs::path exe = fs::u8path(self), dir = exe.parent_path();
     fs::path temp = fs::temp_directory_path() / "endlessdead-update.json";
     // Pin one commit so the listing and the downloads always match, even during a push.
@@ -253,10 +253,10 @@ void Updater::doCheck() {
     size_t at = json.find("\"commit\"");
     std::string sha = at == std::string::npos ? "" : field(json, "sha", at);
     if (sha.size() != 40 || exe.empty())
-        return say(Failed, "O GitHub não respondeu. Tente mais tarde");
+        return say(Failed, "GitHub did not respond. Try again later.");
     std::vector<Entry> bin, assets;
     if (!list(sha, "bin", bin, temp) || !list(sha, "bin/assets", assets, temp))
-        return say(Failed, "O GitHub não respondeu. Tente mais tarde");
+        return say(Failed, "GitHub did not respond. Try again later.");
     std::lock_guard<std::mutex> guard(lock);
     commit = sha;
     count = 0;
@@ -274,11 +274,11 @@ void Updater::doCheck() {
     for (auto &f : bin)
         found = found || f.name == platformFile;
     if (!found)
-        text = "O GitHub não tem versão para este sistema", now = Failed;
+        text = "No build available for this system", now = Failed;
     else if (!count)
-        text = "Você já tem a versão do GitHub", now = Current;
+        text = "Your game is up to date", now = Current;
     else
-        text = std::to_string(count) + (count == 1 ? " arquivo novo no GitHub" : " arquivos novos no GitHub"),
+        text = std::to_string(count) + (count == 1 ? " new file on GitHub" : " new files on GitHub"),
         now = Available;
 }
 
@@ -294,7 +294,7 @@ void Updater::doInstall() {
     std::error_code e;
     // First download everything next to its target, so a failure leaves the game untouched.
     for (int i = 0; i < total; i++) {
-        say(Downloading, "Baixando " + std::to_string(i + 1) + " de " + std::to_string(total) + "...");
+        say(Downloading, "Downloading " + std::to_string(i + 1) + " of " + std::to_string(total) + "...");
         fs::path target = fs::u8path(list[i].local), fresh = target;
         fresh += ".new";
         fs::create_directories(target.parent_path(), e);
@@ -305,7 +305,7 @@ void Updater::doInstall() {
                 f += ".new";
                 fs::remove(f, e);
             }
-            return say(Failed, "O download falhou. Sem internet ou sem permissão na pasta");
+            return say(Failed, "Download failed. Check your connection and folder permissions.");
         }
     }
     fs::path exe = fs::u8path(self);
@@ -325,9 +325,9 @@ void Updater::doInstall() {
         }
         fs::rename(fresh, target, e);
         if (e)
-            return say(Failed, "Sem permissão para trocar os arquivos");
+            return say(Failed, "Cannot replace files. Check folder permissions.");
     }
-    say(Ready, "Atualizado. Reinicie para usar");
+    say(Ready, "Update installed. Restart to play.");
 }
 
 void Updater::relaunch() {

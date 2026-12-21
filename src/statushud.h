@@ -9,7 +9,7 @@
 // pinned, and a click opens the health page. With nothing to show, a window is not drawn.
 struct StatusHud {
     // Mouse of the frame. Returns true when the layout must be saved.
-    bool input(const Simulation &game, Options &options, const Pointer &pointer, bool enabled);
+    bool input(const Simulation &game, Options &options, const Pointer &pointer, bool enabled, Rectangle inventory);
     void draw(const Simulation &game, const Options &options, Font font);
     bool covers() const { return bars.inside || bars.held || moods.inside || moods.held; }
     bool clicked() const { return chosen; } // In this frame.

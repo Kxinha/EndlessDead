@@ -8,13 +8,13 @@ struct View {
     const char *title, *name; // Above the tabs, and in the box of the tab.
 };
 constexpr View views[HealthPage::Views] = {
-    {"CORPO", "Ossos e órgãos"},
-    {"TEMPERATURA CORPORAL", "Temperatura corporal"},
-    {"ISOLAMENTO TÉRMICO", "Isolamento térmico"},
-    {"ISOLAMENTO CONTRA O VENTO", "Isolamento contra o vento"},
-    {"PERMEABILIDADE", "Permeabilidade à água"},
-    {"PROTEÇÃO BALÍSTICA", "Proteção balística"},
-    {"PROTEÇÃO ANTICORTE", "Proteção anticorte"}};
+    {"BODY", "Bones and organs"},
+    {"BODY TEMPERATURE", "Body temperature"},
+    {"INSULATION", "Thermal insulation"},
+    {"WIND PROTECTION", "Wind protection"},
+    {"PERMEABILITY", "Water permeability"},
+    {"BALLISTIC PROTECTION", "Ballistic protection"},
+    {"CUT PROTECTION", "Cut protection"}};
 constexpr Color bad{196, 84, 70, 255}, fair{209, 180, 92, 255}, good{112, 176, 96, 255}, cold{74, 124, 214, 255};
 
 Color levelColor(float percent) { return percent < 50 ? ColorLerp(bad, fair, percent / 50) : ColorLerp(fair, good, percent / 50 - 1); }
@@ -27,10 +27,10 @@ Color heatColor(const Condition &condition, int r) {
 } // namespace
 
 const char *HealthPage::hint() const {
-    return view == Heat ? "Teste: clique numa região esquenta, e o botão direito esfria"
-           : view == Anatomical ? "Teste: clique numa barra de status muda o valor. Botão direito no corpo cria um ferimento, e na lista tira"
-           : view == Permeable ? "Quanta água passa pelas roupas: menos é melhor. Passe o mouse numa região para ver quais"
-                        : "Vem das roupas vestidas. Passe o mouse numa região para ver de quais";
+    return view == Heat ? "Test mode · Click a region to warm it or right-click to cool it"
+           : view == Anatomical ? "Test mode · Click a bar to change it. Right-click the body to add a wound or a wound to remove it."
+           : view == Permeable ? "Lower values block more water. Hover over a region to see the clothing worn there."
+                        : "Hover over a region to see which clothing provides protection.";
 }
 // Returns the tab under the mouse, or -1.
 int HealthPage::drawViews(const Canvas &c, Rectangle a) {
@@ -112,9 +112,9 @@ void HealthPage::drawMap(Simulation &game, const Canvas &c, const Anatomy &anato
     else
         snprintf(head, sizeof head, "%s: %s", regionNames[pointed], written(pointed));
     if (view == Heat)
-        snprintf(note, sizeof note, "%s", v > 80 ? "Normal" : degrees < 0 ? "Frio" : "Quente");
+        snprintf(note, sizeof note, "%s", v > 80 ? "Normal" : degrees < 0 ? "Cold" : "Hot");
     else
-        snprintf(note, sizeof note, "Nenhuma roupa protege");
+        snprintf(note, sizeof note, "No protective clothing");
     const int rows = std::max(1, count);
     float w = std::max(c.width(head, 16), count ? 0.f : c.width(note, 14));
     for (int i = 0; i < count; i++)

@@ -1,150 +1,153 @@
 # Standard photos taken by scripts/fotos.sh. One per line: name, then the options of the game.
-coluna-atras --trajeto "inicio 2 -1.3 220; 2s a 220" --fotos 9 --tamanho 640x480 --opcao bubble=180
-coluna-frente --trajeto "inicio -2 1.2 160; 2s d 160" --fotos 9 --tamanho 640x480
-corrida --trajeto "inicio -6 3 90; 1s d 90 correr; 0.5s a 90 correr; 0.5s wa 90 correr; 0.5s - 0" --fotos 16 --tamanho 480x360 --zoom 200
-passos --trajeto "inicio 5 3 0; 0.6s s 0; 0.6s w 0; 0.6s d 0; 0.6s sa 0; 0.6s - 180" --fotos 16 --tamanho 480x360 --zoom 300
-canto-nw --pos -9,-7 --olhar 225 --zoom 55
-canto-se --pos 9,7 --olhar 0 --zoom 55
-sala --trajeto "inicio -3.5 0 90; 0.5s - 270; 0.5s - 0; 0.5s - 90" --zoom 55 --tamanho 1600x900
-painel --opcao show_player=1 --opcao show_world=1 --opcao brightness=140 --olhar 45 --opcao hud_size=2
-inicio --tela inicio
-geral --tela geral
-hud --tela hud
-hud-azul --tela hud --opcao accent_hue=218 --opcao accent_saturation=100 --opcao accent_value=70
-video --tela video
-controles --tela controles
-som --tela som
-debug --tela debug
-sala-direita --trajeto "inicio 5 2 270; 0.5s - 90; 0.5s - 0; 0.5s - 200" --zoom 55 --tamanho 1600x900
-moveis --cena tests/cenas/moveis.txt --zoom 45 --tamanho 1600x900
-curva --trajeto "inicio -8 -5 90; 1.2s d 90 correr; 0.7s sd 45 correr" --fotos 16 --zoom 130 --tamanho 480x400
-alto --atributo altura=2.0 --pos -1,-1.6 --olhar 60 --zoom 150
-baixo --atributo altura=1.6 --pos -1,-1.6 --olhar 60 --zoom 150
-corrida-alto --atributo altura=2.0 --atributo correr=5.5 --trajeto "inicio -8 3 90; 1.5s d 90 correr" --fotos 12 --zoom 130 --tamanho 480x400
-corrida-baixo --atributo altura=1.6 --atributo correr=5.5 --trajeto "inicio -8 3 90; 1.5s d 90 correr" --fotos 12 --zoom 130 --tamanho 480x400
-ferido --atributo andar=0.9 --atributo correr=2.2 --trajeto "inicio -8 3 90; 1.5s d 90 correr" --fotos 12 --zoom 130 --tamanho 480x400
-mulher --personagem mulher --trajeto "inicio 5 3 0; 0.5s - 0; 0.5s - 90; 0.5s - 180; 0.5s - 270" --fotos 9 --tamanho 480x400 --zoom 300
-mulher-corrida --personagem mulher --trajeto "inicio -8 3 90; 0.9s d 90; 1.2s d 90 correr" --fotos 12 --tamanho 480x400 --zoom 200
-agachar --trajeto "inicio 3 3 90; 0.5s - 90 agachado; 1.5s d 90 agachado; 0.5s - 0 agachado; 0.4s - 0" --fotos 12 --tamanho 480x400 --zoom 250
-mulher-agachar --personagem mulher --trajeto "inicio 3 3 0; 0.5s - 0 agachado; 1.2s s 0 agachado; 0.3s - 0 agachado" --fotos 9 --tamanho 480x400 --zoom 250
-mancar --atributo mancar=1 --atributo andar=1.1 --trajeto "inicio 3 3 0; 0.8s s 0; 1.8s d 90" --fotos 16 --tamanho 480x400 --zoom 250
-acenar --trajeto "inicio 3 3 30; 0.2s - 30; 1.1s - 30 acenar; 0.9s d 90 acenar; 0.5s - 90" --fotos 12 --tamanho 480x400 --zoom 250
-mulher-pegar --personagem mulher --trajeto "inicio 3 3 60; 0.1s - 60; 1.6s - 60 pegar" --fotos 12 --tamanho 480x400 --zoom 250
-guarda --trajeto "inicio 3 3 90; 0.1s - 90; 0.5s - 90 agachado; 0.5s - 45 agachado; 0.5s - 0 agachado; 0.5s - 180 agachado" --fotos 16 --tamanho 480x400 --zoom 315
-guarda-em-pe --trajeto "inicio 3 3 90; 0.1s - 90; 0.5s - 90 guarda; 0.5s - 45 guarda; 0.5s - 0 guarda; 0.5s - 180 guarda; 0.3s - 180" --fotos 16 --tamanho 480x400 --zoom 315
-guarda-andando --personagem mulher --trajeto "inicio 3 3 60; 0.6s d 90 correr; 0.9s d 60 correr guarda; 0.9s a 60 guarda; 0.6s s 60 agachado guarda" --fotos 16 --tamanho 480x400 --zoom 250
-mulher-guarda --personagem mulher --trajeto "inicio 3 3 60; 0.6s - 60 agachado; 1.2s d 60 agachado" --fotos 12 --tamanho 480x400 --zoom 315
-olhar-parado --trajeto "inicio 3 3 0; 0.5s - 0@4; 0.5s - 0@0.6; 0.5s - 60@1; 0.5s - 100@3; 0.5s - 250@1.2; 0.5s - 250@1 agachado; 0.5s - 300@1 guarda" --fotos 16 --tamanho 480x400 --zoom 315
-olhar-correndo --personagem mulher --trajeto "inicio -6 3 90; 0.8s d 90@3 correr; 0.6s d 20@2 correr; 0.6s d 160@2 correr; 0.6s d 270@2 correr; 0.4s d 40@1 correr" --fotos 16 --tamanho 480x400 --zoom 315
-itens-no-chao --pos -3.4,-0.6 --olhar 0 --zoom 120
-paineis --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.2s 640,400; 0.3s 500,8; 0.2s 500,100; 0.2s 900,8; 0.2s 800,100" --opcao hud_size=2
-paineis-pegar --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 720,121 esq; 0.3s 624,136 esq; 0.2s 624,136 esq; 0.1s 624,136; 2s 624,141; 0.1s 624,141 esq; 0.1s 500,60" --opcao hud_size=2
-paineis-grupo --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 652,77; 0.1s 652,77 esq; 0.1s 700,99; 0.1s 700,99 esq; 0.1s 700,143; 0.1s 700,143 esq shift; 0.1s 700,143 shift" --opcao hud_size=2
-paineis-recusa --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 700,143; 0.1s 700,143 esq; 0.1s 700,55 ctrl; 0.1s 700,55 esq ctrl; 0.3s 560,300 esq; 0.2s 624,104 esq" --opcao hud_size=2
-paineis-menu --tela paineis --pos -3.4,-1.4 --olhar 180 --rato "0.1s 800,8; 0.2s 800,121; 0.1s 700,143 dir; 0.2s 730,170" --opcao hud_size=2
-paineis-chao --tela paineis --pos -3.4,0.3 --olhar 0 --tamanho 1920x1080 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --rato "0.2s 1200,130" --opcao hud_size=2
-inventario --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2
-inventario-camadas --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 112,240; 0.35s 112,240; 0.1s 310,372; 0.3s 310,372; 0.1s 212,170; 0.25s 212,170" --opcao hud_size=2
-inventario-girar --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.2s 212,270; 0.1s 212,270 esq; 0.6s 330,270 esq; 0.1s 330,270; 0.2s 212,500" --opcao hud_size=2
-inventario-vestir --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 850,416; 0.1s 850,416 esq; 0.4s 212,170 esq; 0.2s 212,170 esq; 0.1s 212,170; 2s 600,580" --opcao hud_size=2
-inventario-chao --tela inventario --pos -3.4,0.3 --olhar 0 --opcao inventory_opacity=50 --opcao hud_size=2
-inventario-varios --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.1s 850,191; 0.1s 850,191 esq ctrl; 0.1s 850,216 ctrl; 0.1s 850,216 esq ctrl; 0.1s 850,291 ctrl; 0.1s 850,291 esq ctrl; 0.4s 500,216 esq; 0.2s 500,216 esq; 0.1s 500,216; 3s 640,560" --opcao hud_size=2
-inventario-recusa --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,366; 0.1s 850,366 esq; 0.3s 500,216 esq; 0.2s 500,216 esq" --opcao hud_size=2
-inventario-menu --tela inventario --pos -3.4,-1.4 --olhar 180 --rato "0.1s 850,191; 0.1s 850,191 dir; 0.2s 870,251" --opcao hud_size=2
-inventario-estreito --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao inventory_w=980 --opcao inventory_h=400 --rato "0.1s 600,156; 0.1s 600,156 esq; 0.2s 600,196" --opcao hud_size=2
-hud-small-1366x768 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=0 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
-hud-small-1920x1080 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=0 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
-hud-small-tab --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=0
-hud-normal-1366x768 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=1 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
-hud-normal-1920x1080 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=1 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
-hud-normal-tab --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=1
-hud-large-1366x768 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=2 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
-hud-large-1920x1080 --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao show_player=1 --opcao show_world=1 --opcao corner=2
-hud-large-tab --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=2
-hud-small-janela --tela inventario --pos -3.4,-1.4 --olhar 180 --tamanho 1024x768 --opcao hud_size=0
-hud-small-mover --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=0 --rato "0.1s 765,266; 0.1s 765,266 esq; 0.3s 340,93 esq; 0.5s 340,93 esq; 0.1s 340,93; 1.2s 500,133; 0.1s 500,133 dir; 0.3s 520,165"
-saude --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2
-saude-ferido --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --ferir "Fêmur esquerdo=0.9" --ferir "Coração=0.6" --ferir "Braço direito=0.2" --ferir "5ª costela direita=0.5" --ferir "Intestino delgado=0.4" --ferir "Crânio=0.3" --ferir "Coxa direita=0.7"
-saude-testar --tela saude --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --rato "0.1s 511,200; 0.1s 511,200 dir; 0.2s 528,269; 0.1s 528,269 esq; 0.2s 528,260; 0.1s 700,150; 0.1s 700,150 dir; 0.2s 700,150"
-saude-itens --tela saude --ferir "Tíbia direita=0.5" --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --rato "0.1s 1000,408; 0.1s 1000,408 esq; 0.4s 1000,200 esq; 0.2s 1000,200 esq; 0.1s 1000,200; 2s 1000,300"
-saude-abas --tela saude --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --rato "0.2s 150,25; 0.1s 150,25 esq; 0.3s 340,25; 0.1s 340,25 esq; 0.2s 340,25"
-saude-estreita --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --opcao inventory_w=980 --opcao inventory_h=380 --ferir "Tíbia direita=0.5"
-miniatura-mover --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 4 --opcao hud_size=2 --ferir "Rim direito=0.5" --ferir "Mão esquerda=0.9" --rato "0.1s 1240,70; 0.1s 1240,70 esq; 0.4s 300,300 esq; 0.2s 300,300; 0.1s 300,300 esq; 0.3s 300,300"
-hud-small-saude --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=0 --ferir "Úmero direito=0.8"
-hud-normal-saude --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=1 --ferir "Úmero direito=0.8"
-hud-large-saude --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=2 --ferir "Úmero direito=0.8"
-inventario-abas --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fotos 4 --rato "0.2s 410,100; 0.1s 410,100 esq; 0.2s 410,100; 0.2s 454,100; 0.1s 454,100 esq; 0.2s 454,100; 0.2s 498,100; 0.1s 498,100 esq; 0.2s 498,100"
-inventario-aba-soltar --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fotos 4 --rato "0.1s 850,292; 0.1s 850,292 esq; 0.4s 498,100 esq; 0.3s 498,100 esq; 0.1s 498,100; 2s 498,100; 0.1s 498,100 esq; 0.3s 600,560"
-hud-small-abas --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=0 --tamanho 1366x768 --opcao accent_hue=195
-hud-large-abas --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --tamanho 1920x1080 --opcao accent_hue=95
-paineis-cor --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size=1 --opcao pack_pinned=1 --opcao loot_pinned=1 --opcao accent_hue=268 --opcao accent_saturation=58
-abas-perto --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fotos 4 --rato "0.2s 838,100; 0.1s 838,100 esq; 0.2s 838,100; 0.2s 882,100; 0.1s 882,100 esq; 0.3s 882,100; 0.1s 500,186; 0.1s 500,186 esq; 0.3s 838,100 esq; 0.2s 838,100 esq; 0.1s 838,100; 1.5s 838,100; 0.1s 794,100 esq; 0.2s 794,100"
-abas-rolar --tela inventario --cena tests/cenas/recipientes.txt --opcao hud_size=2 --fotos 9 --rato "0.2s 1000,100; 0.1s 1000,100 roda-; 0.3s 1000,100; 0.1s 1000,100 roda-; 0.2s 1000,100; 0.1s 1000,100 esq; 0.3s 1000,100; 0.1s 1186,100; 0.1s 1186,100 esq; 0.1s 1186,100; 0.1s 1186,100 esq; 0.3s 1186,100; 0.1s 1130,100; 0.1s 1130,100 esq; 0.3s 1130,100; 0.1s 827,100; 0.1s 827,100 esq; 0.3s 827,100"
-abas-rolar-arrastar --tela inventario --cena tests/cenas/recipientes.txt --opcao hud_size=2 --fotos 4 --rato "0.1s 500,186; 0.1s 500,186 esq; 0.3s 1186,100 esq; 0.7s 1186,100 esq; 0.2s 1130,100 esq; 0.2s 1130,100 esq; 0.1s 1130,100; 2s 1130,100"
-hud-small-abas-rolar --tela inventario --cena tests/cenas/recipientes.txt --opcao hud_size=0 --tamanho 1366x768 --opcao inventory_w=980
-hud-normal-abas-rolar --tela inventario --cena tests/cenas/recipientes.txt --opcao hud_size=1 --tamanho 1366x768 --opcao inventory_w=980
-inventario-girar-roda --tela inventario --pos -3.4,-1.4 --olhar 180 --fotos 4 --rato "0.2s 212,270; 0.1s 212,270 roda+; 0.1s 212,270 roda+; 0.1s 212,270 roda+; 0.4s 212,270; 0.1s 212,270 roda-; 0.4s 212,270" --opcao hud_size=2
-pilha-abrir --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fotos 9 --rato "0.1s 787,192; 0.1s 787,192 esq; 0.2s 900,242; 0.1s 900,242 esq; 0.2s 900,292 shift; 0.1s 900,292 esq shift; 0.2s 900,267; 0.1s 900,267 esq; 0.4s 500,217 esq; 0.2s 500,217 esq; 0.1s 500,217; 1.5s 500,560"
-pilha-ctrl --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fotos 4 --rato "0.1s 787,192; 0.1s 787,192 esq; 0.1s 900,217 ctrl; 0.1s 900,217 esq ctrl; 0.1s 900,317 ctrl; 0.1s 900,317 esq ctrl; 0.1s 900,342 ctrl; 0.1s 900,342 esq ctrl; 0.1s 900,317 ctrl; 0.1s 900,317 esq ctrl; 0.2s 900,342; 0.1s 900,342 dir; 0.2s 920,357"
-pilha-um --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fotos 4 --rato "0.1s 787,392; 0.1s 787,392 esq; 0.2s 900,442; 0.05s 900,442 esq; 0.05s 900,442; 0.05s 900,442 esq; 0.1s 900,442; 1.5s 900,442"
-hud-small-pilha --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=0 --tamanho 1366x768 --opcao inventory_w=980 --rato "0.1s 792,144; 0.1s 792,144 esq; 0.1s 850,181; 0.1s 850,181 esq; 0.1s 850,181"
-hud-normal-pilha --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=1 --tamanho 1366x768 --opcao inventory_w=980 --rato "0.1s 816,174; 0.1s 816,174 esq; 0.1s 880,220; 0.1s 880,220 esq; 0.1s 880,220"
-saude-efeitos --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Dor=10 --efeito Enjoo=79 --ferir "Coxa direita=0.7"
-saude-efeitos-rolar --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --fotos 4 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Cansaço=50 --efeito Estresse=65 --efeito Pânico=15 --efeito Dor=10 --efeito Tristeza=55 --efeito Temperatura=35 --efeito Molhado=75 --efeito Enjoo=79 --efeito Infecção=5 --efeito Febre=25 --efeito Carga=60 --rato "0.2s 200,300; 0.1s 200,300 roda-; 0.1s 200,300 roda-; 0.1s 200,300 roda-; 0.1s 200,300 roda-; 0.1s 200,300 roda-; 0.2s 120,500; 0.3s 120,500"
-saude-barra-clique --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 220,141; 0.1s 220,141 esq; 0.1s 220,141"
-hud-small-efeitos --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=0 --opcao inventory_w=980 --efeito Sede=45 --efeito Dor=10
-hud-normal-efeitos --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=1 --opcao inventory_w=980 --efeito Sede=45 --efeito Dor=10
-tratamento --tela saude --pos -3.4,0.3 --olhar 0 --tamanho 1920x1080 --opcao hud_size=2 --efeito Fome=60 --efeito Pânico=15 --efeito Dor=40 --efeito Cansaço=50
-tratamento-todos --tela saude --pos -3.4,0.3 --olhar 0 --opcao hud_size=2 --fotos 4 --efeito Sede=45 --rato "0.3s 1083,119; 0.1s 1083,119 esq; 0.3s 1120,300; 0.1s 1120,300 roda-; 0.1s 1120,300 roda-; 0.1s 1120,300 roda-; 0.1s 1120,300 roda-; 0.1s 1120,300 roda-; 0.3s 1120,300"
-tratamento-armario --tela saude --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --efeito Fome=30 --efeito Sede=60 --ferir "Coxa direita=0.5"
-hud-small-tratamento --tela saude --pos -3.4,0.3 --olhar 0 --tamanho 1366x768 --opcao hud_size=0 --opcao inventory_w=980 --opcao treatment_all=1 --efeito Dor=40
-hud-normal-tratamento --tela saude --pos -3.4,0.3 --olhar 0 --tamanho 1366x768 --opcao hud_size=1 --opcao inventory_w=980 --efeito Dor=40 --efeito Enjoo=20
-mapas-corpo --tela saude --cena tests/cenas/protegido.txt --opcao hud_size=2 --fotos 12 --temperatura "Mão direita=30" --temperatura "Mão esquerda=33" --temperatura "Pé direito=28" --temperatura "Cabeça=39" --temperatura "Peito=41" --rato "0.2s 440,122; 0.1s 440,122 esq; 0.2s 440,122; 0.2s 478,122; 0.1s 478,122 esq; 0.2s 478,122; 0.2s 515,122; 0.1s 515,122 esq; 0.2s 515,122; 0.2s 553,122; 0.1s 553,122 esq; 0.2s 553,122; 0.2s 590,122; 0.1s 590,122 esq; 0.2s 590,122; 0.2s 628,122; 0.1s 628,122 esq; 0.2s 628,122"
-mapa-temperatura --tela saude --cena tests/cenas/protegido.txt --opcao hud_size=2 --tamanho 1920x1080 --temperatura "Mão direita=30" --temperatura "Mão esquerda=33" --temperatura "Pé direito=28" --temperatura "Cabeça=39" --temperatura "Peito=41" --rato "0.1s 658,183; 0.1s 658,183 esq; 0.2s 766,350"
-mapa-termico --tela saude --cena tests/cenas/protegido.txt --opcao hud_size=2 --tamanho 1920x1080 --rato "0.1s 714,183; 0.1s 714,183 esq; 0.2s 766,390"
-mapa-permeabilidade --tela saude --cena tests/cenas/protegido.txt --opcao hud_size=2 --tamanho 1920x1080 --rato "0.1s 829,183; 0.1s 829,183 esq; 0.2s 766,390"
-mapa-balistica --tela saude --cena tests/cenas/protegido.txt --opcao hud_size=2 --tamanho 1920x1080 --rato "0.1s 885,183; 0.1s 885,183 esq; 0.2s 766,390"
-mapa-teste --tela saude --pos -3.4,0.3 --olhar 0 --opcao hud_size=2 --fotos 4 --rato "0.1s 440,122; 0.1s 440,122 esq; 0.1s 511,255; 0.1s 511,255 dir; 0.1s 511,255; 0.1s 511,255 dir; 0.1s 511,255; 0.1s 511,220; 0.1s 511,220 esq; 0.3s 511,220"
-hud-small-mapa --tela saude --cena tests/cenas/protegido.txt --opcao hud_size=2 --opcao hud_size=0 --opcao inventory_w=980 --opcao inventory_h=416 --tamanho 1366x768 --rato "0.1s 645,92; 0.1s 645,92 esq; 0.1s 900,700"
-hud-normal-mapa --tela saude --cena tests/cenas/protegido.txt --opcao hud_size=2 --opcao hud_size=1 --tamanho 1366x768 --rato "0.1s 502,111; 0.1s 502,111 esq; 0.1s 900,700"
-habilidades --tela habilidades --opcao hud_size=2 --tamanho 1920x1080 --habilidade "Carpintaria=3.5" --habilidade "Corrida=2.2" --habilidade "Machados=6.75" --habilidade "Culinária=10" --habilidade "Pesca=1.4" --habilidade "Força=7.3" --habilidade "Manutenção=4" --rato "0.1s 1000,250; 0.1s 1000,250 dir; 0.1s 1000,250; 0.1s 1000,250 dir; 0.2s 1000,250"
-habilidades-teste --tela habilidades --opcao hud_size=2 --fotos 4 --rato "0.1s 400,168; 0.1s 400,168 esq; 0.2s 400,168; 0.1s 400,168 dir; 0.3s 400,168"
-habilidades-estreita --tela habilidades --opcao hud_size=2 --opcao inventory_w=980 --opcao inventory_h=416 --habilidade "Carpintaria=3.5" --habilidade "Corrida=2.2" --habilidade "Machados=6.75" --habilidade "Culinária=10" --habilidade "Pesca=1.4" --habilidade "Força=7.3" --habilidade "Manutenção=4" --rato "0.2s 900,300; 0.1s 900,300 roda-; 0.1s 900,300 roda-; 0.2s 900,700"
-hud-small-habilidades --tela habilidades --opcao hud_size=0 --tamanho 1366x768 --habilidade "Carpintaria=3.5" --habilidade "Corrida=2.2" --habilidade "Machados=6.75" --habilidade "Culinária=10" --habilidade "Pesca=1.4" --habilidade "Força=7.3" --habilidade "Manutenção=4"
-hud-normal-habilidades --tela habilidades --opcao hud_size=1 --tamanho 1366x768 --habilidade "Carpintaria=3.5" --habilidade "Corrida=2.2" --habilidade "Machados=6.75" --habilidade "Culinária=10" --habilidade "Pesca=1.4" --habilidade "Força=7.3" --habilidade "Manutenção=4" --opcao accent_hue=200
-paineis-tudo --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --opcao pack_pinned=1 --opcao loot_pinned=1 --rato "0.2s 1572,60; 0.1s 1572,60 esq; 0.3s 900,700"
-paineis-clique --tela paineis --pos -3.4,-1.4 --olhar 180 --fotos 2 --opcao hud_size=2 --rato "0.3s 610,330; 0.1s 610,330 esq; 0.4s 610,330"
-paineis-clique-guarda --tela paineis --pos -3.4,-1.4 --olhar 180 --trajeto "1s - 180 guarda" --opcao hud_size=2 --rato "0.5s 610,330; 0.1s 610,330 esq; 0.4s 610,330"
-status-tela --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Dor=10 --efeito Enjoo=79 --efeito Pânico=55 --rato "0.3s 1790,60"
-status-escolhidas --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --opcao bars_dropped=1 --opcao bars_hidden=2 --opcao moods_hidden=64 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Dor=10 --efeito Enjoo=79 --efeito Pânico=55
-status-nome --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --efeito Fome=70 --efeito Sede=45 --rato "0.3s 1788,252"
-saude-olhos --tela saude --pos -3.4,-1.4 --olhar 180 --tamanho 1920x1080 --opcao hud_size=2 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Dor=10 --efeito Enjoo=79 --efeito Pânico=55 --fotos 2 --rato "0.2s 149,209; 0.1s 149,209 esq; 0.2s 331,142; 0.1s 331,142 esq; 0.2s 172,700; 0.2s 192,684; 0.1s 192,684 esq; 0.3s 172,700"
-hud-small-status --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=0 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Dor=10 --efeito Enjoo=79 --efeito Pânico=55
-hud-normal-status --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=1 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Dor=10 --efeito Enjoo=79 --efeito Pânico=55
-hud-large-status --tela paineis --pos -3.4,-1.4 --olhar 180 --tamanho 1366x768 --opcao hud_size=2 --efeito Fome=70 --efeito Sede=45 --efeito Sono=30 --efeito Dor=10 --efeito Enjoo=79 --efeito Pânico=55
-janelinhas-opacidade --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --opcao bars_shown=0 --opcao health_back=0 --opcao health_front=40 --opcao moods_back=60 --opcao moods_front=50 --efeito Fome=70 --efeito Sede=45
-hud-cores --tela hud --rolar 500 --opcao need_hue_1=280 --opcao need_saturation_1=70 --opcao need_value_1=90
-paineis-peso --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --opcao pack_pinned=1 --opcao loot_pinned=1 --rato "0.2s 538,34; 0.1s 538,34 esq; 0.3s 640,600"
-paineis-busca --tela paineis --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --opcao pack_pinned=1 --opcao loot_pinned=1 --procurar "garrafa de agua grande e comprida"
-inventario-equipados --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 870,367; 0.1s 870,367 dir; 0.2s 980,407; 0.1s 980,407 esq; 3s 148,100; 0.1s 148,100 esq; 0.3s 600,650"
-inventario-barra --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 420,292; 0.1s 420,292 esq; 0.3s 110,505 esq; 0.1s 110,505; 0.3s 420,267; 0.1s 420,267 dir; 0.3s 640,430"
-inventario-cinto-armas --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.2s 314,256; 0.3s 314,256"
-config-barra-rapida --tela hud --rolar 2000 --opcao quick_hidden=768 --opcao quick_empty=1
-barra-rapida-grande --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao quick_size=2 --opcao quick_opacity=50 --opcao quick_hidden=768
+coluna-atras --route "start 2 -1.3 220; 2s a 220" --photos 9 --size 640x480 --option bubble=180
+coluna-frente --route "start -2 1.2 160; 2s d 160" --photos 9 --size 640x480
+corrida --route "start -6 3 90; 1s d 90 run; 0.5s a 90 run; 0.5s wa 90 run; 0.5s - 0" --photos 16 --size 480x360 --zoom 200
+passos --route "start 5 3 0; 0.6s s 0; 0.6s w 0; 0.6s d 0; 0.6s sa 0; 0.6s - 180" --photos 16 --size 480x360 --zoom 300
+canto-nw --pos -9,-7 --aim 225 --zoom 55
+canto-se --pos 9,7 --aim 0 --zoom 55
+sala --route "start -3.5 0 90; 0.5s - 270; 0.5s - 0; 0.5s - 90" --zoom 55 --size 1600x900
+painel --option show_player=1 --option show_world=1 --option brightness=140 --aim 45 --option hud_size=2
+inicio --screen start
+geral --screen general
+hud --screen hud
+hud-azul --screen hud --option accent_hue=218 --option accent_saturation=100 --option accent_value=70
+video --screen video
+controles --screen controls
+som --screen sound
+debug --screen debug
+sala-direita --route "start 5 2 270; 0.5s - 90; 0.5s - 0; 0.5s - 200" --zoom 55 --size 1600x900
+moveis --scene tests/cenas/moveis.txt --zoom 45 --size 1600x900
+curva --route "start -8 -5 90; 1.2s d 90 run; 0.7s sd 45 run" --photos 16 --zoom 130 --size 480x400
+alto --stat height=2.0 --pos -1,-1.6 --aim 60 --zoom 150
+baixo --stat height=1.6 --pos -1,-1.6 --aim 60 --zoom 150
+corrida-alto --stat height=2.0 --stat run=5.5 --route "start -8 3 90; 1.5s d 90 run" --photos 12 --zoom 130 --size 480x400
+corrida-baixo --stat height=1.6 --stat run=5.5 --route "start -8 3 90; 1.5s d 90 run" --photos 12 --zoom 130 --size 480x400
+ferido --stat walk=0.9 --stat run=2.2 --route "start -8 3 90; 1.5s d 90 run" --photos 12 --zoom 130 --size 480x400
+mulher --character woman --route "start 5 3 0; 0.5s - 0; 0.5s - 90; 0.5s - 180; 0.5s - 270" --photos 9 --size 480x400 --zoom 300
+mulher-corrida --character woman --route "start -8 3 90; 0.9s d 90; 1.2s d 90 run" --photos 12 --size 480x400 --zoom 200
+agachar --route "start 3 3 90; 0.5s - 90 crouch; 1.5s d 90 crouch; 0.5s - 0 crouch; 0.4s - 0" --photos 12 --size 480x400 --zoom 250
+mulher-agachar --character woman --route "start 3 3 0; 0.5s - 0 crouch; 1.2s s 0 crouch; 0.3s - 0 crouch" --photos 9 --size 480x400 --zoom 250
+mancar --stat limp=1 --stat walk=1.1 --route "start 3 3 0; 0.8s s 0; 1.8s d 90" --photos 16 --size 480x400 --zoom 250
+acenar --route "start 3 3 30; 0.2s - 30; 1.1s - 30 wave; 0.9s d 90 wave; 0.5s - 90" --photos 12 --size 480x400 --zoom 250
+mulher-pegar --character woman --route "start 3 3 60; 0.1s - 60; 1.6s - 60 pickup" --photos 12 --size 480x400 --zoom 250
+guarda --route "start 3 3 90; 0.1s - 90; 0.5s - 90 crouch; 0.5s - 45 crouch; 0.5s - 0 crouch; 0.5s - 180 crouch" --photos 16 --size 480x400 --zoom 315
+guarda-em-pe --route "start 3 3 90; 0.1s - 90; 0.5s - 90 guard; 0.5s - 45 guard; 0.5s - 0 guard; 0.5s - 180 guard; 0.3s - 180" --photos 16 --size 480x400 --zoom 315
+guarda-andando --character woman --route "start 3 3 60; 0.6s d 90 run; 0.9s d 60 run guard; 0.9s a 60 guard; 0.6s s 60 crouch guard" --photos 16 --size 480x400 --zoom 250
+mulher-guarda --character woman --route "start 3 3 60; 0.6s - 60 crouch; 1.2s d 60 crouch" --photos 12 --size 480x400 --zoom 315
+olhar-parado --route "start 3 3 0; 0.5s - 0@4; 0.5s - 0@0.6; 0.5s - 60@1; 0.5s - 100@3; 0.5s - 250@1.2; 0.5s - 250@1 crouch; 0.5s - 300@1 guard" --photos 16 --size 480x400 --zoom 315
+olhar-correndo --character woman --route "start -6 3 90; 0.8s d 90@3 run; 0.6s d 20@2 run; 0.6s d 160@2 run; 0.6s d 270@2 run; 0.4s d 40@1 run" --photos 16 --size 480x400 --zoom 315
+itens-no-chao --pos -3.4,-0.6 --aim 0 --zoom 120
+paineis --screen panels --pos -3.4,-1.4 --aim 180 --photos 4 --mouse "0.2s 640,400; 0.3s 500,8; 0.2s 500,100; 0.2s 900,8; 0.2s 800,100" --option hud_size=2
+paineis-pegar --screen panels --pos -3.4,-1.4 --aim 180 --photos 4 --mouse "0.1s 800,8; 0.2s 800,121; 0.1s 720,121 left; 0.3s 624,136 left; 0.2s 624,136 left; 0.1s 624,136; 2s 624,141; 0.1s 624,141 left; 0.1s 500,60" --option hud_size=2
+paineis-grupo --screen panels --pos -3.4,-1.4 --aim 180 --mouse "0.1s 800,8; 0.2s 800,121; 0.1s 652,77; 0.1s 652,77 left; 0.1s 700,99; 0.1s 700,99 left; 0.1s 700,143; 0.1s 700,143 left shift; 0.1s 700,143 shift" --option hud_size=2
+paineis-recusa --screen panels --pos -3.4,-1.4 --aim 180 --mouse "0.1s 800,8; 0.2s 800,121; 0.1s 700,143; 0.1s 700,143 left; 0.1s 700,55 ctrl; 0.1s 700,55 left ctrl; 0.3s 560,300 left; 0.2s 624,104 left" --option hud_size=2
+paineis-menu --screen panels --pos -3.4,-1.4 --aim 180 --mouse "0.1s 800,8; 0.2s 800,121; 0.1s 700,143 right; 0.2s 730,170" --option hud_size=2
+paineis-chao --screen panels --pos -3.4,0.3 --aim 0 --size 1920x1080 --option pack_pinned=1 --option loot_pinned=1 --option show_player=1 --option show_world=1 --mouse "0.2s 1200,130" --option hud_size=2
+inventario --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2
+inventario-camadas --screen inventory --pos -3.4,-1.4 --aim 180 --photos 4 --mouse "0.1s 112,240; 0.35s 112,240; 0.1s 310,372; 0.3s 310,372; 0.1s 212,170; 0.25s 212,170" --option hud_size=2
+inventario-girar --screen inventory --pos -3.4,-1.4 --aim 180 --photos 4 --mouse "0.2s 212,270; 0.1s 212,270 left; 0.6s 330,270 left; 0.1s 330,270; 0.2s 212,500" --option hud_size=2
+inventario-vestir --screen inventory --pos -3.4,-1.4 --aim 180 --photos 4 --mouse "0.1s 850,416; 0.1s 850,416 left; 0.4s 212,170 left; 0.2s 212,170 left; 0.1s 212,170; 2s 600,580" --option hud_size=2
+inventario-chao --screen inventory --pos -3.4,0.3 --aim 0 --option inventory_opacity=50 --option hud_size=2
+inventario-varios --screen inventory --pos -3.4,-1.4 --aim 180 --photos 4 --mouse "0.1s 850,191; 0.1s 850,191 left ctrl; 0.1s 850,216 ctrl; 0.1s 850,216 left ctrl; 0.1s 850,291 ctrl; 0.1s 850,291 left ctrl; 0.4s 500,216 left; 0.2s 500,216 left; 0.1s 500,216; 3s 640,560" --option hud_size=2
+inventario-recusa --screen inventory --pos -3.4,-1.4 --aim 180 --mouse "0.1s 850,366; 0.1s 850,366 left; 0.3s 500,216 left; 0.2s 500,216 left" --option hud_size=2
+inventario-menu --screen inventory --pos -3.4,-1.4 --aim 180 --mouse "0.1s 850,191; 0.1s 850,191 right; 0.2s 870,251" --option hud_size=2
+inventario-estreito --screen inventory --pos -3.4,-1.4 --aim 180 --option inventory_w=980 --option inventory_h=400 --mouse "0.1s 600,156; 0.1s 600,156 left; 0.2s 600,196" --option hud_size=2
+hud-small-1366x768 --screen panels --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=0 --option pack_pinned=1 --option loot_pinned=1 --option show_player=1 --option show_world=1 --option corner=2
+hud-small-1920x1080 --screen panels --pos -3.4,-1.4 --aim 180 --size 1920x1080 --option hud_size=0 --option pack_pinned=1 --option loot_pinned=1 --option show_player=1 --option show_world=1 --option corner=2
+hud-small-tab --screen inventory --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=0
+hud-normal-1366x768 --screen panels --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=1 --option pack_pinned=1 --option loot_pinned=1 --option show_player=1 --option show_world=1 --option corner=2
+hud-normal-1920x1080 --screen panels --pos -3.4,-1.4 --aim 180 --size 1920x1080 --option hud_size=1 --option pack_pinned=1 --option loot_pinned=1 --option show_player=1 --option show_world=1 --option corner=2
+hud-normal-tab --screen inventory --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=1
+hud-large-1366x768 --screen panels --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=2 --option pack_pinned=1 --option loot_pinned=1 --option show_player=1 --option show_world=1 --option corner=2
+hud-large-1920x1080 --screen panels --pos -3.4,-1.4 --aim 180 --size 1920x1080 --option hud_size=2 --option pack_pinned=1 --option loot_pinned=1 --option show_player=1 --option show_world=1 --option corner=2
+hud-large-tab --screen inventory --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=2
+hud-small-janela --screen inventory --pos -3.4,-1.4 --aim 180 --size 1024x768 --option hud_size=0
+hud-small-mover --screen inventory --pos -3.4,-1.4 --aim 180 --photos 4 --option hud_size=0 --mouse "0.1s 765,266; 0.1s 765,266 left; 0.3s 340,93 left; 0.5s 340,93 left; 0.1s 340,93; 1.2s 500,133; 0.1s 500,133 right; 0.3s 520,165"
+saude --screen health --pos -3.4,-1.4 --aim 180 --option hud_size=2
+saude-ferido --screen health --pos -3.4,-1.4 --aim 180 --size 1920x1080 --option hud_size=2 --wound "Left femur=0.9" --wound "Heart=0.6" --wound "Right upper arm=0.2" --wound "Right rib 5=0.5" --wound "Small intestine=0.4" --wound "Skull=0.3" --wound "Right thigh=0.7"
+saude-testar --screen health --pos -3.4,-1.4 --aim 180 --photos 4 --option hud_size=2 --mouse "0.1s 511,200; 0.1s 511,200 right; 0.2s 528,269; 0.1s 528,269 left; 0.2s 528,260; 0.1s 700,150; 0.1s 700,150 right; 0.2s 700,150"
+saude-itens --screen health --wound "Right tibia=0.5" --pos -3.4,-1.4 --aim 180 --photos 4 --option hud_size=2 --mouse "0.1s 1000,408; 0.1s 1000,408 left; 0.4s 1000,200 left; 0.2s 1000,200 left; 0.1s 1000,200; 2s 1000,300"
+saude-abas --screen health --pos -3.4,-1.4 --aim 180 --photos 4 --option hud_size=2 --mouse "0.2s 150,25; 0.1s 150,25 left; 0.3s 340,25; 0.1s 340,25 left; 0.2s 340,25"
+saude-estreita --screen health --pos -3.4,-1.4 --aim 180 --option hud_size=2 --option inventory_w=980 --option inventory_h=380 --wound "Right tibia=0.5"
+miniatura-mover --screen panels --pos -3.4,-1.4 --aim 180 --photos 4 --option hud_size=2 --wound "Right kidney=0.5" --wound "Left hand=0.9" --mouse "0.1s 1240,70; 0.1s 1240,70 left; 0.4s 300,300 left; 0.2s 300,300; 0.1s 300,300 left; 0.3s 300,300"
+hud-small-saude --screen health --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=0 --wound "Right humerus=0.8"
+hud-normal-saude --screen health --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=1 --wound "Right humerus=0.8"
+hud-large-saude --screen health --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=2 --wound "Right humerus=0.8"
+inventario-abas --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --photos 4 --mouse "0.2s 410,100; 0.1s 410,100 left; 0.2s 410,100; 0.2s 454,100; 0.1s 454,100 left; 0.2s 454,100; 0.2s 498,100; 0.1s 498,100 left; 0.2s 498,100"
+inventario-aba-soltar --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --photos 4 --mouse "0.1s 850,292; 0.1s 850,292 left; 0.4s 498,100 left; 0.3s 498,100 left; 0.1s 498,100; 2s 498,100; 0.1s 498,100 left; 0.3s 600,560"
+hud-small-abas --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=0 --size 1366x768 --option accent_hue=195
+hud-large-abas --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --size 1920x1080 --option accent_hue=95
+paineis-cor --screen panels --pos -3.4,-1.4 --aim 180 --option hud_size=1 --option pack_pinned=1 --option loot_pinned=1 --option accent_hue=268 --option accent_saturation=58
+abas-perto --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --photos 4 --mouse "0.2s 838,100; 0.1s 838,100 left; 0.2s 838,100; 0.2s 882,100; 0.1s 882,100 left; 0.3s 882,100; 0.1s 500,186; 0.1s 500,186 left; 0.3s 838,100 left; 0.2s 838,100 left; 0.1s 838,100; 1.5s 838,100; 0.1s 794,100 left; 0.2s 794,100"
+abas-rolar --screen inventory --scene tests/cenas/recipientes.txt --option hud_size=2 --photos 9 --mouse "0.2s 1000,100; 0.1s 1000,100 wheel-; 0.3s 1000,100; 0.1s 1000,100 wheel-; 0.2s 1000,100; 0.1s 1000,100 left; 0.3s 1000,100; 0.1s 1186,100; 0.1s 1186,100 left; 0.1s 1186,100; 0.1s 1186,100 left; 0.3s 1186,100; 0.1s 1130,100; 0.1s 1130,100 left; 0.3s 1130,100; 0.1s 827,100; 0.1s 827,100 left; 0.3s 827,100"
+abas-rolar-arrastar --screen inventory --scene tests/cenas/recipientes.txt --option hud_size=2 --photos 4 --mouse "0.1s 500,186; 0.1s 500,186 left; 0.3s 1186,100 left; 0.7s 1186,100 left; 0.2s 1130,100 left; 0.2s 1130,100 left; 0.1s 1130,100; 2s 1130,100"
+hud-small-abas-rolar --screen inventory --scene tests/cenas/recipientes.txt --option hud_size=0 --size 1366x768 --option inventory_w=980
+hud-normal-abas-rolar --screen inventory --scene tests/cenas/recipientes.txt --option hud_size=1 --size 1366x768 --option inventory_w=980
+inventario-girar-roda --screen inventory --pos -3.4,-1.4 --aim 180 --photos 4 --mouse "0.2s 212,270; 0.1s 212,270 wheel+; 0.1s 212,270 wheel+; 0.1s 212,270 wheel+; 0.4s 212,270; 0.1s 212,270 wheel-; 0.4s 212,270" --option hud_size=2
+pilha-abrir --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --photos 9 --mouse "0.1s 787,192; 0.1s 787,192 left; 0.2s 900,242; 0.1s 900,242 left; 0.2s 900,292 shift; 0.1s 900,292 left shift; 0.2s 900,267; 0.1s 900,267 left; 0.4s 500,217 left; 0.2s 500,217 left; 0.1s 500,217; 1.5s 500,560"
+pilha-ctrl --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --photos 4 --mouse "0.1s 787,192; 0.1s 787,192 left; 0.1s 900,217 ctrl; 0.1s 900,217 left ctrl; 0.1s 900,317 ctrl; 0.1s 900,317 left ctrl; 0.1s 900,342 ctrl; 0.1s 900,342 left ctrl; 0.1s 900,317 ctrl; 0.1s 900,317 left ctrl; 0.2s 900,342; 0.1s 900,342 right; 0.2s 920,357"
+pilha-um --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --photos 4 --mouse "0.1s 787,392; 0.1s 787,392 left; 0.2s 900,442; 0.05s 900,442 left; 0.05s 900,442; 0.05s 900,442 left; 0.1s 900,442; 1.5s 900,442"
+hud-small-pilha --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=0 --size 1366x768 --option inventory_w=980 --mouse "0.1s 792,144; 0.1s 792,144 left; 0.1s 850,181; 0.1s 850,181 left; 0.1s 850,181"
+hud-normal-pilha --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=1 --size 1366x768 --option inventory_w=980 --mouse "0.1s 816,174; 0.1s 816,174 left; 0.1s 880,220; 0.1s 880,220 left; 0.1s 880,220"
+saude-efeitos --screen health --pos -3.4,-1.4 --aim 180 --size 1920x1080 --option hud_size=2 --effect Hunger=70 --effect Thirst=45 --effect Sleepiness=30 --effect Pain=10 --effect Nausea=79 --wound "Right thigh=0.7"
+saude-efeitos-rolar --screen health --pos -3.4,-1.4 --aim 180 --option hud_size=2 --photos 4 --effect Hunger=70 --effect Thirst=45 --effect Sleepiness=30 --effect Fatigue=50 --effect Stress=65 --effect Panic=15 --effect Pain=10 --effect Sadness=55 --effect Temperature=35 --effect Wetness=75 --effect Nausea=79 --effect Infection=5 --effect Fever=25 --effect Load=60 --mouse "0.2s 200,300; 0.1s 200,300 wheel-; 0.1s 200,300 wheel-; 0.1s 200,300 wheel-; 0.1s 200,300 wheel-; 0.1s 200,300 wheel-; 0.2s 120,500; 0.3s 120,500"
+saude-barra-clique --screen health --pos -3.4,-1.4 --aim 180 --option hud_size=2 --mouse "0.1s 220,141; 0.1s 220,141 left; 0.1s 220,141"
+hud-small-efeitos --screen health --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=0 --option inventory_w=980 --effect Thirst=45 --effect Pain=10
+hud-normal-efeitos --screen health --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=1 --option inventory_w=980 --effect Thirst=45 --effect Pain=10
+tratamento --screen health --pos -3.4,0.3 --aim 0 --size 1920x1080 --option hud_size=2 --effect Hunger=60 --effect Panic=15 --effect Pain=40 --effect Fatigue=50
+tratamento-todos --screen health --pos -3.4,0.3 --aim 0 --option hud_size=2 --photos 4 --effect Thirst=45 --mouse "0.3s 1083,119; 0.1s 1083,119 left; 0.3s 1120,300; 0.1s 1120,300 wheel-; 0.1s 1120,300 wheel-; 0.1s 1120,300 wheel-; 0.1s 1120,300 wheel-; 0.1s 1120,300 wheel-; 0.3s 1120,300"
+tratamento-armario --screen health --pos -3.4,-1.4 --aim 180 --option hud_size=2 --effect Hunger=30 --effect Thirst=60 --wound "Right thigh=0.5"
+hud-small-tratamento --screen health --pos -3.4,0.3 --aim 0 --size 1366x768 --option hud_size=0 --option inventory_w=980 --option treatment_all=1 --effect Pain=40
+hud-normal-tratamento --screen health --pos -3.4,0.3 --aim 0 --size 1366x768 --option hud_size=1 --option inventory_w=980 --effect Pain=40 --effect Nausea=20
+mapas-corpo --screen health --scene tests/cenas/protegido.txt --option hud_size=2 --photos 12 --temperature "Right hand=30" --temperature "Left hand=33" --temperature "Right foot=28" --temperature "Head=39" --temperature "Chest=41" --mouse "0.2s 440,122; 0.1s 440,122 left; 0.2s 440,122; 0.2s 478,122; 0.1s 478,122 left; 0.2s 478,122; 0.2s 515,122; 0.1s 515,122 left; 0.2s 515,122; 0.2s 553,122; 0.1s 553,122 left; 0.2s 553,122; 0.2s 590,122; 0.1s 590,122 left; 0.2s 590,122; 0.2s 628,122; 0.1s 628,122 left; 0.2s 628,122"
+mapa-temperatura --screen health --scene tests/cenas/protegido.txt --option hud_size=2 --size 1920x1080 --temperature "Right hand=30" --temperature "Left hand=33" --temperature "Right foot=28" --temperature "Head=39" --temperature "Chest=41" --mouse "0.1s 658,183; 0.1s 658,183 left; 0.2s 766,350"
+mapa-termico --screen health --scene tests/cenas/protegido.txt --option hud_size=2 --size 1920x1080 --mouse "0.1s 714,183; 0.1s 714,183 left; 0.2s 766,390"
+mapa-permeabilidade --screen health --scene tests/cenas/protegido.txt --option hud_size=2 --size 1920x1080 --mouse "0.1s 829,183; 0.1s 829,183 left; 0.2s 766,390"
+mapa-balistica --screen health --scene tests/cenas/protegido.txt --option hud_size=2 --size 1920x1080 --mouse "0.1s 885,183; 0.1s 885,183 left; 0.2s 766,390"
+mapa-teste --screen health --pos -3.4,0.3 --aim 0 --option hud_size=2 --photos 4 --mouse "0.1s 440,122; 0.1s 440,122 left; 0.1s 511,255; 0.1s 511,255 right; 0.1s 511,255; 0.1s 511,255 right; 0.1s 511,255; 0.1s 511,220; 0.1s 511,220 left; 0.3s 511,220"
+hud-small-mapa --screen health --scene tests/cenas/protegido.txt --option hud_size=2 --option hud_size=0 --option inventory_w=980 --option inventory_h=416 --size 1366x768 --mouse "0.1s 645,92; 0.1s 645,92 left; 0.1s 900,700"
+hud-normal-mapa --screen health --scene tests/cenas/protegido.txt --option hud_size=2 --option hud_size=1 --size 1366x768 --mouse "0.1s 502,111; 0.1s 502,111 left; 0.1s 900,700"
+habilidades --screen skills --option hud_size=2 --size 1920x1080 --skill "Carpentry=3.5" --skill "Running=2.2" --skill "Axes=6.75" --skill "Cooking=10" --skill "Fishing=1.4" --skill "Strength=7.3" --skill "Maintenance=4" --mouse "0.1s 1000,250; 0.1s 1000,250 right; 0.1s 1000,250; 0.1s 1000,250 right; 0.2s 1000,250"
+habilidades-teste --screen skills --option hud_size=2 --photos 4 --mouse "0.1s 400,168; 0.1s 400,168 left; 0.2s 400,168; 0.1s 400,168 right; 0.3s 400,168"
+habilidades-estreita --screen skills --option hud_size=2 --option inventory_w=980 --option inventory_h=416 --skill "Carpentry=3.5" --skill "Running=2.2" --skill "Axes=6.75" --skill "Cooking=10" --skill "Fishing=1.4" --skill "Strength=7.3" --skill "Maintenance=4" --mouse "0.2s 900,300; 0.1s 900,300 wheel-; 0.1s 900,300 wheel-; 0.2s 900,700"
+hud-small-habilidades --screen skills --option hud_size=0 --size 1366x768 --skill "Carpentry=3.5" --skill "Running=2.2" --skill "Axes=6.75" --skill "Cooking=10" --skill "Fishing=1.4" --skill "Strength=7.3" --skill "Maintenance=4"
+hud-normal-habilidades --screen skills --option hud_size=1 --size 1366x768 --skill "Carpentry=3.5" --skill "Running=2.2" --skill "Axes=6.75" --skill "Cooking=10" --skill "Fishing=1.4" --skill "Strength=7.3" --skill "Maintenance=4" --option accent_hue=200
+paineis-tudo --screen panels --pos -3.4,-1.4 --aim 180 --size 1920x1080 --option hud_size=2 --option pack_pinned=1 --option loot_pinned=1 --mouse "0.2s 1572,60; 0.1s 1572,60 left; 0.3s 900,700"
+paineis-clique --screen panels --pos -3.4,-1.4 --aim 180 --photos 2 --option hud_size=2 --mouse "0.3s 610,330; 0.1s 610,330 left; 0.4s 610,330"
+paineis-clique-guarda --screen panels --pos -3.4,-1.4 --aim 180 --route "1s - 180 guard" --option hud_size=2 --mouse "0.5s 610,330; 0.1s 610,330 left; 0.4s 610,330"
+status-tela --screen panels --pos -3.4,-1.4 --aim 180 --size 1920x1080 --option hud_size=2 --effect Hunger=70 --effect Thirst=45 --effect Sleepiness=30 --effect Pain=10 --effect Nausea=79 --effect Panic=55 --mouse "0.3s 1790,60"
+status-escolhidas --screen panels --pos -3.4,-1.4 --aim 180 --option hud_size=2 --option bars_dropped=1 --option bars_hidden=2 --option moods_hidden=64 --effect Hunger=70 --effect Thirst=45 --effect Sleepiness=30 --effect Pain=10 --effect Nausea=79 --effect Panic=55
+status-nome --screen panels --pos -3.4,-1.4 --aim 180 --size 1920x1080 --option hud_size=2 --effect Hunger=70 --effect Thirst=45 --mouse "0.3s 1788,252"
+saude-olhos --screen health --pos -3.4,-1.4 --aim 180 --size 1920x1080 --option hud_size=2 --effect Hunger=70 --effect Thirst=45 --effect Sleepiness=30 --effect Pain=10 --effect Nausea=79 --effect Panic=55 --photos 2 --mouse "0.2s 149,209; 0.1s 149,209 left; 0.2s 331,142; 0.1s 331,142 left; 0.2s 172,700; 0.2s 192,684; 0.1s 192,684 left; 0.3s 172,700"
+hud-small-status --screen panels --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=0 --effect Hunger=70 --effect Thirst=45 --effect Sleepiness=30 --effect Pain=10 --effect Nausea=79 --effect Panic=55
+hud-normal-status --screen panels --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=1 --effect Hunger=70 --effect Thirst=45 --effect Sleepiness=30 --effect Pain=10 --effect Nausea=79 --effect Panic=55
+hud-large-status --screen panels --pos -3.4,-1.4 --aim 180 --size 1366x768 --option hud_size=2 --effect Hunger=70 --effect Thirst=45 --effect Sleepiness=30 --effect Pain=10 --effect Nausea=79 --effect Panic=55
+janelinhas-opacidade --screen panels --pos -3.4,-1.4 --aim 180 --option hud_size=2 --option bars_shown=0 --option health_back=0 --option health_front=40 --option moods_back=60 --option moods_front=50 --effect Hunger=70 --effect Thirst=45
+hud-cores --screen hud --scroll 500 --option need_hue_1=280 --option need_saturation_1=70 --option need_value_1=90
+paineis-peso --screen panels --pos -3.4,-1.4 --aim 180 --option hud_size=2 --option pack_pinned=1 --option loot_pinned=1 --mouse "0.2s 538,34; 0.1s 538,34 left; 0.3s 640,600"
+paineis-busca --screen panels --pos -3.4,-1.4 --aim 180 --option hud_size=2 --option pack_pinned=1 --option loot_pinned=1 --search "large and long water bottle"
+inventario-equipados --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --mouse "0.1s 870,367; 0.1s 870,367 right; 0.2s 980,407; 0.1s 980,407 left; 3s 148,100; 0.1s 148,100 left; 0.3s 600,650"
+inventario-barra --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --mouse "0.1s 420,292; 0.1s 420,292 left; 0.3s 110,505 left; 0.1s 110,505; 0.3s 420,267; 0.1s 420,267 right; 0.3s 640,430"
+inventario-cinto-armas --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --mouse "0.2s 314,256; 0.3s 314,256"
+config-barra-rapida --screen hud --scroll 2000 --option quick_hidden=768 --option quick_empty=1
+barra-rapida-grande --screen inventory --pos -3.4,-1.4 --aim 180 --option quick_size=2 --option quick_opacity=50 --option quick_hidden=768
 
-# Escolha do mapa e a casa
-mapas --tela mapas
-casa --cena casa --zoom 79
-casa-janela --cena casa --pos 4.5,-4.6 --olhar 180 --zoom 120
-casa-porta --cena casa --trajeto "inicio -1.2 -1.8 270; 12 - 270 pegar; 60 - 270" --tela paineis --opcao hud_size=0
-casa-escada --cena casa --pos 7.3,2.9 --olhar 180 --tela paineis --opcao hud_size=1
-casa-porao --cena casa --trajeto "inicio 7.3 2.9 180; 12 - 180 pegar; 72 - 180" --tela paineis --opcao hud_size=2
-casa-volta --cena casa --trajeto "inicio 7.3 2.9 180; 12 - 180 pegar; 72 - 180; 12 - 180 pegar; 72 - 0"
-casa-escala --cena casa --pos 3,7 --olhar 180 --zoom 165
-casa-cozinha --cena casa --pos 5.5,-2.5 --olhar 180 --zoom 112
-casa-corredor --cena casa --pos -0.5,-1.5 --olhar 180 --zoom 112
-casa-jantar --cena casa --pos 3,4.5 --olhar 0 --zoom 70
-casa-estar --cena casa --pos 3,4.5 --olhar 180 --zoom 70
-casa-quarto --cena casa --pos -4,-3 --olhar 200 --zoom 120
-casa-banho --cena casa --pos -0.5,-1.7 --olhar 180 --zoom 140
-casa-sem-animacao --cena casa --trajeto "inicio 3 6.8 180; 30 - 180 pegar; 0.5s w 180" --opcao wall_slide=0 --zoom 75
+# Map selection and house
+mapas --screen maps
+casa --scene house --zoom 79
+casa-janela --scene house --pos 4.5,-4.6 --aim 180 --zoom 120
+casa-porta --scene house --route "start -1.2 -1.8 270; 12 - 270 pickup; 60 - 270" --screen panels --option hud_size=0
+casa-escada --scene house --pos 7.3,2.9 --aim 180 --screen panels --option hud_size=1
+casa-porao --scene house --route "start 7.3 2.9 180; 12 - 180 pickup; 72 - 180" --screen panels --option hud_size=2
+casa-volta --scene house --route "start 7.3 2.9 180; 12 - 180 pickup; 72 - 180; 12 - 180 pickup; 72 - 0"
+casa-escala --scene house --pos 3,7 --aim 180 --zoom 165
+casa-cozinha --scene house --pos 5.5,-2.5 --aim 180 --zoom 112
+casa-corredor --scene house --pos -0.5,-1.5 --aim 180 --zoom 112
+casa-jantar --scene house --pos 3,4.5 --aim 0 --zoom 70
+casa-estar --scene house --pos 3,4.5 --aim 180 --zoom 70
+casa-quarto --scene house --pos -4,-3 --aim 200 --zoom 120
+casa-banho --scene house --pos -0.5,-1.7 --aim 180 --zoom 140
+casa-sem-animacao --scene house --route "start 3 6.8 180; 30 - 180 pickup; 0.5s w 180" --option wall_slide=0 --zoom 75
+health-no-widget --screen health --option health_shown=0 --option hud_size=2
+inventory-max --screen inventory --option inventory_h=720 --option hud_size=2 --option quick_size=2
+stairs-view --scene house --pos 7.3,2.9 --aim 180

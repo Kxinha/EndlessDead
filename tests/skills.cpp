@@ -8,7 +8,7 @@ int main() {
         assert(findSkill(skillTable[i].name) == i && skillTable[i].about[0]);
         assert(!i || skillTable[i].group == skillTable[i - 1].group || skillTable[i].group == skillTable[i - 1].group + 1);
     }
-    assert(findSkill("Asa") < 0);
+    assert(findSkill("Wing") < 0);
 
     Skills s;
     constexpr int wood = skill::Carpentry;

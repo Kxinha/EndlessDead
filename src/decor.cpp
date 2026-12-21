@@ -134,10 +134,10 @@ void Room::prompt(const Options &options, Font font) const {
     if (!id)
         return;
     const auto &o = world.get(id);
-    const char *text = o.piece != Door + 1 ? (world.level ? "Subir ao térreo" : "Descer ao porão")
-                       : o.flags & Solid   ? "Abrir porta"
-                       : inDoor(o)         ? "Afaste-se para fechar"
-                                           : "Fechar porta";
+    const char *text = o.piece != Door + 1 ? (world.level ? "Go upstairs" : "Go down to the basement")
+                       : o.flags & Solid   ? "Open door"
+                       : inDoor(o)         ? "Step back to close"
+                                           : "Close door";
     float scale = canvasScale(options);
     float x = GetScreenWidth() / scale / 2, y = GetScreenHeight() / scale - 144;
     int *drag = nullptr;

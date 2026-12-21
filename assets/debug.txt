@@ -1,93 +1,86 @@
-# Sala do Modo Debug. Mude, salve e abra o jogo: não precisa recompilar.
-# Medidas em centímetros inteiros, na grade de 10 cm (src/grid.h). X cresce para a direita e Z para baixo
-# na planta. A câmera olha da diagonal: W anda para o canto de cima da tela (X e Z menores).
-#
-#   sala X Z X Z                      canto mínimo e canto máximo, múltiplos de 50 (um piso = 50 x 50 cm)
-#   inicio X Z OLHAR                  onde o personagem começa. 0 olha para +Z, 90 para +X, 180 para -Z
-#   piso X Z LARGURA PROFUNDIDADE TOM tom de cinza de 1 a 240, 0 sem piso, ou um material. Múltiplos de 50
-#   parede X Z X Z [ESPESSURA]        parede reta no eixo da linha, 15 cm se omitida, de 5 a 40 cm
-#   fachada X Z X Z [ESPESSURA]       parede externa, de tijolo, 20 cm se omitida
-#   porta X Z                         centro de um vão de 100 cm numa parede: batentes de 10 e folha de 80
-#   janela X Z [LARGURA]              centro de uma janela numa parede, 120 cm se omitida
-#   movel NOME X Z [GIRO [LARGURA PROFUNDIDADE]]     canto mínimo, giro de 0 a 3 quartos de volta
-#   girado NOME X Z GRAUS [LARGURA PROFUNDIDADE]     centro do móvel, qualquer ângulo
-#
-#   item NOME X Z [QUANTIDADE]        no chão
-#   veste NOME                        já no corpo do personagem
-#   dentro NOME [QUANTIDADE]          no último móvel ou recipiente (item, veste ou dentro) escrito acima
-#
-# Itens: nomes em src/items.cpp. Móveis, medidas reais e alturas: catálogo em src/build.h.
-# Pisos: grama, madeira, azulejo, ardosia, passadeira, tapete, pedra, cimento, capacho.
-# Paredes, portas e janelas ficam retas. A frente de um móvel (giro 0) olha para +Z.
+# Scene coordinates are centimeters. X increases to the right and Z down on the plan.
+# room X Z X Z                   minimum and maximum corners on the 50 cm tile grid
+# start X Z AIM                  heading in degrees, 0 points along +Z, 90 along +X
+# floor X Z WIDTH DEPTH TONE     50 cm grid, gray 0-240 or a material (see src/scene.cpp)
+# wall X Z X Z [THICKNESS]       axis on the 10 cm grid, 15 cm thick by default
+# facade X Z X Z [THICKNESS]     exterior wall, 20 cm by default
+# door X Z                       center of a 100 cm opening with 10 cm jambs
+# window X Z [WIDTH]             center of a window, default width 120 cm
+# furniture NAME X Z [TURN [WIDTH DEPTH]]   minimum corner, 0-3 quarter turns from +Z
+# rotated NAME X Z DEGREES [WIDTH DEPTH]    center, arbitrary angle
+# item NAME X Z [COUNT]          on the ground
+# wear NAME                      equipped
+# inside NAME [COUNT]            in the preceding piece of furniture or container
+# See src/items.cpp and src/build.h for the catalogs and house.txt for a basement example.
 
-sala -1000 -800 1000 800
-inicio -350 0 90
-parede -1000 -800 1000 -800 20
-parede 1000 -800 1000 800 20
-parede 1000 800 -1000 800 20
-parede -1000 800 -1000 -800 20
-movel coluna -50 -50
+room -1000 -800 1000 800
+start -350 0 90
+wall -1000 -800 1000 -800 20
+wall 1000 -800 1000 800 20
+wall 1000 800 -1000 800 20
+wall -1000 800 -1000 -800 20
+furniture column -50 -50
 
-movel armario -400 -260
-dentro feijao 6
-dentro agua 3
-dentro arroz
-dentro antisseptico
-dentro bandagem 4
-dentro serrote
-dentro pe_de_cabra
-dentro espingarda
-dentro cartucho 24
-dentro bone
-dentro shemagh
-dentro oculos_protecao
-dentro protetor_pescoco
-dentro ombreiras
-dentro cotoveleiras
-dentro antebraco_revista
-dentro joelheiras
-dentro caneleiras
-item porta_carregador -280 -70
-item bornal_coxa -300 -100
+furniture cabinet -400 -260
+inside beans 6
+inside water 3
+inside rice
+inside antiseptic
+inside bandage 4
+inside saw
+inside crowbar
+inside shotgun
+inside shell 24
+inside cap
+inside shemagh
+inside safety_glasses
+inside neck_guard
+inside shoulder_pads
+inside elbow_pads
+inside magazine_guard
+inside knee_pads
+inside shin_guards
+item magazine_pouch -280 -70
+item leg_pouch -300 -100
 
-item martelo -300 60
-item prego -270 85 60
-item tabua -330 120 2
-item machado -390 70
-item galao -430 20
-item corda -255 30
-item tala -240 -120
-item colete -370 100
-item mochila_escolar -410 120
-dentro fita 2
-dentro pilha 8
-dentro analgesico 2
-dentro betabloqueador
-dentro sonifero
-dentro calmante 3
-dentro antidepressivo
-dentro antibiotico
-dentro antiemetico
-dentro manta
-dentro toalha
-dentro capacete
-dentro balaclava
-dentro cachecol
-dentro luvas
+item hammer -300 60
+item nail -270 85 60
+item plank -330 120 2
+item axe -390 70
+item gas_can -430 20
+item rope -255 30
+item splint -240 -120
+item vest -370 100
+item school_backpack -410 120
+inside tape 2
+inside battery 8
+inside painkiller 2
+inside beta_blocker
+inside sleeping_pill
+inside sedative 3
+inside antidepressant
+inside antibiotic
+inside antiemetic
+inside blanket
+inside towel
+inside helmet
+inside balaclava
+inside scarf
+inside gloves
 
-veste camiseta
-veste calca
-dentro barra 2
-veste botas
-veste jaqueta
-veste cinto
-dentro chave_fenda
-veste pochete
-dentro torniquete
-dentro bandagem 2
-veste mochila
-dentro gaze 6
-dentro atadura 3
-dentro lanterna
-dentro faca
-dentro agua
+wear tshirt
+wear pants
+inside bar 2
+wear boots
+wear jacket
+wear belt
+inside screwdriver
+wear waist_pack
+inside tourniquet
+inside bandage 2
+wear backpack
+inside gauze 6
+inside wrap 3
+inside flashlight
+inside knife
+inside water

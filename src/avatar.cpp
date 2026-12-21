@@ -30,8 +30,8 @@ void Avatar::dress() {
         return own || !library ? own : library->clip(name);
     };
     for (int i = 0; i < Stances; i++) {
-        stances[i][0] = find(std::string(stanceTable[i].name) + "_parado");
-        stances[i][1] = find(std::string(stanceTable[i].name) + "_andar");
+        stances[i][0] = find(std::string(stanceTable[i].name) + "_idle");
+        stances[i][1] = find(std::string(stanceTable[i].name) + "_walk");
     }
     for (int i = 1; i < Actions; i++)
         actions[i] = find(actionTable[i].name);

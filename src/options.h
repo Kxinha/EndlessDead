@@ -75,5 +75,5 @@ Color accentOf(const Options &options); // Highlight colour of the HUD and the m
 constexpr int accentDark = 40; // Darkest allowed, or it would vanish on the black background.
 constexpr float miniHealthW = 72, miniHealthH = 138; // In canvas units.
 constexpr int sizeCount = sizeof(sizes) / sizeof(*sizes);
-const char *keyName(int key); // In Portuguese. Valid until a few calls later.
+const char *keyName(int key); // In English. Valid until a few calls later.
 bool keyFree(int key);        // Not used by another command and known by name.

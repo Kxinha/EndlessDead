@@ -22,20 +22,20 @@ std::string PointerScript::parse(const std::string &text) {
         Leg l{};
         char unit, comma;
         if (!(in >> l.seconds >> unit >> l.x >> comma >> l.y) || unit != 's' || comma != ',' || l.seconds <= 0)
-            return "rato: use TEMPOs X,Y em '" + part + "'";
+            return "mouse: use TIMEs X,Y in '" + part + "'";
         while (in >> word) {
-            if (word == "esq")
+            if (word == "left")
                 l.left = true;
-            else if (word == "dir")
+            else if (word == "right")
                 l.right = true;
             else if (word == "ctrl")
                 l.ctrl = true;
             else if (word == "shift")
                 l.shift = true;
-            else if (word == "roda+" || word == "roda-")
-                l.wheel = word == "roda+" ? 1 : -1;
+            else if (word == "wheel+" || word == "wheel-")
+                l.wheel = word == "wheel+" ? 1 : -1;
             else
-                return "rato: palavra desconhecida '" + word + "'";
+                return "mouse: unknown word '" + word + "'";
         }
         legs.push_back(l);
     }

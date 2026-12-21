@@ -16,11 +16,11 @@ struct StatField {
     float Stats::*value;
     float low, high;
 };
-constexpr StatField statFields[] = {{"altura", &Stats::height, 1.5f, 2.1f},
-                                    {"andar", &Stats::walk, .6f, 2.3f},
-                                    {"lado", &Stats::side, .5f, 1.8f},
-                                    {"correr", &Stats::run, .6f, 6.f},
-                                    {"mancar", &Stats::limp, -1.f, 1.f}};
+constexpr StatField statFields[] = {{"height", &Stats::height, 1.5f, 2.1f},
+                                    {"walk", &Stats::walk, .6f, 2.3f},
+                                    {"side", &Stats::side, .5f, 1.8f},
+                                    {"run", &Stats::run, .6f, 6.f},
+                                    {"limp", &Stats::limp, -1.f, 1.f}};
 // One trait, skill or injury.
 struct Effect {
     float height = 0;        // Metres added.

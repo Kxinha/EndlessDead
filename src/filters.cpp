@@ -12,13 +12,13 @@ void Inventory::findFilters(const Simulation &game) {
         list.push_back({p, items.type(id).name, items.get(id)->type, items.held(p), items.type(id).capacity});
     };
     mine.clear(), near.clear();
-    mine.push_back({{}, "Tudo", BodyIcon, 0, 0});
-    mine.push_back({Place::pockets(), "Só o seu inventário", BodyIcon, 0, 0});
+    mine.push_back({{}, "All", BodyIcon, 0, 0});
+    mine.push_back({Place::pockets(), "Your inventory only", BodyIcon, 0, 0});
     for (Slot slot : {Back, Shoulder, ChestBag, Pouch, Belt, OverBelt, ThighBag, LegBag, MagPouch, MainHand, OffHand})
         if (const ItemId id = items.worn(slot, me.who); id && isBag(*items.get(id), me.who))
             bag(mine, id);
-    near.push_back({{}, "Tudo ao alcance", FloorIcon, 0, 0});
-    near.push_back({floorPlace, "Chão", FloorIcon, 0, 0});
+    near.push_back({{}, "Everything in reach", FloorIcon, 0, 0});
+    near.push_back({floorPlace, "Ground", FloorIcon, 0, 0});
     constexpr float r = Carrier::furnitureReach;
     game.world.visit({me.x - r, me.z - r, me.x + r, me.z + r}, [&](ObjectId id, const Fixture &f) {
         const Place p = Place::furniture(id);

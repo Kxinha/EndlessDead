@@ -34,80 +34,80 @@ static constexpr uint32_t trunk = region::bit(region::Chest) | region::bit(regio
 // Add new items here. Weights and sizes are rounded from real products.
 const ItemType itemTypes[] = {
     // id, name, category, kg, litres, length cm, worn on, capacity L, opening cm, access s
-    covering({"camiseta", "Camiseta", Clothing, .2f, 1, 30, Torso}, shortSleeves, 10, 5, 2, 0, 2),
-    covering({"jaqueta", "Jaqueta", Clothing, 1.1f, 6, 50, Coat, 3, 22, .15f}, longSleeves, 45, 60, 50, 0, 25),
-    covering({"calca", "Calça jeans", Clothing, .7f, 3, 40, Legs, 2.5f, 18, .1f}, trousers, 15, 20, 5, 0, 12),
-    covering({"botas", "Botas", Clothing, 1.4f, 7, 32, Feet}, region::both(region::Foot), 40, 70, 85, 0, 40),
-    covering({"bone", "Boné", Clothing, .1f, 1.5f, 26, Cap}, region::bit(region::Head), 10, 10, 10, 0, 3),
-    covering(withMounts({"capacete", "Capacete balístico", Clothing, 1.5f, 6, 28, Cap}), region::bit(region::Head), 15, 40, 90, 45, 70),
+    covering({"tshirt", "T-shirt", Clothing, .2f, 1, 30, Torso}, shortSleeves, 10, 5, 2, 0, 2),
+    covering({"jacket", "Jacket", Clothing, 1.1f, 6, 50, Coat, 3, 22, .15f}, longSleeves, 45, 60, 50, 0, 25),
+    covering({"pants", "Jeans", Clothing, .7f, 3, 40, Legs, 2.5f, 18, .1f}, trousers, 15, 20, 5, 0, 12),
+    covering({"boots", "Boots", Clothing, 1.4f, 7, 32, Feet}, region::both(region::Foot), 40, 70, 85, 0, 40),
+    covering({"cap", "Cap", Clothing, .1f, 1.5f, 26, Cap}, region::bit(region::Head), 10, 10, 10, 0, 3),
+    covering(withMounts({"helmet", "Ballistic helmet", Clothing, 1.5f, 6, 28, Cap}), region::bit(region::Head), 15, 40, 90, 45, 70),
     covering({"balaclava", "Balaclava", Clothing, .08f, .4f, 22, Face},
              region::bit(region::Head) | region::bit(region::Face) | region::bit(region::Neck), 35, 25, 5, 0, 4),
-    covering({"cachecol", "Cachecol", Clothing, .2f, 1.2f, 25, Neck}, region::bit(region::Neck), 40, 35, 8, 0, 8),
-    covering(withMounts({"colete", "Colete balístico", Clothing, 2.8f, 7, 48, Vest}), trunk, 20, 30, 40, 60, 50),
-    covering({"luvas", "Luvas de couro", Clothing, .15f, .5f, 24, Gloves}, region::both(region::Hand), 30, 55, 45, 0, 30),
+    covering({"scarf", "Scarf", Clothing, .2f, 1.2f, 25, Neck}, region::bit(region::Neck), 40, 35, 8, 0, 8),
+    covering(withMounts({"vest", "Ballistic vest", Clothing, 2.8f, 7, 48, Vest}), trunk, 20, 30, 40, 60, 50),
+    covering({"gloves", "Leather gloves", Clothing, .15f, .5f, 24, Gloves}, region::both(region::Hand), 30, 55, 45, 0, 30),
     covering(alsoOn({"shemagh", "Shemagh", Clothing, .25f, 1, 30, Neck}, Face),
              region::bit(region::Neck) | region::bit(region::Face), 30, 40, 10, 0, 6),
-    covering({"oculos_protecao", "Óculos de proteção", Clothing, .1f, .5f, 18, Goggles}, region::bit(region::Face), 0, 40, 30, 5, 30),
-    covering({"protetor_pescoco", "Protetor de pescoço balístico", Clothing, .6f, 1.5f, 30, NeckGuard},
+    covering({"safety_glasses", "Safety glasses", Clothing, .1f, .5f, 18, Goggles}, region::bit(region::Face), 0, 40, 30, 5, 30),
+    covering({"neck_guard", "Ballistic neck guard", Clothing, .6f, 1.5f, 30, NeckGuard},
              region::bit(region::Neck), 10, 20, 10, 40, 60),
-    covering({"ombreiras", "Ombreiras anti-tumulto", Clothing, .6f, 3, 28, Shoulders}, region::both(region::Shoulder), 5, 10, 0, 5, 60),
-    covering({"cotoveleiras", "Cotoveleiras", Clothing, .3f, 1.2f, 22, Elbows}, region::both(region::Elbow), 5, 5, 0, 0, 50),
-    covering({"antebraco_revista", "Protetor de antebraço de revista", Clothing, .4f, 1, 26, Forearms},
+    covering({"shoulder_pads", "Riot shoulder pads", Clothing, .6f, 3, 28, Shoulders}, region::both(region::Shoulder), 5, 10, 0, 5, 60),
+    covering({"elbow_pads", "Elbow pads", Clothing, .3f, 1.2f, 22, Elbows}, region::both(region::Elbow), 5, 5, 0, 0, 50),
+    covering({"magazine_guard", "Magazine forearm guard", Clothing, .4f, 1, 26, Forearms},
              region::both(region::Forearm), 5, 10, 0, 0, 45),
-    covering({"joelheiras", "Joelheiras táticas", Clothing, .4f, 1.5f, 24, Knees}, region::both(region::Knee), 5, 5, 0, 0, 55),
-    covering({"caneleiras", "Caneleiras", Clothing, .5f, 2, 38, Shins}, region::both(region::Shin), 5, 10, 0, 0, 60),
-    {"porta_carregador", "Porta-carregadores", Bag, .2f, .6f, 20, MagPouch, 1.2f, 20, .05f},
-    {"bornal_coxa", "Bornal de perna", Bag, .4f, 1, 30, ThighBag, 2.5f, 24, .1f},
-    withMounts({"cinto", "Cinto de ferramentas", Bag, .5f, 1.2f, 30, Belt, 4, 45, .05f}),
-    {"pochete", "Pochete", Bag, .3f, 1, 28, Pouch, 3, 24, .1f},
-    {"mochila", "Mochila de trilha", Bag, 1.4f, 8, 60, Back, 35, 60, .35f},
-    {"mochila_escolar", "Mochila escolar", Bag, .7f, 4, 45, Back, 18, 42, .3f},
-    treating({"agua", "Garrafa de água", Food, 1.05f, 1.1f, 28}, need::bit(need::Water)),
-    treating({"feijao", "Feijão enlatado", Food, .46f, .45f, 11}, need::bit(need::Food)),
-    treating({"barra", "Barra de cereal", Food, .03f, .05f, 12}, need::bit(need::Food)),
-    treating({"arroz", "Saco de arroz", Food, 5, 6, 38}, need::bit(need::Food)),
-    treating({"bandagem", "Bandagem", Medical, .04f, .15f, 8}, need::bit(need::Wounds)),
-    treating({"gaze", "Gaze", Medical, .02f, .08f, 10}, need::bit(need::Wounds)),
-    treating({"atadura", "Atadura", Medical, .05f, .2f, 12}, need::bit(need::Wounds)),
-    treating({"torniquete", "Torniquete", Medical, .08f, .2f, 17}, need::bit(need::Wounds)),
-    treating({"tala", "Tala", Medical, .12f, .5f, 23}, need::bit(need::Wounds)),
-    treating({"antisseptico", "Antisséptico", Medical, .25f, .3f, 15}, need::bit(need::Wounds)),
-    treating({"analgesico", "Analgésico", Medical, .03f, .1f, 11}, need::bit(need::Painless) | need::bit(need::Feverless)),
-    treating({"betabloqueador", "Betabloqueador", Medical, .03f, .1f, 11}, need::bit(need::Courage)),
-    treating({"sonifero", "Remédio para dormir", Medical, .03f, .1f, 11}, need::bit(need::Sleep) | need::bit(need::Breath)),
-    treating({"calmante", "Calmante", Medical, .05f, .1f, 10}, need::bit(need::Calm)),
-    treating({"antidepressivo", "Antidepressivo", Medical, .03f, .1f, 11}, need::bit(need::Mood)),
-    treating({"antibiotico", "Antibiótico", Medical, .03f, .1f, 11}, need::bit(need::Immunity)),
-    treating({"antiemetico", "Remédio para enjoo", Medical, .03f, .1f, 11}, need::bit(need::Stomach)),
-    treating({"manta", "Manta térmica", Medical, .06f, .3f, 12}, need::bit(need::Warmth)),
-    treating({"toalha", "Toalha", Supply, .4f, 2, 30}, need::bit(need::Dryness)),
-    {"martelo", "Martelo", Tool, .9f, 1.2f, 33},
-    {"serrote", "Serrote", Tool, .5f, 1.5f, 50},
-    {"chave_fenda", "Chave de fenda", Tool, .15f, .2f, 22},
-    {"lanterna", "Lanterna", Tool, .3f, .4f, 18, BeltLight},
-    {"pe_de_cabra", "Pé de cabra", Tool, 2, 1.5f, 60},
-    bothHands({"machado", "Machado", Weapon, 1.6f, 3, 70, BladeRight}),
-    {"faca", "Faca", Weapon, .25f, .4f, 28, BladeRight},
-    bothHands({"taco", "Taco de beisebol", Weapon, .95f, 2.5f, 84}),
-    bothHands({"espingarda", "Espingarda", Weapon, 3.4f, 6, 115, BackWeapon}),
-    {"pistola", "Pistola", Weapon, .9f, .6f, 20, Holster},
-    {"cartucho", "Cartucho calibre 12", Ammo, .045f, .03f, 7},
-    {"prego", "Prego", Supply, .004f, .002f, 7},
-    {"tabua", "Tábua", Supply, 3, 6, 120},
-    {"fita", "Fita adesiva", Supply, .2f, .4f, 11},
-    {"pilha", "Pilha", Supply, .024f, .008f, 5},
-    {"corda", "Corda", Supply, 1.2f, 3, 30},
-    {"galao", "Galão de gasolina", Supply, 4.6f, 6.5f, 32},
+    covering({"knee_pads", "Tactical knee pads", Clothing, .4f, 1.5f, 24, Knees}, region::both(region::Knee), 5, 5, 0, 0, 55),
+    covering({"shin_guards", "Shin guards", Clothing, .5f, 2, 38, Shins}, region::both(region::Shin), 5, 10, 0, 0, 60),
+    {"magazine_pouch", "Magazine pouch", Bag, .2f, .6f, 20, MagPouch, 1.2f, 20, .05f},
+    {"leg_pouch", "Leg pouch", Bag, .4f, 1, 30, ThighBag, 2.5f, 24, .1f},
+    withMounts({"belt", "Tool belt", Bag, .5f, 1.2f, 30, Belt, 4, 45, .05f}),
+    {"waist_pack", "Waist pack", Bag, .3f, 1, 28, Pouch, 3, 24, .1f},
+    {"backpack", "Hiking backpack", Bag, 1.4f, 8, 60, Back, 35, 60, .35f},
+    {"school_backpack", "School backpack", Bag, .7f, 4, 45, Back, 18, 42, .3f},
+    treating({"water", "Water bottle", Food, 1.05f, 1.1f, 28}, need::bit(need::Water)),
+    treating({"beans", "Canned beans", Food, .46f, .45f, 11}, need::bit(need::Food)),
+    treating({"bar", "Cereal bar", Food, .03f, .05f, 12}, need::bit(need::Food)),
+    treating({"rice", "Bag of rice", Food, 5, 6, 38}, need::bit(need::Food)),
+    treating({"bandage", "Bandage", Medical, .04f, .15f, 8}, need::bit(need::Wounds)),
+    treating({"gauze", "Gauze", Medical, .02f, .08f, 10}, need::bit(need::Wounds)),
+    treating({"wrap", "Wrap", Medical, .05f, .2f, 12}, need::bit(need::Wounds)),
+    treating({"tourniquet", "Tourniquet", Medical, .08f, .2f, 17}, need::bit(need::Wounds)),
+    treating({"splint", "Splint", Medical, .12f, .5f, 23}, need::bit(need::Wounds)),
+    treating({"antiseptic", "Antiseptic", Medical, .25f, .3f, 15}, need::bit(need::Wounds)),
+    treating({"painkiller", "Painkiller", Medical, .03f, .1f, 11}, need::bit(need::Painless) | need::bit(need::Feverless)),
+    treating({"beta_blocker", "Beta blocker", Medical, .03f, .1f, 11}, need::bit(need::Courage)),
+    treating({"sleeping_pill", "Sleeping pills", Medical, .03f, .1f, 11}, need::bit(need::Sleep) | need::bit(need::Breath)),
+    treating({"sedative", "Sedative", Medical, .05f, .1f, 10}, need::bit(need::Calm)),
+    treating({"antidepressant", "Antidepressant", Medical, .03f, .1f, 11}, need::bit(need::Mood)),
+    treating({"antibiotic", "Antibiotic", Medical, .03f, .1f, 11}, need::bit(need::Immunity)),
+    treating({"antiemetic", "Anti-nausea pills", Medical, .03f, .1f, 11}, need::bit(need::Stomach)),
+    treating({"blanket", "Thermal blanket", Medical, .06f, .3f, 12}, need::bit(need::Warmth)),
+    treating({"towel", "Towel", Supply, .4f, 2, 30}, need::bit(need::Dryness)),
+    {"hammer", "Hammer", Tool, .9f, 1.2f, 33},
+    {"saw", "Hand saw", Tool, .5f, 1.5f, 50},
+    {"screwdriver", "Screwdriver", Tool, .15f, .2f, 22},
+    {"flashlight", "Flashlight", Tool, .3f, .4f, 18, BeltLight},
+    {"crowbar", "Crowbar", Tool, 2, 1.5f, 60},
+    bothHands({"axe", "Axe", Weapon, 1.6f, 3, 70, BladeRight}),
+    {"knife", "Knife", Weapon, .25f, .4f, 28, BladeRight},
+    bothHands({"bat", "Baseball bat", Weapon, .95f, 2.5f, 84}),
+    bothHands({"shotgun", "Shotgun", Weapon, 3.4f, 6, 115, BackWeapon}),
+    {"pistol", "Pistol", Weapon, .9f, .6f, 20, Holster},
+    {"shell", "12-gauge shell", Ammo, .045f, .03f, 7},
+    {"nail", "Nail", Supply, .004f, .002f, 7},
+    {"plank", "Plank", Supply, 3, 6, 120},
+    {"tape", "Duct tape", Supply, .2f, .4f, 11},
+    {"battery", "Battery", Supply, .024f, .008f, 5},
+    {"rope", "Rope", Supply, 1.2f, 3, 30},
+    {"gas_can", "Gas can", Supply, 4.6f, 6.5f, 32},
 };
 const int itemTypeCount = sizeof(itemTypes) / sizeof(*itemTypes);
 const char *const slotNames[Slots] = {
-    "Mão principal", "Cabeça", "Camisa", "Casaco", "Calça", "Calçado", "Costas", "Arma no peito", "Cinto", "Pochete frontal",
-    "Touca", "Visão noturna", "Óculos", "Máscara", "Pescoço", "Camisa de baixo", "Colete", "Acessório do colete", "Luvas",
-    "Luvas de baixo", "Calça de baixo", "Calça de cima", "Meias", "Sobrecinto", "Mão secundária", "Ouvidos",
-    "Óculos de proteção", "Rosto", "Protetor de pescoço", "Porta-carregadores", "Ombreiras", "Braçais", "Cotoveleiras",
-    "Antebraços", "Pulso", "Virilha", "Coxais", "Joelheiras", "Caneleiras", "Bolsa de peito", "Lanterna do cinto",
-    "Coldre direito", "Bornal direito", "Bornal esquerdo", "Arma nas costas 1", "Pochete traseira", "Arma nas costas 2",
-    "Arma branca direita", "Arma branca esquerda", "Coldre esquerdo"};
+    "Main hand", "Head", "Shirt", "Coat", "Pants", "Footwear", "Back", "Chest weapon", "Belt", "Front waist pack",
+    "Beanie", "Night vision", "Glasses", "Mask", "Neck", "Undershirt", "Vest", "Vest attachment", "Gloves",
+    "Glove liners", "Underpants", "Overpants", "Socks", "Outer belt", "Off hand", "Ears",
+    "Safety glasses", "Face", "Neck guard", "Magazine pouch", "Shoulder pads", "Bracers", "Elbow pads",
+    "Forearms", "Wrist", "Groin", "Thigh guards", "Knee pads", "Shin guards", "Chest pouch", "Belt flashlight",
+    "Right holster", "Right pouch", "Left pouch", "Back weapon 1", "Rear waist pack", "Back weapon 2",
+    "Right melee weapon", "Left melee weapon", "Left holster"};
 Slot slotNeeds(int slot) {
     switch (slot) {
     case HeadGear: return Cap;
@@ -140,24 +140,24 @@ uint32_t slotRegions(int slot) {
 // The window draws them in this order: the head on top, six on the left, six on the right, then the main hand,
 // the feet and the other hand at the bottom. The right of the character is the left of the screen.
 const WearGroup wearGroups[wearGroupCount] = {
-    {"Cabeça", {Cap, HeadGear, HeadUnder, Ears, NoSlot}},
-    {"Rosto", {Mask, Eyes, Goggles, Face, NoSlot}},
-    {"Pescoço", {Neck, NeckGuard, NoSlot, NoSlot, NoSlot}},
-    {"Tronco", {Torso, Coat, TorsoUnder, NoSlot, NoSlot}},
-    {"Colete e peito", {Vest, MagPouch, VestGear, ChestBag, Shoulder}},
-    {"Braços", {Elbows, Forearms, Shoulders, UpperArms, Wrist}},
-    {"Luvas", {Gloves, GlovesUnder, NoSlot, NoSlot, NoSlot}},
-    {"Costas", {Back, BackWeapon, BackWeapon2, NoSlot, NoSlot}},
-    {"Cintura", {Belt, OverBelt, Pouch, PouchBack, BeltLight}},
-    {"Armas do cinto", {BladeRight, BladeLeft, Holster, HolsterLeft, NoSlot}},
-    {"Pernas", {Legs, LegsOver, LegsUnder, NoSlot, NoSlot}},
-    {"Proteção das pernas", {Knees, Shins, Thighs, Groin, NoSlot}},
-    {"Bornais", {ThighBag, LegBag, NoSlot, NoSlot, NoSlot}},
-    {"Mão principal", {MainHand, NoSlot, NoSlot, NoSlot, NoSlot}},
-    {"Pés", {Feet, Socks, NoSlot, NoSlot, NoSlot}},
-    {"Mão secundária", {OffHand, NoSlot, NoSlot, NoSlot, NoSlot}},
+    {"Head", {Cap, HeadGear, HeadUnder, Ears, NoSlot}},
+    {"Face", {Mask, Eyes, Goggles, Face, NoSlot}},
+    {"Neck", {Neck, NeckGuard, NoSlot, NoSlot, NoSlot}},
+    {"Torso", {Torso, Coat, TorsoUnder, NoSlot, NoSlot}},
+    {"Vest and chest", {Vest, MagPouch, VestGear, ChestBag, Shoulder}},
+    {"Arms", {Elbows, Forearms, Shoulders, UpperArms, Wrist}},
+    {"Gloves", {Gloves, GlovesUnder, NoSlot, NoSlot, NoSlot}},
+    {"Back", {Back, BackWeapon, BackWeapon2, NoSlot, NoSlot}},
+    {"Waist", {Belt, OverBelt, Pouch, PouchBack, BeltLight}},
+    {"Belt weapons", {BladeRight, BladeLeft, Holster, HolsterLeft, NoSlot}},
+    {"Legs", {Legs, LegsOver, LegsUnder, NoSlot, NoSlot}},
+    {"Leg armor", {Knees, Shins, Thighs, Groin, NoSlot}},
+    {"Pouches", {ThighBag, LegBag, NoSlot, NoSlot, NoSlot}},
+    {"Main hand", {MainHand, NoSlot, NoSlot, NoSlot, NoSlot}},
+    {"Feet", {Feet, Socks, NoSlot, NoSlot, NoSlot}},
+    {"Off hand", {OffHand, NoSlot, NoSlot, NoSlot, NoSlot}},
 };
-const char *const categoryNames[Categories] = {"Comida", "Saúde", "Ferramenta", "Arma", "Munição", "Material", "Roupa", "Recipiente"};
+const char *const categoryNames[Categories] = {"Food", "Health", "Tool", "Weapon", "Ammo", "Material", "Clothing", "Container"};
 static constexpr float slack = .001f; // Litres and kilograms lost to rounding.
 
 int findItemType(const std::string &id) {
@@ -270,16 +270,16 @@ bool Items::onBody(Place place, uint32_t who) const {
 const char *Items::refuse(ItemId id, int count, Place to, Storage storage) const {
     const Item *item = get(id);
     if (!item || to.kind == Place::None)
-        return "não está mais lá";
+        return "no longer there";
     const ItemType &t = itemTypes[item->type];
     // From outside in: every bag around the target must also have room for the new volume.
     float extra = litres(id, count);
     for (Place p = to; p.kind == Place::Inside;) {
         const Item *bag = get(p.id);
         if (!bag)
-            return "não está mais lá";
+            return "no longer there";
         if (p.id == id)
-            return "não cabe dentro de si mesmo";
+            return "cannot go inside itself";
         p = bag->place;
     }
     auto holds = [&](Place place) { // The item is already somewhere inside.
@@ -294,10 +294,10 @@ const char *Items::refuse(ItemId id, int count, Place to, Storage storage) const
         bool bag = p.kind == Place::Inside;
         const ItemType *c = bag ? &type(p.id) : nullptr;
         if (p.same(to) && t.length > (bag ? c->opening : storage.opening))
-            return "não cabe pelo comprimento";
+            return "too long";
         float room = bag ? c->capacity : storage.litres;
         if (!holds(p) && held(p) + extra > room + slack)
-            return "sem espaço";
+            return "no space";
         if (!bag)
             break;
         p = get(p.id)->place;
@@ -305,22 +305,22 @@ const char *Items::refuse(ItemId id, int count, Place to, Storage storage) const
     if (item->place.kind == Place::Worn && !item->place.same(to))
         for (int slot = 0; slot < Slots; slot++)
             if (slotNeeds(slot) == item->place.slot && worn(Slot(slot), item->place.id))
-                return "tire antes o que está preso nele";
+                return "remove attachments first";
     if (to.kind == Place::Worn) {
         if (!t.fits(to.slot))
-            return "não se usa aí";
+            return "cannot equip there";
         if (!opened(to.slot, to.id)) {
             const Slot host = slotNeeds(to.slot);
-            return host == Cap ? "precisa de um capacete com encaixe" : host == Vest ? "precisa de um colete com encaixe"
-                                                                                   : "precisa de um cinto com encaixe";
+            return host == Cap ? "requires a helmet mount" : host == Vest ? "requires a vest mount"
+                                                                                   : "requires a belt mount";
         }
         ItemId other = worn(Slot(to.slot), to.id);
         if (other && other != id)
-            return "o lugar está ocupado";
+            return "slot occupied";
     }
     Place end = root(to);
     if (end.kind == Place::Worn && !onBody(item->place, end.id) && carried(end.id) + kg(id, count) > carryLimit + slack)
-        return "peso demais para carregar";
+        return "too heavy to carry";
     return nullptr;
 }
 ItemId Items::put(ItemId id, int count, Place to) {
@@ -358,19 +358,19 @@ std::string Items::check() const {
         const ItemType &t = itemTypes[item.type];
         const Place &p = item.place;
         if (!t.stacks() && item.count != 1)
-            error = std::string("pilha de ") + t.id;
+            error = std::string("stack of ") + t.id;
         if (p.kind == Place::None || p.kind >= Place::Body)
-            error = std::string("sem lugar: ") + t.id;
+            error = std::string("no location: ") + t.id;
         if (p.kind == Place::Worn && p.id == 0 && (++used[p.slot] > 1 || !t.fits(p.slot) ||
                                                     !opened(p.slot)))
-            error = std::string("vestido errado: ") + t.id;
+            error = std::string("invalid equipment: ") + t.id;
         if (p.kind == Place::Inside) {
             const Item *bag = get(p.id);
             if (!bag || itemTypes[bag->type].opening < t.length)
-                error = std::string("recipiente errado: ") + t.id;
+                error = std::string("invalid container: ") + t.id;
         }
         if (t.capacity && held(Place::inside(id)) > t.capacity + .01f)
-            error = std::string("cheio demais: ") + t.id;
+            error = std::string("overfilled: ") + t.id;
     });
-    return error.empty() && carried() > carryLimit + .01f ? "peso demais" : error;
+    return error.empty() && carried() > carryLimit + .01f ? "too heavy" : error;
 }

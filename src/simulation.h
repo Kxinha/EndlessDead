@@ -110,19 +110,19 @@ struct Simulation {
         constexpr float slack = .02f;
         const float radius = p.stance(&StanceInfo::radius);
         if (!std::isfinite(p.x + p.z + p.vx + p.vz + p.angle))
-            return "valor inválido";
+            return "invalid value";
         // Someone who just lost top speed may still be slowing down.
         if (p.speed > std::max({p.stats.run, p.stats.walk, before}) + .05f)
-            return "rápido demais";
+            return "too fast";
         auto &room = world.limits;
         if (p.x < room.x + radius - slack || p.x > room.right - radius + slack ||
             p.z < room.z + radius - slack || p.z > room.front - radius + slack)
-            return "fora da sala";
+            return "outside room";
         std::string error;
         world.visit({p.x - radius, p.z - radius, p.x + radius, p.z + radius}, [&](ObjectId, const Fixture &o) {
             auto near = o.nearest(p.x, p.z);
             if ((o.flags & Solid) && hypotf(near.x - p.x, near.z - p.z) < radius - slack)
-                error = "dentro de um objeto";
+                error = "inside an object";
         });
         return error;
     }

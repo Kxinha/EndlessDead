@@ -6,8 +6,8 @@
 #include <algorithm>
 #include <cmath>
 namespace {
-const char *tabs[] = {"Geral", "HUD", "Vídeo", "Controles", "Som", "Debug"};
-const char *resolutionName(int i) { return i ? TextFormat("%d x %d", sizes[i][0], sizes[i][1]) : "Automática"; }
+const char *tabs[] = {"General", "HUD", "Video", "Controls", "Sound", "Debug"};
+const char *resolutionName(int i) { return i ? TextFormat("%d x %d", sizes[i][0], sizes[i][1]) : "Automatic"; }
 
 // Any colour: saturation and brightness in the square, hue in the strip, and some ready ones.
 void colorPicker(Canvas &c, int &hue, int &sat, int &value, float x, float y, float w) {
@@ -95,18 +95,18 @@ bool Menu::draw(Screen &screen, Options &live) {
         DrawTextEx(title, "DEAD", {split, 205}, 112, -3, c.accent);
         // The update item changes with the updater: check, install, then restart.
         Updater::State u = updater ? updater->state() : Updater::Idle;
-        const char *update = u == Updater::Available ? "Instalar atualização"
-                             : u == Updater::Ready   ? "Reiniciar o jogo"
-                                                     : "Atualizar";
+        const char *update = u == Updater::Available ? "Install update"
+                             : u == Updater::Ready   ? "Restart game"
+                                                     : "Check for updates";
         const bool maps = screen == Maps;
-        const char *home[] = {"Jogar", "Configurações", update, "Sair"};
-        const char *places[] = {"Empty Tiles", "Casa", "Voltar"};
+        const char *home[] = {"Play", "Settings", update, "Quit"};
+        const char *places[] = {"Empty Tiles", "House", "Back"};
         const char **items = maps ? places : home;
         const int itemCount = maps ? 3 : 4;
         if (maps) {
-            c.label("ESCOLHA O MAPA", 95, 322, 19, c.accent);
-            c.label("Sala de testes com itens e armário.", 440, 384, 20, muted);
-            c.label("Casa com quintal e porão. Use E nas portas e na escada.", 440, 448, 20, muted);
+            c.label("CHOOSE A MAP", 95, 322, 19, c.accent);
+            c.label("Test room with items and a cabinet.", 440, 384, 20, muted);
+            c.label("House with a yard and basement. Press E at doors and stairs.", 440, 448, 20, muted);
             c.label(mapError.c_str(), 95, 584, 19, c.accent);
         }
         bool chosen = !asking && IsKeyPressed(KEY_ENTER);
@@ -158,7 +158,7 @@ bool Menu::draw(Screen &screen, Options &live) {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;
         DrawRectangleRec({px, py, pw, ph}, BLACK);
-        DrawTextEx(title, "CONFIGURAÇÕES", {px + 20, py + 9}, 31, 1, paper);
+        DrawTextEx(title, "SETTINGS", {px + 20, py + 9}, 31, 1, paper);
         bool leave = false;
         {
             bool over = c.hover(px + pw - 44, py + 6, 36, 34);
@@ -195,20 +195,20 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         };
         if (tab == General) {
-            c.group("Câmera", left, y, col, 190);
-            c.percent("Zoom inicial", a, y + 22, row, o.zoom, 55, 315);
-            c.percent("Rapidez ao seguir o personagem", a, y + 84, row, o.cameraSpeed, 50, 200);
-            c.group("Visibilidade", right, y, col, 190);
-            c.percent("Tamanho da bolha", b, y + 22, row, o.bubble, 90, 180);
-            c.percent("Luz das áreas já exploradas", b, y + 84, row, o.explored, 20, 90);
-            c.check("Animar paredes que abaixam", b, y + 150, o.wallSlide);
+            c.group("Camera", left, y, col, 190);
+            c.percent("Starting zoom", a, y + 22, row, o.zoom, 55, 315);
+            c.percent("Camera follow speed", a, y + 84, row, o.cameraSpeed, 50, 200);
+            c.group("Visibility", right, y, col, 190);
+            c.percent("Cutaway radius", b, y + 22, row, o.bubble, 90, 180);
+            c.percent("Explored area brightness", b, y + 84, row, o.explored, 20, 90);
+            c.check("Animate lowering walls", b, y + 150, o.wallSlide);
             y += 220;
             c.group("Interface", left, y, col, 92);
-            c.percent("Tamanho das configurações", a, y + 22, row, o.menuScale, 70, 110);
-            c.group("Jogo", right, y, col, 92);
-            c.check("Pausar quando a janela perder o foco", b, y + 36, o.pauseAway);
-            c.group("Atualização", left, y + 122, col, 76);
-            c.check("Procurar atualização no GitHub ao abrir", a, y + 152, o.checkUpdates);
+            c.percent("Settings menu size", a, y + 22, row, o.menuScale, 70, 110);
+            c.group("Game", right, y, col, 92);
+            c.check("Pause when the window loses focus", b, y + 36, o.pauseAway);
+            c.group("Updates", left, y + 122, col, 76);
+            c.check("Check GitHub for updates at startup", a, y + 152, o.checkUpdates);
         } else if (tab == Interface) {
             // Taller than the window: the wheel scrolls it, and what is out of sight takes no clicks.
             const Rectangle view{px + 1, bar + 1, pw - 2, py + ph - 59 - bar - 1};
@@ -223,32 +223,32 @@ bool Menu::draw(Screen &screen, Options &live) {
             BeginScissorMode(int(corner.x), int(corner.y), int(far.x - corner.x), int(far.y - corner.y));
             c.blocked = c.blocked || !inView;
             c.wheel = false;
-            c.group("Cor do tema", left, y, col, 384);
+            c.group("Theme color", left, y, col, 384);
             colorPicker(c, o.accentHue, o.accentSat, o.accentValue, a, y + 28, row);
-            c.group("Tamanho da HUD no jogo", right, y, col, 76);
+            c.group("In-game HUD size", right, y, col, 76);
             int size = o.hudSize;
             for (int i = 0; i < 3; i++)
                 c.radio(hudNames[i], b + i * 156, y + 30, size, i);
             if (size != o.hudSize)
                 o.resizeHud(size);
-            c.group("Inventário", right, y + 384, col, 76);
-            c.percent("Opacidade do fundo", b, y + 398, row, o.inventoryOpacity, 30, 100);
+            c.group("Inventory", right, y + 384, col, 76);
+            c.percent("Background opacity", b, y + 398, row, o.inventoryOpacity, 30, 100);
             // The three small windows over the game: shown or not, and the opacity of back and drawing.
-            c.group("Janelinhas na tela", right, y + 106, col, 254);
+            c.group("On-screen widgets", right, y + 106, col, 254);
             struct { const char *name, *front; int &shown, &back, &drawing; } small[] = {
-                {"Miniatura do corpo", "Corpo", o.healthShown, o.healthBack, o.healthFront},
-                {"Barras de status", "Barras", o.barsShown, o.barsBack, o.barsFront},
-                {"Efeitos", "Ícones", o.moodsShown, o.moodsBack, o.moodsFront}};
+                {"Body overview", "Body", o.healthShown, o.healthBack, o.healthFront},
+                {"Status bars", "Bars", o.barsShown, o.barsBack, o.barsFront},
+                {"Effects", "Icons", o.moodsShown, o.moodsBack, o.moodsFront}};
             const float half = (row - 16) / 2;
             for (int i = 0; i < 3; i++) {
                 const float top = y + 126 + i * 80;
                 c.check(small[i].name, b, top, small[i].shown);
-                c.percent("Fundo", b, top + 20, half, small[i].back, 0, 100);
+                c.percent("Background", b, top + 20, half, small[i].back, 0, 100);
                 c.percent(small[i].front, b + half + 16, top + 20, half, small[i].drawing, 10, 100);
             }
             // One colour per status, used by its bar and by its effect square.
             const float top = y + 490;
-            c.group("Cores dos status (barra e efeito)", left, top, right + col - left, 440);
+            c.group("Status colors (bars and effects)", left, top, right + col - left, 440);
             for (int i = 0; i < need::Count; i++) {
                 const Rectangle r{a - 6, top + 24 + i * 29, row + 12, 27};
                 const bool over = c.hover(r.x, r.y, r.width, r.height), on = i == colorNeed;
@@ -259,7 +259,7 @@ bool Menu::draw(Screen &screen, Options &live) {
                 DrawRectangleRec({a + 4, r.y + 4, 40, 19}, needTint(i, o));
                 c.label(needNames[i], a + 58, r.y + 3, 19, on || over ? paper : muted);
                 if (o.needHue[i] >= 0)
-                    c.label("alterada", a + row - 80, r.y + 5, 16, faint);
+                    c.label("custom", a + row - 80, r.y + 5, 16, faint);
                 if (over && c.click)
                     colorNeed = i;
             }
@@ -277,16 +277,16 @@ bool Menu::draw(Screen &screen, Options &live) {
                 colorPicker(c, hue, sat, value, b, top + 56, row);
             } else
                 colorPicker(c, o.needHue[k], o.needSat[k], o.needValue[k], b, top + 56, row);
-            if (c.button("Cor padrão", b + row - 140, top + 380, 140, o.needHue[k] >= 0))
+            if (c.button("Default color", b + row - 140, top + 380, 140, o.needHue[k] >= 0))
                 o.needHue[k] = -1;
             // Only the look of the bar at the bottom of the screen: the one of the inventory and the keys stay.
             const float quick = top + 470;
-            c.group("Barra rápida na tela", left, quick, right + col - left, 160);
+            c.group("Quick bar", left, quick, right + col - left, 160);
             for (int i = 0; i < 3; i++)
                 c.radio(hudNames[i], a + i * 156, quick + 30, o.quickSize, i);
-            c.check("Esconder atalhos vazios", a, quick + 76, o.quickEmpty);
-            c.percent("Opacidade", b, quick + 14, row, o.quickOpacity, 10, 100);
-            c.label("Mostrar os atalhos (clique para esconder):", b, quick + 76, 17, muted);
+            c.check("Hide empty slots", a, quick + 76, o.quickEmpty);
+            c.percent("Opacity", b, quick + 14, row, o.quickOpacity, 10, 100);
+            c.label("Visible slots (click to hide)", b, quick + 76, 17, muted);
             for (int i = 0; i < 10; i++) {
                 const Rectangle r{b + i * 38.f, quick + 104, 34, 34};
                 const bool on = !(o.quickHidden >> i & 1), over = c.hover(r.x, r.y, r.width, r.height);
@@ -304,8 +304,8 @@ bool Menu::draw(Screen &screen, Options &live) {
                 DrawRectangleRec({view.x + view.width - 6, view.y + hudScroll / most * (view.height - h), 4, h}, faint);
             }
         } else if (tab == Video) {
-            c.group("Tela", left, y, col, 252);
-            const char *modes[] = {"Janela", "Sem bordas", "Tela cheia"};
+            c.group("Display", left, y, col, 252);
+            const char *modes[] = {"Windowed", "Borderless", "Fullscreen"};
             float x = a;
             for (int i : {2, 1, 0}) {
                 c.radio(modes[i], x, y + 26, o.mode, i);
@@ -314,31 +314,31 @@ bool Menu::draw(Screen &screen, Options &live) {
             select("Monitor", TextFormat("%d: %s", o.monitor + 1, GetMonitorName(o.monitor)), o.monitor, a,
                    y + 62);
             // Borderless always covers the monitor.
-            select("Resolução", resolutionName(o.mode == 1 ? 0 : o.res), o.res, a, y + 130, o.mode != 1);
-            c.check("Sempre abrir o jogo em tela cheia", a, y + 212, o.startFull);
-            c.group("Imagem", right, y, col, 128);
-            c.percent("Brilho", b, y + 22, row, o.brightness, 50, 150);
-            c.check("Suavizar bordas, MSAA 4x (ao reiniciar)", b, y + 92, o.msaa);
-            c.group("Desempenho", right, y + 158, col, 172);
-            c.slider("Limite de FPS", b, y + 180, row, o.cap, 0, capCount - 1,
-                     caps[o.cap] ? TextFormat("%d", caps[o.cap]) : "Livre", capCount);
-            c.check("Sincronização vertical", b, y + 250, o.vsync);
-            c.check("Reduzir a 30 FPS em segundo plano", b, y + 288, o.saveAway);
+            select("Resolution", resolutionName(o.mode == 1 ? 0 : o.res), o.res, a, y + 130, o.mode != 1);
+            c.check("Always start in fullscreen", a, y + 212, o.startFull);
+            c.group("Display", right, y, col, 128);
+            c.percent("Brightness", b, y + 22, row, o.brightness, 50, 150);
+            c.check("Anti-aliasing, 4x MSAA (restart required)", b, y + 92, o.msaa);
+            c.group("Performance", right, y + 158, col, 172);
+            c.slider("FPS limit", b, y + 180, row, o.cap, 0, capCount - 1,
+                     caps[o.cap] ? TextFormat("%d", caps[o.cap]) : "Unlimited", capCount);
+            c.check("Vertical sync", b, y + 250, o.vsync);
+            c.check("Limit to 30 FPS in the background", b, y + 288, o.saveAway);
         } else if (tab == Controls) {
-            c.group("Corrida", left, y, col, 76);
-            c.radio("Segurar Shift", a, y + 30, o.sprintToggle, 0);
-            c.radio("Alternar com Shift", a + 190, y + 30, o.sprintToggle, 1);
+            c.group("Running", left, y, col, 76);
+            c.radio("Hold Shift", a, y + 30, o.sprintToggle, 0);
+            c.radio("Toggle with Shift", a + 190, y + 30, o.sprintToggle, 1);
             c.group("Zoom", left, y + 106, col, 128);
-            c.percent("Sensibilidade da roda do mouse", a, y + 128, row, o.zoomSpeed, 25, 300);
-            c.check("Inverter a direção da roda", a, y + 198, o.zoomInvert);
-            c.group("Teclas das janelas", left, y + 264, col, 196);
+            c.percent("Mouse wheel sensitivity", a, y + 128, row, o.zoomSpeed, 25, 300);
+            c.check("Invert mouse wheel", a, y + 198, o.zoomInvert);
+            c.group("Window shortcuts", left, y + 264, col, 196);
             int *const bound[] = {&o.keyQuick, &o.keyInventory, &o.keyHealth, &o.keySkills};
-            constexpr const char *names[] = {"Painéis do topo", "Janela completa", "Saúde", "Habilidades"};
+            constexpr const char *names[] = {"Top panels", "Full window", "Health", "Skills"};
             bool asked = false;
             for (int i : {0, 1, 2, 3}) {
                 float by = y + 282 + i * 38;
                 c.label(names[i], a, by + 7, 19, muted);
-                if (c.button(binding == i + 1 ? "Nova tecla, ou Esc" : keyName(*bound[i]), a + 160, by, 190, true, binding == i + 1))
+                if (c.button(binding == i + 1 ? "Press a key or Esc" : keyName(*bound[i]), a + 160, by, 190, true, binding == i + 1))
                     binding = binding == i + 1 ? 0 : i + 1, asked = true;
             }
             if (!asked && binding) {
@@ -354,73 +354,73 @@ bool Menu::draw(Screen &screen, Options &live) {
             if (!binding)
                 taken = 0;
             if (taken)
-                c.label(TextFormat("%s já tem uso.", keyName(taken)), a + 160, y + 434, 19, c.accent);
-            const char *keys[][2] = {{"W A S D", "Andar"},     {"Shift", "Correr"},    {"Mouse", "Olhar"},
-                                     {"Botão direito", "Segurar: postura de combate"},
-                                     {"C", "Agachar ou levantar"}, {"E", "Portas, escada ou gesto de pegar"},
-                                     {keyName(o.keyQuick), "Painéis do topo: inventário rápido"},
-                                     {keyName(o.keyInventory), "Inventário completo"},
-                                     {keyName(o.keyHealth), "Saúde: corpo, ferimentos e cura"},
-                                     {keyName(o.keySkills), "Habilidades: níveis e XP"},
-                                     {"1 a 9, 0", "Barra rápida: pegar ou guardar"},
-                                     {"G", "Acenar"}, {"P", "Trocar personagem (teste)"},
-                                     {"Roda", "Zoom"}, {"Esc", "Voltar ao menu"},
-                                     {"F3", "Painel de desempenho"}};
-            c.group("Comandos", right, y, col, 460);
+                c.label(TextFormat("%s is already in use.", keyName(taken)), a + 160, y + 434, 19, c.accent);
+            const char *keys[][2] = {{"W A S D", "Walk"},     {"Shift", "Run"},    {"Mouse", "Look"},
+                                     {"Right mouse", "Hold for combat stance"},
+                                     {"C", "Toggle crouch"}, {"E", "Use doors or stairs, or reach down"},
+                                     {keyName(o.keyQuick), "Quick inventory panels"},
+                                     {keyName(o.keyInventory), "Full inventory"},
+                                     {keyName(o.keyHealth), "Health, wounds and treatment"},
+                                     {keyName(o.keySkills), "Skills, levels and XP"},
+                                     {"1 to 9, 0", "Quick bar, draw or stow"},
+                                     {"G", "Wave"}, {"P", "Switch character (test)"},
+                                     {"Wheel", "Zoom"}, {"Esc", "Return to menu"},
+                                     {"F3", "Performance panel"}};
+            c.group("Controls", right, y, col, 460);
             for (int i = 0; i < 16; i++) {
                 c.label(keys[i][0], b, y + 18 + i * 28, 19, paper);
                 c.label(keys[i][1], b + 190, y + 18 + i * 28, 19, muted);
             }
         } else if (tab == Audio) {
             c.group("Volume", left, y, col, 276);
-            c.percent("Ambiente", a, y + 22, row, o.ambient, 0, 100);
-            c.percent("Personagem", a, y + 84, row, o.character, 0, 100);
-            c.percent("Passos", a, y + 146, row, o.steps, 0, 100);
-            c.percent("Música", a, y + 208, row, o.music, 0, 100);
-            c.group("Aviso", right, y, col, 92);
-            c.label("O jogo ainda não tem sons.", b, y + 24, 19, muted);
-            c.label("Os volumes ficam salvos para quando tiver.", b, y + 50, 19, muted);
+            c.percent("Ambient", a, y + 22, row, o.ambient, 0, 100);
+            c.percent("Character", a, y + 84, row, o.character, 0, 100);
+            c.percent("Footsteps", a, y + 146, row, o.steps, 0, 100);
+            c.percent("Music", a, y + 208, row, o.music, 0, 100);
+            c.group("Note", right, y, col, 92);
+            c.label("Sound is not available yet.", b, y + 24, 19, muted);
+            c.label("Volume settings are saved for future use.", b, y + 50, 19, muted);
         } else {
-            c.group("Mostrar na tela", left, y, col, 448);
+            c.group("Show on screen", left, y, col, 448);
             struct {
                 const char *name;
                 int &value;
-            } items[] = {{"Painel ligado (tecla F3)", o.hudOn},
-                         {"FPS, média e 1% baixo", o.showFps},
-                         {"Tempo de quadro", o.showFrame},
-                         {"Personagem: posição, velocidade, estado", o.showPlayer},
-                         {"Mundo: chunk, tile, objetos, câmera", o.showWorld},
-                         {"Render: tela, VSync, OpenGL, versão", o.showRender},
-                         {"Uso da CPU, clock e temperatura", o.showCpu},
-                         {"Uso de cada núcleo", o.showCores},
-                         {"Uso da GPU, temperatura e energia", o.showGpu},
+            } items[] = {{"Enable panel (F3)", o.hudOn},
+                         {"FPS, average and 1% low", o.showFps},
+                         {"Frame time", o.showFrame},
+                         {"Player position, speed and state", o.showPlayer},
+                         {"World, chunks, tiles, objects and camera", o.showWorld},
+                         {"Display, VSync, OpenGL and version", o.showRender},
+                         {"CPU usage, clock and temperature", o.showCpu},
+                         {"CPU usage per core", o.showCores},
+                         {"GPU usage, temperature and power", o.showGpu},
                          {"VRAM", o.showVram},
-                         {"RAM usada pelo jogo", o.showRam},
-                         {"RAM do computador", o.showSysRam},
-                         {"Nome da CPU e da GPU", o.showNames}};
+                         {"Game memory usage", o.showRam},
+                         {"System memory usage", o.showSysRam},
+                         {"CPU and GPU names", o.showNames}};
             for (int i = 0; i < 13; i++)
                 c.check(items[i].name, a, y + 26 + 32 * i, items[i].value);
-            c.group("Painel", right, y, col, 252);
-            c.percent("Tamanho", b, y + 22, row, o.hudScale, 75, 200);
-            c.percent("Opacidade do fundo", b, y + 84, row, o.hudOpacity, 0, 100);
-            c.label("Posição", b, y + 148, 19, muted);
-            const char *corners[] = {"Superior esquerda", "Superior direita", "Inferior esquerda",
-                                     "Inferior direita"};
+            c.group("Panel", right, y, col, 252);
+            c.percent("Size", b, y + 22, row, o.hudScale, 75, 200);
+            c.percent("Background opacity", b, y + 84, row, o.hudOpacity, 0, 100);
+            c.label("Position", b, y + 148, 19, muted);
+            const char *corners[] = {"Top left", "Top right", "Bottom left",
+                                     "Bottom right"};
             for (int i = 0; i < 4; i++)
                 c.radio(corners[i], b + i % 2 * 226, y + 180 + i / 2 * 36, o.corner, i);
         }
         constexpr float foot = py + ph - 46;
         DrawRectangleRec({px, foot - 12, pw, 1}, edge);
-        if (c.button("Restaurar padrões da aba", px + 22, foot, 232))
+        if (c.button("Reset tab to defaults", px + 22, foot, 232))
             draft.reset(tab);
         bool dirty = !(draft == live);
         if (c.button("OK", px + pw - 422, foot, 126, true, true)) {
             changed = dirty && commit(live);
             screen = Home;
         }
-        if (c.button("Cancelar", px + pw - 285, foot, 126))
+        if (c.button("Cancel", px + pw - 285, foot, 126))
             leave = true;
-        if (c.button("Aplicar", px + pw - 148, foot, 126, dirty))
+        if (c.button("Apply", px + pw - 148, foot, 126, dirty))
             changed = commit(live);
         DrawRectangleLinesEx({px, py, pw, ph}, 1, edge);
         if (list) {
@@ -463,13 +463,13 @@ bool Menu::draw(Screen &screen, Options &live) {
         DrawRectangle(-4000, -4000, 9280, 8720, {0, 0, 0, 190});
         DrawRectangleRec({390, 270, 500, 180}, BLACK);
         DrawRectangleLinesEx({390, 270, 500, 180}, 1, c.accent);
-        c.centered("Manter esta configuração de tela?", 640, 296, 24, paper);
+        c.centered("Keep these display settings?", 640, 296, 24, paper);
         int rest = std::max(0, int(ceil(deadline - GetTime())));
-        c.centered(TextFormat("Voltando à anterior em %d s", rest), 640, 336, 19, muted);
-        if (c.button("Manter", 440, 388, 190, true, true)) {
+        c.centered(TextFormat("Reverting in %d s", rest), 640, 336, 19, muted);
+        if (c.button("Keep", 440, 388, 190, true, true)) {
             live.save();
             deadline = 0;
-        } else if (c.button("Reverter", 650, 388, 190) || esc || !rest) {
+        } else if (c.button("Revert", 650, 388, 190) || esc || !rest) {
             live = draft = before;
             deadline = 0;
             changed = true;

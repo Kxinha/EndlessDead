@@ -35,8 +35,12 @@ struct Hud {
         bool save = inventory.input(room, opts, mouse, elapsed, keyboard && !panels.writing());
         // In the combat stance the small windows ignore the mouse: passing over them must not drop it.
         const bool free = !inventory.covers() && !panels.covers() && !room.aiming;
-        save |= mini.input(opts, mouse, free);
-        save |= status.input(room, opts, mini.covers() ? Pointer{} : mouse, free);
+        // Do not show HUD widgets through inventory labels or leave invisible click targets.
+        Rectangle window{};
+        if (inventory.open)
+            window = {float(opts.inventoryX), float(opts.inventoryY), float(opts.inventoryW), float(opts.inventoryH)};
+        save |= mini.input(opts, mouse, free, window);
+        save |= status.input(room, opts, mini.covers() ? Pointer{} : mouse, free, window);
         if (mini.clicked() || status.clicked())
             inventory.toggle(Inventory::BodyPage);
         const bool small = mini.covers() || status.covers();
@@ -55,10 +59,12 @@ struct Hud {
     void draw(Room &room, Options &opts, Font font) {
         if (!inventory.open && !room.typing)
             room.prompt(opts, font);
+        if (inventory.open && inventory.page == Inventory::BodyPage)
+            mini.anatomy.prepare(); // The full health page also works with its HUD widget disabled.
         mini.draw(room, opts);
         status.draw(room, opts, font);
         panels.draw(room, opts, font);
-        inventory.draw(room, room.avatar, mini.anatomy, opts, font);
+        inventory.draw(room, room.avatar, mini.anatomy, opts, font, panels.draggingItem());
     }
     void close() {
         mini.close();
@@ -72,13 +78,13 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     if (!launch.routed)
         launch.route.legs.push_back({std::max(60, int(launch.pointer.seconds() * 120)), {0, 0, room.player.angle * 180 / pi, false}});
     room.replay = &launch.route;
-    const char *tabs[] = {"geral", "hud", "video", "controles", "som", "debug"};
+    const char *tabs[] = {"general", "hud", "video", "controls", "sound", "debug"};
     Hud hud;
-    if (launch.screen == "inventario" || launch.screen == "saude" || launch.screen == "habilidades")
-        hud.inventory.toggle(launch.screen == "saude" ? Inventory::BodyPage : launch.screen == "inventario" ? Inventory::ItemsPage : Inventory::SkillsPage);
-    const bool holding = hud.inventory.open || launch.screen == "paineis";
-    Screen screen = launch.screen == "jogo" || holding ? Debug : launch.screen == "inicio" ? Home :
-                    launch.screen == "mapas" ? Maps : Settings;
+    if (launch.screen == "inventory" || launch.screen == "health" || launch.screen == "skills")
+        hud.inventory.toggle(launch.screen == "health" ? Inventory::BodyPage : launch.screen == "inventory" ? Inventory::ItemsPage : Inventory::SkillsPage);
+    const bool holding = hud.inventory.open || launch.screen == "panels";
+    Screen screen = launch.screen == "game" || holding ? Debug : launch.screen == "start" ? Home :
+                    launch.screen == "maps" ? Maps : Settings;
     for (int i = 0; i < TabCount; i++)
         if (launch.screen == tabs[i])
             menu.open(Tab(i), opts);
@@ -130,12 +136,12 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     bool ok = ExportImage(sheet, launch.photo.c_str());
     UnloadImage(sheet);
     auto &p = room.player;
-    printf("foto %s  posição %.2f,%.2f  velocidade %.2f\n", ok ? launch.photo.c_str() : "FALHOU", p.x, p.z, p.speed);
+    printf("photo %s  position %.2f,%.2f  speed %.2f\n", ok ? launch.photo.c_str() : "FAILED", p.x, p.z, p.speed);
     if (holding) // Where everything ended, to check a script without looking.
         room.items.each([&](ItemId id, const Item &item) {
             const Place &at = item.place;
             const char *where = at.kind == Place::Worn ? slotNames[at.slot] : at.kind == Place::Inside ? room.items.type(at.id).name
-                                : at.kind == Place::Furniture ? "Armário" : "Chão";
+                                : at.kind == Place::Furniture ? "Cabinet" : "Ground";
             printf("%s: %s x%d%s\n", where, room.items.type(id).name, item.count, item.favorite ? " *" : "");
         });
     return ok;
@@ -192,7 +198,7 @@ int main(int count, char **args) {
     std::string worse = room.become(launch.character);
     error = error.empty() ? worse : error;
     if (!room.avatar.body)
-        room.become({"padrao", "", launch.character.stats, {}});
+        room.become({"default", "", launch.character.stats, {}});
     if (!error.empty()) {
         fprintf(stderr, "%s\n", error.c_str());
         launch.code = testing ? 1 : 0;
@@ -259,10 +265,10 @@ int main(int count, char **args) {
         } else {
             changed = menu.draw(screen, opts);
             if (screen == Debug) {
-                std::string path = launch.assets + (menu.house ? "/casa.txt" : "/debug.txt");
+                std::string path = launch.assets + (menu.house ? "/house.txt" : "/debug.txt");
                 if (path != current) {
                     std::string text;
-                    menu.mapError = readText(path, text) ? room.open(text) : "Não foi possível abrir " + path;
+                    menu.mapError = readText(path, text) ? room.open(text) : "Could not open " + path;
                     if (menu.mapError.empty()) {
                         current = live.scene = path;
                         hud.close();

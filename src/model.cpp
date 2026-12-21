@@ -67,7 +67,7 @@ std::string Source::open(const std::string &path) {
     int size = 0;
     unsigned char *bytes = LoadFileData(path.c_str(), &size);
     if (!bytes)
-        return "não abriu";
+        return "could not open file";
     cgltf_options options{};
     // Own copy, so the file may be released here.
     cgltf_data *raw = nullptr;
@@ -75,14 +75,14 @@ std::string Source::open(const std::string &path) {
     data.reset(raw);
     std::string error;
     if (result != cgltf_result_success || raw->file_type != cgltf_file_type_glb)
-        error = "não é um GLB válido";
+        error = "invalid GLB";
     else {
         for (size_t i = 0; i < raw->buffers_count; i++)
             if (raw->buffers[i].uri)
-                error = "exporte em um arquivo só (glTF Binary)";
+                error = "export a single file (glTF Binary)";
         if (error.empty() && (cgltf_load_buffers(&options, raw, nullptr) != cgltf_result_success ||
                               cgltf_validate(raw) != cgltf_result_success))
-            error = "arquivo danificado";
+            error = "damaged file";
     }
     if (!error.empty()) {
         data.reset();
@@ -118,7 +118,7 @@ std::string Source::open(const std::string &path) {
             visit(visit, &raw->nodes[i], Unknown);
     for (int i = 0; i < Bones; i++)
         if (!joints.count(i) && i != LeftToe && i != RightToe)
-            return std::string("falta o osso ") + boneNames[i];
+            return std::string("missing bone ") + boneNames[i];
     return {};
 }
 // Joints in the scale of the file, with the mirrored ones at positive x.
@@ -191,6 +191,14 @@ std::string readClips(Source &from, const Rig &rig, std::vector<Clip> &clips) {
         auto &animation = data.animations[a];
         Clip clip;
         clip.name = animation.name ? animation.name : "";
+        // Normalize clip IDs embedded in older character and animation files.
+        static const char *const aliases[][2] = {
+            {"acenar", "wave"}, {"pegar", "pickup"}, {"agachado_parado", "crouch_idle"},
+            {"agachado_andar", "crouch_walk"}, {"rastejando_parado", "crawl_idle"},
+            {"rastejando_andar", "crawl_walk"}, {"em_pe_parado", "standing_idle"}, {"em_pe_andar", "standing_walk"}};
+        for (auto &pair : aliases)
+            if (clip.name == pair[0])
+                clip.name = pair[1];
         float end = 0;
         for (size_t i = 0; i < animation.samplers_count; i++) {
             float time = 0;
@@ -202,7 +210,7 @@ std::string readClips(Source &from, const Rig &rig, std::vector<Clip> &clips) {
         if (!(end > 0))
             continue; // A still pose needs two keys.
         if (end > 60)
-            return "animação com mais de 60 s: " + clip.name;
+            return "animation longer than 60 s: " + clip.name;
         int count = std::max(1, int(lroundf(end * Clip::rate)));
         for (int k = 0; k <= count; k++) {
             for (size_t i = 0; i < animation.channels_count; i++) {
@@ -240,9 +248,9 @@ unsigned char srgb(float v) {
     v = v <= .0031308f ? v * 12.92f : 1.055f * powf(v, 1 / 2.4f) - .055f;
     return (unsigned char)lroundf(std::clamp(v, 0.f, 1.f) * 255);
 }
-// "Camisa.001" is the same part as "camisa".
+// "Shirt.001" is the same part as "shirt".
 std::string partName(const cgltf_material *m) {
-    std::string name = m && m->name ? m->name : "corpo";
+    std::string name = m && m->name ? m->name : "body";
     name = name.substr(0, name.find('.'));
     for (char &c : name)
         c = c >= 'A' && c <= 'Z' ? char(c + 32) : c == ' ' ? '_' : c;
@@ -267,9 +275,9 @@ std::string Body::load(const std::string &path) {
     auto &data = *from.data;
     rig = measure(from);
     if (rig.hip.x < 0 || rig.shoulder.x < 0)
-        return "lados trocados: o personagem precisa olhar para -Y no Blender";
+        return "sides reversed, character must face -Y in Blender";
     if (from.joints.count(LeftToe) && rig.ball.z < rig.ankle.z)
-        return "de costas: o personagem precisa olhar para -Y no Blender";
+        return "facing backwards, character must face -Y in Blender";
     const cgltf_image *picture = nullptr;
     bool plainPart = false;
     points.clear(), faces.clear(), tints.clear(), clips.clear();
@@ -278,7 +286,7 @@ std::string Body::load(const std::string &path) {
         if (!node.mesh)
             continue;
         if (!node.skin)
-            return std::string("malha sem armature: ") + (node.name ? node.name : "");
+            return std::string("mesh without armature: ") + (node.name ? node.name : "");
         std::vector<Matrix> skin(node.skin->joints_count);
         std::vector<int> owner(skin.size());
         for (size_t i = 0; i < skin.size(); i++) {
@@ -312,7 +320,7 @@ std::string Body::load(const std::string &path) {
                     weight = a.data;
             }
             if (!position || !normal || !joint || !weight)
-                return "malha sem normais ou sem pesos dos ossos";
+                return "missing normals or bone weights";
             auto *m = part.material;
             std::string name = partName(m);
             int tint = 0;
@@ -326,14 +334,14 @@ std::string Body::load(const std::string &path) {
             }
             auto *view = m && m->has_pbr_metallic_roughness ? m->pbr_metallic_roughness.base_color_texture.texture : nullptr;
             if (view && view->image && picture && view->image != picture)
-                return "use uma textura só para o personagem inteiro";
+                return "use one texture for the entire character";
             if (view && view->image)
                 picture = view->image;
             else
                 plainPart = true;
             int first = points.size();
             if (first + position->count > 65535)
-                return "vértices demais";
+                return "too many vertices";
             for (size_t i = 0; i < position->count; i++) {
                 V rest, up;
                 float w[4] = {}, share[Bones] = {};
@@ -348,7 +356,7 @@ std::string Body::load(const std::string &path) {
                     if (w[j] > 0 && id[j] < skin.size()) {
                         if (owner[id[j]] == Unknown) {
                             const char *lost = node.skin->joints[id[j]]->name;
-                            return std::string("malha presa a um osso que o jogo não conhece: ") + (lost ? lost : "?");
+                            return std::string("mesh attached to an unknown bone: ") + (lost ? lost : "?");
                         }
                         Matrix turn = skin[id[j]];
                         v.rest += Vector3Transform(rest, turn) * w[j];
@@ -358,7 +366,7 @@ std::string Body::load(const std::string &path) {
                         total += w[j];
                     }
                 if (total <= 0)
-                    return "há vértices sem peso em nenhum osso";
+                    return "vertices without bone weights";
                 v.rest = v.rest / total;
                 v.normal = Vector3Normalize(v.normal);
                 int best[4];
@@ -387,9 +395,9 @@ std::string Body::load(const std::string &path) {
         }
     }
     if (faces.empty())
-        return "nenhuma malha no arquivo";
+        return "file contains no mesh";
     if (picture && plainPart)
-        return "há material sem a textura: use a mesma imagem em todos";
+        return "missing material texture, use the same image for every material";
     // Every body has the height of the built-in one. The height in metres comes from its stats.
     float low = 1e9f, high = -1e9f, heel = 1e9f, face = -1e9f;
     for (auto &v : points)
@@ -415,21 +423,21 @@ std::string Body::load(const std::string &path) {
     rig.eyes = {0, eyes, face > 0 ? face - .004f : rig.neck.z + .12f};
     float legs = (rig.thigh + rig.shin) / (.435f + .418f);
     if (legs < .75f || legs > 1.3f)
-        return "pernas fora da proporção que a animação aceita (75% a 130% do modelo base)";
+        return "leg proportions outside the supported range (75% to 130% of base model)";
     if (rig.ankle.y < .02f || rig.chest.y < rig.hip.y + .2f || rig.upper < .1f || rig.fore < .1f)
-        return "ossos fora do lugar: compare com modelos/base.glb";
+        return "misplaced bones, compare with modelos/base.glb";
     // Clips use proportions, so they are read with the rig in the scale of the file.
     error = readClips(from, measure(from), clips);
     if (!error.empty())
         return error;
     if (picture) {
         if (!picture->buffer_view)
-            return "a textura precisa ir dentro do arquivo";
+            return "embed the texture in the file";
         auto *bytes = cgltf_buffer_view_data(picture->buffer_view);
         bool jpeg = picture->mime_type && strstr(picture->mime_type, "jp");
         image = LoadImageFromMemory(jpeg ? ".jpg" : ".png", bytes, picture->buffer_view->size);
         if (!image.data)
-            return "textura em formato não aceito: use PNG";
+            return "unsupported texture format, use PNG";
         constexpr int most = 1024; // Old cards have little memory.
         if (int big = std::max(image.width, image.height); big > most)
             ImageResize(&image, std::max(1, image.width * most / big), std::max(1, image.height * most / big));

@@ -113,7 +113,7 @@ int main() {
     soft.close();
     world.remove(caster);
     // Reloading: the project files work, and a broken or missing one keeps the previous shaders.
-    const std::string files = std::string(SOURCE_DIR) + "/src/shaders", copy = "shaders-teste";
+    const std::string files = std::string(SOURCE_DIR) + "/src/shaders", copy = "test-shaders";
     assert(col.loadShaders(files));
     unsigned int kept = col.shader.id, keptSolid = col.solid.id;
     MakeDirectory(copy.c_str());
@@ -124,7 +124,7 @@ int main() {
             text.insert(text.find("void main"), "void broken(\n");
         assert(writeText(copy + "/" + name + ".glsl", text));
     }
-    assert(!col.loadShaders(copy) && !col.loadShaders("nada"));
+    assert(!col.loadShaders(copy) && !col.loadShaders("missing"));
     assert(col.shader.id == kept && col.solid.id == keptSolid);
     BeginDrawing();
     col.update(world, 0, 0, 1);

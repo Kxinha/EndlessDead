@@ -11,47 +11,47 @@ enum { Fitness, Strength, Efficiency, Running, Lightfoot, Nimble, Sneaking, Axe,
        Tailoring, Welding, Aiming, Reloading, Fishing, Foraging, Tracking, Trapping, Count };
 enum Group { Passive, Agility, Combat, Crafting, Firearm, Survival, Groups };
 }
-constexpr const char *skillGroups[skill::Groups] = {"PASSIVAS", "MOBILIDADE", "COMBATE", "FABRICAÇÃO", "ARMAS DE FOGO", "SOBREVIVÊNCIA"};
+constexpr const char *skillGroups[skill::Groups] = {"PASSIVE", "AGILITY", "COMBAT", "CRAFTING", "FIREARMS", "SURVIVAL"};
 struct SkillInfo {
     const char *name;
     skill::Group group; // Skills of a group are together in the table.
     const char *about;
 };
 constexpr SkillInfo skillTable[skill::Count] = { // Same order as above.
-    {"Condicionamento", skill::Passive, "Fôlego e recuperação. Treina correndo."},
-    {"Força", skill::Passive, "Peso que carrega e força dos golpes. Treina andando com mais da metade do peso."},
-    {"Eficiência", skill::Passive, "Rapidez em ações que levam tempo, como mover itens e fabricar."},
-    {"Corrida", skill::Agility, "Velocidade ao correr. Treina correndo."},
-    {"Passos leves", skill::Agility, "Menos barulho ao se mover. Treina andando agachado."},
-    {"Destreza", skill::Agility, "Mover-se em postura de combate. Treina andando com ela."},
-    {"Furtividade", skill::Agility, "Passar sem ser visto."},
-    {"Machados", skill::Combat, "Golpes com machados."},
-    {"Contundentes longos", skill::Combat, "Golpes com tacos, pés de cabra e marretas."},
-    {"Contundentes curtos", skill::Combat, "Golpes com martelos, canos e cassetetes."},
-    {"Lâminas longas", skill::Combat, "Golpes com facões e espadas."},
-    {"Lâminas curtas", skill::Combat, "Golpes com facas."},
-    {"Lanças", skill::Combat, "Golpes com lanças."},
-    {"Manutenção", skill::Combat, "Armas que demoram mais para quebrar."},
-    {"Agricultura", skill::Crafting, "Plantar, cuidar e colher."},
-    {"Cuidado com animais", skill::Crafting, "Criar e tratar animais."},
-    {"Carpintaria", skill::Crafting, "Construir com madeira."},
-    {"Entalhe", skill::Crafting, "Esculpir madeira e osso."},
-    {"Culinária", skill::Crafting, "Preparar comida melhor."},
-    {"Elétrica", skill::Crafting, "Aparelhos, fiação e geradores."},
-    {"Primeiros socorros", skill::Crafting, "Tratar ferimentos."},
-    {"Lascamento", skill::Crafting, "Ferramentas de pedra."},
-    {"Alvenaria", skill::Crafting, "Construir com tijolo e pedra."},
-    {"Metalurgia", skill::Crafting, "Forjar peças de metal."},
-    {"Mecânica", skill::Crafting, "Consertar veículos."},
-    {"Cerâmica", skill::Crafting, "Moldar e queimar argila."},
-    {"Costura", skill::Crafting, "Remendar e reforçar roupas."},
-    {"Soldagem", skill::Crafting, "Unir metal com maçarico."},
-    {"Pontaria", skill::Firearm, "Acertar com armas de fogo."},
-    {"Recarga", skill::Firearm, "Recarregar mais rápido."},
-    {"Pesca", skill::Survival, "Pegar peixes."},
-    {"Coleta", skill::Survival, "Achar comida e materiais na natureza."},
-    {"Rastreamento", skill::Survival, "Seguir pegadas de animais."},
-    {"Armadilhas", skill::Survival, "Pegar animais pequenos."}};
+    {"Fitness", skill::Passive, "Stamina and recovery. Train by running."},
+    {"Strength", skill::Passive, "Carry weight and strike power. Walk with over half your carrying capacity to train."},
+    {"Efficiency", skill::Passive, "Speed of timed actions such as moving items and crafting."},
+    {"Running", skill::Agility, "Running speed. Train by running."},
+    {"Lightfooted", skill::Agility, "Move quietly. Train by walking while crouched."},
+    {"Nimble", skill::Agility, "Move in combat stance. Train by walking in this stance."},
+    {"Sneaking", skill::Agility, "Avoid detection."},
+    {"Axes", skill::Combat, "Attack with axes."},
+    {"Long blunt", skill::Combat, "Attack with bats, crowbars and sledgehammers."},
+    {"Short blunt", skill::Combat, "Attack with hammers, pipes and batons."},
+    {"Long blades", skill::Combat, "Attack with machetes and swords."},
+    {"Short blades", skill::Combat, "Attack with knives."},
+    {"Spears", skill::Combat, "Attack with spears."},
+    {"Maintenance", skill::Combat, "Keep weapons in working order longer."},
+    {"Farming", skill::Crafting, "Plant, tend and harvest crops."},
+    {"Animal care", skill::Crafting, "Raise and care for animals."},
+    {"Carpentry", skill::Crafting, "Build with wood."},
+    {"Carving", skill::Crafting, "Carve wood and bone."},
+    {"Cooking", skill::Crafting, "Prepare better meals."},
+    {"Electrical", skill::Crafting, "Work with appliances, wiring and generators."},
+    {"First aid", skill::Crafting, "Treat wounds."},
+    {"Knapping", skill::Crafting, "Make stone tools."},
+    {"Masonry", skill::Crafting, "Build with brick and stone."},
+    {"Metalworking", skill::Crafting, "Forge metal parts."},
+    {"Mechanics", skill::Crafting, "Repair vehicles."},
+    {"Pottery", skill::Crafting, "Shape and fire clay."},
+    {"Tailoring", skill::Crafting, "Mend and reinforce clothes."},
+    {"Welding", skill::Crafting, "Join metal with a torch."},
+    {"Aiming", skill::Firearm, "Shoot accurately."},
+    {"Reloading", skill::Firearm, "Reload faster."},
+    {"Fishing", skill::Survival, "Catch fish."},
+    {"Foraging", skill::Survival, "Find food and materials in the wild."},
+    {"Tracking", skill::Survival, "Follow animal tracks."},
+    {"Trapping", skill::Survival, "Catch small animals."}};
 inline int findSkill(const char *name) { // -1 if unknown.
     for (int i = 0; i < skill::Count; i++)
         if (!strcmp(name, skillTable[i].name))

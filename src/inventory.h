@@ -15,7 +15,7 @@ struct Inventory {
 
     // Keyboard and mouse of the frame. Returns true when the position or size must be saved.
     bool input(Simulation &game, Options &options, const Pointer &pointer, float elapsed, bool keyboard);
-    void draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, Options &options, Font font);
+    void draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, Options &o, Font font, bool panelDrag);
     void toggle(Page wanted); // Opens the page, or closes the window when it is already there.
     void close() { portrait.close(); }
     // Esc: closes the menu, the search or the window. False when nothing was open.
@@ -107,5 +107,5 @@ struct Inventory {
     void leave(); // Drops what was being done in the page.
     void drawFooter(Simulation &game, const Canvas &c, Rectangle area);
     void drawDrag(Simulation &game, const Canvas &c);
-    void drawQuick(Simulation &game, const Canvas &c, const Options &o, float width);
+    void drawQuick(Simulation &game, const Canvas &c, const Options &o, float width, bool panelDrag);
 };

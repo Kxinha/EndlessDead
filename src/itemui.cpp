@@ -10,8 +10,6 @@ bool isBag(const Item &item, uint32_t who) {
 const char *number(float v, int digits) {
     char text[32];
     snprintf(text, sizeof text, "%.*f", digits, v);
-    if (char *dot = strchr(text, '.'))
-        *dot = ',';
     return TextFormat("%s", text);
 }
 const char *amount(float v) { return number(v, v < .0095f ? 3 : v < 99.95f ? 2 : 1); }
@@ -80,8 +78,9 @@ Rectangle quickPlace(int slot, float scale, const Options &o, unsigned shown) {
     for (int i = 0; i < Carrier::quickSlots; i++)
         if (shown >> i & 1)
             count++, before += i < slot;
-    float left = (GetScreenWidth() / scale - w * count) / 2;
-    return {left + before * w + 2, GetScreenHeight() / scale - h - 8, w - 4, h};
+    const float width = GetScreenWidth() / scale, step = std::min(w, (width - 8) / count);
+    float left = (width - step * count) / 2;
+    return {left + before * step + 2, GetScreenHeight() / scale - h - 8, step - 4, h};
 }
 int quickUnder(Vector2 at, float scale, const Options &o, unsigned shown) {
     for (int i = 0; i < Carrier::quickSlots; i++)
@@ -120,33 +119,33 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
         const bool there = it.place.kind == Place::Worn && it.place.id == me.who;
         const Slot spot = items.spot(it.type, me.who);
         if (t.wear != NoSlot && !(there && !inHand(it.place.slot) && slotKind(it.place.slot) == slotKind(t.wear)))
-            names[Wear] = t.category == Clothing ? "Vestir" : TextFormat("Equipar: %s", slotNames[spot]);
+            names[Wear] = t.category == Clothing ? "Wear" : TextFormat("Equip: %s", slotNames[spot]);
         if (t.alt != NoSlot && !(there && it.place.slot == t.alt))
-            names[WearAlt] = TextFormat("Usar como: %s", slotNames[t.alt]);
+            names[WearAlt] = TextFormat("Use as: %s", slotNames[t.alt]);
         const Items::Grip g = items.grip(me.who);
         if (g.main != item || (t.twoHanded && g.off))
-            names[Hold] = t.twoHanded ? "Segurar com as duas mãos" : "Segurar na mão principal";
+            names[Hold] = t.twoHanded ? "Hold in both hands" : "Hold in main hand";
         if (g.off != item)
-            names[OffHold] = "Segurar na mão secundária";
+            names[OffHold] = "Hold in off hand";
         if (t.twoHanded && g.main != item && g.off && g.off != item)
-            names[OneHand] = "Segurar com uma mão só";
+            names[OneHand] = "Hold in one hand";
         if (it.count > 1 && !picks[0].count && !stuck)
-            names[Half] = mine ? "Guardar metade perto" : "Pegar metade", names[One] = mine ? "Guardar 1 perto" : "Pegar 1";
+            names[Half] = mine ? "Stash half nearby" : "Take half", names[One] = mine ? "Stash one nearby" : "Take one";
         if (mine)
-            names[Quick] = "Barra rápida";
+            names[Quick] = "Quick bar";
     }
     // Containers offered by name replace the general "put away".
     if (!mine || worn || (targets.empty() && !stuck))
-        names[Other] = mine ? (worn ? "Tirar e guardar com você" : "Guardar perto") : "Pegar";
+        names[Other] = mine ? (worn ? "Unequip and store" : "Stash nearby") : "Take";
     if (it.place.kind != Place::Floor && !stuck)
-        names[Drop] = "Largar no chão";
-    names[Star] = it.favorite ? "Tirar dos favoritos" : strict ? "Favoritar (não sai de você)" : "Favoritar (fica fora das ações em grupo)";
+        names[Drop] = "Drop on ground";
+    names[Star] = it.favorite ? "Remove from favorites" : strict ? "Favorite (keep with you)" : "Favorite (skip group actions)";
     for (size_t i = 0; i < targets.size() && Count + i < most; i++) {
         const Place &p = targets[i].place;
         if (!sameContainer(p, it.place) && (!stuck || items.onBody(p, me.who)) && !me.refuse(items, game.world, {item, picks[0].count, p}))
             names[Count + i] = targets[i].name;
     }
-    constexpr const char *into = "Pôr em: ";
+    constexpr const char *into = "Put in: ";
     constexpr float box = 21; // One number of the quick bar, inside its line.
     const float row = 28, lead = c.width(into, 17), boxes = box * Carrier::quickSlots + 10;
     int quickPick = -1;
@@ -190,7 +189,7 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
     }
     DrawRectangleLinesEx({x, y, w, n * row}, c.line, faint);
     if (swap) { // What leaves the quick bar.
-        const char *text = TextFormat("Troca: %s", swap);
+        const char *text = TextFormat("Swap: %s", swap);
         DrawRectangleRec({x, y + n * row, c.width(text, 15) + 16, 22}, {8, 8, 8, 250});
         c.label(text, x + 8, y + n * row + 2, 15, muted);
     }

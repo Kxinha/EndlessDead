@@ -37,9 +37,9 @@ struct Health {
     void recount();
 };
 int placeCount(Layer layer);
-const char *placeName(Layer layer, int place); // In Portuguese.
+const char *placeName(Layer layer, int place); // In English.
 int partOf(Layer layer, int place);               // Part of the skin over it.
 const char *woundName(Layer layer);
 const char *severityName(float severity);
-// Finds "Fêmur esquerdo" in any layer. False if unknown.
+// Finds "Left femur" in any layer. False if unknown.
 bool findPlace(const char *name, Layer &layer, int &place);

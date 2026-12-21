@@ -42,9 +42,9 @@ static void checkModels() {
         assert(far(base.rig.*key, own.rig.*key) < .002f);
     assert(fabsf(base.rig.eyes.y - own.rig.eyes.y) < .01f && fabsf(base.rig.eyes.z - own.rig.eyes.z) < .02f);
     assert(woman.image.data && woman.rig.shoulder.x < own.rig.shoulder.x - .015f);
-    const Clip *wave = shared.clip("acenar"), *pick = shared.clip("pegar");
-    assert(wave && pick && wave->arms[0] && !wave->arms[1] && !shared.clip("nada"));
-    assert(!Body().load(asset("assets/debug.txt")).empty() && !Body().load(asset("nada.glb")).empty());
+    const Clip *wave = shared.clip("wave"), *pick = shared.clip("pickup");
+    assert(wave && pick && wave->arms[0] && !wave->arms[1] && !shared.clip("missing"));
+    assert(!Body().load(asset("assets/debug.txt")).empty() && !Body().load(asset("missing.glb")).empty());
     assert(!Body().load(asset("assets/animacoes.glb")).empty()); // No mesh.
     // Any movement, stance, limp and clip on both bodies.
     for (unsigned seed = 1; seed <= 12; seed++) {
@@ -100,7 +100,7 @@ static void checkGuard() {
     // Every model of the game plays the same movements. A new one enters this test by itself.
     std::string text;
     std::vector<Character> list;
-    assert(readText(asset("assets/personagens.txt"), text) && readCharacters(text, list).empty());
+    assert(readText(asset("assets/characters.txt"), text) && readCharacters(text, list).empty());
     for (auto &who : list)
         if (!who.file.empty()) {
             Body body;
@@ -210,13 +210,13 @@ static void checkLook() {
 static void checkCharacters() {
     std::string text;
     std::vector<Character> list;
-    assert(readText(asset("assets/personagens.txt"), text) && readCharacters(text, list).empty());
+    assert(readText(asset("assets/characters.txt"), text) && readCharacters(text, list).empty());
     assert(list.size() >= 2 && list[0].file.empty() && list[1].stats.height == 1.65f);
-    assert(readCharacters("personagem a b.glb\ncor camisa 1 2 3\naltura 1.9 # nota", list).empty());
+    assert(readCharacters("character a b.glb\ncolor shirt 1 2 3\nheight 1.9 # note", list).empty());
     assert(list.size() == 1 && list[0].colors[0].color.b == 3 && list[0].stats.height == 1.9f);
-    for (auto bad : {"", "altura 1.7", "personagem", "personagem a ../b.glb", "personagem a\npersonagem a",
-                     "personagem a\naltura 9", "personagem a\naltura", "personagem a\npeso 3", "personagem a\ncor pele 1 2",
-                     "personagem a\ncor pele 1 2 300", "personagem a b.glb c"})
+    for (auto bad : {"", "height 1.7", "character", "personagem a ../b.glb", "character a\ncharacter a",
+                     "character a\nheight 9", "character a\nheight", "character a\nweight 3", "character a\ncolor skin 1 2",
+                     "character a\ncolor skin 1 2 300", "character a b.glb c"})
         assert(!readCharacters(bad, list).empty() && list.size() == 1);
 }
 int main() {

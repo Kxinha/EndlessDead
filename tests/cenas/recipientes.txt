@@ -1,27 +1,27 @@
-# Muitos recipientes ao alcance, para as abas do inventário não caberem na largura.
-sala -600 -500 600 500
-inicio 0 0 180
-movel armario -60 -110
-dentro feijao 2
-movel armario 60 -110
-dentro martelo
-item mochila_escolar -100 40
-dentro fita
-item mochila -60 60
-dentro corda
-item pochete -20 70
-dentro pilha 4
-item cinto 20 70
-dentro chave_fenda
-item mochila_escolar 60 60
-dentro arroz
-item mochila 100 40
-dentro agua 2
-item pochete -110 0
-dentro gaze 3
-item cinto 110 0
-dentro faca
-veste camiseta
-veste calca
-veste mochila
-dentro atadura 2
+# Inventory tabs with many nearby containers
+room -600 -500 600 500
+start 0 0 180
+furniture cabinet -60 -110
+inside beans 2
+furniture cabinet 60 -110
+inside hammer
+item school_backpack -100 40
+inside tape
+item backpack -60 60
+inside rope
+item waist_pack -20 70
+inside battery 4
+item belt 20 70
+inside screwdriver
+item school_backpack 60 60
+inside rice
+item backpack 100 40
+inside water 2
+item waist_pack -110 0
+inside gauze 3
+item belt 110 0
+inside knife
+wear tshirt
+wear pants
+wear backpack
+inside wrap 2

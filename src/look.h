@@ -15,7 +15,7 @@ struct Look {
             char key[32];
             float number;
             if (sscanf(text.c_str() + at, "\nLOOK(%31[a-zA-Z], %f", key, &number) != 2)
-                return "look.def: linha inválida";
+                return "look.def: invalid line";
             std::string want = key;
             bool known = false;
 #define LOOK(name, value, low, high)                                                                         \
@@ -24,7 +24,7 @@ struct Look {
 #include "look.def"
 #undef LOOK
             if (!known)
-                return "look.def: nome desconhecido " + want;
+                return "look.def: unknown name " + want;
         }
         *this = fresh;
         return {};

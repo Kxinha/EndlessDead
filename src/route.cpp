@@ -14,14 +14,14 @@ std::string Route::parse(const std::string &text) {
     std::istringstream lines(clean);
     std::string line;
     for (int number = 1; std::getline(lines, line); number++) {
-        auto fail = [&](const std::string &why) { return "trajeto, linha " + std::to_string(number) + ": " + why; };
+        auto fail = [&](const std::string &why) { return "route, line " + std::to_string(number) + ": " + why; };
         std::istringstream in(line.substr(0, line.find('#')));
         std::string first, keys, last;
         if (!(in >> first))
             continue;
-        if (first == "inicio") {
+        if (first == "start") {
             if (!(in >> x >> z >> aim))
-                return fail("use inicio X Z OLHAR");
+                return fail("use start X Z AIM");
             placed = true;
             continue;
         }
@@ -30,12 +30,12 @@ std::string Route::parse(const std::string &text) {
         std::string unit = end;
         Leg item{};
         if (end == first.c_str() || (!unit.empty() && unit != "s") || !(time > 0) || time > 1e6)
-            return fail("tempo inválido '" + first + "'");
+            return fail("invalid duration '" + first + "'");
         item.steps = int(std::lround(unit == "s" ? time * 120 : time));
         char at = 0;
         if (!(in >> keys >> item.command.aim) ||
             (in.peek() == '@' && (!(in >> at >> item.command.reach) || !(item.command.reach > 0))))
-            return fail("use TEMPO TECLAS OLHAR[@METROS] [correr] [guarda] [agachado] [acenar]");
+            return fail("use TIME KEYS AIM[@METERS] [run] [guard] [crouch] [wave]");
         if (keys != "-")
             for (char key : keys) {
                 if (key == 'w' || key == 's')
@@ -43,12 +43,12 @@ std::string Route::parse(const std::string &text) {
                 else if (key == 'a' || key == 'd')
                     item.command.x += key == 'd' ? 1 : -1;
                 else
-                    return fail("teclas inválidas '" + keys + "'");
+                    return fail("invalid keys '" + keys + "'");
             }
         while (in >> last) {
-            bool known = last == "correr";
+            bool known = last == "run";
             item.command.run = item.command.run || known;
-            if (last == "guarda")
+            if (last == "guard")
                 item.command.ready = known = true;
             for (int i = 1; i < Stances; i++)
                 if (last == stanceTable[i].name) {
@@ -61,7 +61,7 @@ std::string Route::parse(const std::string &text) {
                     known = true;
                 }
             if (!known)
-                return fail("palavra desconhecida '" + last + "'");
+                return fail("unknown word '" + last + "'");
         }
         if (item.steps > 0)
             legs.push_back(item);
@@ -72,7 +72,7 @@ std::string Route::write() const {
     std::string out;
     char line[96];
     if (placed) {
-        snprintf(line, sizeof line, "inicio %.9g %.9g %.9g\n", x, z, aim);
+        snprintf(line, sizeof line, "start %.9g %.9g %.9g\n", x, z, aim);
         out = line;
     }
     for (auto &item : legs) {
@@ -86,9 +86,9 @@ std::string Route::write() const {
             out += line;
         }
         if (c.run)
-            out += " correr";
+            out += " run";
         if (c.ready)
-            out += " guarda";
+            out += " guard";
         if (c.stance)
             out += std::string(" ") + stanceTable[c.stance].name;
         if (c.action)

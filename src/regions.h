@@ -12,10 +12,10 @@ constexpr uint32_t bit(int i) { return 1u << i; }
 constexpr uint32_t both(int i) { return 3u << i; }
 }
 constexpr const char *regionNames[region::Count] = {
-    "Cabeça", "Rosto", "Pescoço", "Peito", "Abdômen", "Virilha", "Ombro direito", "Ombro esquerdo", "Braço direito",
-    "Braço esquerdo", "Cotovelo direito", "Cotovelo esquerdo", "Antebraço direito", "Antebraço esquerdo", "Mão direita",
-    "Mão esquerda", "Coxa direita", "Coxa esquerda", "Joelho direito", "Joelho esquerdo", "Canela direita",
-    "Canela esquerda", "Pé direito", "Pé esquerdo"};
+    "Head", "Face", "Neck", "Chest", "Abdomen", "Groin", "Right shoulder", "Left shoulder", "Right upper arm",
+    "Left upper arm", "Right elbow", "Left elbow", "Right forearm", "Left forearm", "Right hand",
+    "Left hand", "Right thigh", "Left thigh", "Right knee", "Left knee", "Right shin",
+    "Left shin", "Right foot", "Left foot"};
 inline int findRegion(const char *name) { // -1 if unknown.
     for (int i = 0; i < region::Count; i++)
         if (!strcmp(name, regionNames[i]))

@@ -131,8 +131,8 @@ void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, flo
         const float ty = r.y + (rowH - 16) / 2;
         if (working) {
             const bool mine = items.onBody(item->place, me.who);
-            const char *what = job->to.kind == Place::Worn ? (inHand(job->to.slot) ? "Segurando" : "Vestindo") : !mine ? "Pegando"
-                               : job->to.kind == Place::Floor ? "Largando" : "Guardando";
+            const char *what = job->to.kind == Place::Worn ? (inHand(job->to.slot) ? "Holding" : "Wearing") : !mine ? "Taking"
+                               : job->to.kind == Place::Floor ? "Dropping" : "Storing";
             fitted(c, what, f.split + 7, ty, textSize, r.x + r.width - f.split - 12, c.accent);
         } else if (!(s.over == i && mouse.at.x >= f.split && !mouse.shift)) { // Room for the buttons.
             const float kgX = r.x + r.width - railW - 2 * numW;
@@ -162,16 +162,16 @@ void Panels::drawRows(Simulation &game, const Frame &f, Canvas &c, int side, flo
         } acts[3] = {};
         int n = 0;
         if (side == 1) {
-            acts[n++] = {many ? "Pegar tudo" : "Pegar", sides[0].place, false};
+            acts[n++] = {many ? "Take all" : "Take", sides[0].place, false};
             if (many)
-                acts[n++] = {"Pegar um", sides[0].place, true};
+                acts[n++] = {"Take one", sides[0].place, true};
         } else {
             if (bag)
-                acts[n++] = {"Retirar", Place::pockets(), false};
+                acts[n++] = {"Remove", Place::pockets(), false};
             if (!stuck)
-                acts[n++] = {many ? "Largar tudo" : "Largar", floorPlace, false};
+                acts[n++] = {many ? "Drop all" : "Drop", floorPlace, false};
             if (!stuck && many)
-                acts[n++] = {"Largar um", floorPlace, true};
+                acts[n++] = {"Drop one", floorPlace, true};
         }
         float x = f.split + 1, y = f.list.y + s.over * rowH - s.scroll;
         for (int i = 0; i < n && item; i++) {
@@ -266,7 +266,7 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         const bool clear = s.search.text[0] && c.hover(box.x + box.width - 18, box.y, 18, box.height);
         DrawRectangleRec(box, {0, 0, 0, 150});
         DrawRectangleLinesEx(box, c.line, active ? c.accent : overBox ? muted : edge);
-        s.search.draw(c, {box.x, box.y, box.width - 18, box.height}, 14, active, "Procurar", paper, faint);
+        s.search.draw(c, {box.x, box.y, box.width - 18, box.height}, 14, active, "Search", paper, faint);
         if (s.search.text[0])
             c.label("x", box.x + box.width - 13, box.y, 15, clear ? c.accent : muted);
         if (c.click && overBox) {
@@ -281,7 +281,7 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         c.click = false;
         if (overClose) {
             s.visible = false;
-            game.carrier.notice = TextFormat("Painel escondido: %s mostra de novo", keyName(o.keyQuick));
+            game.carrier.notice = TextFormat("Panel hidden. Press %s to show it again", keyName(o.keyQuick));
             game.carrier.noticeTime = 4;
         } else if (overHelp)
             s.help = !s.help;
@@ -320,17 +320,17 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         const bool other = !sides[1 - side].members.empty(), any = !s.members.empty();
         if (side == 0) {
             if (any)
-                act("Transferir tudo", 0);
+                act("Transfer all", 0);
             if (any && other)
-                act("Mesmo tipo", 1);
+                act("Same type", 1);
             if (any)
-                act("Mesmo tipo, todos perto", 2);
+                act("Same type, all nearby", 2);
         } else if (any) {
-            act("Pegar tudo", 0);
+            act("Take all", 0);
             if (other)
-                act("Mesmo tipo", 1);
+                act("Same type", 1);
             if (shownButton.place.kind != Place::Floor)
-                act("Mover para o chão", 2);
+                act("Move to ground", 2);
         }
     }
     // Columns: open or close every group, order by weight, names and categories.
@@ -347,7 +347,7 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
             DrawRectangleRec({x, h.y + headH - 2, c.width(name, textSize), c.line}, c.accent);
     };
     title("Item", h.x + iconEnd + 7, overName, s.order <= NameDown);
-    title("Categoria", f.split + 7, overKind, s.order == KindUp || s.order == KindDown);
+    title("Category", f.split + 7, overKind, s.order == KindUp || s.order == KindDown);
     // Weight and volume: the same columns as in the big window, sorted with a click.
     for (int k : {0, 1}) {
         const char *name = k ? "L" : "kg";
@@ -367,7 +367,7 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         DrawRectangleRec({f.split, h.y, c.line, f.list.y + f.list.height - h.y}, c.accent);
     if (s.order < KgUp) {
         bool kind = s.order >= KindUp, up = s.order == NameUp || s.order == KindUp;
-        float ax = (kind ? f.split : h.x + iconEnd) + 18 + c.width(kind ? "Categoria" : "Item", textSize), ay = h.y + 11;
+        float ax = (kind ? f.split : h.x + iconEnd) + 18 + c.width(kind ? "Category" : "Item", textSize), ay = h.y + 11;
         if (up)
             DrawTriangle({ax, ay - 3}, {ax - 4, ay + 3}, {ax + 4, ay + 3}, muted);
         else
@@ -438,9 +438,9 @@ void Panels::drawSide(Simulation &game, Options &o, Canvas &c, int side, float s
         DrawRectangleRec({f.foot.x, f.foot.y + footH - 2, f.foot.width, 2}, c.accent);
     DrawRectangleLinesEx(f.all, c.line, Fade(WHITE, .12f));
     if (s.help) {
-        static const char *const lines[] = {"Clique duplo: pegar, ou usar o que já é seu", "Arrastar: para o outro painel, um ícone ou o chão",
-                                            "Ctrl ou Shift+clique: vários de uma vez", "Roda sobre os ícones, ou Ctrl+roda: outro recipiente",
-                                            "Botão direito: mais opções", "Alfinete: manter o painel aberto"};
+        static const char *const lines[] = {"Double-click to take or use an item", "Drag to the other panel, an icon or the ground",
+                                            "Ctrl or Shift+click to select multiple items", "Scroll over icons or Ctrl+scroll to switch containers",
+                                            "Right-click for more options", "Pin to keep the panel open"};
         Rectangle box{f.all.x, f.all.y + f.all.height + 2, f.all.width, 8 + 6 * 19};
         DrawRectangleRec(box, {0, 0, 0, 215});
         DrawRectangleLinesEx(box, c.line, edge);
@@ -505,7 +505,7 @@ void Panels::drawHeld(const Simulation &game, const Canvas &c, const Options &o)
         shown++;
     }
     if (why || left) {
-        const char *text = why ? why : TextFormat("e mais %d", left);
+        const char *text = why ? why : TextFormat("and %d more", left);
         float w = c.width(text, textSize) + 14;
         DrawRectangleRec({mouse.at.x + 14, mouse.at.y - 26, w, 20}, {8, 8, 8, 240});
         c.label(text, mouse.at.x + 21, mouse.at.y - 24, textSize, why ? warning : paper);
@@ -521,12 +521,12 @@ void Panels::drawTip(const Simulation &game, const Canvas &c, float scale) const
     else if (const Item *item = items.get(hovered)) {
         const ItemType &t = itemTypes[item->type];
         snprintf(lines[n++], 80, "%s", t.name);
-        snprintf(lines[n++], 80, "Peso: %s kg", amount(items.kg(hovered, t.capacity ? 0 : 1)));
+        snprintf(lines[n++], 80, "Weight: %s kg", amount(items.kg(hovered, t.capacity ? 0 : 1)));
         snprintf(lines[n++], 80, "Volume: %s L, %d cm", amount(items.litres(hovered, t.capacity ? 0 : 1)), t.length);
         if (item->count > 1)
             snprintf(lines[n++], 80, "Total: %s kg", amount(items.kg(hovered)));
         if (t.capacity)
-            snprintf(lines[n++], 80, "Cabe: %s de %s L, até %d cm", number(items.held(Place::inside(hovered)), 1), number(t.capacity, 0), t.opening);
+            snprintf(lines[n++], 80, "Fits: %s of %s L, up to %d cm", number(items.held(Place::inside(hovered)), 1), number(t.capacity, 0), t.opening);
     }
     if (!n)
         return;
@@ -540,7 +540,7 @@ void Panels::drawTip(const Simulation &game, const Canvas &c, float scale) const
         c.label(lines[i], x + 8, y + 4 + i * 18, textSize, i ? muted : paper);
 }
 void Panels::drawSort(const Canvas &c) {
-    const char *names[] = {"Peso: do menor para o maior", "Peso: do maior para o menor"};
+    const char *names[] = {"Weight, lightest first", "Weight, heaviest first"};
     const float w = c.width(names[0], textSize) + 24;
     DrawRectangleRec({sortAt.x, sortAt.y, w, 48}, {8, 8, 8, 250});
     for (int i : {0, 1}) {

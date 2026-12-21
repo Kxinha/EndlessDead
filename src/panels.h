@@ -12,6 +12,7 @@ struct Panels {
     bool escape();              // Closes a menu or stops a drag. False when there was nothing.
     void reveal(ObjectId id);   // Clicked in the scenery: opens the panel with that container.
     bool covers() const { return on && (inside || drag || menu.item || sortMenu >= 0); }
+    bool draggingItem() const { return on && drag == Holding; }
     bool writing() const { return on && typing >= 0; } // Keys go to a search box.
     void find(const char *text); // Search already typed in both panels, for photos.
     ItemId pointed() const { return on ? hovered : 0; }

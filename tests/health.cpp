@@ -17,20 +17,16 @@ int main() {
             const int over = partOf(Layer(l), i);
             assert(over >= 0 && over < part::Count);
             // The side never changes between a bone and the skin over it.
-            auto ends = [](const char *text, const char *end) {
-                size_t n = strlen(text), m = strlen(end);
-                return n >= m && !strcmp(text + n - m, end);
-            };
             const char *skin = placeName(SkinLayer, over);
-            for (auto side : {"direito", "direita", "esquerdo", "esquerda"})
-                if (ends(skin, side))
-                    assert(strstr(name, std::string(side, 6).c_str()));
+            for (auto side : {"Right ", "Left "})
+                if (!strncmp(skin, side, strlen(side)))
+                    assert(!strncmp(name, side, strlen(side)));
         }
     assert(partOf(BoneLayer, bone::Femur + 1) == part::Thigh + 1 && partOf(BoneLayer, bone::Foot) == part::Foot);
     assert(partOf(BoneLayer, bone::Rib + 23) == part::Chest && partOf(OrganLayer, organ::Kidney) == part::Belly);
     Layer layer;
     int place;
-    assert(!findPlace("Asa", layer, place));
+    assert(!findPlace("Wing", layer, place));
 
     Health h;
     assert(h.life == 100 && h.worst(BoneLayer, bone::Skull) == 0);
@@ -59,5 +55,5 @@ int main() {
         c.level[need::Water] = levels[i];
         assert(c.effect(need::Water) == effects[i]);
     }
-    assert(findNeed("Asa") < 0);
+    assert(findNeed("Wing") < 0);
 }

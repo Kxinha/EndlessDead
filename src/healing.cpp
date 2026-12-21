@@ -22,10 +22,10 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Options &o, Recta
     const Items &items = game.items;
     const Carrier &me = game.carrier;
     constexpr float rowH = 36, headH = 24;
-    c.label("ITENS DE TRATAMENTO", a.x + 8, a.y + 3, 16, c.accent);
+    c.label("TREATMENT ITEMS", a.x + 8, a.y + 3, 16, c.accent);
     float x = a.x + 8;
     for (int all : {0, 1}) {
-        const char *name = all ? "Todos" : "Em necessidade";
+        const char *name = all ? "All" : "Needed";
         const Rectangle r{x, a.y + 24, c.width(name, 15) + 14, 22};
         const bool over = c.hover(r.x, r.y, r.width, r.height), on = o.treatAll == all;
         DrawRectangleRec(r, on ? Fade(c.accent, .22f) : Fade(WHITE, over ? .1f : .04f));
@@ -46,7 +46,7 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Options &o, Recta
     }
     const Rectangle list{a.x, a.y + 52, a.width, a.height - 52};
     if (!everything && !urgency.any()) {
-        fitted(c, "Nada para tratar agora", list.x + 10, list.y + 6, 17, list.width - 20, muted);
+        fitted(c, "Nothing to treat", list.x + 10, list.y + 6, 17, list.width - 20, muted);
         healingScroll = 0;
         return;
     }
@@ -68,12 +68,12 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Options &o, Recta
         if (overGroup)
             target = mine ? bodyPlace : nearbyPlace;
         DrawRectangleRec({list.x, y, list.width - 6, headH - 2}, {28, 28, 28, 230});
-        c.label(mine ? "Com você" : "Ao redor", list.x + 10, y + 2, 16, paper);
+        c.label(mine ? "Carried" : "Nearby", list.x + 10, y + 2, 16, paper);
         if (dragging && pressedQuick < 0 && overGroup)
             DrawRectangleRec({list.x, y, list.width - 6, tall}, Fade(WHITE, .08f));
         y += headH;
         if (end == next) {
-            c.label("Nada", list.x + 10, y + 5, 16, faint);
+            c.label("None", list.x + 10, y + 5, 16, faint);
             y += rowH;
         }
         for (; next < end; next++, y += rowH) {
@@ -91,10 +91,10 @@ void Inventory::drawHealing(Simulation &game, const Canvas &c, Options &o, Recta
             fitted(c, itemTypes[item.type].name, r.x + 38, r.y + 1, 17, room, waiting ? muted : paper);
             rightLabel(c, count, r.x + r.width - 8, r.y + 3, 17, muted);
             const int why = urgency.reason(itemTypes[item.type]);
-            const char *reason = why < need::Count ? needNames[why] : "Ferimento";
+            const char *reason = why < need::Count ? needNames[why] : "Wound";
             const Place &at = item.place;
             const char *where = at.kind == Place::Worn ? slotNames[at.slot] : at.kind == Place::Inside ? items.type(at.id).name
-                                : at.kind == Place::Furniture ? catalog[game.world.get(at.id).piece - 1].title : "Chão";
+                                : at.kind == Place::Furniture ? catalog[game.world.get(at.id).piece - 1].title : "Ground";
             fitted(c, where, r.x + 38, r.y + 18, 14, r.width - 56 - c.width(reason, 14), muted);
             rightLabel(c, reason, r.x + r.width - 8, r.y + 18, 14, urgency.of[why] ? needTint(why, o) : faint);
             if (!over)

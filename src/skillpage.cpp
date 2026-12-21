@@ -4,24 +4,22 @@ namespace {
 constexpr float rowH = 24, xpW = 122, gap = 14;
 // Two columns of about the same height.
 int columnOf(int group) { return group == skill::Crafting || group == skill::Survival; }
-// 15000 as 15.000. Small values keep one decimal, or slow skills would look stopped.
+// 15000 as 15,000. Small values keep one decimal, or slow skills would look stopped.
 void thousands(char *out, size_t size, float v) {
     const int whole = int(v), part = int((v - whole) * 10);
     if (whole >= 1000)
-        snprintf(out, size, "%d.%03d", whole / 1000, whole % 1000);
+        snprintf(out, size, "%d,%03d", whole / 1000, whole % 1000);
     else if (part)
-        snprintf(out, size, "%d,%d", whole, part);
+        snprintf(out, size, "%d.%d", whole, part);
     else
         snprintf(out, size, "%d", whole);
 }
-void times(char *out, size_t size, float v) { // x0,25 x3 x1,5
+void times(char *out, size_t size, float v) { // x0.25 x3 x1.5
     int n = snprintf(out, size, "x%.2f", v);
     while (out[n - 1] == '0')
         out[--n] = 0;
     if (out[n - 1] == '.')
         out[n - 1] = 0;
-    else if (char *dot = strchr(out, '.'))
-        *dot = ',';
 }
 float columnHeight(int column) {
     float rows = 0;
@@ -69,7 +67,7 @@ void SkillPage::drawRow(const Skills &s, const Canvas &c, int i, Rectangle row, 
     }
     const float right = row.x + row.width - 6;
     if (s.full(i))
-        return rightLabel(c, "Máximo", right, row.y + 5, 14, c.accent);
+        return rightLabel(c, "Max", right, row.y + 5, 14, c.accent);
     thousands(have, sizeof have, s.xp[i]);
     thousands(want, sizeof want, need);
     char rest[24];
@@ -91,18 +89,18 @@ void SkillPage::drawBox(const Skills &s, const Canvas &c, int i, Rectangle a) {
     };
     const int learning = s.level[i] + 1;
     if (!s.full(i)) {
-        add(s.talent[i] ? "Natural (talento)" : "Natural", s.natural(i), muted);
+        add(s.talent[i] ? "Natural talent" : "Natural", s.natural(i), muted);
         char text[48];
         for (auto study : {&s.books[i], &s.magazines[i]})
             if (study->helps(learning)) {
-                snprintf(text, sizeof text, "%s (níveis %d a %d)", study == &s.books[i] ? "Livro" : "Revista", study->from, study->to);
+                snprintf(text, sizeof text, "%s (levels %d to %d)", study == &s.books[i] ? "Book" : "Magazine", study->from, study->to);
                 add(text, study->times, muted);
             }
-        add("Mundo", s.world, muted);
-        add("Multiplicador de XP", s.multiplier(i), c.accent);
+        add("World", s.world, muted);
+        add("XP multiplier", s.multiplier(i), c.accent);
     }
     char head[64];
-    snprintf(head, sizeof head, "%s: nível %d de %d", skillTable[i].name, s.level[i], Skills::levels);
+    snprintf(head, sizeof head, "%s: level %d of %d", skillTable[i].name, s.level[i], Skills::levels);
     float w = std::max({c.width(head, 16), c.width(skillTable[i].about, 14), 210.f}) + 18;
     w = std::min(w, a.width);
     const float h = 50 + count * 18 + (count ? 6 : 0), x = std::clamp(c.mouse.x + 16, a.x, a.x + a.width - w);

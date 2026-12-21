@@ -58,7 +58,7 @@ static void checkAccess(Simulation &game) {
         tryStep(i, j + 1);
     }
     for (auto id : containers)
-        fprintf(stderr, "fora de alcance: %s em %.2f %.2f\n", catalog[world.get(id).piece - 1].name,
+        fprintf(stderr, "out of reach: %s at %.2f %.2f\n", catalog[world.get(id).piece - 1].name,
                 world.get(id).box.x, world.get(id).box.z);
     assert(stairs && containers.empty());
 }
@@ -66,7 +66,7 @@ static void house() {
     Simulation game;
     Start entry;
     auto &world = game.world;
-    auto error = readScene(file("assets/casa.txt"), world, entry, &game.items);
+    auto error = readScene(file("assets/house.txt"), world, entry, &game.items);
     if (!error.empty())
         fprintf(stderr, "%s\n", error.c_str());
     assert(error.empty());
@@ -134,22 +134,22 @@ int main() {
     std::string scenes[] = {file("assets/debug.txt"), file("tests/cenas/moveis.txt")};
     for (auto &text : scenes)
         assert(sceneError(text).empty());
-    std::string room = "sala -500 -500 500 500\ninicio 0 0 90\n";
+    std::string room = "room -500 -500 500 500\nstart 0 0 90\n";
     assert(sceneError(room).empty());
-    assert(!sceneError("").empty() && !sceneError("sala -500 -500 500 500\n").empty());
-    for (auto bad : {"movel meza 0 0", "movel mesa", "movel mesa 450 0", "movel mesa 0 0 5", "movel parede 0 0", "movel mesa 5 0", "parede 0 0 100 100", "porta 0 0",
-                     "girado parede 0 0 45", "piso 10 0 50 50 90", "piso 0 0 50 50 300", "inicio 900 0 0",
-                     "sala 0 0 500 500", "movel mesa 0 0 0 100 50 9", "abc"})
-        assert(sceneError(room + bad).find("linha 3") != std::string::npos);
-    assert(sceneError(room + "movel mesa 0 100\nmovel mesa 50 120").find("linha 4") != std::string::npos);
+    assert(!sceneError("").empty() && !sceneError("room -500 -500 500 500\n").empty());
+    for (auto bad : {"furniture taable 0 0", "furniture table", "furniture table 450 0", "furniture table 0 0 5", "furniture wall 0 0", "furniture table 5 0", "wall 0 0 100 100", "door 0 0",
+                     "rotated wall 0 0 45", "floor 10 0 50 50 90", "floor 0 0 50 50 300", "start 900 0 0",
+                     "room 0 0 500 500", "furniture table 0 0 0 100 50 9", "abc"})
+        assert(sceneError(room + bad).find("line 3") != std::string::npos);
+    assert(sceneError(room + "furniture table 0 100\nfurniture table 50 120").find("line 4") != std::string::npos);
     // Routes: text and back, with exact values.
     Route route;
-    assert(route.parse("inicio 1 2 90; 1.5s sd 200 correr # nota\n60 - 12.5").empty());
+    assert(route.parse("start 1 2 90; 1.5s sd 200 run # note\n60 - 12.5").empty());
     assert(route.placed && route.x == 1 && route.steps() == 240 && route.legs[0].command.run);
-    assert(route.parse("1s w 0 agachado acenar guarda").empty() && route.legs.back().command.ready &&
+    assert(route.parse("1s w 0 crouch wave guard").empty() && route.legs.back().command.ready &&
            route.legs.back().command.stance == Crouching);
     assert(route.legs.back().command.action == Waving);
-    for (auto bad : {"abc", "1s", "1s q 0", "1s w 0 pular", "-1s w 0", "inicio 1"})
+    for (auto bad : {"abc", "1s", "1s q 0", "1s w 0 jump", "-1s w 0", "start 1"})
         assert(!Route().parse(bad).empty());
     // Every seed, in every scene, keeps the rules and repeats exactly, also after being saved.
     for (auto &text : scenes)
@@ -172,7 +172,7 @@ int main() {
                 std::string error = a.check();
                 assert(a.player.feet[0].lift >= 0 && a.player.feet[1].lift >= 0);
                 if (!error.empty()) {
-                    printf("semente %u passo %d x %.3f z %.3f: %s\n", seed, step, a.player.x, a.player.z, error.c_str());
+                    printf("seed %u step %d x %.3f z %.3f: %s\n", seed, step, a.player.x, a.player.z, error.c_str());
                     return 1;
                 }
             }
@@ -293,5 +293,5 @@ int main() {
     Look look, fresh;
     assert(look.parse("\n" + file("src/look.def")).empty() && look.cutReach == fresh.cutReach);
     assert(look.parse("\nLOOK(sight, 100.f, 1, 2)").empty() && look.sight == 100);
-    assert(!look.parse("\nLOOK(nada, 1.f, 1, 2)").empty() && look.sight == 100);
+    assert(!look.parse("\nLOOK(missing, 1.f, 1, 2)").empty() && look.sight == 100);
 }

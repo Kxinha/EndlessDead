@@ -13,8 +13,8 @@ enum { Food, Water, Sleep, Breath, Calm, Courage, Painless, Mood, Warmth, Drynes
 constexpr uint16_t bit(int i) { return uint16_t(1 << i); }
 }
 constexpr const char *needNames[need::Count] = { // Short: the same name for the bar and for its effect.
-    "Fome", "Sede", "Sono", "Cansaço", "Estresse", "Pânico", "Dor", "Tristeza", "Temperatura", "Molhado", "Enjoo", "Infecção",
-    "Febre", "Carga"};
+    "Hunger", "Thirst", "Sleepiness", "Fatigue", "Stress", "Panic", "Pain", "Sadness", "Temperature", "Wetness", "Nausea", "Infection",
+    "Fever", "Load"};
 constexpr int needParts = 5; // Sections of a bar.
 
 struct Condition {

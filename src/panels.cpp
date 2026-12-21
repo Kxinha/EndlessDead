@@ -42,9 +42,9 @@ void Panels::findButtons(const Simulation &game) {
     auto &mine = sides[0].buttons, &loot = sides[1].buttons;
     const bool alone = loot.size() <= 2;
     mine.clear(), loot.clear();
-    mine.push_back({bodyPlace, "Tudo", BodyIcon, weight, Items::carryLimit});
-    mine.push_back({Place::pockets(), "Inventário", BodyIcon, weight, Items::carryLimit});
-    loot.push_back({nearbyPlace, "Tudo ao alcance", FloorIcon, 0, 0});
+    mine.push_back({bodyPlace, "All", BodyIcon, weight, Items::carryLimit});
+    mine.push_back({Place::pockets(), "Inventory", BodyIcon, weight, Items::carryLimit});
+    loot.push_back({nearbyPlace, "Everything in reach", FloorIcon, 0, 0});
     auto bag = [&](std::vector<Button> &list, ItemId id, const Item &item) {
         const ItemType &t = itemTypes[item.type];
         list.push_back({Place::inside(id), t.name, item.type, items.held(Place::inside(id)), t.capacity});
@@ -66,7 +66,7 @@ void Panels::findButtons(const Simulation &game) {
         if (s.litres && me.reaches(items, game.world, p))
             loot.push_back({p, catalog[f.piece - 1].title, FurnitureIcon, items.held(p), s.litres});
     });
-    loot.push_back({floorPlace, "Chão", FloorIcon, onFloor, 0});
+    loot.push_back({floorPlace, "Ground", FloorIcon, onFloor, 0});
     items.each([&](ItemId id, const Item &item) { // Kilograms of everything around, counted once.
         if ((item.place.kind == Place::Floor || item.place.kind == Place::Furniture) && belongs(game, item, nearbyPlace))
             loot[0].litres += items.kg(id);
@@ -253,7 +253,7 @@ const char *Panels::refuse(const Simulation &game, Order &o, float &room) const 
     const Item &item = *items.get(o.item);
     const ItemType &t = itemTypes[item.type];
     if (item.favorite && items.onBody(item.place, me.who) && o.to.kind != Place::Body && !items.onBody(o.to, me.who))
-        return "é favorito, fica com você";
+        return "favorite, stays with you";
     if (const char *why = me.refuse(items, game.world, {o.item, t.stacks() ? 1 : 0, o.to}))
         return why;
     if (o.to.kind != Place::Inside && o.to.kind != Place::Furniture)
@@ -263,9 +263,9 @@ const char *Panels::refuse(const Simulation &game, Order &o, float &room) const 
         if (fits < count)
             o.count = count = fits;
         if (!count)
-            return "sem espaço";
+            return "no space";
     } else if (items.litres(o.item) > room + .001f)
-        return "sem espaço";
+        return "no space";
     room -= items.litres(o.item, o.count);
     return me.refuse(items, game.world, o);
 }
@@ -293,7 +293,7 @@ void Panels::send(Simulation &game, std::vector<Order> &orders, Place to) {
         else if (!belongs(game, *game.items.get(h.order.item), to))
             game.carrier.order(h.order), any = true;
     if (why && !any) {
-        game.carrier.notice = std::string(why) == "sem espaço" ? "Sem espaço" : std::string("Não dá: ") + why;
+        game.carrier.notice = std::string(why) == "no space" ? "No space" : std::string("Cannot move: ") + why;
         game.carrier.noticeTime = 4;
     }
     for (Side &s : sides)

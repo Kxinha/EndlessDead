@@ -1,15 +1,15 @@
-# Cena de teste com tudo o que o formato aceita. Veja assets/debug.txt.
-sala -600 -500 600 500
-inicio 0 300 180
-piso -600 -500 400 300 120
-parede -200 -500 -200 -200 10     # 10 cm de espessura
-janela -200 -300 100
-parede -600 -190 -350 -190 20     # 20 cm, deixa uma passagem
-fachada 100 -500 100 -200
-porta 100 -350
-movel mesa -500 -400
-movel armario -300 -480 1
-movel mesa 120 -100 0 140 70
-girado mesa 350 150 45
-girado armario -350 200 30
-movel coluna 300 -400
+# Scene format and rotated furniture
+room -600 -500 600 500
+start 0 300 180
+floor -600 -500 400 300 120
+wall -200 -500 -200 -200 10
+window -200 -300 100
+wall -600 -190 -350 -190 20
+facade 100 -500 100 -200
+door 100 -350
+furniture table -500 -400
+furniture cabinet -300 -480 1
+furniture table 120 -100 0 140 70
+rotated table 350 150 45
+rotated cabinet -350 200 30
+furniture column 300 -400

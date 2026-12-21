@@ -263,7 +263,7 @@ const char *keyName(int key) {
     static const struct {
         int key;
         const char *name;
-    } special[] = {{KEY_TAB, "Tab"}, {KEY_SPACE, "Espaço"}, {KEY_BACKSPACE, "Backspace"}, {KEY_INSERT, "Insert"},
+    } special[] = {{KEY_TAB, "Tab"}, {KEY_SPACE, "Space"}, {KEY_BACKSPACE, "Backspace"}, {KEY_INSERT, "Insert"},
                    {KEY_DELETE, "Delete"}, {KEY_HOME, "Home"}, {KEY_END, "End"}, {KEY_PAGE_UP, "Page Up"},
                    {KEY_PAGE_DOWN, "Page Down"}, {KEY_CAPS_LOCK, "Caps Lock"}, {KEY_LEFT_ALT, "Alt"}};
     for (auto &s : special)
@@ -273,10 +273,10 @@ const char *keyName(int key) {
         return TextFormat("F%d", key - KEY_F1 + 1);
     if ((key >= KEY_A && key <= KEY_Z) || (key >= KEY_ZERO && key <= KEY_NINE))
         return TextFormat("%c", key);
-    return "Essa tecla";
+    return "That key";
 }
 bool keyFree(int key) {
     if (key == KEY_F3 || (key < 128 && strchr("WASDCEGP0123456789", key)))
         return false;
-    return strcmp(keyName(key), "Essa tecla") != 0;
+    return strcmp(keyName(key), "That key") != 0;
 }

@@ -1,0 +1,11 @@
+# character NAME [FILE.glb]   omit the file to use the built-in model
+# Optional stats in meters and meters per second
+# height 1.75, walk 1.85, side 1.5, run 4.6, limp 0 (one entry per line)
+# color MATERIAL R G B        material name in Blender, channels from 0 to 255
+
+character default
+
+character woman mulher.glb
+  height 1.65
+  walk 1.8
+  run 4.4

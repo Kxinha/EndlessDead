@@ -130,7 +130,7 @@ struct Items {
     float carried(uint32_t who = 0) const { return heldKg({Place::Body, 0, who, 0, 0}); }
     Place root(Place place) const; // Outside every bag.
     bool onBody(Place place, uint32_t who = 0) const;
-    // Why this cannot go there, in Portuguese, or null.
+    // Why this cannot go there, in English, or null.
     const char *refuse(ItemId id, int count, Place to, Storage storage = {}) const;
     // Moves, splitting and joining stacks. Returns the item now in the new place.
     ItemId put(ItemId id, int count, Place to);

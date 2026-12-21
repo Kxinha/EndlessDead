@@ -11,8 +11,8 @@ struct Pointer {
     float wheel = 0;
     static Pointer read();
 };
-// "0.3s 300,200; 0.1s 300,200 esq; 0.5s 700,300 esq": time, where it arrives in a straight line,
-// and optional words: esq, dir, ctrl, shift, roda+ or roda-.
+// "0.3s 300,200; 0.1s 300,200 left; 0.5s 700,300 left": time, where it arrives in a straight line,
+// and optional words: left, right, ctrl, shift, wheel+ or wheel-.
 struct PointerScript {
     struct Leg {
         float seconds, x, y, wheel;

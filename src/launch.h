@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-// Command line for tests, see "--ajuda". Without arguments the game starts normally.
+// Command line for tests, see "--help". Without arguments the game starts normally.
 struct Launch {
     bool active = false, stop = false; // stop: leave now with the code below.
     int code = 0;
@@ -20,21 +20,21 @@ struct Launch {
     float seconds = 60;
     float scroll = 0; // Of a settings tab taller than the window.
     int width = 1280, height = 720, photos = 1;
-    std::string photo, record, dev, screen = "jogo", search;
+    std::string photo, record, dev, screen = "game", search;
     std::vector<std::string> settings; // "key=value" pairs.
     Health health; // Wounds to begin with.
     Condition condition;
     Skills skills;
     Route route;
     PointerScript pointer; // Mouse of the photos of the inventory.
-    Character character{"padrao", "", {}, {}};
+    Character character{"default", "", {}, {}};
     std::string assets = "assets";
     std::string scene, sceneFile; // Text and where it came from.
 
     Launch(int count, char **args);
     // Photos use the default options, never the player's file, so they are repeatable.
     void applySettings(Options &options);
-    // Reads the scene and the character. Call from the game folder. Only an explicit --cena can stop the game.
+    // Reads the scene and the character. Call from the game folder. Only an explicit --scene can stop the game.
     void loadScene();
     // Runs without a window and prints a log. Returns the exit code.
     int simulate();

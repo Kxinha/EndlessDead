@@ -64,26 +64,26 @@ struct Line {
 };
 const char *footState(const Player &p) {
     if (p.stepping < 0)
-        return "os dois no chão";
-    return p.stepping == 0 ? "direito no ar" : "esquerdo no ar";
+        return "both planted";
+    return p.stepping == 0 ? "right raised" : "left raised";
 }
 const char *moveState(const Player &p, bool sprinting) {
     if (p.action)
-        return actionTable[p.action].whole ? "pegando algo" : "acenando";
+        return actionTable[p.action].whole ? "reaching" : "waving";
     if (p.posture[Standing] < .5f)
-        return p.speed < .05f ? "agachado" : "andando agachado";
+        return p.speed < .05f ? "crouching" : "crouch walking";
     if (p.fastPivot)
-        return "girando no lugar";
+        return "turning in place";
     if (p.speed < .05f)
-        return p.ready > .5f ? "em guarda" : "parado";
+        return p.ready > .5f ? "guarding" : "idle";
     // Slowing down: acceleration points against the movement.
     if ((p.accelX * p.vx + p.accelZ * p.vz) / p.speed < -1)
-        return "freando";
+        return "braking";
     if (p.ready > .5f)
-        return "andando em guarda";
+        return "walking in guard";
     if (p.run > .5f || sprinting)
-        return "correndo";
-    return "andando";
+        return "running";
+    return "walking";
 }
 int floorDiv(float v, float size) { return int(floorf(v / size)); }
 } // namespace
@@ -149,54 +149,54 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
     auto known = [](double v) { return v >= 0; };
 
     if (o.showFps || o.showFrame) {
-        title("DESEMPENHO");
+        title("PERFORMANCE");
         if (o.showFps)
-            line("FPS", "%d   média %.0f   1%% baixo %.0f", GetFPS(), average, low);
+            line("FPS", "%d   avg %.0f   1%% low %.0f", GetFPS(), average, low);
         if (o.showFrame)
-            line("Quadro", "%.2f ms   mín %.2f   máx %.2f", frame, fastest, slowest);
+            line("Frame", "%.2f ms   min %.2f   max %.2f", frame, fastest, slowest);
     }
     if (room && o.showPlayer) {
         const Player &p = room->player;
-        title("PERSONAGEM");
-        line("Posição", "x %.2f   z %.2f m", p.x, p.z);
-        line("Velocidade", "%.2f m/s   x %.2f   z %.2f", p.speed, p.vx, p.vz);
-        line("Atributos", "%.2f m   andar %.2f   correr %.2f m/s", p.scale * modelHeight, p.stats.walk,
+        title("CHARACTER");
+        line("Position", "x %.2f   z %.2f m", p.x, p.z);
+        line("Speed", "%.2f m/s   x %.2f   z %.2f", p.speed, p.vx, p.vz);
+        line("Stats", "%.2f m   walk %.2f   run %.2f m/s", p.scale * modelHeight, p.stats.walk,
              p.stats.run);
-        line("Aceleração", "%.2f m/s²", hypotf(p.accelX, p.accelZ));
+        line("Acceleration", "%.2f m/s²", hypotf(p.accelX, p.accelZ));
         float degrees = fmodf(p.angle * 57.29578f + 360, 360);
-        line("Direção", "%.0f°   giro %.0f°/s", degrees, p.turnVelocity * 57.29578f + 0.f);
-        line("Estado", "%s", moveState(p, room->sprinting));
-        line("Pés", "%s", footState(p));
-        line("Tempo", "%.1f s de jogo", p.time);
+        line("Heading", "%.0f°   turn %.0f°/s", degrees, p.turnVelocity * 57.29578f + 0.f);
+        line("State", "%s", moveState(p, room->sprinting));
+        line("Feet", "%s", footState(p));
+        line("Time", "%.1f s in game", p.time);
     }
     if (room && o.showWorld) {
         const Player &p = room->player;
-        title("MUNDO");
+        title("WORLD");
         int tx = floorDiv(p.x, World::tile), tz = floorDiv(p.z, World::tile);
-        line("Chunk", "%d, %d   (%zu carregados)", floorDiv(p.x, World::span), floorDiv(p.z, World::span),
+        line("Chunk", "%d, %d   (%zu loaded)", floorDiv(p.x, World::span), floorDiv(p.z, World::span),
              room->world.countChunks());
-        line("Tile", "%d, %d   piso %d", tx, tz, int(room->world.tileAt(tx, tz)));
-        line("Objetos", "%zu no mundo   %zu na tela", room->world.countObjects(), room->visible.size());
-        line("Câmera", "x %.2f   z %.2f   zoom %.2fx", room->cameraX, room->cameraZ, room->zoom);
+        line("Tile", "%d, %d   floor %d", tx, tz, int(room->world.tileAt(tx, tz)));
+        line("Objects", "%zu in world   %zu on screen", room->world.countObjects(), room->visible.size());
+        line("Camera", "x %.2f   z %.2f   zoom %.2fx", room->cameraX, room->cameraZ, room->zoom);
     }
     if (o.showRender) {
-        const char *modes[] = {"janela", "sem bordas", "tela cheia"};
+        const char *modes[] = {"windowed", "borderless", "fullscreen"};
         title("RENDER");
-        line("Tela", "%d x %d   %s", GetScreenWidth(), GetScreenHeight(), modes[o.mode]);
+        line("Display", "%d x %d   %s", GetScreenWidth(), GetScreenHeight(), modes[o.mode]);
         if (caps[o.cap])
-            line("Sincronia", "VSync %s   limite %d FPS   MSAA %s", o.vsync ? "ligado" : "desligado", caps[o.cap],
-                 o.msaa ? "4x" : "desligado");
+            line("Sync", "VSync %s   cap %d FPS   MSAA %s", o.vsync ? "on" : "off", caps[o.cap],
+                 o.msaa ? "4x" : "off");
         else
-            line("Sincronia", "VSync %s   sem limite   MSAA %s", o.vsync ? "ligado" : "desligado",
-                 o.msaa ? "4x" : "desligado");
+            line("Sync", "VSync %s   uncapped   MSAA %s", o.vsync ? "on" : "off",
+                 o.msaa ? "4x" : "off");
         if (!glVersion.empty())
             line("OpenGL", "%s", glVersion.c_str());
-        line("Versão", "EndlessDead 0.4   Raylib %s", RAYLIB_VERSION);
+        line("Version", "EndlessDead 0.4   Raylib %s", RAYLIB_VERSION);
         int up = int(GetTime());
-        line("Sessão", "%d:%02d:%02d aberto", up / 3600, up / 60 % 60, up % 60);
+        line("Session", "%d:%02d:%02d elapsed", up / 3600, up / 60 % 60, up % 60);
     }
     if (wanted || o.showRam) {
-        title("COMPUTADOR");
+        title("HARDWARE");
         if (o.showNames) {
             if (hw.cpuName[0])
                 line("CPU", "%s", hw.cpuName);
@@ -205,7 +205,7 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
         }
         if (o.showCpu) {
             if (!known(hw.cpu))
-                line("CPU uso", "lendo...");
+                line("CPU usage", "reading...");
             else {
                 char extra[64] = "";
                 int n = 0;
@@ -213,10 +213,10 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
                     n += snprintf(extra + n, sizeof extra - n, "   %.2f GHz", hw.ghz);
                 if (known(hw.cpuTemp))
                     snprintf(extra + n, sizeof extra - n, "   %.0f °C", hw.cpuTemp);
-                line("CPU uso", "%.0f%%%s", hw.cpu, extra);
+                line("CPU usage", "%.0f%%%s", hw.cpu, extra);
             }
             if (known(hw.game))
-                line("CPU jogo", "%.1f%%", hw.game);
+                line("Game CPU", "%.1f%%", hw.game);
         }
         if (o.showCores && hw.cores) {
             // Eight cores per line, as plain numbers.
@@ -228,7 +228,7 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
                                   hw.core[c] < 0 ? 0.f : hw.core[c]);
                 char name[16];
                 snprintf(name, sizeof name, "%d-%d", first, std::min(first + 8, hw.cores) - 1);
-                line(first ? "" : "Núcleos %", "%s   (%s)", text, name);
+                line(first ? "" : "Cores %", "%s   (%s)", text, name);
             }
         }
         if (o.showGpu) {
@@ -242,20 +242,20 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
                 n += snprintf(text + n, sizeof text - n, "%s%.0f MHz", n ? "   " : "", hw.gpuMHz);
             if (known(hw.gpuWatts))
                 n += snprintf(text + n, sizeof text - n, "%s%.0f W", n ? "   " : "", hw.gpuWatts);
-            line("GPU uso", "%s", n ? text : "N/D");
+            line("GPU usage", "%s", n ? text : "N/A");
         }
         if (o.showVram) {
             if (!known(hw.vramUsed) || hw.vramTotal <= 0)
-                line("VRAM", "N/D");
+                line("VRAM", "N/A");
             else if (known(hw.vramGame))
-                line("VRAM", "%.0f / %.0f MiB   jogo %.0f MiB", hw.vramUsed, hw.vramTotal, hw.vramGame);
+                line("VRAM", "%.0f / %.0f MiB   game %.0f MiB", hw.vramUsed, hw.vramTotal, hw.vramGame);
             else
                 line("VRAM", "%.0f / %.0f MiB", hw.vramUsed, hw.vramTotal);
         }
         if (o.showRam)
-            line("RAM jogo", memory < 0 ? "N/D" : "%.1f MiB", memory);
+            line("Game RAM", memory < 0 ? "N/A" : "%.1f MiB", memory);
         if (o.showSysRam)
-            line("RAM PC", hw.ramTotal <= 0 ? "N/D" : "%.1f / %.1f GiB", hw.ramUsed / 1024, hw.ramTotal / 1024);
+            line("System RAM", hw.ramTotal <= 0 ? "N/A" : "%.1f / %.1f GiB", hw.ramUsed / 1024, hw.ramTotal / 1024);
     }
     if (!count)
         return;

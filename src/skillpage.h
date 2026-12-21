@@ -5,7 +5,7 @@
 // sections and, after them, the XP of the level being learned.
 struct SkillPage {
     void draw(Skills &skills, const Canvas &c, const Pointer &mouse, Rectangle area, float scale);
-    static const char *hint() { return "Teste: clique numa barra muda o nível. Botão direito liga livro, depois revista, depois nenhum"; }
+    static const char *hint() { return "Test mode · Click a bar to set the level. Right-click to cycle through study bonuses."; }
 
   private:
     float scroll = 0;

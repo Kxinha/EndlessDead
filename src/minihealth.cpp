@@ -6,7 +6,7 @@ constexpr float pinSize = 18;
 Rectangle boxOf(const Options &o) { return {float(o.healthX), float(o.healthY), miniHealthW, miniHealthH}; }
 } // namespace
 
-bool MiniHealth::input(Options &o, const Pointer &mouse, bool enabled) {
+bool MiniHealth::input(Options &o, const Pointer &mouse, bool enabled, Rectangle inventory) {
     const float scale = canvasScale(o), width = GetScreenWidth() / scale, height = GetScreenHeight() / scale;
     const Vector2 at{mouse.at.x / scale, mouse.at.y / scale};
     const bool corner = o.healthX < 0; // Never moved: stays in the corner whatever the screen is.
@@ -23,7 +23,8 @@ bool MiniHealth::input(Options &o, const Pointer &mouse, bool enabled) {
     o.healthX = std::clamp(o.healthX, 0, std::max(0, int(width - miniHealthW)));
     o.healthY = std::clamp(o.healthY, 0, std::max(0, int(height - miniHealthH)));
     const Rectangle box = boxOf(o);
-    inside = enabled && CheckCollisionPointRec(at, box);
+    hidden = !held && CheckCollisionRecs(inventory, box);
+    inside = enabled && !hidden && CheckCollisionPointRec(at, box);
     overPin = inside && CheckCollisionPointRec(at, {box.x + box.width - pinSize, box.y, pinSize, pinSize});
     if (inside && mouse.pressed) {
         if (overPin)
@@ -37,12 +38,13 @@ bool MiniHealth::input(Options &o, const Pointer &mouse, bool enabled) {
         chosen = !moving && inside;
         save = save || moving;
         held = moving = false;
-    } else if (corner && !moving)
+    }
+    if (corner && !moving && !save)
         o.healthX = -1;
     return save;
 }
 void MiniHealth::draw(const Simulation &game, const Options &o) {
-    if (!o.healthShown)
+    if (!o.healthShown || hidden)
         return;
     anatomy.prepare();
     const float scale = canvasScale(o), line = std::max(1.f, 1 / scale);

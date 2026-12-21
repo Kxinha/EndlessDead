@@ -66,11 +66,15 @@ bool StatusHud::move(Window &w, int &x, int &y, int &pinned, Rectangle box, bool
     }
     return save;
 }
-bool StatusHud::input(const Simulation &game, Options &o, const Pointer &mouse, bool enabled) {
+bool StatusHud::input(const Simulation &game, Options &o, const Pointer &mouse, bool enabled, Rectangle inventory) {
     const float scale = canvasScale(o), width = GetScreenWidth() / scale, height = GetScreenHeight() / scale;
     at = {mouse.at.x / scale, mouse.at.y / scale};
     chosen = false;
     choose(game, o);
+    if (!bars.held && CheckCollisionRecs(inventory, barsBox(o)))
+        barCount = 0;
+    if (!moods.held && CheckCollisionRecs(inventory, moodsBox(o)))
+        moodCount = 0;
     bool save = move(bars, o.barsX, o.barsY, o.barsPinned, barsBox(o), true, at, mouse, enabled && barCount);
     save |= move(moods, o.moodsX, o.moodsY, o.moodsPinned, moodsBox(o), false, at, mouse, enabled && moodCount && !bars.held);
     // Kept on the screen, whatever its size.

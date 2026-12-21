@@ -3,7 +3,7 @@
 #include <map>
 #include <memory>
 
-// One line of assets/personagens.txt and the lines below it.
+// One line of assets/characters.txt and the lines below it.
 struct Character {
     std::string name, file; // Without a file it uses the built-in body.
     Stats stats;
@@ -15,7 +15,7 @@ std::string readCharacters(const std::string &text, std::vector<Character> &out)
 // Loads each body once, however many characters use it.
 struct Cast {
     std::vector<Character> characters;
-    std::string open(const std::string &folder); // Where personagens.txt and the models are.
+    std::string open(const std::string &folder); // Where characters.txt and the models are.
     // Null when there is no such character.
     const Character *find(const std::string &name) const;
     // Changes the look of an avatar. On error it keeps the previous one and returns the reason.

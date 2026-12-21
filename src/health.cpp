@@ -2,21 +2,19 @@
 #include <algorithm>
 #include <cstring>
 
-#define MALE(name) name " direito", name " esquerdo"
-#define FEMALE(name) name " direita", name " esquerda"
-static const char *const parts[] = {"Cabeça", "Pescoço", "Peito", "Abdômen", "Quadril", MALE("Braço"), MALE("Antebraço"),
-                                    FEMALE("Mão"), FEMALE("Coxa"), FEMALE("Canela"), MALE("Pé")};
+#define PAIR(name) "Right " name, "Left " name
+static const char *const parts[] = {"Head", "Neck", "Chest", "Abdomen", "Hips", PAIR("upper arm"), PAIR("forearm"),
+                                    PAIR("hand"), PAIR("thigh"), PAIR("shin"), PAIR("foot")};
 static const char *const bones[] = {
-    "Crânio", "Mandíbula", "Coluna cervical", "Coluna torácica", "Coluna lombar", "Esterno", "Bacia",
-    FEMALE("Clavícula"), FEMALE("Escápula"), MALE("Úmero"), MALE("Rádio"), FEMALE("Ulna"),
-    "Ossos da mão direita", "Ossos da mão esquerda", MALE("Fêmur"), FEMALE("Patela"), FEMALE("Tíbia"), FEMALE("Fíbula"), MALE("Ossos do pé"),
-    FEMALE("1ª costela"), FEMALE("2ª costela"), FEMALE("3ª costela"), FEMALE("4ª costela"),
-    FEMALE("5ª costela"), FEMALE("6ª costela"), FEMALE("7ª costela"), FEMALE("8ª costela"),
-    FEMALE("9ª costela"), FEMALE("10ª costela"), FEMALE("11ª costela"), FEMALE("12ª costela")};
-static const char *const organs[] = {"Cérebro", "Traqueia", "Coração", "Fígado", "Estômago", "Baço", "Intestino delgado",
-                                     "Intestino grosso", "Bexiga", MALE("Pulmão"), MALE("Rim")};
-#undef MALE
-#undef FEMALE
+    "Skull", "Jaw", "Cervical spine", "Thoracic spine", "Lumbar spine", "Sternum", "Pelvis",
+    PAIR("clavicle"), PAIR("scapula"), PAIR("humerus"), PAIR("radius"), PAIR("ulna"),
+    "Right hand bones", "Left hand bones", PAIR("femur"), PAIR("kneecap"), PAIR("tibia"), PAIR("fibula"), PAIR("foot bones"),
+    PAIR("rib 1"), PAIR("rib 2"), PAIR("rib 3"), PAIR("rib 4"),
+    PAIR("rib 5"), PAIR("rib 6"), PAIR("rib 7"), PAIR("rib 8"),
+    PAIR("rib 9"), PAIR("rib 10"), PAIR("rib 11"), PAIR("rib 12")};
+static const char *const organs[] = {"Brain", "Trachea", "Heart", "Liver", "Stomach", "Spleen", "Small intestine",
+                                     "Large intestine", "Bladder", PAIR("lung"), PAIR("kidney")};
+#undef PAIR
 static_assert(sizeof parts / sizeof *parts == part::Count && sizeof bones / sizeof *bones == bone::Count &&
               sizeof organs / sizeof *organs == organ::Count, "one name per place");
 
@@ -70,9 +68,9 @@ int partOf(Layer layer, int place) {
     return place >= bone::Rib || pair < 2 ? part::Chest : pairs[pair] + (place - bone::Clavicle) % 2;
 }
 const char *woundName(Layer layer) {
-    return layer == SkinLayer ? "Ferida" : layer == BoneLayer ? "Osso quebrado" : "Órgão danificado";
+    return layer == SkinLayer ? "Wound" : layer == BoneLayer ? "Fracture" : "Organ damage";
 }
-const char *severityName(float s) { return s < .3f ? "Leve" : s < .55f ? "Moderado" : s < .8f ? "Grave" : "Crítico"; }
+const char *severityName(float s) { return s < .3f ? "Mild" : s < .55f ? "Moderate" : s < .8f ? "Severe" : "Critical"; }
 bool findPlace(const char *name, Layer &layer, int &place) {
     for (int l = 0; l < Layers; l++)
         for (int i = 0; i < placeCount(Layer(l)); i++)

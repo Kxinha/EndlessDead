@@ -6,7 +6,7 @@
 // Input of one simulation step, already independent of keyboard, mouse and screen.
 struct Command {
     float x = 0, z = 0; // Movement keys: -1, 0 or 1.
-    float aim = 0;      // Degrees: 0 down, 90 right, 180 up, 270 left on screen.
+    float aim = 0;      // Degrees: 0 along +Z, 90 along +X, 180 along -Z, 270 along -X.
     bool run = false;
     Stance stance = Standing;
     int action = NoAction;
@@ -16,10 +16,10 @@ struct Command {
                                                   stance == o.stance && action == o.action && reach == o.reach && ready == o.ready; }
 };
 // A recorded or handwritten walk, the same every time it runs. One item per line or ";":
-//   inicio -3.5 0 90       start in metres and where to look (optional)
-//   1.5s sd 200 correr     time, keys ("-" for none), aim in degrees, with @metres for a near point
+//   start -3.5 0 90       start in metres and where to look (optional)
+//   1.5s sd 200 run     time, keys ("-" for none), aim in degrees, with @metres for a near point
 //                          (200@1.5), and optional words:
-//                          correr, guarda (combat stance), a stance (agachado) or an action (acenar)
+//                          run, guard (combat stance), a stance (crouch) or an action (wave)
 // Time without "s" counts simulation steps of 1/120 s.
 struct Route {
     struct Leg {

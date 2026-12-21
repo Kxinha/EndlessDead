@@ -207,10 +207,10 @@ const Clip *Body::clip(const std::string &name) const {
 void Body::init() {
     if (points.empty()) {
         faces = geometry();
-        tints = {{"pele", {182, 182, 182, 255}},
-                 {"camisa", {150, 150, 150, 255}},
-                 {"calca", {111, 111, 111, 255}},
-                 {"botas", {65, 65, 65, 255}}};
+        tints = {{"skin", {182, 182, 182, 255}},
+                 {"shirt", {150, 150, 150, 255}},
+                 {"pants", {111, 111, 111, 255}},
+                 {"boots", {65, 65, 65, 255}}};
     }
     material = LoadMaterialDefault();
     if (image.data) {

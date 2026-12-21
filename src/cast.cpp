@@ -7,29 +7,29 @@ std::string readCharacters(const std::string &text, std::vector<Character> &out)
     std::istringstream lines(text);
     std::string line;
     for (int number = 1; std::getline(lines, line); number++) {
-        auto fail = [&](const std::string &why) { return "linha " + std::to_string(number) + ": " + why; };
+        auto fail = [&](const std::string &why) { return "line " + std::to_string(number) + ": " + why; };
         std::istringstream in(line.substr(0, line.find('#')));
         std::string word, extra;
         if (!(in >> word))
             continue;
-        if (word == "personagem") {
+        if (word == "character") {
             Character c;
             if (!(in >> c.name))
-                return fail("use personagem NOME [ARQUIVO.glb]");
+                return fail("use character NAME [FILE.glb]");
             in >> c.file;
             if (c.file.find_first_of("/\\") != std::string::npos)
-                return fail("o modelo precisa ficar em assets/");
+                return fail("model must be in assets/");
             for (auto &other : list)
                 if (other.name == c.name)
-                    return fail("personagem repetido: " + c.name);
+                    return fail("duplicate character: " + c.name);
             list.push_back(c);
         } else if (list.empty())
-            return fail("comece com personagem NOME");
-        else if (word == "cor") {
+            return fail("start with character NAME");
+        else if (word == "color") {
             Tint t;
             int r, g, b;
             if (!(in >> t.name >> r >> g >> b) || std::min({r, g, b}) < 0 || std::max({r, g, b}) > 255)
-                return fail("use cor PARTE R G B, de 0 a 255");
+                return fail("use color PART R G B, from 0 to 255");
             t.color = {(unsigned char)r, (unsigned char)g, (unsigned char)b, 255};
             list.back().colors.push_back(t);
         } else {
@@ -42,25 +42,25 @@ std::string readCharacters(const std::string &text, std::vector<Character> &out)
                         known = true;
                     }
             if (!known)
-                return fail("atributo desconhecido ou fora do limite: " + word);
+                return fail("unknown or out-of-range stat: " + word);
         }
         in.clear();
         if (in >> extra)
-            return fail("sobrou '" + extra + "'");
+            return fail("unexpected '" + extra + "'");
     }
     if (list.empty())
-        return "nenhum personagem";
+        return "no characters";
     out = std::move(list);
     return {};
 }
 std::string Cast::open(const std::string &where) {
     folder = where;
     shared = {};
-    std::string text, error = readText(folder + "/personagens.txt", text) ? readCharacters(text, characters) : "não abriu";
+    std::string text, error = readText(folder + "/characters.txt", text) ? readCharacters(text, characters) : "could not open file";
     if (characters.empty())
-        characters.push_back({"padrao", "", {}, {}});
+        characters.push_back({"default", "", {}, {}});
     if (!error.empty())
-        return "personagens.txt: " + error;
+        return "characters.txt: " + error;
     error = shared.loadClips(folder + "/animacoes.glb");
     return error.empty() ? error : "animacoes.glb: " + error;
 }
@@ -86,7 +86,7 @@ std::string Cast::dress(Avatar &avatar, const Character &who) {
     std::string error;
     for (auto &t : who.colors)
         if (!avatar.paint(t.name, t.color))
-            error = who.name + ": o modelo não tem a parte " + t.name;
+            error = who.name + ": model has no part named " + t.name;
     return error;
 }
 void Cast::close() {

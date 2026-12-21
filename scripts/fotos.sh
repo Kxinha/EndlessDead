@@ -14,7 +14,7 @@ grep -v '^#' tests/fotos.txt | grep . >build-64/lista
 export GAME=build-64/EndlessDead OUT=$new LP_NUM_THREADS=2
 xvfb-run -a -s "-screen 0 4096x4096x24" sh -c 'tr "\n" "\0" <build-64/lista | xargs -0 -P 5 -I{} sh -c '\''
     eval "set -- $1"; name=$1; shift
-    "$GAME" --foto "$OUT/$name.png" "$@" >"$OUT/$name.log" 2>&1 || { echo "FALHOU: $name"; cat "$OUT/$name.log"; exit 1; }
+    "$GAME" --photo "$OUT/$name.png" "$@" >"$OUT/$name.log" 2>&1 || { echo "FALHOU: $name"; cat "$OUT/$name.log"; exit 1; }
 '\'' _ {}'
 changed=0
 for f in $new/*.png; do

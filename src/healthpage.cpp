@@ -20,7 +20,7 @@ void HealthPage::drawBody(Simulation &game, const Canvas &c, const Anatomy &anat
 
     // The life.
     const float x = a.x + 10, w = a.width - 20, y = a.y + a.height - lifeH;
-    c.label("VIDA", x, y + 2, 16, c.accent);
+    c.label("LIFE", x, y + 2, 16, c.accent);
     rightLabel(c, TextFormat("%.0f%%", ceilf(health.life)), x + w, y + 2, 16, health.life < 35 ? warning : paper);
     lifeBar({x, y + 23, w, 13}, health.life, c.line);
 
@@ -78,8 +78,8 @@ void HealthPage::drawInsides(Simulation &game, const Canvas &c, const Anatomy &a
 void HealthPage::drawWounds(Simulation &game, const Canvas &c, const Pointer &mouse, Rectangle a, float scale) {
     Health &health = game.health;
     constexpr float rowH = 38;
-    c.label(TextFormat("FERIMENTOS (%d)", int(health.wounds.size())), a.x + 8, a.y + 3, 16, c.accent);
-    constexpr const char *names[] = {"Graves", "Leves", "Recentes"};
+    c.label(TextFormat("WOUNDS (%d)", int(health.wounds.size())), a.x + 8, a.y + 3, 16, c.accent);
+    constexpr const char *names[] = {"Severe", "Minor", "Recent"};
     float x = a.x + 8;
     for (int i = 0; i < 3; i++) {
         const float w = c.width(names[i], 15) + 14;
@@ -102,7 +102,7 @@ void HealthPage::drawWounds(Simulation &game, const Canvas &c, const Pointer &mo
         });
     const Rectangle list{a.x, a.y + 52, a.width, a.height - 52};
     if (order.empty())
-        fitted(c, "Nenhum ferimento", list.x + 10, list.y + 6, 17, list.width - 20, muted);
+        fitted(c, "No wounds", list.x + 10, list.y + 6, 17, list.width - 20, muted);
     const float total = rowH * float(order.size());
     const bool overList = c.hover(list.x, list.y, list.width, list.height);
     if (overList)
@@ -151,7 +151,7 @@ void HealthPage::draw(Simulation &game, const Canvas &c, const Anatomy &anatomy,
 void HealthPage::drawMenu(Health &health, const Canvas &c, const Pointer &mouse, float scale) {
     if (!menu)
         return;
-    constexpr const char *verbs[Layers] = {"Ferir: ", "Quebrar: ", "Danificar: "}, *title = "TESTE: CRIAR FERIMENTO";
+    constexpr const char *verbs[Layers] = {"Injure: ", "Break: ", "Damage: "}, *title = "TEST · ADD WOUND";
     constexpr float row = 28;
     float w = c.width(title, 14) + 24;
     int count = 1;

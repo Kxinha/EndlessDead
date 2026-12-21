@@ -6,8 +6,8 @@
 set -e
 [ $# -gt 0 ] || { sed -n '2,5s/^# //p' "$0"; exit 2; }
 cd "$(dirname "$0")/.."
-if [ "$1" != dentro ]; then
-    exec scripts/caixa.sh sh scripts/foto.sh dentro "$@"
+if [ "$1" != inside ]; then
+    exec scripts/caixa.sh sh scripts/foto.sh inside "$@"
 fi
 shift
 [ -f build-64/Makefile ] || cmake -S . -B build-64 -DCMAKE_BUILD_TYPE=Release >/dev/null

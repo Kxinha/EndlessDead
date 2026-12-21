@@ -507,8 +507,13 @@ void Panels::drawHeld(const Simulation &game, const Canvas &c, const Options &o)
     if (why || left) {
         const char *text = why ? why : TextFormat("and %d more", left);
         float w = c.width(text, textSize) + 14;
-        DrawRectangleRec({mouse.at.x + 14, mouse.at.y - 26, w, 20}, {8, 8, 8, 240});
-        c.label(text, mouse.at.x + 21, mouse.at.y - 24, textSize, why ? warning : paper);
+        float x = mouse.at.x + 14, y = mouse.at.y - 26;
+        if (x + w > GetScreenWidth() / canvasScale(o))
+            x = std::max(0.f, mouse.at.x - w - 14);
+        if (y < 0)
+            y = mouse.at.y + 12;
+        DrawRectangleRec({x, y, w, 20}, {8, 8, 8, 240});
+        c.label(text, x + 7, y + 2, textSize, why ? warning : paper);
     }
 }
 void Panels::drawTip(const Simulation &game, const Canvas &c, float scale) const {

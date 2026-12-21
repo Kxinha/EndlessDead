@@ -18,7 +18,7 @@ BONES = ["pelvis", "spine", "head", "thigh.R", "shin.R", "foot.R", "arm.R", "for
          "shin.L", "foot.L", "arm.L", "forearm.L", "hand.R", "hand.L", "toe.R", "toe.L"]
 PARENT = {"spine": "pelvis", "head": "spine", "thigh": "pelvis", "shin": "thigh", "foot": "shin",
           "toe": "foot", "arm": "spine", "forearm": "arm", "hand": "forearm"}
-PARTS = ["pele", "camisa", "calca", "botas", "cabelo"]
+PARTS = ["skin", "shirt", "pants", "boots", "hair"]
 GRAY = [(182,) * 3, (150,) * 3, (111,) * 3, (65,) * 3, (60,) * 3]
 # Start and end of each bone. Paired ones are for the left side.
 JOINTS = {"pelvis": ((0, .937, 0), (0, 1.10, 0)), "spine": ((0, 1.10, 0), (0, 1.437, 0)),
@@ -145,7 +145,7 @@ def hair(points, faces):
 
 def paint(size=256):
     """One image for the whole character: front on the left half, back on the right half."""
-    image = bpy.data.images.new("mulher", size, size * 2)
+    image = bpy.data.images.new("woman", size, size * 2)
     pixels = []
     skin, shirt, pants, boots, dark = (.84, .62, .50), (.42, .16, .17), (.17, .21, .30), (.12, .09, .08), (.16, .09, .06)
     for row in range(size * 2):
@@ -281,7 +281,7 @@ def turn(pitch=0, roll=0, yaw=0):
 
 def wave(rig):
     """The right arm goes up and waves. The left one never moves, so it keeps walking."""
-    poser = Poser(rig, "acenar")
+    poser = Poser(rig, "wave")
     # A hanging arm goes up by the side when its lower end rolls out.
     up = lambda swing: {"arm.R": turn(roll=0) @ Quaternion((0, 1, 0), radians(115)),
                         "forearm.R": Quaternion((0, 1, 0), radians(172 + swing)),
@@ -294,7 +294,7 @@ def wave(rig):
 
 def pick_up(rig):
     """Whole body: folds the knees, reaches the floor with the right hand and comes back."""
-    poser = Poser(rig, "pegar")
+    poser = Poser(rig, "pickup")
     poser.key(0, {})
     hip, knee, ankle = (Vector(JOINTS["thigh"][0]), Vector(JOINTS["shin"][0]), Vector(JOINTS["foot"][0]))
     a, b = (knee - hip).length, (ankle - knee).length
@@ -326,11 +326,11 @@ def pick_up(rig):
 points, faces = read_body(sys.argv[sys.argv.index("--") + 1])
 
 clear()
-body(list(points), list(faces), armature(None), "corpo", None, None)
+body(list(points), list(faces), armature(None), "body", None, None)
 export("modelos/base.glb")
 
 clear()
-body(list(points), list(faces), armature(female), "mulher", paint(), female)
+body(list(points), list(faces), armature(female), "woman", paint(), female)
 export("assets/mulher.glb")
 
 clear()

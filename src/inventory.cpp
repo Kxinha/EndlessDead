@@ -814,7 +814,7 @@ void Inventory::drawFooter(Simulation &game, const Canvas &c, Rectangle a) {
         fitted(c, "Drag to move · Ctrl+click to select multiple · Shift+click to transfer · Right-click for options", x, y, 16, room, muted);
 }
 // What is being carried by the mouse, and whether it may be dropped here.
-void Inventory::drawDrag(Simulation &game, const Canvas &c) {
+void Inventory::drawDrag(Simulation &game, const Canvas &c, float scale) {
     const Items &items = game.items;
     Carrier &me = game.carrier;
     ItemId first = pressedQuick >= 0 ? me.quick[pressedQuick] : selection.items.empty() ? 0 : selection.items[0];
@@ -843,6 +843,10 @@ void Inventory::drawDrag(Simulation &game, const Canvas &c) {
     if (why)
         snprintf(line + n, sizeof line - n, ": %s", why);
     float w = c.width(line, 17) + 46, x = mouse.at.x + 14, y = mouse.at.y + 12;
+    if (x + w > GetScreenWidth() / scale)
+        x = std::max(0.f, mouse.at.x - w - 14);
+    if (y + 27 > GetScreenHeight() / scale)
+        y = std::max(0.f, mouse.at.y - 39);
     DrawRectangleRec({x, y, w, 27}, {8, 8, 8, 240});
     DrawRectangleLinesEx({x, y, w, 27}, c.line, why ? warning : c.accent);
     drawIcon(item->type, x + 7, y + 2, 23);
@@ -999,7 +1003,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
     if (open && taken)
         health.drawMenu(game.health, c, mouse, scale);
     if (open && dragging)
-        drawDrag(game, c);
+        drawDrag(game, c, scale);
     if (open && mouse.released)
         release(game);
     EndMode2D();

@@ -11,6 +11,7 @@ std::string Route::parse(const std::string &text) {
     for (char &c : clean)
         if (c == ';')
             c = '\n';
+    int total = steps();
     std::istringstream lines(clean);
     std::string line;
     for (int number = 1; std::getline(lines, line); number++) {
@@ -20,7 +21,7 @@ std::string Route::parse(const std::string &text) {
         if (!(in >> first))
             continue;
         if (first == "start") {
-            if (!(in >> x >> z >> aim))
+            if (!(in >> x >> z >> aim) || in >> last)
                 return fail("use start X Z AIM");
             placed = true;
             continue;
@@ -63,8 +64,10 @@ std::string Route::parse(const std::string &text) {
             if (!known)
                 return fail("unknown word '" + last + "'");
         }
-        if (item.steps > 0)
-            legs.push_back(item);
+        if (item.steps < 1 || item.steps > 120000000 - total)
+            return fail("route needs at least one step per leg and at most 1000000 seconds in total");
+        total += item.steps;
+        legs.push_back(item);
     }
     return {};
 }

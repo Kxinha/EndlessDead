@@ -4,10 +4,12 @@ Vai desenvolver, com ou sem IA? Comece por [AGENTS.md](AGENTS.md).
 
 No Linux, execute ./Jogar.sh ou abra bin/EndlessDead64. Em Linux x86 de 32 bits, use bin/EndlessDead32. No Windows de 64 bits, abra bin/EndlessDead64.exe (testado no Windows 11 em máquina virtual, menu e atualização). Ao copiar o jogo, leve junto a pasta bin/assets. A pasta do executável deve permitir gravar settings.ini. Remover esse arquivo restaura os padrões.
 
-Abra **Jogar** e escolha um mapa com o mouse ou com as setas e Enter.
+O jogo e os comandos de teste estão em inglês. Para adaptar cenas ou trajetos antigos, consulte `assets/debug.txt`, `assets/characters.txt`, `modelos/conferir.txt` e `--help`.
+
+Abra **Play** e escolha um mapa com o mouse ou com as setas e Enter.
 
 - **Empty Tiles** mantém a sala de testes original com a coluna, o armário e os itens.
-- **Casa** começa na sala de estar. Explore a cozinha e a sala de jantar, o quarto, o banheiro e o jardim. No canto da sala, a escada leva à lavanderia, à oficina e à despensa no porão. Use **E** perto de uma porta para abrir ou fechar. Afaste-se do vão para fechar. Na escada, use **E** para descer ou subir. As janelas deixam ver o outro lado, mas bloqueiam a passagem e o alcance das mãos.
+- **House** começa no caminho do jardim, em frente à porta. Explore a cozinha e a sala de jantar, o quarto, o banheiro e o jardim. No canto da sala, a escada leva à lavanderia, à oficina e à despensa no porão. Use **E** perto de uma porta para abrir ou fechar. Afaste-se do vão para fechar. Na escada, use **E** para descer ou subir. As janelas deixam ver o outro lado, mas bloqueiam a passagem e o alcance das mãos.
 
 A câmera olha na diagonal, do canto sudeste, 30° acima do chão. W anda para o alto da tela, S para baixo, A e D para os lados. Paredes e móveis entre você e a câmera abaixam sozinhos para não esconder o personagem nem o chão que ele vê.
 
@@ -15,7 +17,7 @@ Tudo segue uma grade de 10 cm (`src/grid.h`), com tiles de piso de 50 cm e chunk
 
 Cada andar lembra o que você já viu. Você leva seus itens ao mudar de andar. Voltar ao menu e escolher o mesmo mapa retoma a partida. Trocar de mapa ou sair do jogo descarta a partida atual.
 
-Use **WASD** para se mover, **Shift** para correr e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. Segurar o **botão direito** põe em postura de combate: guarda alta, corpo voltado para o mouse, passo mais lento e sem correr. **C** agacha, **G** acena, **E** longe das portas e escadas faz o gesto de pegar e **P** troca de personagem, para teste. Os **painéis no topo** da tela mostram seus itens e o que há em volta, **I** os esconde, **Tab** abre o inventário completo e **1 a 9 e 0** usam a barra rápida. **Esc** fecha o inventário ou volta ao menu. Para fechar, escolha **Sair** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
+Use **WASD** para se mover, **Shift** para correr e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. Segurar o **botão direito** põe em postura de combate: guarda alta, corpo voltado para o mouse, passo mais lento e sem correr. **C** agacha, **G** acena, **E** longe das portas e escadas faz o gesto de pegar e **P** troca de personagem, para teste. Os **painéis no topo** da tela mostram seus itens e o que há em volta, **I** os esconde, **Tab** abre o inventário completo e **1 a 9 e 0** usam a barra rápida. **Esc** fecha o inventário ou volta ao menu. Para fechar, escolha **Quit** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
 
 O campo de visão horizontal tem 190° e parte da posição dos olhos projetada no piso. Em repouso, uma meia-volta de 180° termina em cerca de 0,50 s, incluindo o reposicionamento dos pés.
 
@@ -62,7 +64,7 @@ O botão do boneco reúne o que está no corpo, nas mãos e nos bolsos. Bolsas e
 
 ### Janela completa
 
-**Tab** abre e fecha (a tecla muda em Configurações, Controles). A janela tem três colunas: o seu personagem com o que veste e a barra rápida, o que há em cada recipiente que você carrega e o que está ao alcance (móveis a 1,1 m, chão a 1,5 m). Dá para andar com ela aberta.
+**Tab** abre e fecha (a tecla muda em Settings, Controls). A janela tem três colunas: o seu personagem com o que veste e a barra rápida, o que há em cada recipiente que você carrega e o que está ao alcance (móveis a 1,1 m, chão a 1,5 m). Dá para andar com ela aberta.
 
 As **abas com ícones** em cima da sua lista escolhem o que ela mostra: tudo, só o seu inventário (o que está vestido, nas mãos e nos bolsos) ou só uma das bolsas equipadas, como mochila, pochete e cinto. A lista do que está perto tem as mesmas abas: tudo ao alcance, só o chão, cada móvel e cada bolsa no chão. O móvel da aba aparece contornado no cenário. Se as abas não couberem, role com a roda do mouse em cima delas ou use as setas. **Pegar tudo** pega o que a aba aberta mostra.
 
@@ -91,7 +93,7 @@ Cada item tem peso, volume e comprimento. O corpo leva até 45 kg ao todo. Cada 
 
 Na tela de saúde, o olhinho ao lado de cada barra e no canto de cada quadrado de efeito escolhe o que aparece nas duas janelinhas do jogo (barras finas sem nome, que aparece só com o mouse em cima, e efeitos; as duas movem, fixam e abrem a saúde com um clique). "Na tela, só as caídas" mostra só as barras que perderam a primeira secção. Em Configurações, HUD, dá para desligar cada janelinha (corpo, barras, efeitos) e mudar a opacidade do fundo e do desenho de cada uma. Rolando a aba para baixo, cada status pode ter a sua cor, que vale para a barra e para o efeito.
 
-**H** abre a tela de saúde. Ela também abre pela aba **Saúde**, em cima da janela do **Tab**, e com um clique na miniatura do corpo no canto superior direito. A miniatura pode ser arrastada e fixada com o alfinete, e segue o tamanho da HUD.
+**H** abre a tela de saúde. Ela também abre pela aba **Health**, em cima da janela do **Tab**, e com um clique na miniatura do corpo no canto superior direito. A miniatura pode ser arrastada e fixada com o alfinete, e segue o tamanho da HUD.
 
 - **Status**: 14 barras de 5 secções, em porcentagem (100% é sempre bom, então a Fome cheia é alguém alimentado). Abaixo de 80% aparece embaixo o quadrado do efeito, na cor da barra, com 1 a 4 traços de intensidade. Os mais graves vêm primeiro. O mouse mostra o nome, e a roda rola a coluna. Nada no jogo muda as barras ainda: para experimentar, clique numa delas.
 - **Corpo**: esqueleto com 53 ossos ou grupos de ossos e 13 órgãos, com os nomes ao passar o mouse. O osso quebrado ou o órgão danificado pisca com contorno vermelho. Embaixo fica a vida.
@@ -115,18 +117,18 @@ Os níveis ainda não mudam o personagem, e ainda não há livros para ler. Para
 
 ## Atualização
 
-O item **Atualizar** do menu compara os arquivos prontos de `bin/` na branch `main` do GitHub com os instalados, pelo hash do Git, e baixa só o que mudou: o executável do seu sistema e `bin/assets`. Cada arquivo é conferido antes de substituir o antigo. Depois aparece **Reiniciar o jogo**. Nada é instalado sem clique. A busca ao abrir o jogo pode ser desligada na aba Geral. No Linux o download usa `curl` (ou `wget`), no Windows o próprio sistema. Por isso, ao publicar uma mudança, recompile e envie os executáveis de `bin/`, senão ninguém recebe.
+O item **Check for updates** do menu compara os arquivos prontos de `bin/` na branch `main` do GitHub com os instalados, pelo hash do Git, e baixa só o que mudou: o executável do seu sistema e `bin/assets`. Cada arquivo é conferido antes de substituir o antigo. Clique em **Install update** e depois em **Restart game**. Nada é instalado sem clique. A busca ao abrir o jogo pode ser desligada na aba General. No Linux o download usa `curl` (ou `wget`), no Windows o próprio sistema. Por isso, ao publicar uma mudança, recompile e envie os executáveis de `bin/`, senão ninguém recebe.
 
 ## Configurações
 
-- **Geral**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, pausa ao perder o foco e busca de atualização ao abrir.
+- **General**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, pausa ao perder o foco e busca de atualização ao abrir.
 - **HUD**: cor do tema (qualquer cor, com prévia na hora, também no menu), tamanho da HUD (Small, Normal ou Large: inventários, barra rápida, menus do item e painel de desempenho) e opacidade do inventário.
-- **Vídeo**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
-- **Controles**: correr segurando ou alternando Shift, sensibilidade e direção da roda, teclas dos dois inventários, da saúde e das habilidades e lista de comandos. No modo alternado, parar encerra a corrida.
-- **Som**: quatro volumes guardados para a futura integração de áudio. Ainda não há reprodução.
-- **Debug**: painel em texto puro, sem cores nem gráficos, com FPS (média e 1% baixo), tempo de quadro (mínimo e máximo), personagem (posição, velocidade, aceleração, direção, estado, pés), mundo (chunk, tile, objetos, câmera), render (tela, VSync, OpenGL, versão, tempo aberto), uso total da CPU e só do jogo, clock médio e temperatura, uso de cada núcleo, uso, temperatura, clock e energia da GPU, VRAM, RAM do jogo e do computador, nomes da CPU e da GPU, posição e velocidade. Cada linha liga separada, e **F3** mostra ou esconde o painel inteiro em qualquer tela menos nas configurações. A leitura roda numa thread própria uma vez por segundo, então não pesa no quadro. GPU NVIDIA é lida pela NVML do driver (Linux e Windows), AMD e Intel pelo sysfs no Linux. O que o sistema não informa aparece como N/D.
+- **Video**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
+- **Controls**: correr segurando ou alternando Shift, sensibilidade e direção da roda, teclas dos dois inventários, da saúde e das habilidades e lista de comandos. No modo alternado, parar encerra a corrida.
+- **Sound**: quatro volumes guardados para a futura integração de áudio. Ainda não há reprodução.
+- **Debug**: painel em texto puro, sem cores nem gráficos, com FPS (média e 1% baixo), tempo de quadro (mínimo e máximo), personagem (posição, velocidade, aceleração, direção, estado, pés), mundo (chunk, tile, objetos, câmera), render (tela, VSync, OpenGL, versão, tempo aberto), uso total da CPU e só do jogo, clock médio e temperatura, uso de cada núcleo, uso, temperatura, clock e energia da GPU, VRAM, RAM do jogo e do computador, nomes da CPU e da GPU, posição e velocidade. Cada linha liga separada, e **F3** mostra ou esconde o painel inteiro em qualquer tela menos nas configurações. A leitura roda numa thread própria uma vez por segundo, então não pesa no quadro. GPU NVIDIA é lida pela NVML do driver (Linux e Windows), AMD e Intel pelo sysfs no Linux. O que o sistema não informa aparece como N/A.
 
-Os controles deslizantes aceitam arrastar, a roda do mouse e os botões − e +, que andam de 1 em 1. **Tab** troca de aba. **Aplicar** salva todas as abas, **OK** salva e fecha, **Cancelar** descarta. Ao mudar modo, monitor ou resolução, o jogo pede confirmação e volta à tela anterior em 15 s se ninguém confirmar. Só depois de **Manter** a mudança é salva.
+Os controles deslizantes aceitam arrastar, a roda do mouse e os botões − e +, que andam de 1 em 1. **Tab** troca de aba. **Apply** salva todas as abas, **OK** salva e fecha, **Cancel** descarta. Ao mudar modo, monitor ou resolução, o jogo pede confirmação e volta à tela anterior em 15 s se ninguém confirmar. Só depois de **Keep** a mudança é salva.
 
 `settings.ini` guarda uma opção por linha, no formato `chave = valor`. Valores fora do limite são corrigidos. O formato numérico antigo é convertido, menos o modo de tela e a resolução, que voltam ao padrão. Para criar uma opção, inclua o campo em `Options` e uma linha na tabela `fields` de src/options.cpp. Salvar, carregar e restaurar padrões passam a incluí-la.
 
@@ -147,14 +149,14 @@ Os vídeos em capturas/ documentam versões anteriores.
 - Custo medido em 19/12/2026 no PC de desenvolvimento, em um núcleo: 40 personagens por quadro gastam 0,83 ms com o corpo padrão (641 vértices) e 1,29 ms com o modelo de exemplo (986). O gasto acompanha os vértices. Falta medir em um Intel HD 4000 real. Repita com `bench_avatar`.
 - src/room.cpp interpola a câmera e a pose entre amostras de simulação, projeta o piso 2D, segue o jogador e desenha o corpo em câmera ortográfica. A memória visual é separada por andar. Os mapas vêm de assets/debug.txt e assets/casa.txt. src/decor.cpp desenha os pisos da casa e src/furniture.cpp cria as texturas dos móveis ao carregar a cena.
 - src/world.h mantém tiles de piso, chunks e o índice espacial de objetos. src/cutaway.h consulta o campo visual e a linha de visão dos objetos.
-- src/scene.cpp lê as cenas em texto, descritas em assets/debug.txt. src/simulation.h reúne mundo e personagem sem janela, usado pelo jogo, pelos testes e por `--simular`.
+- src/scene.cpp lê as cenas em texto, descritas em assets/debug.txt. src/simulation.h reúne mundo e personagem sem janela, usado pelo jogo, pelos testes e por `--simulate`.
 - src/items.cpp tem a lista de itens e as regras de espaço, src/carrier.cpp a fila de movimentos e a barra rápida, sem Raylib. src/panels.cpp e src/panels_draw.cpp fazem os painéis do topo, src/inventory.cpp a janela completa, com o retrato de src/portrait.cpp. Os dois só enviam ordens e dividem src/itemui.cpp e os desenhos de src/icons.cpp.
 - src/health.cpp guarda vida e ferimentos, sem Raylib. src/shapes.cpp tem os pontos do corpo, dos ossos e dos órgãos, e src/anatomy.cpp os desenha uma única vez numa textura: por quadro, só o que está ferido ou sob o mouse é redesenhado. As proporções seguem frações da altura de Drillis e Contini, e os órgãos, os níveis usuais da coluna e das costelas ([projeções dos órgãos do tronco](https://en.wikipedia.org/wiki/File:Surface_projections_of_the_organs_of_the_trunk.png)). É um desenho simplificado, não um atlas. src/healthpage.cpp, src/healing.cpp e src/minihealth.cpp fazem as telas.
 - src/look.def guarda os números visuais da bolha e da visão. src/shaders/ guarda os shaders. Os dois são embutidos na compilação, e src/live.cpp só os relê com `--dev`.
-- src/launch.cpp trata as opções de teste (`--ajuda`) e src/route.cpp, os trajetos gravados.
+- src/launch.cpp trata as opções de teste (`--help`) e src/route.cpp, os trajetos gravados.
 - src/build.h é o catálogo e o posicionamento universal de móveis e construções. Cadastre peças novas nele.
-- src/vision.cpp projeta a sombra dos obstáculos opacos em uma máscara local compartilhada pelo piso, pela memória e pelo recorte. Máscara e memória usam 32 amostras por metro. A borda suave de 12 cm (`softness`, em src/look.def) é desenhada como geometria em degradê, sem passe de desfoque, e fica sempre do lado visível. Áreas nunca vistas ficam em preto puro. Áreas memorizadas fora da visão mantêm 60% da luz por padrão (opção da aba Geral). Paredes e móveis altos que tapam o chão que o personagem vê (`GroundView::hides`, amostras atrás da peça na direção da câmera) baixam inteiros até 30 cm (`cutStub`), sem buracos nem fragmentos. A bolha do personagem (item abaixo) só soma: o que já baixou continua baixo quando ele se aproxima.
-- src/bubble.h decide o que fica entre o personagem e a câmera: peças com `Cutaway`, de pelo menos 1,2 m (`cutLow`), do lado da câmera e a até 7 m (`cutReach`, vezes a opção da aba Geral) baixam aos poucos (`Fixture::open`, `cutRate`), ou na hora com "Animar paredes que abaixam" desligado (Configurações, Geral). É só desenho: não altera colisão, visão ou tiros.
+- src/vision.cpp projeta a sombra dos obstáculos opacos em uma máscara local compartilhada pelo piso, pela memória e pelo recorte. Máscara e memória usam 32 amostras por metro. A borda suave de 12 cm (`softness`, em src/look.def) é desenhada como geometria em degradê, sem passe de desfoque, e fica sempre do lado visível. Áreas nunca vistas ficam em preto puro. Áreas memorizadas fora da visão mantêm 60% da luz por padrão (opção da aba General). Paredes e móveis altos que tapam o chão que o personagem vê (`GroundView::hides`, amostras atrás da peça na direção da câmera) baixam inteiros até 30 cm (`cutStub`), sem buracos nem fragmentos. A bolha do personagem (item abaixo) só soma: o que já baixou continua baixo quando ele se aproxima.
+- src/bubble.h decide o que fica entre o personagem e a câmera: peças com `Cutaway`, de pelo menos 1,2 m (`cutLow`), do lado da câmera e a até 7 m (`cutReach`, vezes a opção da aba General) baixam aos poucos (`Fixture::open`, `cutRate`), ou na hora com "Animar paredes que abaixam" desligado (Configurações, Geral). É só desenho: não altera colisão, visão ou tiros.
 
 ## Grade e objetos
 

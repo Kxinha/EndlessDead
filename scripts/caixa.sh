@@ -4,7 +4,7 @@
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
 tool=$(command -v podman || command -v docker) || {
-    echo "Instale Podman ou Docker, ou use scripts/testar.sh para compilar direto no sistema." >&2
+    echo "Install Podman or Docker, or use scripts/testar.sh for a native build." >&2
     exit 1
 }
 tag=endlessdead-tools:$(cksum <"$root/scripts/Containerfile" | cut -d' ' -f1)

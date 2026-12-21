@@ -1,15 +1,16 @@
 #!/bin/sh
 # One command before publishing: builds Linux 64, Linux 32 and Windows 64, tests them and,
-# only if everything passes, updates bin/. "rapido" builds and tests Linux 64 only and keeps bin/.
+# only if everything passes, updates bin/. "quick" builds and tests Linux 64 only and keeps bin/.
 set -e
 cd "$(dirname "$0")/.."
-if [ "${1:-}" != dentro ]; then
-    exec scripts/caixa.sh sh scripts/pronto.sh dentro "${1:-}"
+if [ "${1:-}" != inside ]; then
+    [ "${1:-}" != rapido ] || set -- quick
+    exec scripts/caixa.sh sh scripts/pronto.sh inside "${1:-}"
 fi
 targets="64 32 win"
-[ "$2" = rapido ] && targets=64
+[ "$2" = quick ] && targets=64
 jobs=$(nproc)
-[ "$2" = rapido ] || jobs=$(((jobs + 2) / 3))
+[ "$2" = quick ] || jobs=$(((jobs + 2) / 3))
 
 build() {
     dir=build-$1
@@ -46,7 +47,7 @@ each() {
         wait "${p%%:*}" || bad="$bad ${p#*:}"
     done
     for t in $bad; do
-        echo "FALHOU ($step $t):"
+        echo "FAILED ($step $t):"
         grep -E "error|Error|FAIL|Assert|\*\*\*" "build-$t.log" | head -20 || tail -20 "build-$t.log"
     done
     [ -z "$bad" ] || exit 1
@@ -58,13 +59,13 @@ check() {
 }
 each build $targets
 each check $(echo "$targets" | sed 's/win//')
-if [ "$2" = rapido ]; then
-    echo "Tudo certo. bin/ não foi alterada."
+if [ "$2" = quick ]; then
+    echo "Tests passed. Left bin/ unchanged."
     exit
 fi
 for t in 64 32; do
-    strip -o bin/.novo build-$t/EndlessDead && mv bin/.novo bin/EndlessDead$t
+    strip -o bin/.new build-$t/EndlessDead && mv bin/.new bin/EndlessDead$t
 done
-x86_64-w64-mingw32-strip -o bin/.novo build-win/EndlessDead.exe && mv bin/.novo bin/EndlessDead64.exe
+x86_64-w64-mingw32-strip -o bin/.new build-win/EndlessDead.exe && mv bin/.new bin/EndlessDead64.exe
 mkdir -p bin/assets && cp assets/* bin/assets/
-echo "Tudo certo. bin/ atualizada."
+echo "Tests passed. Updated bin/."

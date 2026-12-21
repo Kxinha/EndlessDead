@@ -106,6 +106,6 @@ struct Inventory {
     void drawItemsHead(const Canvas &c, Rectangle window);
     void leave(); // Drops what was being done in the page.
     void drawFooter(Simulation &game, const Canvas &c, Rectangle area);
-    void drawDrag(Simulation &game, const Canvas &c);
+    void drawDrag(Simulation &game, const Canvas &c, float scale);
     void drawQuick(Simulation &game, const Canvas &c, const Options &o, float width, bool panelDrag);
 };

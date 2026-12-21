@@ -2,7 +2,7 @@
 
 Este é o ponto de partida para qualquer IA (ou pessoa) que vá continuar o projeto. Leia este arquivo inteiro, depois o `README.md` (detalhes técnicos e fontes) e só então o módulo que vai mudar. CLAUDE.md e GEMINI.md apenas apontam para cá. Ao mudar algo que este guia descreve, atualize-o no mesmo commit.
 
-Escreva para os donos do projeto em **português do Brasil**, de forma simples. Código, nomes e comentários ficam em **inglês**. Textos visíveis no jogo ficam em português.
+Escreva para os donos do projeto em **português do Brasil**, de forma simples. Código, nomes e comentários ficam em **inglês**. O jogo, as cenas e os comandos de teste também ficam em inglês.
 
 ## 1. O que é o jogo
 
@@ -14,7 +14,7 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), seleção de mapas em Jogar (Empty Tiles com a coluna, armário e itens originais, Casa com quintal e porão), inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível e duas janelinhas na tela (barras e efeitos, escolhidas por olhinhos), habilidades (34, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), seleção de mapas em Play (Empty Tiles com a coluna, armário e itens originais, House com quintal e porão), inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível e duas janelinhas na tela (barras e efeitos, escolhidas por olhinhos), habilidades (34, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
 Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), regras das barras de status (a tela existe, nada as muda), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mapa grande ou procedural, animação de rastejar, escolha de personagem no menu, efeito dos níveis de habilidade, leitura de livros, escolha de talentos, troca das outras teclas (só as dos inventários, da saúde e das habilidades mudam) e níveis de qualidade gráfica.
@@ -26,7 +26,7 @@ Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks,
 
 ```sh
 bash scripts/testar.sh     # compila em build/ e roda os testes. Use após cada mudança.
-scripts/pronto.sh rapido   # o mesmo no container, com o teste de imagem. Não muda bin/.
+scripts/pronto.sh quick   # o mesmo no container, com o teste de imagem. Não muda bin/.
 scripts/pronto.sh          # antes de publicar: 3 sistemas, todos os testes e bin/ atualizada.
 ./build/EndlessDead        # joga a versão recém-compilada
 ./Jogar.sh                 # joga os executáveis prontos de bin/
@@ -53,7 +53,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | Teste | Cobre |
 |---|---|
 | `check_motion` (`tests/motion.cpp`) | velocidades, giros, frenagem, apoio dos pés, colisão, continuidade |
-| `check_body` | malha fechada, guarda de boxe, cabeça no mouse, leitura dos GLB, `personagens.txt` e ossos ligados em qualquer movimento, em todo modelo listado e em corpos de outras proporções |
+| `check_body` | malha fechada, guarda de boxe, cabeça no mouse, leitura dos GLB, `characters.txt` e ossos ligados em qualquer movimento, em todo modelo listado e em corpos de outras proporções |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
 | `check_simulation` | cenas, portas, janelas, escada, acesso aos recipientes da casa, erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
 | `check_items` | peso, volume, comprimento, pilhas, atalhos, tempos e 60 sequências de ordens ao acaso sem sumir nem duplicar item |
@@ -69,32 +69,32 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 Menu, animação e visão precisam ser **olhados**, não só testados. O jogo abre direto na situação pedida, tira a foto e fecha, sem janela na tela do usuário:
 
 ```sh
-scripts/foto.sh build-64/a.png --pos 1.4,-1.3 --olhar 220 --zoom 150          # uma situação
-scripts/foto.sh build-64/b.png --trajeto "inicio 2 0 270; 1s a 270" --fotos 9 # 9 momentos na mesma imagem
-scripts/foto.sh build-64/c.png --tela video                                   # uma aba das configurações
+scripts/foto.sh build-64/a.png --pos 1.4,-1.3 --aim 220 --zoom 150          # uma situação
+scripts/foto.sh build-64/b.png --route "start 2 0 270; 1s a 270" --photos 9 # 9 momentos na mesma imagem
+scripts/foto.sh build-64/c.png --screen video                                   # uma aba das configurações
 scripts/fotos.sh                                                              # todas as de tests/fotos.txt
-./build-64/EndlessDead --ajuda                                                # todas as opções
+./build-64/EndlessDead --help                                                # todas as opções
 ```
 
 As fotos saem idênticas a cada execução. `fotos.sh` diz quais mudaram: rode antes e depois da sua mudança e olhe só essas (a versão anterior fica em `build-64/fotos-antes`). Se nada visual deveria mudar, nenhuma pode mudar. Ao criar algo visual, inclua uma linha em `tests/fotos.txt`.
 
-Trajeto é uma lista de trechos `TEMPO TECLAS OLHAR[@METROS] [correr] [guarda] [agachado] [acenar]`, separados por `;` ou linha: `1.5s sd 200 correr`. `200@1.5` olha para um ponto a 1,5 m, e sem `@` o ponto é distante. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--gravar rota.txt`, e a IA repete com `--trajeto rota.txt`.
+Trajeto é uma lista de trechos `TIME KEYS AIM[@METERS] [run] [guard] [crouch] [wave]`, separados por `;` ou linha: `1.5s sd 200 run`. `200@1.5` olha para um ponto a 1,5 m, e sem `@` o ponto é distante. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--record rota.txt`, e a IA repete com `--route rota.txt`.
 
-Nos inventários (`--tela paineis`, `inventario`, `saude` ou `habilidades`), `--rato` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
+Nos inventários (`--screen panels`, `inventory`, `health` ou `skills`), `--mouse` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
 ```sh
-scripts/foto.sh build-64/i.png --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao hud_size=2 --rato "0.1s 850,366; 0.1s 850,366 esq; 0.3s 310,324 esq; 0.1s 310,324; 2s 500,540"
+scripts/foto.sh build-64/i.png --screen inventory --pos -3.4,-1.4 --aim 180 --option hud_size=2 --mouse "0.1s 850,366; 0.1s 850,366 left; 0.3s 310,324 left; 0.1s 310,324; 2s 500,540"
 ```
 
-Para ver ferimentos: `--ferir "Fêmur esquerdo=0.8"`, repetível, com os nomes de `src/health.cpp`. Para ver efeitos: `--efeito Fome=30`, repetível, com os nomes de `src/condition.h`. Para a temperatura de uma região: `--temperatura "Mão direita=30"`, com os nomes de `src/regions.h`. Para o nível de uma habilidade: `--habilidade "Carpintaria=3.5"`, com os nomes de `src/skills.h`. A cena `tests/cenas/protegido.txt` tem o corpo quase todo coberto.
+Para ver ferimentos: `--wound "Left femur=0.8"`, repetível, com os nomes de `src/health.cpp`. Para ver efeitos: `--effect Hunger=30`, repetível, com os nomes de `src/condition.h`. Para a temperatura de uma região: `--temperature "Right hand=30"`, com os nomes de `src/regions.h`. Para o nível de uma habilidade: `--skill "Carpentry=3.5"`, com os nomes de `src/skills.h`. A cena `tests/cenas/protegido.txt` tem o corpo quase todo coberto.
 
 ### Simular sem janela
 ```sh
-./build-64/EndlessDead --simular --cena debug --semente 7 --tempo 600
+./build-64/EndlessDead --simulate --scene debug --seed 7 --time 600
 ```
 Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com erro se o personagem sair da sala, entrar num objeto ou passar da velocidade máxima. A mesma semente repete tudo.
 
 ### Ajustar com o jogo aberto
-`./build-64/EndlessDead --dev . --tela jogo` relê `src/look.def`, `src/shaders/`, a cena, `personagens.txt` e os modelos sempre que são salvos. Se houver erro, avisa no terminal e mantém o anterior. Compile no fim: a versão dos jogadores leva números e shaders embutidos.
+`./build-64/EndlessDead --dev . --screen game` relê `src/look.def`, `src/shaders/`, a cena, `characters.txt` e os modelos sempre que são salvos. Se houver erro, avisa no terminal e mantém o anterior. Compile no fim: a versão dos jogadores leva números e shaders embutidos.
 
 ## 3. Mapa do código
 
@@ -115,11 +115,11 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 | Malha e cores de cada personagem na tela | `src/avatar.cpp` |
 | Corpo padrão, medidas do esqueleto (`Rig`) | `src/body.cpp`, `src/body.h` |
 | Leitura dos modelos e animações GLB | `src/model.cpp`, regras em `modelos/LEIA.md` |
-| Lista de personagens | `assets/personagens.txt`, lido por `src/cast.cpp` |
+| Lista de personagens | `assets/characters.txt`, lido por `src/cast.cpp` |
 | Cone de visão, sombras, memória | `src/vision.cpp` |
 | Shaders | `src/shaders/*.glsl` |
 | Números da bolha e da visão | `src/look.def` |
-| Mapas, pisos, móveis e ponto inicial | `assets/debug.txt` e `assets/casa.txt`, lidos por `src/scene.cpp` |
+| Mapas, pisos, móveis e ponto inicial | `assets/debug.txt` e `assets/house.txt`, lidos por `src/scene.cpp` |
 | Forma 3D de paredes, portas, janelas, escada e móveis | `src/props.cpp` |
 | Pisos por andar, lado de fora das paredes, luzes e aviso de interação | `src/furniture.cpp` e `src/decor.cpp` |
 | Portas e escada | `Simulation::interaction` e `interact` em `src/simulation.h` |
@@ -178,9 +178,9 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 ## 4. Receitas
 
-**Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`, com medidas reais em centímetros (largura e profundidade múltiplas de 10). Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. A forma 3D é uma lista de caixas em `src/props.cpp` (sem ela, vira um bloco da cor do catálogo). Na cena: `movel mesa 160 90 [GIRO]`.
+**Novo móvel:** inclua o nome em `Kind` (antes de `KindCount`) e uma linha em `catalog`, na mesma ordem, em `src/build.h`, com medidas reais em centímetros (largura e profundidade múltiplas de 10). Colisão, visão, tiro e recorte vêm das flags `Solid`, `Opaque`, `StopsShot` e `Cutaway`. A forma 3D é uma lista de caixas em `src/props.cpp` (sem ela, vira um bloco da cor do catálogo). Na cena: `furniture table 160 90 [GIRO]`.
 
-**Paredes, portas e janelas (sistema universal):** `parede X0 Z0 X1 Z1 [ESP]` (interna, 15 cm) e `fachada ...` (externa, 20 cm, tijolo do lado de fora) ficam centradas na linha e se estendem meia espessura nas pontas, então cantos e cruzamentos fecham sozinhos. `porta X Z` corta 100 cm da parede que passa pelo ponto: dois batentes de 10 cm e a folha de 80 × 210 cm. `janela X Z [LARGURA]` corta a largura pedida (padrão 120), com peitoril a 90 cm e verga a 210 cm. No código: `addWall`, `addDoor`, `addWindow` (`src/build.h`). `place` recusa porta, janela e batente. Medidas da casa (pé-direito 2,70 m, espessuras) estão em `src/grid.h`.
+**Paredes, portas e janelas (sistema universal):** `wall X0 Z0 X1 Z1 [ESP]` (interna, 15 cm) e `facade ...` (externa, 20 cm, tijolo do lado de fora) ficam centradas na linha e se estendem meia espessura nas pontas, então cantos e cruzamentos fecham sozinhos. `door X Z` corta 100 cm da parede que passa pelo ponto: dois batentes de 10 cm e a folha de 80 × 210 cm. `window X Z [LARGURA]` corta a largura pedida (padrão 120), com peitoril a 90 cm e verga a 210 cm. No código: `addWall`, `addDoor`, `addWindow` (`src/build.h`). `place` recusa porta, janela e batente. Medidas da casa (pé-direito 2,70 m, espessuras) estão em `src/grid.h`.
 
 **Novo item:** uma linha em `itemTypes` (`src/items.cpp`): nome, categoria, kg, litros e comprimento de uma unidade. Com `wear`, vai num lugar do corpo. Com capacidade e abertura, vira recipiente. Teste com `item nome X Z` na cena. O desenho dele é uma linha em `src/icons.cpp`. Sem ela, aparece um quadrado na cor da categoria.
 
@@ -190,21 +190,21 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Temperatura do corpo:** `simulation.condition.celsius[região]`, de 28 a 42 °C. Nada a muda ainda, e ela não está ligada à barra Temperatura. Quem criar o clima liga as duas e tira o clique de teste de `HealthPage::drawMap`.
 
-**Móvel que guarda itens:** título, litros e abertura no fim da linha dele em `catalog`. Na cena, `dentro nome` logo abaixo do móvel. Antes de `world.remove`, esvazie-o: o ID pode ser reutilizado.
+**Móvel que guarda itens:** título, litros e abertura no fim da linha dele em `catalog`. Na cena, `inside nome` logo abaixo do móvel. Antes de `world.remove`, esvazie-o: o ID pode ser reutilizado.
 
 **Mover item pelo código:** nunca mude `Item::place` direto. Envie uma `Order` a `carrier.order`, que respeita tempo, alcance e espaço. Os painéis e a janela fazem só isso, e a rede fará o mesmo. `Place::Body` e `Place::Nearby` significam "onde couber". `ItemId` guardado pode deixar de existir (pilhas se juntam): confira com `items.get`.
 
-**Mudar a sala:** edite `assets/debug.txt`, que explica o próprio formato. Não precisa recompilar. Para testar outra ideia, copie o arquivo e abra com `--cena arquivo.txt`.
+**Mudar a sala:** edite `assets/debug.txt`, que explica o próprio formato. Não precisa recompilar. Para testar outra ideia, copie o arquivo e abra com `--scene arquivo.txt`.
 
-**Casa** (`--cena casa`). O térreo começa com `sala`. A linha `porao X Z X Z` inicia outra região retangular da mesma grade, pelo menos 2 m à direita do térreo. `descer` e `subir` são um par de móveis, um em cada andar. Deixe a saída livre 67 cm ao sul do centro da borda inferior. A tecla E (no trajeto, `pegar`) usa a porta ou escada mais próxima a até 1,25 m. Longe delas ainda faz o gesto. `world.limits` e a câmera seguem o andar, `Vision::changeFloor` guarda a memória do outro. IDs, inventário e estado das portas continuam. Vidro deixa ver e bloqueia movimento e alcance. Trocar de mapa no menu reinicia a partida. Escolher o mesmo mapa retoma a partida na sessão.
+**House** (`--scene house`). O térreo começa com `room`. A linha `basement X Z X Z` inicia outra região retangular da mesma grade, pelo menos 2 m à direita do térreo. `downstairs` e `upstairs` são um par de móveis, um em cada andar. Deixe livre a saída a 67 cm do centro da borda do degrau mais baixo, na direção local +Z da escada. A rotação da escada também gira a saída. A tecla E (no trajeto, `pickup`) usa a porta ou escada mais próxima a até 1,25 m. Longe delas ainda faz o gesto. `world.limits` e a câmera seguem o andar, `Vision::changeFloor` guarda a memória do outro. IDs, inventário e estado das portas continuam. Vidro deixa ver e bloqueia movimento e alcance. Trocar de mapa no menu reinicia a partida. Escolher o mesmo mapa retoma a partida na sessão.
 
-**Arte da casa.** Tudo é geometria 3D simples feita no código (`src/props.cpp`), sem sprites nem atlas: cada peça é uma lista de caixas com cor. Só as faces viradas para a câmera (+X, +Z e topo) são desenhadas. A luz de cada vértice vem da visão no chão logo à frente da face (`src/shaders/solid.glsl`). Os nomes de piso em `scene.cpp` seguem a ordem de `Surface` em `build.h`, e o piso é gerado por andar em `src/furniture.cpp`. Confira com `--tela mapas`, `--cena casa --tela paineis` e as fotos `casa-*` de `tests/fotos.txt`.
+**Arte da casa.** Tudo é geometria 3D simples feita no código (`src/props.cpp`), sem sprites nem atlas: cada peça é uma lista de caixas com cor. Só as faces viradas para a câmera (+X, +Z e topo) são desenhadas. A luz de cada vértice vem da visão no chão logo à frente da face (`src/shaders/solid.glsl`). Os nomes de piso em `scene.cpp` seguem a ordem de `Surface` em `build.h`, e o piso é gerado por andar em `src/furniture.cpp`. Confira com `--screen maps`, `--scene house --screen panels` e as fotos `casa-*` de `tests/fotos.txt`.
 
 **Ajustar bolha ou visão:** mude o número em `src/look.def`. Número novo: uma linha `LOOK(...)` lá e o uso no código.
 
 **Nova opção:** campo `int` em `Options`, uma linha em `fields` (`src/options.cpp`) e o controle na aba, em `src/menu.cpp`. Salvar, carregar, limitar e restaurar saem da tabela. Aplique o efeito onde for usado. Não mostre opção que não faz nada.
 
-**Nova HUD (qualquer coisa desenhada sobre o jogo):** precisa seguir o tamanho escolhido pelo jogador (Small, Normal, Large). Desenhe dentro de `BeginMode2D` com zoom `canvasScale(options)`, em unidades, e divida o mouse pela mesma escala (modelo: `Panels::draw`). A área tem no mínimo 1280 x 720 unidades e cresce nos tamanhos menores: encoste nas bordas com `GetScreenWidth() / escala`, nunca com 1280 fixo. Linhas finas usam `Canvas::line`, senão somem no Small. Janela que o jogador move entra em `Options::resizeHud`. Inclua fotos com `--opcao hud_size=0`, `1` e `2`.
+**Nova HUD (qualquer coisa desenhada sobre o jogo):** precisa seguir o tamanho escolhido pelo jogador (Small, Normal, Large). Desenhe dentro de `BeginMode2D` com zoom `canvasScale(options)`, em unidades, e divida o mouse pela mesma escala (modelo: `Panels::draw`). A área tem no mínimo 1280 x 720 unidades e cresce nos tamanhos menores: encoste nas bordas com `GetScreenWidth() / escala`, nunca com 1280 fixo. Linhas finas usam `Canvas::line`, senão somem no Small. Janela que o jogador move entra em `Options::resizeHud`. Inclua fotos com `--option hud_size=0`, `1` e `2`.
 
 **Cor de destaque:** nunca escreva laranja fixo. Use `c.accent` do `Canvas`, ou `accentOf(options)` fora dele, e `c.onAccent()` para texto por cima dela. `orange` é só para desenhos que não seguem o tema (ícones, gravidade de ferimento).
 
@@ -212,7 +212,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Novo osso ou órgão:** osso e órgão são um nome em `src/health.h`, o texto em `src/health.cpp` (mesma ordem) e o desenho em `src/shapes.cpp` (metade esquerda do personagem, o espelho sai sozinho).
 
-**Novo item de tratamento (comida, água, remédio):** um item comum, com a linha dentro de `treating({...}, need::bit(need::Painless))` em `src/items.cpp`. Pode tratar vários, somados com `|`, e `need::Wounds` são os ferimentos. Ele aparece sozinho na aba Saúde quando o personagem precisa dele. A lista só mostra e move: usar o item ainda não existe. `Carga` é o único status sem item, de propósito.
+**Novo item de tratamento (comida, água, remédio):** um item comum, com a linha dentro de `treating({...}, need::bit(need::Painless))` em `src/items.cpp`. Pode tratar vários, somados com `|`, e `need::Wounds` são os ferimentos. Ele aparece sozinho na aba Saúde quando o personagem precisa dele. A lista só mostra e move: usar o item ainda não existe. `Load` é o único status sem item, de propósito.
 
 **Status e efeitos (moodles):** `simulation.condition.level[need::Water]`, de 0 a 100, e 100 é sempre bom. A barra e o quadrado se atualizam sozinhos. Ainda não há regra que mude os valores: quem criar tira o clique de teste de `HealthPage::drawCondition`. Barra nova: o nome em `need`, uma linha em `needNames` (`src/condition.h`), a cor padrão em `tints` (`src/conditionpage.cpp`, sempre lida por `needTint(i, options)`, que aplica a cor escolhida pelo jogador) e o desenho em `needDrawings` (`src/icons.cpp`), na mesma ordem.
 
@@ -226,7 +226,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Nova postura ou ação:** uma linha na tabela de `src/stance.h`. O nome dela é o nome da animação e a palavra do trajeto. A tecla fica em `Room::frame`.
 
-**Mudar um personagem (skill, trait, ferimento):** cada `Player` tem `stats` (altura, andar, lado, correr, mancar), que pode mudar a qualquer passo. Guarde a base e a lista de efeitos e recalcule sempre do zero: `player.stats = resolve(base, {alto, pernaFerida})`. Não desfaça efeito na conta. A altura muda aos poucos (`Player::growth`), a velocidade pela aceleração normal, e a animação se ajusta sozinha. Nunca escreva altura ou velocidade fixa no código novo. Para experimentar: `--atributo altura=2.0 --atributo correr=3`. Atributo novo: campo em `Stats`, linha em `statFields` e o uso. `mancar` vai de -1 (perna direita) a 1 (esquerda) e só muda o jeito de andar: a velocidade menor vem de `andar` e `correr`. Ainda não existem a lista de efeitos nem a escolha no início.
+**Mudar um personagem (skill, trait, ferimento):** cada `Player` tem `stats` (altura, andar, lado, correr, mancar), que pode mudar a qualquer passo. Guarde a base e a lista de efeitos e recalcule sempre do zero: `player.stats = resolve(base, {alto, pernaFerida})`. Não desfaça efeito na conta. A altura muda aos poucos (`Player::growth`), a velocidade pela aceleração normal, e a animação se ajusta sozinha. Nunca escreva altura ou velocidade fixa no código novo. Para experimentar: `--stat height=2.0 --stat run=3`. Atributo novo: campo em `Stats`, linha em `statFields` e o uso. `limp` vai de -1 (perna direita) a 1 (esquerda) e só muda o jeito de andar: a velocidade menor vem de `walk` e `run`. Ainda não existem a lista de efeitos nem a escolha no início.
 
 **Mudar velocidade ou animação:** altere `Player::step` ou `gait.h`, rode `check_motion` e olhe o personagem de lado, de frente e nas diagonais, em zoom perto e longe, parado, partindo, correndo, freando e invertendo. Ajuste o teste somente se o comportamento desejado mudou.
 
@@ -240,13 +240,13 @@ A base aceita novos personagens humanos, tamanhos, velocidades e animações, in
 
 | Para... | Faça | Programar? |
 |---|---|---|
-| Novo personagem | `.glb` em `assets/` e uma linha em `assets/personagens.txt` (`modelos/LEIA.md`) | não |
-| Trocar o modelo do personagem principal | `personagem padrao nome.glb` em `personagens.txt`. Animações e controles continuam | não |
-| Altura, velocidades ou cores de um personagem | linhas abaixo dele em `personagens.txt` | não |
+| Novo personagem | `.glb` em `assets/` e uma linha em `assets/characters.txt` (`modelos/LEIA.md`) | não |
+| Trocar o modelo do personagem principal | `character default nome.glb` em `characters.txt`. Animações e controles continuam | não |
+| Altura, velocidades ou cores de um personagem | linhas abaixo dele em `characters.txt` | não |
 | Trait, skill ou ferimento | um `Effect` e `player.stats = resolve(base, {efeitos})` | sim, pouco |
-| Trocar o agachar por uma animação | clipes `agachado_parado` e `agachado_andar` em `assets/animacoes.glb` | não |
+| Trocar o agachar por uma animação | clipes `crouch_idle` e `crouch_walk` em `assets/animacoes.glb` | não |
 | Nova ação (golpe, cair, beber) | o clipe, uma linha em `Action` e em `actionTable` (`src/stance.h`) e quem a dispara | sim, pouco |
-| Rastejar | clipes `rastejando_parado` e `rastejando_andar` e uma tecla em `Room::frame`. Velocidade e raio já existem | só a tecla |
+| Rastejar | clipes `crawl_idle` e `crawl_walk` e uma tecla em `Room::frame`. Velocidade e raio já existem | só a tecla |
 
 ### Modificações que ainda serão necessárias
 Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.
@@ -273,7 +273,7 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Os movimentos atuais são a base de todos os personagens.** Trocar o modelo 3D não pode exigir refazer animação nem controle. Movimento novo entra na base (`pose.cpp` com medidas de `rig`, ou um clipe em `animacoes.glb`), nunca preso a um modelo. Confira nos modelos existentes e em `modelos/conferir.txt`.
 - **Giro de 180° parado** em cerca de 0,5 s, com reposicionamento dos pés.
 - **Visão:** 190°, bordas suaves. Preto puro só no que nunca foi visto. Áreas lembradas ficam levemente escuras.
-- **Paredes abaixando:** por padrão descem animadas até 30 cm. A opção "Animar paredes que abaixam" (`wall_slide`, aba Geral) as faz ir direto.
+- **Paredes abaixando:** por padrão descem animadas até 30 cm. A opção "Animar paredes que abaixam" (`wall_slide`, aba General) as faz ir direto.
 - **Câmera diagonal** (pedido dos donos, como no Project Zomboid): ortográfica, do canto +X +Z, 30° de inclinação. Não volte para a vista alinhada aos eixos.
 - **Bolha e recorte convivem.** A bolha mostra sempre o personagem atrás de objetos. O recorte abre objetos que tapam piso visível, perto ou longe. Vale sempre o mais transparente dos dois: aproximar-se nunca pode deixar sólida uma parte já transparente. A base do objeto nunca abre nem escurece: o corpo é desenhado por cima dela. Remover um ao mexer no outro já foi um erro.
 - **Grade de 10 cm** (`src/grid.h`): toda posição e medida de planta é múltipla de 10 cm. Tiles de piso de 50 cm, chunks de 32 tiles (16 m) e setores de 8 tiles (4 m) para as consultas. Paredes de 5 a 40 cm, em passos de 5, centradas na linha. Pé-direito 2,70 m, portas de 80 × 210 cm em vão de 100 cm. Parede longa é um objeto só.
@@ -289,8 +289,8 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Tamanho da HUD:** três opções, Small (70%), Normal (85%, padrão) e Large (100%), em Configurações, HUD (`hudSizes` em `src/options.h`). Os nomes em inglês foram pedidos assim. Toda HUD nova segue isso. Menu e configurações não são HUD. Em telas pequenas a redução para em 0,7 pixel por unidade, para o texto continuar legível.
 - **Abas da lista "Você carrega"** (janela do Tab): a primeira é sempre tudo, a segunda é sempre só o inventário do personagem (vestido, mãos e bolsos das roupas) e depois vem uma por bolsa equipada (`isBag`: mochila, pochete, cinto ou bolsa nas mãos). Soltar um item numa aba guarda nela. As três colunas começam alinhadas abaixo das abas. A lista "Perto de você" segue a mesma lógica: tudo ao alcance, chão, um por móvel e um por bolsa no chão. A aba "tudo" fica sempre à vista, e as outras rolam (setas, roda do mouse ou arrastando um item até a seta) quando não cabem.
 - **Cor do tema:** uma só para HUD, menu e configurações, guardada como matiz, saturação e brilho. O brilho mínimo é 40%, para não sumir no fundo preto.
-- **Aba Tudo nos painéis do topo:** é a primeira de cada faixa e a padrão. Em "meus itens" mostra tudo o que o personagem tem (`bodyPlace`), no saque tudo ao alcance (`nearbyPlace`). Os móveis ao alcance ficam contornados na cor do tema (`Room::around`, preenchido por `Panels::around`). Clicar num móvel no jogo abre-o no painel, só fora da postura de combate (`room.aiming`, que lê o mouse real). Cada painel tem busca própria no título (`Side::search`, um `SearchField` de `src/itemui.h`, o mesmo da janela do Tab: até 32 letras, cursor nas setas, Home, End, Delete e no clique, e o texto corre para acompanhar o cursor; filtro em `searchMatch`). A caixa ocupa o que o nome do recipiente deixa livre, nunca menos que duas palavras: nome longo é cortado. `--procurar texto` a preenche nas fotos. Há colunas kg e L que ordenam com um clique. Enquanto se digita, `Panels::writing` desliga as teclas do jogo.
-- **Janelinhas de status e efeitos:** a de barras não escreve nomes, só mostra o da barra sob o mouse, com barras finas e a mesma altura da miniatura. Por padrão ficam à esquerda da miniatura (barras) e embaixo dela (efeitos). Na postura de combate as três janelinhas ignoram o mouse, para passar por cima não a desfazer. Movem e fixam como a miniatura, e clicar abre a Saúde. Na tela de saúde, o olhinho de cada barra (`barsHidden`) e de cada quadrado de efeito (`moodsHidden`) escolhe o que aparece. "Na tela, só as caídas" (`barsDropped`) mostra só as barras abaixo da primeira secção, e vale junto com os olhinhos. Somem quando não há nada para mostrar. Em Configurações, HUD, cada uma das três pode ser desligada e tem opacidade do fundo e do desenho (`healthShown`, `healthBack`, `healthFront` e iguais para `bars` e `moods`). Mais abaixo na mesma aba, que rola com a roda do mouse (`--rolar N` na foto), cada status tem a sua cor, usada na barra e no efeito (`needHue`, `needSat`, `needValue`, matiz -1 é a padrão). São listas, fora da tabela `fields`, salvas como `need_hue_3`.
+- **Aba Tudo nos painéis do topo:** é a primeira de cada faixa e a padrão. Em "meus itens" mostra tudo o que o personagem tem (`bodyPlace`), no saque tudo ao alcance (`nearbyPlace`). Os móveis ao alcance ficam contornados na cor do tema (`Room::around`, preenchido por `Panels::around`). Clicar num móvel no jogo abre-o no painel, só fora da postura de combate (`room.aiming`, que lê o mouse real). Cada painel tem busca própria no título (`Side::search`, um `SearchField` de `src/itemui.h`, o mesmo da janela do Tab: até 32 letras, cursor nas setas, Home, End, Delete e no clique, e o texto corre para acompanhar o cursor; filtro em `searchMatch`). A caixa ocupa o que o nome do recipiente deixa livre, nunca menos que duas palavras: nome longo é cortado. `--search texto` a preenche nas fotos. Há colunas kg e L que ordenam com um clique. Enquanto se digita, `Panels::writing` desliga as teclas do jogo.
+- **Janelinhas de status e efeitos:** a de barras não escreve nomes, só mostra o da barra sob o mouse, com barras finas e a mesma altura da miniatura. Por padrão ficam à esquerda da miniatura (barras) e embaixo dela (efeitos). Na postura de combate as três janelinhas ignoram o mouse, para passar por cima não a desfazer. Movem e fixam como a miniatura, e clicar abre a Saúde. Na tela de saúde, o olhinho de cada barra (`barsHidden`) e de cada quadrado de efeito (`moodsHidden`) escolhe o que aparece. "Na tela, só as caídas" (`barsDropped`) mostra só as barras abaixo da primeira secção, e vale junto com os olhinhos. Somem quando não há nada para mostrar. Em Configurações, HUD, cada uma das três pode ser desligada e tem opacidade do fundo e do desenho (`healthShown`, `healthBack`, `healthFront` e iguais para `bars` e `moods`). Mais abaixo na mesma aba, que rola com a roda do mouse (`--scroll N` na foto), cada status tem a sua cor, usada na barra e no efeito (`needHue`, `needSat`, `needValue`, matiz -1 é a padrão). São listas, fora da tabela `fields`, salvas como `need_hue_3`.
 - **Equipamento:** 16 grupos em volta do retrato: cabeça em cima; rosto, pescoço, tronco, colete, braços e luvas à esquerda; costas, cintura, armas do cinto, pernas, proteção das pernas e bornais à direita (o colete leva junto bolsa e arma no peito); mão principal, pés e mão secundária embaixo. Proteções rígidas (ombreiras, braçais, cotoveleiras, antebraços, coxais, joelheiras, caneleiras, virilha, protetor de pescoço) seguem as peças de uma armadura anti-tumulto, e cada lugar guarda um par: a improvisada de revista, a especializada e a medieval futura usam os mesmos lugares. Acima do retrato, duas abas: "Corpo" (o retrato) e "Equipados" (lista com rolagem de tudo o que está vestido e nas mãos). Lugares gêmeos (`slotKind`) aceitam os mesmos itens: bornal direito/esquerdo, pochete frontal/traseira, arma no peito e duas nas costas, arma branca e coldre de cada lado do cinto; `Items::spot` escolhe o primeiro livre. Lugares de `slotNeeds` só existem (`Items::opened`) se o que os segura está vestido e tem `mounts`: visão noturna no capacete com trilho, acessórios no colete, armas e lanterna no cinto. Sem isso o quadrado nem aparece.
 - **Duas mãos:** `MainHand` e `OffHand` são lugares separados e aceitam qualquer item. Item `bothHands` (espingarda, machado, taco) na mão principal ocupa as duas, e a outra é esvaziada ao equipá-lo. Pôr algo na outra mão (Shift + número da barra rápida, ou "Segurar na mão secundária" no menu) o deixa com uma mão só, assim como "Segurar com uma mão só" (`Order::alone`). `Items::grip` diz como as mãos estão: quem criar combate lê `oneHanded` para aplicar precisão menor, lentidão, menos dano e mais cansaço. Nada disso existe ainda. A lanterna também vai no lugar do cinto (`BeltLight`): a tecla para acendê-la vem com a luz.
 - **Barra rápida:** 10 atalhos, teclas 1 a 9 e 0 (`quickKey`, `quickLabel`). Não é um lugar: o item continua onde está (coldre, bandoleira, costas, mochila) e a tecla o põe na mão principal ou o devolve para lá. O tempo de sacar vem de onde ele está (`Carrier::reach`): coldre, lanterna do cinto e porta-carregadores quase na hora, bandoleira rápida, arma nas costas mais lenta, dentro de bolsa o tempo da bolsa mais o peso. Põe-se um atalho arrastando o item até o número, ou pelo menu do botão direito, na linha "Barra rápida" com os 10 números (os ocupados aparecem na cor do tema e o nome do item que sai aparece embaixo). Na janela do Tab ficam em duas linhas de cinco. Na aba HUD das configurações, "Barra rápida na tela" muda só a barra de baixo da tela (`quick_size`, `quick_opacity`, `quick_empty`, `quick_hidden` com um bit por atalho): tamanho Small/Normal/Large próprio, opacidade, esconder vazios (voltam enquanto se arrasta um item) e esconder números; os visíveis ficam juntos no meio (`quickShown`, `quickPlace`). As teclas e a barra da janela do Tab não mudam.

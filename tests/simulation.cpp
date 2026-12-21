@@ -150,7 +150,7 @@ int main() {
     assert(rotated.world.level == 0 && fabsf(rotated.player.x - .33f) < .001f && rotated.check().empty());
     assert(!sceneError("").empty() && !sceneError("room -500 -500 500 500\n").empty());
     for (auto bad : {"furniture taable 0 0", "furniture table", "furniture table 450 0", "furniture table 0 0 5", "furniture wall 0 0", "furniture table 5 0", "wall 0 0 100 100", "door 0 0",
-                     "rotated wall 0 0 45", "floor 10 0 50 50 90", "floor 0 0 50 50 300", "start 900 0 0",
+                     "rotated wall 0 0 45", "floor 10 0 50 50 90", "floor 0 0 50 50 300", "start 900 0 0", "start 0 0 90",
                      "room 0 0 500 500", "furniture table 0 0 0 100 50 9", "abc"})
         assert(sceneError(room + bad).find("line 3") != std::string::npos);
     assert(sceneError(room + "furniture table 0 100\nfurniture table 50 120").find("line 4") != std::string::npos);
@@ -161,7 +161,7 @@ int main() {
     assert(route.parse("1s w 0 crouch wave guard").empty() && route.legs.back().command.ready &&
            route.legs.back().command.stance == Crouching);
     assert(route.legs.back().command.action == Waving);
-    for (auto bad : {"abc", "1s", "1s q 0", "1s w 0 jump", "-1s w 0", "start 1"})
+    for (auto bad : {"abc", "1s", "1s q 0", "1s w 0 jump", "-1s w 0", "start 1", "start 1 2 3 extra", "0.001s w 90", "1000000s - 0; 1 - 0"})
         assert(!Route().parse(bad).empty());
     // Every seed, in every scene, keeps the rules and repeats exactly, also after being saved.
     for (auto &text : scenes)

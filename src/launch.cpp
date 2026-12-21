@@ -1,6 +1,7 @@
 #include "launch.h"
 #include "scene.h"
 #include "simulation.h"
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -63,8 +64,13 @@ Launch::Launch(int count, char **args) {
         auto numbers = [&](const char *format, auto *a, auto *b) {
             char extra;
             int want = b ? 2 : 1;
-            if (sscanf(value.c_str(), (std::string(format) + "%c").c_str(), a, b ? (void *)b : &extra, &extra) != want)
+            if (sscanf(value.c_str(), (std::string(format) + "%c").c_str(), a, b ? (void *)b : &extra, &extra) != want ||
+                !std::isfinite(*a) || (b && !std::isfinite(*b)))
                 fail("Invalid value for " + name + ": " + value);
+        };
+        auto scalar = [&](size_t at, float &out) {
+            char extra;
+            return at != std::string::npos && sscanf(value.c_str() + at + 1, "%f%c", &out, &extra) == 1 && std::isfinite(out);
         };
         if (name == "--scene") {
             sceneFile = std::filesystem::is_regular_file(value) ? path() : "assets/" + value + ".txt";
@@ -90,7 +96,7 @@ Launch::Launch(int count, char **args) {
             size_t at = value.find('=');
             float number = 0;
             bool known = false;
-            if (at != std::string::npos && sscanf(value.c_str() + at + 1, "%f", &number) == 1)
+            if (scalar(at, number))
                 for (auto &f : statFields)
                     if (value.substr(0, at) == f.name && number >= f.low && number <= f.high) {
                         changes.push_back({f.value, number});
@@ -132,7 +138,7 @@ Launch::Launch(int count, char **args) {
             int place;
             float severity = 0;
             if (at == std::string::npos || !findPlace(value.substr(0, at).c_str(), layer, place) ||
-                sscanf(value.c_str() + at + 1, "%f", &severity) != 1 || !(severity > 0 && severity <= 1))
+                !scalar(at, severity) || !(severity > 0 && severity <= 1))
                 fail("Invalid wound: " + value);
             else
                 health.hurt(layer, place, severity);
@@ -140,7 +146,7 @@ Launch::Launch(int count, char **args) {
             const size_t at = value.find('=');
             const int found = at == std::string::npos ? -1 : findNeed(value.substr(0, at).c_str());
             float level = 0;
-            if (found < 0 || sscanf(value.c_str() + at + 1, "%f", &level) != 1 || !(level >= 0 && level <= 100))
+            if (found < 0 || !scalar(at, level) || !(level >= 0 && level <= 100))
                 fail("Invalid effect: " + value);
             else
                 condition.level[found] = level;
@@ -148,7 +154,7 @@ Launch::Launch(int count, char **args) {
             const size_t at = value.find('=');
             const int found = at == std::string::npos ? -1 : findRegion(value.substr(0, at).c_str());
             float degrees = 0;
-            if (found < 0 || sscanf(value.c_str() + at + 1, "%f", &degrees) != 1 || !(degrees >= Condition::coldest && degrees <= Condition::hottest))
+            if (found < 0 || !scalar(at, degrees) || !(degrees >= Condition::coldest && degrees <= Condition::hottest))
                 fail("Invalid temperature: " + value);
             else
                 condition.celsius[found] = degrees;
@@ -156,11 +162,11 @@ Launch::Launch(int count, char **args) {
             const size_t at = value.find('=');
             const int found = at == std::string::npos ? -1 : findSkill(value.substr(0, at).c_str());
             float level = 0;
-            if (found < 0 || sscanf(value.c_str() + at + 1, "%f", &level) != 1 || !(level >= 0 && level <= Skills::levels))
+            if (found < 0 || !scalar(at, level) || !(level >= 0 && level <= Skills::levels))
                 fail("Invalid skill: " + value);
             else {
                 skills.level[found] = uint8_t(level);
-                skills.xp[found] = skills.full(found) ? 0 : roundf((level - int(level)) * Skills::needed(found, int(level)));
+                skills.xp[found] = skills.full(found) ? 0 : (level - int(level)) * Skills::needed(found, int(level));
             }
         } else if (name == "--option")
             settings.push_back(value);
@@ -232,7 +238,14 @@ int Launch::simulate() {
     Simulation game;
     game.player.stats = character.stats;
     Start entry;
-    readScene(scene, game.world, entry);
+    game.health = health;
+    game.condition = condition;
+    game.skills = skills;
+    std::string error = readScene(scene, game.world, entry, &game.items);
+    if (!error.empty()) {
+        fprintf(stderr, "%s\n", error.c_str());
+        return 1;
+    }
     if (placed)
         entry = {x, z, aim};
     else if (aimed)

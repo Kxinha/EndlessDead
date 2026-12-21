@@ -1,5 +1,6 @@
 #include "cast.h"
 #include "route.h"
+#include <algorithm>
 #include <sstream>
 
 std::string readCharacters(const std::string &text, std::vector<Character> &out) {
@@ -82,12 +83,13 @@ std::string Cast::dress(Avatar &avatar, const Character &who) {
         fresh->init();
         body = std::move(fresh);
     }
+    for (const auto &t : who.colors)
+        if (std::none_of(body->tints.begin(), body->tints.end(), [&](const Tint &part) { return part.name == t.name; }))
+            return who.name + ": model has no part named " + t.name;
     avatar.wear(*body, &shared);
-    std::string error;
-    for (auto &t : who.colors)
-        if (!avatar.paint(t.name, t.color))
-            error = who.name + ": model has no part named " + t.name;
-    return error;
+    for (const auto &t : who.colors)
+        avatar.paint(t.name, t.color);
+    return {};
 }
 void Cast::close() {
     for (auto &b : bodies)

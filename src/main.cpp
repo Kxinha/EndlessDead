@@ -91,7 +91,8 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     menu.hudScroll = launch.scroll;
     if (!launch.search.empty())
         hud.panels.find(launch.search.c_str());
-    int frames = std::max(1, (launch.route.steps() + pace - 1) / pace), n = launch.photos, columns = 1;
+    const int steps = launch.route.steps();
+    int frames = std::max(1, (steps + pace - 1) / pace), n = launch.photos, columns = 1;
     while (columns * columns < n)
         columns++;
     int w = launch.width, h = launch.height, taken = 0;
@@ -99,7 +100,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
     for (int frame = 0; frame <= frames; frame++) {
         BeginDrawing();
         ClearBackground(BLACK);
-        const float elapsed = frame ? pace * dt : 0;
+        const float elapsed = frame ? std::min(pace, steps - (frame - 1) * pace) * dt : 0;
         Pointer mouse;
         if (holding) {
             mouse = launch.pointer.next(elapsed);
@@ -121,7 +122,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         drawBrightness(opts.brightness);
         if (screen != Settings && screen != Debug)
             diagnostics.draw(menu.ui, opts, nullptr);
-        while (taken < n && frame == (n == 1 ? frames : frames * taken / (n - 1))) {
+        while (taken < n && frame == (n == 1 ? frames : int64_t(frames) * taken / (n - 1))) {
             rlDrawRenderBatchActive();
             Image shot = LoadImageFromScreen();
             ImageDraw(&sheet, shot, {0, 0, float(w), float(h)},
@@ -235,18 +236,22 @@ int main(int count, char **args) {
         }
         bool changed = false, playing = screen == Debug;
         if (screen != Settings && IsKeyPressed(KEY_F3)) {
-            opts.hudOn = !opts.hudOn;
             // F3 must show something even when every row is off.
-            if (opts.hudOn && !(opts.showFps || opts.showFrame || opts.showCpu || opts.showCores ||
-                                opts.showGpu || opts.showVram || opts.showRam || opts.showSysRam ||
-                                opts.showNames || opts.showPlayer || opts.showWorld || opts.showRender))
-                opts.showFps = 1;
+            if (!(opts.showFps || opts.showFrame || opts.showCpu || opts.showCores ||
+                  opts.showGpu || opts.showVram || opts.showRam || opts.showSysRam ||
+                  opts.showNames || opts.showPlayer || opts.showWorld || opts.showRender))
+                opts.hudOn = opts.showFps = 1;
+            else
+                opts.hudOn = !opts.hudOn;
             opts.save();
             active = opts;
         }
         BeginDrawing();
         ClearBackground(BLACK);
-        live.poll(room);
+        if (live.poll(room)) {
+            hud.close();
+            hud = Hud{};
+        }
         if (playing) {
             bool run = focused || !opts.pauseAway;
             if (hud.input(room, opts, Pointer::read(), GetFrameTime(), true)) {

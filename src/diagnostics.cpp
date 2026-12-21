@@ -113,9 +113,7 @@ void Diagnostics::measure() {
 
 void Diagnostics::draw(Font font, const Options &o, const Room *room) {
     measure();
-    if (!o.hudOn)
-        return;
-    bool wanted = o.showCpu || o.showCores || o.showGpu || o.showVram || o.showSysRam || o.showNames;
+    bool wanted = o.hudOn && (o.showCpu || o.showCores || o.showGpu || o.showVram || o.showSysRam || o.showNames);
     if (wanted != want && worker.joinable()) {
         {
             std::lock_guard<std::mutex> guard(lock);
@@ -123,6 +121,8 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
         }
         wake.notify_all();
     }
+    if (!o.hudOn)
+        return;
     if (wanted && lock.try_lock()) {
         if (seen != version)
             hw = shared, seen = version;
@@ -278,10 +278,10 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
             height += step + (heading && i ? gap : 0);
         }
         column = names + 16 * s, width = 2 * pad + std::max(column + values, titles);
-        float room = GetScreenHeight() - 24 * s;
-        if (height <= room || pass)
+        float fit = std::min(GetScreenWidth() / (width + 24 * s), GetScreenHeight() / (height + 24 * s));
+        if (fit >= 1 || pass)
             break;
-        s *= room / height;
+        s *= fit;
     }
     float x = o.corner % 2 ? GetScreenWidth() - width - 12 * s : 12 * s;
     float y = o.corner / 2 ? GetScreenHeight() - height - 12 * s : 12 * s;

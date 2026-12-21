@@ -217,13 +217,18 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         return;
     }
     if (kind == Stairs) {
-        // A flight going down from the front edge. The floor has no depth, so only the treads are drawn,
-        // a few centimetres apart and darker with depth: their sides would show outside the opening.
+        // Keep the opening within its footprint. Deep geometry would show through
+        // the single-sided floor. Dark stringers and a lit lip separate each tread.
+        auto strip = [&](float u0, float v0, float u1, float v1, float y, unsigned tone) {
+            Ground ring[4] = {toGround(o, u0, v0), toGround(o, u1, v0), toGround(o, u1, v1), toGround(o, u0, v1)};
+            flat(ring, y, tone, pass);
+        };
+        strip(0, 0, 1, 1, 0, 0x271e19);
         for (int k = 0; k < 10; k++) {
-            unsigned shade = 0x8a7258 - 0x080706 * unsigned(k);
-            Ground ring[4] = {toGround(o, 0, 1 - (k + 1) * .1f), toGround(o, 1, 1 - (k + 1) * .1f),
-                              toGround(o, 1, 1 - k * .1f), toGround(o, 0, 1 - k * .1f)};
-            flat(ring, -.015f * (k + 1), shade, pass);
+            float front = 1 - k * .1f;
+            unsigned depth = 0x0d0b08 * unsigned(k);
+            strip(.05f, front - .087f, .95f, front - .014f, .003f, 0x997956 - depth);
+            strip(.05f, front - .014f, .95f, front, .003f, 0xc6a17a - depth);
         }
         return;
     }

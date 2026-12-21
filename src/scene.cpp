@@ -41,6 +41,8 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                                   84 + (i / 2 * 13 + j / 2 * 57 + i / 2 * j / 2 * 7) % 8);
             room = true;
         } else if (word == "start") {
+            if (entry)
+                return fail("duplicate start");
             if (basement)
                 return fail("start must be on the ground floor");
             float x, z, aim;

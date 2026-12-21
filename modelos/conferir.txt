@@ -1,16 +1,16 @@
-# Todos os movimentos da base, para conferir um modelo novo. Uso em modelos/LEIA.md.
-inicio -1 1 45
+# Check every base movement on a new model. See modelos/LEIA.md.
+start -1 1 45
 0.4s - 45
 0.8s d 90
 0.6s a 90
 0.6s s 90
-1.0s d 90 correr
+1.0s d 90 run
 0.6s - 45
-0.8s - 45 guarda
-0.6s a 45 guarda
-0.8s - 45 agachado
-0.6s d 45 agachado
+0.8s - 45 guard
+0.6s a 45 guard
+0.8s - 45 crouch
+0.6s d 45 crouch
 0.6s - 45
-1.4s - 45 acenar
+1.4s - 45 wave
 1.0s - 45
-1.5s - 45 pegar
+1.5s - 45 pickup

@@ -5,7 +5,7 @@
 // Development only ("--dev"): reloads visual files when they are saved, with the game open.
 struct Live {
     std::string folder, scene; // Project folder and scene file.
-    void poll(Room &room);
+    bool poll(Room &room); // True when cached item or character references must be cleared.
 
   private:
     double next = 0;

@@ -4,5 +4,5 @@ cd "$(dirname "$0")/bin"
 case "$(uname -m)" in
  x86_64) exec ./EndlessDead64 ;;
  i?86) exec ./EndlessDead32 ;;
- *) echo "Esta versão requer um processador x86 ou x86-64." >&2; exit 1 ;;
+ *) echo "This version requires an x86 or x86-64 processor." >&2; exit 1 ;;
 esac

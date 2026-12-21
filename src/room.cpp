@@ -85,7 +85,7 @@ void Room::start(float x, float z, float aim) {
 }
 std::string Room::become(const Character &character) {
     std::string error = cast.dress(avatar, character);
-    if (avatar.body) {
+    if (error.empty()) {
         who = character.name;
         player.stats = resolve(character.stats, {});
     }

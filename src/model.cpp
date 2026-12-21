@@ -254,6 +254,12 @@ std::string partName(const cgltf_material *m) {
     name = name.substr(0, name.find('.'));
     for (char &c : name)
         c = c >= 'A' && c <= 'Z' ? char(c + 32) : c == ' ' ? '_' : c;
+    // Legacy Blender exports still use the original material names.
+    static const char *const aliases[][2] = {
+        {"pele", "skin"}, {"camisa", "shirt"}, {"calca", "pants"}, {"botas", "boots"}, {"cabelo", "hair"}};
+    for (const auto &pair : aliases)
+        if (name == pair[0])
+            return pair[1];
     return name;
 }
 // The deeper bone goes first, except the hand: the skinning treats knees, elbows and fingers by this order.

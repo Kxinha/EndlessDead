@@ -37,6 +37,12 @@ static void checkModels() {
     assert(base.load(asset("modelos/base.glb")).empty() && woman.load(asset("assets/mulher.glb")).empty());
     assert(shared.loadClips(asset("assets/animacoes.glb")).empty());
     // The file made in Blender is the built-in body.
+    for (const auto &part : own.tints) {
+        bool found = false;
+        for (const auto &loaded : base.tints)
+            found |= loaded.name == part.name;
+        assert(found);
+    }
     assert(base.faces.size() == own.geometry().size() && base.tints.size() == 4);
     for (auto key : {&Rig::hip, &Rig::knee, &Rig::ankle, &Rig::ball, &Rig::shoulder, &Rig::elbow, &Rig::wrist, &Rig::neck})
         assert(far(base.rig.*key, own.rig.*key) < .002f);

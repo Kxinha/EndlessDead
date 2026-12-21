@@ -10,4 +10,4 @@ if [ -n "${DISPLAY:-}" ]; then
     cmake --build build -j"$jobs" --target check_vision
     (cd build && ./check_vision)
 fi
-echo "Tudo certo. Para jogar: ./build/EndlessDead"
+echo "Tests passed. Run ./build/EndlessDead"

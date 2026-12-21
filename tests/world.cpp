@@ -1,7 +1,30 @@
 #undef NDEBUG
-#include "../src/world.h"
+#include "../src/actor_sight.h"
 #include <cassert>
+static void actorSight() {
+    World w;
+    ActorEyes player{0, 1.65f, 0, 0}, enemy{0, 1.65f, -4, 0};
+    assert(seesActor(w, enemy, player) && !seesActor(w, player, enemy));
+    player.yaw = 3.14159265f;
+    assert(seesActor(w, player, enemy));
+    assert(seesActor(w, player, {1, 1.65f, .08f, 0}));
+    assert(!seesActor(w, player, {1, 1.65f, .1f, 0}));
+    auto id = w.add({{-1, -2.2f, 1, -1.8f}, 1.2f, Solid});
+    assert(seesActor(w, player, enemy));
+    enemy.y = .75f;
+    assert(!seesActor(w, player, enemy) && !seesActor(w, enemy, player));
+    w.remove(id);
+    assert(addWall(w, Wall, -200, -200, 200, -200));
+    assert(!seesActor(w, player, enemy));
+    assert(addWindow(w, 0, -200));
+    assert(seesActor(w, player, enemy));
+    player.y = .8f;
+    assert(!seesActor(w, player, enemy));
+    player.y = enemy.y = 2.3f;
+    assert(!seesActor(w, player, enemy));
+}
 int main() {
+    actorSight();
     World w;
     assert(w.countChunks() == 0 && !w.tileAt(-1, 0));
     w.setTile(-1, 0, 5);

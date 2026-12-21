@@ -15,6 +15,8 @@ struct Launch {
     int code = 0;
     bool placed = false, aimed = false, zoomed = false, routed = false;
     float x = 0, z = 0, aim = 90, zoom = 100;
+    bool dummy = false;
+    float dummyX = 0, dummyZ = 0;
     bool headless = false, seeded = false;
     unsigned seed = 0;
     float seconds = 60;

@@ -155,3 +155,15 @@ stairs-flight --scene house --route "start 7.3 -0.27 0; 2.3s s 0" --photos 9 --s
 random-entry --scene random:42
 random-living --scene random:42 --pos 4.5,4 --aim 225 --option lighting=1
 house-light --scene house --pos 3,4.5 --aim 180 --zoom 95 --option lighting=1
+
+# Stable rooms, local wall cuts and independent actor perception
+camera-sala --scene house --pos 3,4 --aim 180
+camera-porta --scene house --route "start 3 7 180; 12 - 180 pickup; 1.4s w 180" --photos 4
+camera-giro --scene house --route "start 3 4 0; 80 - 0; 80 - 180; 80 - 90; 80 - 0" --photos 4
+camera-abaixar --scene house --pos 3,4 --aim 0 --option wall_slide=0
+camera-pontos --scene house --pos 3,4 --aim 0 --option wall_mode=1
+camera-transparente --scene house --pos 3,4 --aim 0 --option wall_mode=2
+camera-silhueta --scene debug --pos 2,-1.2 --aim 270 --dummy -1.2,-1.2
+camera-costas --scene debug --pos 2,-1.2 --aim 90 --dummy -1.2,-1.2
+camera-bloqueado --scene debug --pos 2,2 --aim 225 --dummy -1.2,-1.2
+camera-vidro --scene house --pos 6,7.5 --aim 180 --dummy 6,4.5

@@ -12,6 +12,7 @@ struct Avatar {
     // Poses the body. Returns the point between the eyes, in world metres.
     Vector3 update(const Player &p);
     void draw(const Player &p) const;
+    void drawVisible(const Player &p, Shader silhouette) const;
     void close();
 
   private:

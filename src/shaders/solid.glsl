@@ -11,6 +11,10 @@ uniform float opacity;
 uniform sampler2D detailA;
 uniform sampler2D detailB;
 uniform sampler2D paintMap; // Paint of the walls in each room: colour, and the material in alpha.
+// The 2x2 Bayer ranks are 0, 2 on the first row and 3, 1 on the second.
+float bayer2(vec2 p) {
+    return 2. * p.x + 3. * p.y - 4. * p.x * p.y;
+}
 void main() {
     vec2 spot = fragTexCoord;
     vec2 uv = clamp((spot - bounds.xy) / bounds.zw, .001, .999);
@@ -47,6 +51,11 @@ void main() {
         if (lamp)
             color += vec3(.85, .62, .30) * light * (grain + .5);
     }
-    gl_FragColor = vec4(color, opacity);
+    // Keep five of sixteen pixels. Discard after texture reads to preserve mipmap derivatives.
+    if (opacity < 0.) {
+        vec2 p = mod(floor(gl_FragCoord.xy), 4.);
+        if (4. * bayer2(mod(p, 2.)) + bayer2(floor(p * .5)) >= 5.) discard;
+    }
+    gl_FragColor = vec4(color, abs(opacity));
 }
 )GLSL"

@@ -1,4 +1,6 @@
 #pragma once
+#include "dummy.h"
+#include "wallcuts.h"
 #include "cast.h"
 #include "options.h"
 #include "scene.h"
@@ -6,8 +8,17 @@
 #include "vision.h"
 struct Room : Simulation {
     Player previous;
+    Rooms rooms[2];
+    WallCuts cuts;
+    struct Layer {
+        Fixture piece;
+        float height, depth;
+        bool glass;
+    };
+    std::vector<Layer> layers;
     Cast cast;
     Avatar avatar;
+    Dummy dummy;
     std::string who; // Name of the character.
     float cameraX = 0, cameraZ = 0, previousX = 0, previousZ = 0, zoom = 1, target = 1, acc = 0;
     float cameraY = 0, previousY = 0; // Follows the body up and down stairs.

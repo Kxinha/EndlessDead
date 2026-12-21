@@ -2,6 +2,8 @@
 // while the game runs, so there is only one place to change. Keep one LOOK per line.
 // Cutaway: tall pieces between the character and the camera are lowered, as in Project Zomboid.
 LOOK(cutReach, 7.f, 1.f, 30.f)      // Metres from the character, before the "Cutaway radius" option.
+LOOK(cutRoom, 2.5f, 0.f, 7.f)      // Extra space to open on the camera side of the current room.
+LOOK(cutDelay, .3f, 0.f, 1.f)      // Wait before closing a piece that just left the cutaway.
 LOOK(cutLow, 1.2f, .3f, 3.f)        // Pieces lower than this many metres are never cut.
 LOOK(cutStub, .3f, .05f, 1.f)       // Height left of a cut piece.
 LOOK(cutRate, 10.f, 1.f, 100.f)     // Lowering and raising speed, per second.

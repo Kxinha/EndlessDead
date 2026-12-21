@@ -5,11 +5,12 @@
 
 // Cutaway for the diagonal camera, which sits at +X +Z above the ground. Tall pieces whose nearest
 // point lies between the character and the camera, within reach, are lowered so they never hide
-// the character or the floor it sees. The ones behind it stay whole and show the faces it sees.
+// the character. The current room can open a wider strip independently of the gaze.
 struct Bubble {
-    float x, z, reach, low, margin;
+    float x, z, reach, low, margin, roomRadius;
     Bubble(float px, float pz, float scale = 1, const Look &look = {})
-        : x(px), z(pz), reach(look.cutReach * scale), low(look.cutLow), margin(.45f * scale) {}
+        : x(px), z(pz), reach(look.cutReach * scale), low(look.cutLow), margin(.45f * scale),
+          roomRadius(std::min(look.cutRoom, reach)) {}
     bool covers(const Fixture &o) const {
         if (!(o.flags & Cutaway) || o.rise < low)
             return false;

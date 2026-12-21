@@ -14,7 +14,7 @@ Abra **Play** e escolha um mapa com o mouse ou com as setas e Enter.
 
 Em **Settings > Video**, marque **Rich lighting** para ativar a luz das janelas, dos abajures e das lâmpadas, reflexos de materiais e brilho suave. A opção vem desligada para poupar processamento. O piso texturizado e as variações de móveis funcionam nos dois modos.
 
-A câmera olha na diagonal, do canto sudeste, 30° acima do chão. W anda para o alto da tela, S para baixo, A e D para os lados. Paredes e móveis entre você e a câmera abaixam sozinhos para não esconder o personagem nem o chão que ele vê.
+A câmera olha na diagonal, do canto sudeste, 30° acima do chão. W anda para o alto da tela, S para baixo, A e D para os lados. O jogo abre trechos de parede perto de você no lado do cômodo voltado para a câmera. Paredes e móveis que escondem seu personagem também abrem. Girar a mira não altera o recorte.
 
 Tudo segue uma grade de 10 cm (`src/grid.h`), com tiles de piso de 50 cm e chunks de 16 m. O pé-direito mede 2,70 m, as paredes internas 15 cm e as externas 20 cm. As portas têm 80 × 210 cm, num vão de 100 cm com dois batentes de 10 cm. As janelas têm peitoril a 90 cm e verga a 2,10 m. Camas, sofás, bancadas e armários usam medidas comuns de mercado.
 
@@ -124,7 +124,7 @@ O item **Check for updates** do menu compara os arquivos prontos de `bin/` na br
 
 ## Configurações
 
-- **General**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, pausa ao perder o foco e busca de atualização ao abrir.
+- **General**: zoom inicial, rapidez da câmera, tamanho da bolha, luz das áreas exploradas, tamanho das configurações, pausa ao perder o foco e busca de atualização ao abrir. Em Wall cutaway, escolha Lower (abaixar até 30 cm), Dots (pontinhos) ou Transparent (transparência). O padrão é Lower com animação. Desmarque Animate lowering walls para abaixar de uma vez.
 - **HUD**: cor do tema (qualquer cor, com prévia na hora, também no menu), tamanho da HUD (Small, Normal ou Large: inventários, barra rápida, menus do item e painel de desempenho) e opacidade do inventário.
 - **Video**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
 - **Controls**: correr segurando ou alternando Shift, sensibilidade e direção da roda, teclas dos dois inventários, da saúde e das habilidades e lista de comandos. No modo alternado, parar encerra a corrida.
@@ -158,14 +158,16 @@ Os vídeos em capturas/ documentam versões anteriores.
 - src/look.def guarda os números visuais da bolha e da visão. src/shaders/ guarda os shaders. Os dois são embutidos na compilação, e src/live.cpp só os relê com `--dev`.
 - src/launch.cpp trata as opções de teste (`--help`) e src/route.cpp, os trajetos gravados.
 - src/build.h é o catálogo e o posicionamento universal de móveis e construções. Cadastre peças novas nele.
-- src/vision.cpp projeta a sombra dos obstáculos opacos em uma máscara local compartilhada pelo piso, pela memória e pelo recorte. Máscara e memória usam 32 amostras por metro. A borda suave de 12 cm (`softness`, em src/look.def) é desenhada como geometria em degradê, sem passe de desfoque, e fica sempre do lado visível. Áreas nunca vistas ficam em preto puro. Áreas memorizadas fora da visão mantêm 60% da luz por padrão (opção da aba General). Paredes e móveis altos que tapam o chão que o personagem vê (`GroundView::hides`, amostras atrás da peça na direção da câmera) baixam inteiros até 30 cm (`cutStub`), sem buracos nem fragmentos. A bolha do personagem (item abaixo) só soma: o que já baixou continua baixo quando ele se aproxima.
-- src/bubble.h decide o que fica entre o personagem e a câmera: peças com `Cutaway`, de pelo menos 1,2 m (`cutLow`), do lado da câmera e a até 7 m (`cutReach`, vezes a opção da aba General) baixam aos poucos (`Fixture::open`, `cutRate`), ou na hora com "Animar paredes que abaixam" desligado (Configurações, Geral). É só desenho: não altera colisão, visão ou tiros.
+- src/vision.cpp projeta a sombra dos obstáculos opacos em uma máscara local compartilhada pelo piso e pela memória. Máscara e memória usam 32 amostras por metro. A borda suave de 12 cm (`softness`, em src/look.def) é desenhada como geometria em degradê, sem passe de desfoque, e fica sempre do lado visível. Áreas nunca vistas ficam em preto puro. Áreas memorizadas fora da visão mantêm 60% da luz por padrão (opção da aba General).
+- `src/rooms.h` identifica os cômodos de cada andar uma vez por carregamento. Portas e janelas separam as regiões. `src/wallcuts.h` abre trechos de 50 cm a até 2,5 m no lado do cômodo voltado para a câmera. A bolha de `src/bubble.h` também abre peças entre o corpo e a câmera. Cada trecho espera 0,3 s para fechar. A colisão, a visão e os tiros continuam usando o objeto inteiro.
+- `src/actor_sight.h` testa a visão de um observador para outro, sem Raylib. O cone de 190° é individual. O raio entre os olhos considera altura, obstáculos e janelas. Um inimigo pode enxergar o jogador pelas costas. Só personagens percebidos são desenhados, com silhueta laranja nas partes ocultas pela câmera. Ainda não há combate nem servidor.
+- Para conferir, rode `./build/EndlessDead --scene debug --pos 2,-1.2 --aim 270 --dummy -1.2,-1.2`. A coluna esconde o boneco da câmera. Gire para o outro lado e ele desaparece. Para ver os três modos em fotos, use `--option wall_mode=0`, `1` ou `2` nos exemplos de `tests/fotos.txt`.
 
 ## Grade e objetos
 
 As posições e caixas usam metros no plano XZ. Um tile de 50 cm tem um identificador de piso de 16 bits. Zero significa vazio. Empty Tiles usa o identificador como tom do piso. As casas usam materiais a partir de 241. Um chunk de 32 × 32 tiles mede 16 × 16 m e gasta 2 KiB só para piso. Objetos ficam numa lista separada, indexada em setores de 4 × 4 m por referências. Um objeto cruzando divisas continua tendo uma só identidade e uma visita por consulta de área. Coordenadas negativas usam divisão para baixo.
 
-Posicione móveis com `place`, de src/build.h, e paredes com `addWall`, `addDoor` e `addWindow`. Posições e tamanhos são centímetros inteiros na grade de 10 cm (`src/grid.h`); móveis contam do canto mínimo, paredes da linha central. `place` devolve zero se o espaço já estiver ocupado por outro objeto sólido. Giros ímpares trocam largura e profundidade. Largura e profundidade opcionais substituem as do catálogo. `snap` alinha a um passo qualquer, para um futuro editor, e nunca é obrigatório. Use uma parede longa em vez de vários segmentos: é um só objeto para colisão, sombra e desenho.
+Posicione móveis com `place`, de src/build.h, e paredes com `addWall`, `addDoor` e `addWindow`. Posições e tamanhos são centímetros inteiros na grade de 10 cm (`src/grid.h`); móveis contam do canto mínimo, paredes da linha central. `place` devolve zero se o espaço já estiver ocupado por outro objeto sólido. Giros ímpares trocam largura e profundidade. Largura e profundidade opcionais substituem as do catálogo. `snap` alinha a um passo qualquer, para um futuro editor, e nunca é obrigatório. Use uma parede longa em vez de vários segmentos: é um só objeto para colisão e sombra, com recorte local no desenho.
 
 ```cpp
 auto parede = addWall(world, Wall, -200, -350, 100, -350);   // 3 m, 15 cm, centrada na linha

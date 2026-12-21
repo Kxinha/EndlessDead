@@ -273,6 +273,11 @@ template <int Tiles = grid::chunkTiles> class Grid {
     }
     // DDA traverses only the bins crossed by the segment. Slab tests use exact footprints.
     Hit trace(float x, float z, float tx, float tz, unsigned mask, ObjectId ignore = 0) const {
+        return traceFiltered(x, z, tx, tz, mask, ignore, [](const Fixture &, float, float) { return true; });
+    }
+    // A filter can inspect the fraction of the segment inside each footprint before accepting a hit.
+    template <class Filter>
+    Hit traceFiltered(float x, float z, float tx, float tz, unsigned mask, ObjectId ignore, Filter accept) const {
         float dx = tx - x, dz = tz - z, len = hypotf(dx, dz);
         if (len == 0)
             return {};
@@ -301,9 +306,10 @@ template <int Tiles = grid::chunkTiles> class Grid {
                     if (o.turned()) {
                         auto p = o.local(x, z);
                         if (slab(p.x, dx * o.c + dz * o.s, -o.halfW, o.halfW) &&
-                            slab(p.z, dz * o.c - dx * o.s, -o.halfD, o.halfD))
+                            slab(p.z, dz * o.c - dx * o.s, -o.halfD, o.halfD) && accept(o, a / len, b / len))
                             hit = {id, a};
-                    } else if (slab(x, dx, o.box.x, o.box.right) && slab(z, dz, o.box.z, o.box.front))
+                    } else if (slab(x, dx, o.box.x, o.box.right) && slab(z, dz, o.box.z, o.box.front) &&
+                               accept(o, a / len, b / len))
                         hit = {id, a};
                 }
             if (std::min(nextX, nextZ) > hit.distance)

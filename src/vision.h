@@ -42,6 +42,7 @@ struct Vision {
     // Darkens cover on the ground plane (x, y = world x, z). Call inside a matrix that lays it down.
     void draw(Box cover) const;
     // Walls and furniture drawn between these two take their light from the view (src/props.h).
+    // Negative opacity selects the screen-door pass, with normal depth writes.
     void beginSolids(float opacity = 1) const;
     void endSolids() const;
     void close();

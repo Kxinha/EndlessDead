@@ -260,7 +260,7 @@ Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige re
 - **Ações simultâneas:** cada personagem toca uma por vez (`Player::action`), e ela não pode ser interrompida. Um golpe recebido durante outra ação vai precisar de prioridade.
 - **Roupas, mochilas e armas separadas:** cada personagem é um modelo inteiro, com uma malha e uma textura. Hoje só a cor das partes muda (`Avatar::paint`). Peças rígidas podem seguir a transformação de um osso, que `Avatar::update` calcula e ainda não guarda. Roupas precisam de outra malha com os mesmos ossos.
 - **Vários personagens na tela:** `Cast` e `Avatar` já aceitam muitos, com o corpo compartilhado, e `bench_avatar` mede 40. Mas `Room` e `Simulation` têm um `Player` só, e não há colisão entre personagens nem ordem de desenho entre eles e os móveis.
-- **Agachar e visão:** a visão é 2D e ignora alturas. Esconder-se atrás de móveis baixos ou enxergar menos agachado ainda precisa ser criado.
+- **Agachar e visão.** A máscara de iluminação do piso ainda é 2D. Entre personagens, a linha de visão considera a altura dos olhos, dos obstáculos e das aberturas.
 
 ### Limites atuais
 Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas entre 75% e 130% da proporção do modelo base. Criança pequena, animal ou quatro patas pedem outro movimento. Falta medir tudo em um PC antigo real.
@@ -277,9 +277,10 @@ Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas ent
 - **Os movimentos atuais são a base de todos os personagens.** Trocar o modelo 3D não pode exigir refazer animação nem controle. Movimento novo entra na base (`pose.cpp` com medidas de `rig`, ou um clipe em `animacoes.glb`), nunca preso a um modelo. Confira nos modelos existentes e em `modelos/conferir.txt`.
 - **Giro de 180° parado** em cerca de 0,5 s, com reposicionamento dos pés.
 - **Visão:** 190°, bordas suaves. Preto puro só no que nunca foi visto. Áreas lembradas ficam levemente escuras.
-- **Paredes abaixando:** por padrão descem animadas até 30 cm. A opção "Animar paredes que abaixam" (`wall_slide`, aba General) as faz ir direto.
+- **Paredes.** General → Wall cutaway usa `wall_mode` (0 Lower, 1 Dots, 2 Transparent). O padrão é Lower animado até 30 cm. Desmarcar Animate lowering walls (`wall_slide`) elimina a animação.
 - **Câmera diagonal** (pedido dos donos, como no Project Zomboid): ortográfica, do canto +X +Z, 30° de inclinação. Não volte para a vista alinhada aos eixos.
-- **Bolha e recorte convivem.** A bolha mostra sempre o personagem atrás de objetos. O recorte abre objetos que tapam piso visível, perto ou longe. Vale sempre o mais transparente dos dois: aproximar-se nunca pode deixar sólida uma parte já transparente. A base do objeto nunca abre nem escurece: o corpo é desenhado por cima dela. Remover um ao mexer no outro já foi um erro.
+- **Recorte por cômodo.** `Rooms` marca os tiles de cada andar ao abrir a cena. Portas e janelas separam cômodos mesmo quando a porta está aberta. O exterior recebe zero. A direção do olhar e a luz do piso nunca decidem o recorte. `WallCuts` abre apenas trechos próximos de 50 cm na face do cômodo voltada para a câmera e `Bubble::covers` protege o personagem mesmo fora dele. Espere 0,3 s para fechar. A parede física continua inteira.
+- **Visão de personagens.** Use `seesActor` em `src/actor_sight.h` separadamente para cada observador, com os olhos e a direção dele. Um inimigo pode ver o jogador pelas costas. Um futuro servidor deve decidir essa visibilidade antes de enviar os alvos. A câmera só realça alvos visíveis. Confira `camera-*` em `tests/fotos.txt`.
 - **Grade de 10 cm** (`src/grid.h`): toda posição e medida de planta é múltipla de 10 cm. Tiles de piso de 50 cm, chunks de 32 tiles (16 m) e setores de 8 tiles (4 m) para as consultas. Paredes de 5 a 40 cm, em passos de 5, centradas na linha. Pé-direito 2,70 m, portas de 80 × 210 cm em vão de 100 cm. Parede longa é um objeto só.
 - **Ângulo livre** só para móveis, veículos e entulho. Paredes ficam retas.
 - **Tela cheia** em toda abertura, por padrão. Fundo do menu totalmente preto.

@@ -1,5 +1,6 @@
 #include "avatar.h"
 #include "pose.h"
+#include "rlgl.h"
 using V = Vector3;
 void Avatar::wear(const Body &shape, const Body *shared) {
     close();
@@ -109,6 +110,20 @@ Vector3 Avatar::update(const Player &p) {
 void Avatar::draw(const Player &p) const {
     Matrix place = MatrixScale(p.scale, p.scale, p.scale);
     DrawMesh(mesh, body->material, MatrixMultiply(place, MatrixTranslate(p.x, p.lift, p.z)));
+}
+// Draw the flat silhouette first, leaving scene depth intact. The normal pass replaces every
+// unobstructed pixel, including overlapping limbs, without needing a depth texture or stencil.
+void Avatar::drawVisible(const Player &p, Shader silhouette) const {
+    Material flat = body->material;
+    flat.shader = silhouette;
+    Matrix place = MatrixScale(p.scale, p.scale, p.scale);
+    rlDrawRenderBatchActive();
+    rlDisableDepthTest();
+    rlDisableDepthMask();
+    DrawMesh(mesh, flat, MatrixMultiply(place, MatrixTranslate(p.x, p.lift, p.z)));
+    rlEnableDepthMask();
+    rlEnableDepthTest();
+    draw(p);
 }
 void Avatar::close() {
     if (mesh.vertexCount)

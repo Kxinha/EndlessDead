@@ -1,8 +1,57 @@
 #undef NDEBUG
+#include "../src/wallcuts.h"
 #include "../src/build.h"
 #include <cassert>
 static bool near(float a, float b) { return fabsf(a - b) < 1e-4f; }
 int main() {
+    {
+        World plan;
+        for (int x = -6; x < 6; ++x)
+            for (int z = -6; z < 6; ++z)
+                plan.setTile(x, z, 1);
+        for (int i : {-200, 200}) {
+            addWall(plan, Wall, i, -200, i, 200);
+            addWall(plan, Wall, -200, i, 200, i);
+        }
+        addWall(plan, Wall, 0, -200, 0, 200);
+        assert(addDoor(plan, 0, 0) && addWindow(plan, 100, 200, 100));
+        Rooms rooms;
+        rooms.build(plan, {-3, -3, 3, 3});
+        assert(!rooms.at(-2.5f, 0) && rooms.at(-1, 0) && rooms.at(1, 0));
+        assert(rooms.at(-1, 0) != rooms.at(1, 0));
+        plan.visit({0, 1, 0, 1}, [&](ObjectId, const Fixture &partition) {
+            assert(rooms.front(partition, rooms.at(-1, 0)));
+            assert(!rooms.front(partition, rooms.at(1, 0)));
+        });
+    }
+    {
+        World plan;
+        plan.levels[0] = {-10, -10, 10, 10};
+        auto id = addWall(plan, Wall, -800, 100, 800, 100);
+        WallCuts cuts;
+        cuts.prepare(plan);
+        auto check = [&](float time, float x, bool expected) {
+            cuts.step(time);
+            float total = 0, down = 0;
+            cuts.draw(id, plan.get(id), {}, 0, Bubble(x, 0), 1, false, [&](const Fixture &o) {
+                float length = o.box.right - o.box.x;
+                total += length;
+                down += length * o.open;
+            });
+            assert(near(total, 16.15f) && down < 3 && (down > 0) == expected);
+        };
+        check(0, 0, true);
+        check(.2f, 0, true);
+        check(.1f, 20, false);
+        cuts.step(.2f);
+        WallCuts::State state;
+        assert(cuts.update(state, true, 1, true) == 1);
+        cuts.step(.29f);
+        assert(cuts.update(state, false, 1, false) == 1);
+        cuts.step(.02f);
+        assert(cuts.update(state, false, 1, false) == 0);
+        assert(plan.countObjects() == 1 && !plan.clearSight(0, 0, 0, 2));
+    }
     // Real heights: 2.70 m ceiling, 2.10 m doors, 75 cm tables.
     assert(near(catalog[Wall].height * .01f, 2.7f) && near(catalog[Door].height * .01f, 2.1f));
     assert(near(catalog[Table].height * .01f, .75f));

@@ -205,6 +205,8 @@ int main(int count, char **args) {
         fprintf(stderr, "%s\n", error.c_str());
         launch.code = testing ? 1 : 0;
     }
+    if (launch.dummy)
+        room.dummy.place(launch.dummyX, launch.dummyZ);
     room.vision.init(room.world.limits);
     room.target = room.zoom = opts.zoom * .01f;
     room.apply(opts);
@@ -322,6 +324,7 @@ int main(int count, char **args) {
     if (room.cutout.id)
         UnloadShader(room.cutout);
     room.vision.close();
+    room.dummy.close();
     room.avatar.close();
     room.cast.close();
     menu.close();

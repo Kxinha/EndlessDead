@@ -60,6 +60,11 @@ std::string Room::open(const std::string &scene) {
     if (!error.empty())
         return error;
     world = std::move(fresh);
+    for (int level : {0, 1})
+        rooms[level].build(world, world.levels[level]);
+    cuts.prepare(world);
+    layers.reserve(cuts.states.size() + world.countObjects());
+    visible.reserve(world.countObjects());
     items = std::move(things);
     carrier = {};
     pressing = usingFixture = usePressed = false;
@@ -166,6 +171,19 @@ ObjectId Room::pick(Vector2 screen) const {
                 [&](ObjectId id, const Fixture &o) {
                     if (!o.box.overlaps(world.limits) || !o.seen || !o.piece)
                         return;
+                    if (isWall(o.piece)) {
+                        auto span = cuts.spans[id];
+                        for (int i = 0; i < span.count; ++i) {
+                            auto part = WallCuts::slice(o, i, i + 1);
+                            auto &state = cuts.states[span.first + i];
+                            part.open = state.frame == cuts.frame ? state.open : 0;
+                            auto b = part.box;
+                            auto hit = GetRayCollisionBox(ray, {{b.x, 0, b.z}, {b.right, cutHeight(part), b.front}});
+                            if (hit.hit && hit.distance < best)
+                                found = id, best = hit.distance;
+                        }
+                        return;
+                    }
                     float h = cutHeight(o);
                     if (o.piece == Door + 1 && (!(o.flags & Solid) || h == 0))
                         return;
@@ -307,6 +325,9 @@ void Room::frame(float elapsed, const Options &options) {
     eyeReach += (ahead - eyeReach) * (1 - expf(-3 * elapsed));
     Ground eyes = sightOrigin(world, p.x, p.z, fx, fz, eyeReach);
     vision.update(world, eyes.x, eyes.z, gaze);
+    const bool targetVisible = dummy.avatar.body &&
+        world.limits.overlaps({dummy.player.x, dummy.player.z, dummy.player.x, dummy.player.z}) &&
+        seesActor(world, {eyes.x, head.y, eyes.z, gaze}, dummy.target, vision.look.sight);
     // Ground seen on screen, plus the tallest piece that can reach into it from below.
     const Box &room = world.limits;
     // Project the four viewport corners at floor and ceiling height. A tall wall can
@@ -368,39 +389,69 @@ void Room::frame(float elapsed, const Options &options) {
     // Walls and furniture. The depth buffer sorts them and the body.
     GroundView seen{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
     Bubble cut(p.x, p.z, vision.bubbleScale, vision.look);
-    float ease = slide && !freshView ? 1 - expf(-vision.look.cutRate * elapsed) : 1; // Off: straight to the stub.
+    float ease = slide && !options.wallMode && !freshView ? 1 - expf(-vision.look.cutRate * elapsed) : 1; // Off: straight to the stub.
+    bool reset = freshView;
+    cuts.step(elapsed, vision.look.cutDelay);
     freshView = false;
+    int currentRoom = rooms[world.level].at(p.x, p.z);
     visible.clear();
-    bool glass = false;
+    layers.clear();
     world.visit(sight, [&](ObjectId id, const Fixture &o) {
         if (o.box.overlaps(room)) // Only the floor on show: the other one lies elsewhere on the grid.
             visible.push_back(id);
     });
     const Pass pass{vision.memory.texture.id, eyes.x, eyes.z};
     vision.paint = painting[world.level];
+    auto submit = [&](Fixture part) {
+        bool fade = options.wallMode && part.open > 0;
+        if (fade)
+            part.open = 0;
+        float height = cutHeight(part);
+        auto c = part.center();
+        float depth = c.x + c.z + height * .5f / lean;
+        if (fade)
+            layers.push_back({part, height, depth, false});
+        else
+            drawFixture(part, height, false, pass);
+        if (part.piece == Pane + 1)
+            layers.push_back({part, height, depth, true});
+    };
     vision.beginSolids();
     for (auto id : visible) {
         const auto &o = world.get(id);
         if (seen.sees(world, id))
             world.remember(id);
-        // Lowered when it hides the body, or floor the character sees. Its base always stays.
-        // Stairs are a walkable route between floors. Only cut them to show the player.
-        bool lower = cut.covers(o) || (o.piece != Steps + 1 && o.flags & Cutaway && o.rise >= cut.low && o.seen &&
-                                        seen.hides(world, id, o.piece == Door + 1 ? ceilingCm * .01f : o.rise, lean));
-        world.setOpen(id, o.open + (lower - o.open) * ease);
         if (!o.seen)
             continue;
-        drawFixture(o, cutHeight(o), false, pass);
-        glass |= o.piece == Pane + 1;
+        if (isWall(o.piece)) {
+            cuts.draw(id, o, rooms[world.level], currentRoom, cut, ease, reset, submit);
+            continue;
+        }
+        auto &state = cuts.states[cuts.spans[id].first];
+        world.setOpen(id, cuts.update(state, cut.covers(o), ease, reset));
+        submit(o);
     }
     vision.endSolids();
+    auto blended = layers.begin();
+    if (options.wallMode == 1) {
+        blended = std::partition(layers.begin(), layers.end(), [](const Layer &l) { return !l.glass; });
+        if (blended != layers.begin()) {
+            vision.beginSolids(-1.f);
+            for (auto it = layers.begin(); it != blended; ++it)
+                drawFixture(it->piece, it->height, false, pass);
+            vision.endSolids();
+        }
+    }
     avatar.draw(p);
-    if (glass) {
+    if (targetVisible)
+        dummy.avatar.drawVisible(dummy.player, dummy.silhouette);
+    if (blended != layers.end()) {
+        // Increasing projection onto the camera axis, including the glass of intact windows.
+        std::sort(blended, layers.end(), [](const Layer &a, const Layer &b) { return a.depth < b.depth; });
         rlDisableDepthMask();
         vision.beginSolids(.32f);
-        for (auto id : visible)
-            if (world.get(id).seen && world.get(id).piece == Pane + 1)
-                drawFixture(world.get(id), cutHeight(world.get(id)), true, pass);
+        for (auto it = blended; it != layers.end(); ++it)
+            drawFixture(it->piece, it->height, it->glass, pass);
         vision.endSolids();
         rlEnableDepthMask();
     }

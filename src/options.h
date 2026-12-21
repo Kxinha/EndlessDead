@@ -8,6 +8,7 @@ struct Options {
     // General
     int zoom = 100, cameraSpeed = 100, bubble = 100, explored = 60, wallSlide = 1, pauseAway = 1, menuScale = 100,
         checkUpdates = 1, hudSize = 1; // Small, Normal, Large.
+    int wallMode = 0; // Lower, Dots, Transparent.
     // Theme colour: hue in degrees, saturation and brightness in %.
     int accentHue = 17, accentSat = 72, accentValue = 96;
     // Inventory window in canvas units (canvasScale). X of -1 centres it.

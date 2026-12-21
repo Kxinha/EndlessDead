@@ -9,6 +9,7 @@
 
 static const char help[] = R"(EndlessDead test options
   --scene NAME          assets/NAME.txt, a scene path, or random[:SEED] for a generated house
+  --dummy X,Z           stationary visibility test character in meters
   --pos X,Z             starting position in meters
   --aim DEGREES         0 faces +Z, 90 faces +X, 180 faces -Z, 270 faces -X
   --character NAME      character from assets/characters.txt
@@ -93,6 +94,9 @@ Launch::Launch(int count, char **args) {
         } else if (name == "--pos") {
             numbers("%f,%f", &x, &z);
             placed = true;
+        } else if (name == "--dummy") {
+            numbers("%f,%f", &dummyX, &dummyZ);
+            dummy = true;
         } else if (name == "--aim") {
             numbers("%f", &aim, none);
             aimed = true;

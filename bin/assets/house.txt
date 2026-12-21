@@ -1,0 +1,186 @@
+# Single-story house with basement. Dimensions in centimeters on a 10 cm grid. See debug.txt.
+room -1200 -1100 1200 1100
+start 300 800 180
+floor -1200 -1100 2400 2200 grass
+floor -800 -600 1600 1200 wood
+floor -200 -600 300 350 tile
+floor 100 -600 700 500 slate
+floor -100 100 300 250 rug
+floor 250 600 100 500 stone
+floor 250 600 100 50 mat
+floor 800 -400 400 100 stone
+
+# Walls
+facade -800 -600 800 -600
+facade 800 -600 800 600
+facade 800 600 -800 600
+facade -800 600 -800 -600
+wall -200 -600 -200 600
+wall -800 0 -200 0
+wall -200 -250 100 -250
+wall 100 -600 100 -100
+wall 100 -100 800 -100
+
+# Doors
+door 300 600
+door 800 -350
+door -200 -180
+door -200 450
+door -50 -250
+door 450 -100
+# Windows
+window -500 -600 150
+window -50 -600 60
+window 450 -600 180
+window -800 -450 120
+window -800 300 150
+window -500 600 150
+window 0 600 180
+window 600 600 150
+window 800 300 150
+
+# Main bedroom
+furniture bed -560 -590
+furniture nightstand -620 -590
+inside flashlight
+inside battery 4
+furniture nightstand -410 -590
+inside painkiller
+furniture wardrobe -790 -250 3
+inside scarf
+inside cap
+inside school_backpack
+furniture dresser -500 -60 2
+inside blanket
+inside towel
+furniture plant -270 -590
+item jacket -400 -300
+
+# Single bedroom
+furniture single_bed -790 380
+furniture nightstand -790 320
+furniture wardrobe -500 10
+inside gloves
+furniture desk -560 530 2
+inside screwdriver
+inside tape
+furniture chair -520 460 2
+
+# Bathroom
+furniture bathtub -190 -590
+furniture toilet 50 -500
+furniture basin -180 -310 2
+inside gauze 5
+inside bandage 3
+inside antiseptic
+inside antibiotic
+furniture hamper 40 -300
+
+# Kitchen
+furniture fridge 110 -590
+inside water 4
+inside bar 3
+furniture sink 190 -590
+inside towel
+furniture stove 320 -590
+furniture counter 390 -590
+inside rice
+inside beans 6
+inside knife
+furniture island 300 -380
+inside water
+inside bar 2
+furniture stool 330 -280
+furniture stool 400 -280
+furniture bin 740 -170
+
+# Living and dining room
+furniture downstairs 680 -60
+furniture tv -190 100 1
+inside battery 2
+furniture lamp -190 280
+furniture sofa 150 80 1
+furniture coffee_table 50 130 1
+furniture armchair 30 330
+furniture bookcase -190 550
+inside tape
+furniture dining_table 380 250
+furniture chair 400 190
+furniture chair 470 190
+furniture chair 400 340 2
+furniture chair 470 340 2
+furniture sideboard 100 550
+inside backpack
+furniture plant 740 540
+item boots 550 450
+wear tshirt
+wear pants
+wear boots
+wear belt
+
+# Yard
+furniture flowerbed -600 620 0 300 50
+furniture flowerbed -200 620 0 200 50
+furniture hedge -1200 -1100 0 2400 50
+furniture hedge -1200 1050 0 1400 50
+furniture hedge 400 1050 0 800 50
+furniture hedge -1200 -1050 1 2100 50
+furniture hedge 1150 -1050 1 2100 50
+furniture crate 900 -580
+inside gas_can
+inside rope
+
+# Basement
+basement 1500 -500 2700 400
+floor 1500 -500 1200 900 concrete
+floor 2100 -150 100 50 mat
+wall 1500 -500 2700 -500 20
+wall 2700 -500 2700 400 20
+wall 2700 400 1500 400 20
+wall 1500 400 1500 -500 20
+wall 1500 0 1900 0
+wall 1900 0 1900 400
+door 1700 0
+furniture upstairs 2100 -490
+# Laundry room
+furniture boiler 1510 -490
+furniture washer 1600 -490
+furniture sink 1670 -490
+inside towel 2
+furniture hamper 1800 -490
+furniture shelf 1510 -300 3
+inside water 6
+inside beans 8
+inside rice
+# Workshop
+furniture tool_cart 2300 -490
+furniture workbench 2380 -490
+inside hammer
+inside nail 60
+inside screwdriver
+inside saw
+inside crowbar
+furniture crate 2590 -300 1
+inside axe
+inside rope
+furniture crate 2480 -150
+inside tape 4
+item plank 2400 -100 3
+furniture shelf 2560 330
+inside flashlight
+inside battery 12
+furniture crate 2580 200
+inside shotgun
+inside shell 24
+# Pantry
+furniture shelf 1510 10
+inside beans 12
+inside bar 4
+furniture crate 1510 320
+inside water 10
+furniture crate 1630 320
+inside blanket
+furniture crate 1780 290 1
+inside gauze 4
+inside wrap 2
+inside tourniquet

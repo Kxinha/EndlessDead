@@ -85,7 +85,7 @@ static void house() {
     for (int i = 0; i < 12; ++i)
         game.step(use);
     assert(!(world.get(door).flags & Solid) && world.clearSight(-.8f, -3, -2.4f, -3));
-    game.start(-.8f, -2.2f, 270);
+    game.start(-1.5f, -3, 270); // Standing in the doorway: it cannot close.
     game.step({});
     game.step(use);
     assert(!(world.get(door).flags & Solid));

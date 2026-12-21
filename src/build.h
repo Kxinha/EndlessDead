@@ -77,7 +77,7 @@ constexpr Piece catalog[KindCount] = {
     {"porta", grid::leafCm, grid::innerCm, grid::doorCm, high, false, 0x8a5634},
     {"janela", 120, grid::outerCm, ceilingCm, Solid | Glass | Cutaway, false, 0xe8e2d6},
     {"descer", 100, 300, 0, low, false, 0x5a4a3c},
-    {"subir", 100, 300, ceilingCm, low, false, 0x7a6450},
+    {"subir", 100, 300, ceilingCm, low | Cutaway, false, 0x7a6450},
     {"mesa", 160, 90, 75, Solid | Cutaway, true, 0x9a6a44},
     {"armario", 100, 50, 190, high, true, 0x7c6a58, "Armário", 250, 130},
     {"sofa", 200, 90, 85, low, false, 0x5d6f7c},

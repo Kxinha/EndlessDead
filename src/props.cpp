@@ -152,6 +152,16 @@ void part(const Fixture &o, float u0, float v0, float u1, float v1, float y0, fl
 }
 } // namespace
 
+float modelHeightOf(const Fixture &o, float height) {
+    if (const Assembly *model = modelOf(o.piece - 1)) {
+        float scale = 1;
+        for (int i = 0; i < model->count; ++i)
+            scale = std::max(scale, model->parts[i].y1);
+        return height * scale;
+    }
+    return height;
+}
+
 void drawBlock(Box b, float y0, float y1, unsigned color, Pass pass) {
     Ground ring[4] = {{b.x, b.z}, {b.right, b.z}, {b.right, b.front}, {b.x, b.front}};
     prism(ring, y0, y1, color, 0, 0, pass);

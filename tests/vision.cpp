@@ -55,6 +55,7 @@ int main() {
     assert(!Bubble(.8f, .8f).covers(box));  // The camera sees the body in front of it.
     assert(!Bubble(.8f, -.8f).covers(box)); // Beside, on the diagonal.
     assert(!Bubble(-9, -9).covers(box));    // Too far.
+    assert(!Bubble(-3, 1).covers(box)); // Closer to the camera but far to the side.
     Fixture low = box;
     low.rise = .8f; // Counters and tables never hide a standing body.
     assert(!Bubble(-.8f, -.8f).covers(low));

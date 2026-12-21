@@ -47,14 +47,21 @@ struct GroundView {
             if (p.x - p.z > b.x - b.z)
                 b = p;
         }
-        auto m = o.center();
         for (float across : {.05f, .27f, .5f, .73f, .95f})
             for (float depth : {.25f, .55f, .95f}) {
-                // From the silhouette line through the centre, then back behind the piece.
+                // Start at the rear edge on this screen column. Moving to the centre line
+                // first projects long walls onto unrelated rooms beyond their shadow.
                 float sx = a.x + (b.x - a.x) * across, sz = a.z + (b.z - a.z) * across;
-                float lift = (m.x + m.z - sx - sz) / 2; // Moves the point onto the centre line.
-                float back = height * lean * depth + std::max(o.box.right - o.box.x, o.box.front - o.box.z) / 2;
-                float px = sx + lift - back, pz = sz + lift - back;
+                float exit = std::min(sx - o.box.x, sz - o.box.z);
+                if (o.turned()) {
+                    auto p = o.local(sx, sz);
+                    auto distance = [](float v, float half, float dir) {
+                        return fabsf(dir) < .00001f ? INFINITY : (v + copysignf(half, dir)) / dir;
+                    };
+                    exit = std::min(distance(p.x, o.halfW, o.c + o.s), distance(p.z, o.halfD, o.c - o.s));
+                }
+                float back = exit + height * lean * depth;
+                float px = sx - back, pz = sz - back;
                 if (px < world.limits.x || pz < world.limits.z || px > world.limits.right || pz > world.limits.front)
                     continue;
                 if (contains(px, pz) && world.clearSight(x, z, px, pz))

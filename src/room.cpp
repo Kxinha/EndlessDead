@@ -127,11 +127,13 @@ void Room::drawItems(const Box &area, Color accent) const {
 // Lowered height of a piece in the cutaway, or its full height.
 float Room::cutHeight(const Fixture &o) const {
     float full = o.piece == Door + 1 || o.piece == Pane + 1 ? ceilingCm * .01f : o.rise;
-    if (o.piece == Nightstand + 1 || o.piece == Television + 1 || o.piece == Stove + 1)
-        full *= 1.6f; // Lamp, screen and splash guard stand above the catalog body.
+    full = modelHeightOf(o, full);
     // Walls keep a low stub that outlines the room. A door leaf would read as a plank on the floor.
     float stub = o.piece == Door + 1 ? 0 : vision.look.cutStub;
-    return full + (stub - full) * o.open;
+    // Exponential easing never quite reaches its target. Snap the last millimetre
+    // so a lowered door leaves no strip and a raised top regains its material.
+    float height = full + (stub - full) * o.open;
+    return height < stub + .001f ? stub : height > full - .001f ? full : height;
 }
 ObjectId Room::pick(Vector2 screen) const {
     if (!view.fovy)
@@ -148,8 +150,19 @@ ObjectId Room::pick(Vector2 screen) const {
                 [&](ObjectId id, const Fixture &o) {
                     if (!o.box.overlaps(world.limits) || !o.seen || !o.piece)
                         return;
-                    float h = std::max(.05f, cutHeight(o));
-                    auto hit = GetRayCollisionBox(ray, {{o.box.x, 0, o.box.z}, {o.box.right, h, o.box.front}});
+                    float h = cutHeight(o);
+                    if (o.piece == Door + 1 && (!(o.flags & Solid) || h == 0))
+                        return;
+                    Ray local = ray;
+                    BoundingBox bounds{{o.box.x, 0, o.box.z}, {o.box.right, std::max(.05f, h), o.box.front}};
+                    if (o.turned()) {
+                        auto p = o.local(ray.position.x, ray.position.z);
+                        local.position = {p.x, ray.position.y, p.z};
+                        auto d = ray.direction;
+                        local.direction = {d.x * o.c + d.z * o.s, d.y, d.z * o.c - d.x * o.s};
+                        bounds = {{-o.halfW, 0, -o.halfD}, {o.halfW, h, o.halfD}};
+                    }
+                    auto hit = GetRayCollisionBox(local, bounds);
                     if (hit.hit && hit.distance < best)
                         found = id, best = hit.distance;
                 });
@@ -164,8 +177,18 @@ void Room::drawOutlines(Color accent) const {
         float h = std::max(.05f, cutHeight(o)), w = o.box.right - o.box.x, d = o.box.front - o.box.z;
         Vector3 centre = {(o.box.x + o.box.right) / 2, h / 2, (o.box.z + o.box.front) / 2};
         Color color = i == 0 ? WHITE : accent;
+        if (o.turned()) {
+            rlPushMatrix();
+            rlTranslatef(centre.x, 0, centre.z);
+            rlRotatef(-atan2f(o.s, o.c) * RAD2DEG, 0, 1, 0);
+            centre.x = centre.z = 0;
+            w = 2 * o.halfW;
+            d = 2 * o.halfD;
+        }
         DrawCubeV(centre, {w + .02f, h + .02f, d + .02f}, Fade(color, .14f));
         DrawCubeWiresV(centre, {w + .02f, h + .02f, d + .02f}, color);
+        if (o.turned())
+            rlPopMatrix();
     }
 }
 void Room::frame(float elapsed, const Options &options) {
@@ -178,7 +201,8 @@ void Room::frame(float elapsed, const Options &options) {
     auto hit = [&](int key) { return !typing && IsKeyPressed(key); };
     int keysX = held(KEY_D) - held(KEY_A), keysZ = held(KEY_S) - held(KEY_W);
     // Keys follow the screen: up is -X -Z in the world, right is +X -Z.
-    float inputX = (keysX + keysZ) * .70710678f, inputZ = (keysZ - keysX) * .70710678f;
+    // Keep the same discrete axes as a saved route. Player::step normalizes diagonals.
+    float inputX = std::clamp(keysX + keysZ, -1, 1), inputZ = std::clamp(keysZ - keysX, -1, 1);
     bool moving = keysX || keysZ;
     bool sprint = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
     if (IsKeyPressed(KEY_LEFT_SHIFT) || IsKeyPressed(KEY_RIGHT_SHIFT))
@@ -253,8 +277,12 @@ void Room::frame(float elapsed, const Options &options) {
     vision.update(world, eyes.x, eyes.z, gaze);
     // Ground seen on screen, plus the tallest piece that can reach into it from below.
     const Box &room = world.limits;
-    float reach = hypotf(w / h * height, height / sinf(pitch)) * .5f + 1.5f;
-    Box sight{x - reach, z - reach, x + reach, z + reach};
+    // Project the four viewport corners at floor and ceiling height. A tall wall can
+    // still cover the bottom corner long after its footprint has left the viewport.
+    float span = (w / h + 1 / sinf(pitch)) * height * .5f * .70710678f;
+    float back = span + middle * lean;
+    float front = span + (std::max(world.maxRise(), ceilingCm * .01f) - middle) * lean;
+    Box sight{x - back, z - back, x + front, z + front};
     Box shown{std::max(room.x, sight.x), std::max(room.z, sight.z), std::min(room.right, sight.right),
               std::min(room.front, sight.front)};
     BeginMode3D(view);
@@ -294,7 +322,7 @@ void Room::frame(float elapsed, const Options &options) {
             world.remember(id);
         // Lowered when it hides the body, or floor the character sees. Its base always stays.
         bool lower = cut.covers(o) || (o.flags & Cutaway && o.rise >= cut.low && o.seen &&
-                                        seen.hides(world, id, o.rise, lean));
+                                        seen.hides(world, id, o.piece == Door + 1 ? ceilingCm * .01f : o.rise, lean));
         world.setOpen(id, o.open + (lower - o.open) * ease);
         if (!o.seen)
             continue;

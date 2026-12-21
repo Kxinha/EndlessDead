@@ -91,7 +91,10 @@ std::string Room::become(const Character &character) {
     }
     return error;
 }
-void Room::apply(const Options &o) { vision.setLook(o.bubble * .01f, o.explored * .01f); }
+void Room::apply(const Options &o) {
+    vision.setLook(o.bubble * .01f, o.explored * .01f);
+    slide = o.wallSlide;
+}
 // A simple shape per category until the items have their own pictures. Drawn on the ground plane.
 void Room::drawItems(const Box &area, Color accent) const {
     static constexpr Color tones[Categories] = {{196, 92, 70, 255}, {214, 222, 222, 255}, {222, 160, 60, 255},
@@ -276,7 +279,7 @@ void Room::frame(float elapsed, const Options &options) {
     // Walls and furniture. The depth buffer sorts them and the body.
     GroundView seen{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
     Bubble cut(p.x, p.z, vision.bubbleScale, vision.look);
-    float ease = 1 - expf(-vision.look.cutRate * elapsed);
+    float ease = slide ? 1 - expf(-vision.look.cutRate * elapsed) : 1; // Off: straight to the stub.
     visible.clear();
     bool glass = false;
     world.visit(sight, [&](ObjectId id, const Fixture &o) {

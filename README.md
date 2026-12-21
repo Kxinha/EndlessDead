@@ -154,7 +154,7 @@ Os vídeos em capturas/ documentam versões anteriores.
 - src/launch.cpp trata as opções de teste (`--ajuda`) e src/route.cpp, os trajetos gravados.
 - src/build.h é o catálogo e o posicionamento universal de móveis e construções. Cadastre peças novas nele.
 - src/vision.cpp projeta a sombra dos obstáculos opacos em uma máscara local compartilhada pelo piso, pela memória e pelo recorte. Máscara e memória usam 32 amostras por metro. A borda suave de 12 cm (`softness`, em src/look.def) é desenhada como geometria em degradê, sem passe de desfoque, e fica sempre do lado visível. Áreas nunca vistas ficam em preto puro. Áreas memorizadas fora da visão mantêm 60% da luz por padrão (opção da aba Geral). Paredes e móveis altos que tapam o chão que o personagem vê (`GroundView::hides`, amostras atrás da peça na direção da câmera) baixam inteiros até 30 cm (`cutStub`), sem buracos nem fragmentos. A bolha do personagem (item abaixo) só soma: o que já baixou continua baixo quando ele se aproxima.
-- src/bubble.h decide o que fica entre o personagem e a câmera: peças com `Cutaway`, de pelo menos 1,2 m (`cutLow`), do lado da câmera e a até 7 m (`cutReach`, vezes a opção da aba Geral) baixam aos poucos (`Fixture::open`, `cutRate`). É só desenho: não altera colisão, visão ou tiros.
+- src/bubble.h decide o que fica entre o personagem e a câmera: peças com `Cutaway`, de pelo menos 1,2 m (`cutLow`), do lado da câmera e a até 7 m (`cutReach`, vezes a opção da aba Geral) baixam aos poucos (`Fixture::open`, `cutRate`), ou na hora com "Animar paredes que abaixam" desligado (Configurações, Geral). É só desenho: não altera colisão, visão ou tiros.
 
 ## Grade e objetos
 

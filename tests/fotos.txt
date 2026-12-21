@@ -147,3 +147,4 @@ casa-jantar --cena casa --pos 3,4.5 --olhar 0 --zoom 70
 casa-estar --cena casa --pos 3,4.5 --olhar 180 --zoom 70
 casa-quarto --cena casa --pos -4,-3 --olhar 200 --zoom 120
 casa-banho --cena casa --pos -0.5,-1.7 --olhar 180 --zoom 140
+casa-sem-animacao --cena casa --trajeto "inicio 3 6.8 180; 30 - 180 pegar; 0.5s w 180" --opcao wall_slide=0 --zoom 75

@@ -33,6 +33,7 @@ struct Room : Simulation {
     // Changes the character in the game, with its look and stats. On error keeps the current look.
     std::string become(const Character &character);
     void apply(const Options &);
+    bool slide = true; // Walls ease down instead of jumping to the stub.
     ObjectId pick(Vector2 screen) const; // Furniture drawn at a point. Zero if none.
     void frame(float elapsed, const Options &);
 

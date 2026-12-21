@@ -195,13 +195,14 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         };
         if (tab == General) {
-            c.group("Câmera", left, y, col, 152);
+            c.group("Câmera", left, y, col, 190);
             c.percent("Zoom inicial", a, y + 22, row, o.zoom, 55, 315);
             c.percent("Rapidez ao seguir o personagem", a, y + 84, row, o.cameraSpeed, 50, 200);
-            c.group("Visibilidade", right, y, col, 152);
+            c.group("Visibilidade", right, y, col, 190);
             c.percent("Tamanho da bolha", b, y + 22, row, o.bubble, 90, 180);
             c.percent("Luz das áreas já exploradas", b, y + 84, row, o.explored, 20, 90);
-            y += 182;
+            c.check("Animar paredes que abaixam", b, y + 150, o.wallSlide);
+            y += 220;
             c.group("Interface", left, y, col, 92);
             c.percent("Tamanho das configurações", a, y + 22, row, o.menuScale, 70, 110);
             c.group("Jogo", right, y, col, 92);

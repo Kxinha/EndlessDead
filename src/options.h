@@ -6,7 +6,7 @@ enum Tab { General, Interface, Video, Controls, Audio, Indicators, TabCount };
 // limits and defaults. Percentages use 100 as the neutral value.
 struct Options {
     // General
-    int zoom = 100, cameraSpeed = 100, bubble = 100, explored = 60, pauseAway = 1, menuScale = 100,
+    int zoom = 100, cameraSpeed = 100, bubble = 100, explored = 60, wallSlide = 1, pauseAway = 1, menuScale = 100,
         checkUpdates = 1, hudSize = 1; // Small, Normal, Large.
     // Theme colour: hue in degrees, saturation and brightness in %.
     int accentHue = 17, accentSat = 72, accentValue = 96;

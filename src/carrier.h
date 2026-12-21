@@ -43,7 +43,10 @@ struct Carrier {
 
   private:
     std::vector<Order> queue;
-    Place target, home; // Of the move in progress, and where the item in the hands came from.
+    Place target, handOrigin[2]; // Drawing a second item must not overwrite the first one's return slot.
+    Place origin(Place from) const {
+        return from.kind == Place::Worn && inHand(from.slot) ? handOrigin[from.slot == OffHand] : Place{};
+    }
     float elapsed = 0, total = 0;
     unsigned seen = 0, drops = 0;
     bool begin(Items &items, const World &world);

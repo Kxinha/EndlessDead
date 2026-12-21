@@ -40,7 +40,7 @@ bool Carrier::reaches(const Items &items, const World &world, Place place) const
 }
 Place Carrier::spot(const World &world) const {
     // A small spiral in front of the feet keeps dropped items apart.
-    float r = .35f + .12f * (drops % 4), a = angle + (drops % 9 - 4) * .3f;
+    float r = .35f + .12f * (drops % 4), a = angle + (int(drops % 9) - 4) * .3f;
     float px = x + sinf(a) * r, pz = z + cosf(a) * r;
     const Box &room = world.limits;
     bool free = px > room.x + .1f && px < room.right - .1f && pz > room.z + .1f && pz < room.front - .1f;
@@ -65,8 +65,10 @@ Place Carrier::choose(const Items &items, const World &world, const Order &o, co
             if (ItemId bag = items.worn(slot, who))
                 if (items.type(bag).capacity && !(out && items.type(bag).category == Bag)) {
                     const char *reason = items.refuse(o.item, o.count, Place::inside(bag));
-                    if (!reason)
+                    if (!reason) {
+                        why = nullptr; // A previous bag may have refused it.
                         return Place::inside(bag);
+                    }
                     why = why ? why : reason;
                 }
         for (Slot hand : {MainHand, OffHand}) {
@@ -136,7 +138,7 @@ float Carrier::seconds(const Items &items, ItemId id, int count, Place to) {
     return std::min(4.f, time + access(items.get(id)->place) + access(to));
 }
 Place Carrier::stow(const Items &items, const World &world, ItemId id, Place wish) const {
-    for (const Place &p : {home, wish})
+    for (const Place &p : {origin(items.get(id)->place), wish})
         if (p.kind && p.kind != Place::Floor && !p.same(items.get(id)->place) && reaches(items, world, p) &&
             !items.refuse(id, 0, p, storage(world, p)))
             return p;
@@ -183,8 +185,8 @@ void Carrier::finish(Items &items, const World &world) {
     bool whole = o.count <= 0 || o.count >= items.get(o.item)->count;
     ItemId now = items.put(o.item, o.count, target);
     drops += target.kind == Place::Floor;
-    if (target.kind == Place::Worn && target.slot == MainHand)
-        home = from;
+    if (target.kind == Place::Worn && inHand(target.slot))
+        handOrigin[target.slot == OffHand] = from.kind == Place::Worn && inHand(from.slot) ? origin(from) : from;
     if (whole) // Joined to another stack: the shortcut follows it.
         for (ItemId &q : quick)
             q = q == o.item ? now : q;
@@ -225,6 +227,7 @@ void Carrier::use(const Items &items, int slot, bool other) {
         order({quick[slot], 0, Place::worn(OffHand, who)});
         return;
     }
+    const Place home = origin(item->place);
     Place back = home.kind && home.kind != Place::Floor && items.onBody(home, who) && !items.refuse(quick[slot], 0, home)
                      ? home : Place{Place::Body, 0, 0, 0, 0};
     order({quick[slot], 0, out ? back : Place::worn(MainHand, who)});

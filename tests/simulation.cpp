@@ -136,6 +136,18 @@ int main() {
         assert(sceneError(text).empty());
     std::string room = "room -500 -500 500 500\nstart 0 0 90\n";
     assert(sceneError(room).empty());
+    assert(sceneError(room + "furniture table 0 0") == "blocked start");
+    const std::string stairs = room + "furniture downstairs 100 -200 1\nbasement 700 -500 1700 500\n"
+                                      "furniture upstairs 800 -200 3\n";
+    assert(sceneError(stairs + "furniture table 1100 -150") == "blocked stair landing");
+    Simulation rotated;
+    Start pos;
+    assert(readScene(stairs, rotated.world, pos).empty());
+    rotated.start(.33f, -1.5f, 90);
+    rotated.interact(rotated.interaction());
+    assert(rotated.world.level == 1 && fabsf(rotated.player.x - 11.67f) < .001f && rotated.check().empty());
+    rotated.interact(rotated.interaction());
+    assert(rotated.world.level == 0 && fabsf(rotated.player.x - .33f) < .001f && rotated.check().empty());
     assert(!sceneError("").empty() && !sceneError("room -500 -500 500 500\n").empty());
     for (auto bad : {"furniture taable 0 0", "furniture table", "furniture table 450 0", "furniture table 0 0 5", "furniture wall 0 0", "furniture table 5 0", "wall 0 0 100 100", "door 0 0",
                      "rotated wall 0 0 45", "floor 10 0 50 50 90", "floor 0 0 50 50 300", "start 900 0 0",

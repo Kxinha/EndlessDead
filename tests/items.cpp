@@ -273,6 +273,31 @@ int main() {
         g.carrier.use(g.items, 9), g.settle();
         assert(g.items.worn(BackWeapon) == gun);
     }
+    { // The backpack has only 0.2 L left. A can fits in the pants instead.
+        Game g(outfit + "inside rice 5\ninside beans 10\ninside battery 38\nitem beans 0 30\n");
+        ItemId can = g.find("beans");
+        g.stay({can, 0, body});
+        assert(g.items.get(can)->place.same(Place::inside(g.items.worn(Legs))));
+    }
+    { // Shift + shortcut draws in the off hand. Each hand returns to its own slot.
+        Game g(outfit + "wear pistol\nwear knife\n");
+        ItemId pistol = g.find("pistol"), knife = g.find("knife");
+        g.carrier.assign(g.items, 0, pistol);
+        g.carrier.assign(g.items, 1, knife);
+        g.carrier.use(g.items, 0), g.settle();
+        g.carrier.use(g.items, 1, true), g.settle();
+        assert(g.items.worn(MainHand) == pistol && g.items.worn(OffHand) == knife);
+        g.carrier.use(g.items, 1), g.settle();
+        g.carrier.use(g.items, 0), g.settle();
+        assert(g.items.worn(Holster) == pistol && g.items.worn(BladeRight) == knife);
+    }
+    { // The first four offsets are negative, not wrapped unsigned angles.
+        Game g(outfit + "inside knife\n");
+        ItemId knife = g.find("knife");
+        const char *why = nullptr;
+        auto p = g.carrier.choose(g.items, g.world, {knife, 0, Place::floor(0, 0)}, why);
+        assert(!why && p.kind == Place::Floor && fabsf(p.x - .35f * sinf(g.carrier.angle - 1.2f)) < .001f);
+    }
     // Any order, from anywhere, while walking: nothing appears, vanishes or breaks a rule.
     for (unsigned seed = 1; seed <= 60; seed++) {
         std::mt19937 rng(seed);

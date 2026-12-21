@@ -10,6 +10,13 @@ int main() {
         assert(grid::on(catalog[k].width) &&
                (k <= Pane ? catalog[k].depth % 5 == 0 : grid::on(catalog[k].depth)));
     // Walls are centred on the line and close their corners.
+    // A narrow window can be thinner than the wall. The glass still follows the wall axis.
+    for (int turn : {0, 1}) {
+        World narrow;
+        assert(addWall(narrow, Wall, 0, 0, turn ? 0 : 300, turn ? 300 : 0, 40));
+        ObjectId pane = addWindow(narrow, turn ? 0 : 150, turn ? 150 : 0, 10);
+        assert(pane && narrow.get(pane).turn == turn);
+    }
     World w;
     auto wall = addWall(w, Wall, 0, 0, 400, 0);
     auto b = w.get(wall).box;

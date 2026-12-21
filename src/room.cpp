@@ -129,7 +129,7 @@ float Room::cutHeight(const Fixture &o) const {
     float full = o.piece == Door + 1 || o.piece == Pane + 1 ? ceilingCm * .01f : o.rise;
     full = modelHeightOf(o, full);
     // Walls keep a low stub that outlines the room. A door leaf would read as a plank on the floor.
-    float stub = o.piece == Door + 1 ? 0 : vision.look.cutStub;
+    float stub = o.piece == Door + 1 ? 0 : std::min(full, vision.look.cutStub);
     // Exponential easing never quite reaches its target. Snap the last millimetre
     // so a lowered door leaves no strip and a raised top regains its material.
     float height = full + (stub - full) * o.open;
@@ -257,7 +257,7 @@ void Room::frame(float elapsed, const Options &options) {
             previous = player;
             previousX = cameraX = p.x;
             previousZ = cameraZ = p.z;
-            heldAim = 0;
+            heldAim = p.angle * RAD2DEG;
             outlined[0] = outlined[1] = 0;
             aroundCount = 0;
         }
@@ -321,7 +321,8 @@ void Room::frame(float elapsed, const Options &options) {
         if (seen.sees(world, id))
             world.remember(id);
         // Lowered when it hides the body, or floor the character sees. Its base always stays.
-        bool lower = cut.covers(o) || (o.flags & Cutaway && o.rise >= cut.low && o.seen &&
+        // Stairs are a walkable route between floors. Only cut them to show the player.
+        bool lower = cut.covers(o) || (o.piece != Steps + 1 && o.flags & Cutaway && o.rise >= cut.low && o.seen &&
                                         seen.hides(world, id, o.piece == Door + 1 ? ceilingCm * .01f : o.rise, lean));
         world.setOpen(id, o.open + (lower - o.open) * ease);
         if (!o.seen)

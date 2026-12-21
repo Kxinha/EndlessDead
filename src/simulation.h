@@ -64,7 +64,8 @@ struct Simulation {
         } else if (id && id == world.stairs[world.level]) {
             const auto &other = world.get(world.stairs[1 - world.level]);
             carrier.cancel();
-            start(other.center().x, other.box.front + .67f, 0);
+            Ground exit = landing(other);
+            start(exit.x, exit.z, -90.f * other.turn);
         }
     }
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.
@@ -72,6 +73,9 @@ struct Simulation {
         if (world.stairs[1])
             world.selectLevel(x >= world.levels[1].x);
         player = standing(Stats(player.stats), x, z, aim);
+        carrier.x = x;
+        carrier.z = z;
+        carrier.angle = player.angle;
     }
     void step(const Command &c) {
         if (c.action == PickUp && !pressing) {

@@ -1,5 +1,6 @@
 #include "scene.h"
 #include "carrier.h"
+#include "stance.h"
 #include <sstream>
 
 std::string readScene(const std::string &text, World &world, Start &start, Items *items) {
@@ -177,6 +178,24 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
         return "scene has no start";
     if (world.stairs[0] && !world.stairs[1])
         return "missing basement stairs";
+    // Validate after placement so furniture added later cannot block a spawn or a return trip.
+    auto canStand = [&](Ground p, Box bounds) {
+        constexpr float r = stanceTable[Standing].radius;
+        if (p.x < bounds.x + r || p.x > bounds.right - r || p.z < bounds.z + r || p.z > bounds.front - r)
+            return false;
+        bool free = true;
+        world.visit({p.x - r, p.z - r, p.x + r, p.z + r}, [&](ObjectId, const Fixture &o) {
+            Ground q = o.nearest(p.x, p.z);
+            if ((o.flags & Solid) && hypotf(q.x - p.x, q.z - p.z) < r - .001f)
+                free = false;
+        });
+        return free;
+    };
+    if (!canStand({start.x, start.z}, world.levels[0]))
+        return "blocked start";
+    for (int level : {0, 1})
+        if (world.stairs[level] && !canStand(landing(world.get(world.stairs[level])), world.levels[level]))
+            return "blocked stair landing";
     world.selectLevel(0);
     return {};
 }

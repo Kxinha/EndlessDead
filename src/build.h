@@ -143,6 +143,19 @@ inline bool isFree(const World &world, const Fixture &item) {
     });
     return free;
 }
+// The landing is outside the lowest tread, along the furniture's local +Z axis.
+inline Ground landing(const Fixture &stairs) {
+    Ground p = stairs.center();
+    if (stairs.turn == 0)
+        p.z = stairs.box.front + .67f;
+    else if (stairs.turn == 1)
+        p.x = stairs.box.x - .67f;
+    else if (stairs.turn == 2)
+        p.z = stairs.box.z - .67f;
+    else
+        p.x = stairs.box.right + .67f;
+    return p;
+}
 // Furniture and columns. Returns zero when another solid object occupies the space.
 inline ObjectId place(World &world, Kind kind, int x, int z, int turn = 0, int width = 0,
                       int depth = 0) {
@@ -183,7 +196,7 @@ inline ObjectId addWall(World &world, Kind kind, int x0, int z0, int x1, int z1,
 }
 // Removes width centimetres of the wall that runs through the point (x, z), centred on it, and
 // returns the bounds of the gap. Fails (empty box) when no single wall crosses the whole gap.
-inline Box cutWall(World &world, int x, int z, int width, Kind &kind) {
+inline Box cutWall(World &world, int x, int z, int width, Kind &kind, bool &turned) {
     float px = x * .01f, pz = z * .01f, half = width * .005f;
     ObjectId found = 0;
     world.visit({px, pz, px, pz}, [&](ObjectId id, const Fixture &o) {
@@ -196,6 +209,7 @@ inline Box cutWall(World &world, int x, int z, int width, Kind &kind) {
         return {};
     Fixture wall = world.get(found);
     kind = Kind(wall.piece - 1);
+    turned = wall.turn;
     world.remove(found);
     Box gap = wall.box, before = wall.box, after = wall.box;
     if (wall.turn) {
@@ -224,10 +238,10 @@ inline Fixture openingPiece(Kind kind, Box b, bool turned, Kind wall) {
 // 80 x 210 cm leaf, all as thick as the wall. Only the leaf opens. Returns the leaf.
 inline ObjectId addDoor(World &world, int x, int z) {
     Kind kind;
-    Box g = cutWall(world, x, z, grid::doorWidthCm, kind);
+    bool turned;
+    Box g = cutWall(world, x, z, grid::doorWidthCm, kind, turned);
     if (g.right <= g.x)
         return 0;
-    bool turned = g.front - g.z > g.right - g.x;
     float f = grid::frameCm * .01f;
     Box a = g, b = g, leaf = g;
     if (turned) {
@@ -244,6 +258,7 @@ inline ObjectId addDoor(World &world, int x, int z) {
 // A fixed window centred on (x, z) inside a wall. Sight passes, reach and motion do not.
 inline ObjectId addWindow(World &world, int x, int z, int width = 0) {
     Kind kind;
-    Box g = cutWall(world, x, z, width > 0 ? width : catalog[Pane].width, kind);
-    return g.right > g.x ? world.add(openingPiece(Pane, g, g.front - g.z > g.right - g.x, kind)) : 0;
+    bool turned;
+    Box g = cutWall(world, x, z, width > 0 ? width : catalog[Pane].width, kind, turned);
+    return g.right > g.x ? world.add(openingPiece(Pane, g, turned, kind)) : 0;
 }

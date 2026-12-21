@@ -3,6 +3,34 @@
 #include <cassert>
 static bool near(float a, float b) { return fabsf(a - b) < 1e-4f; }
 int main() {
+    // Project a metre at the same scale as the orthographic body pass.
+    assert(near(groundTilt * groundTilt + cameraBack * cameraBack, 1.f));
+    assert(near(catalog[Door].rise * groundTilt, 2.10f * cameraBack));
+    assert(near(catalog[Plaster].rise * groundTilt, 2.60f * cameraBack));
+    assert(near(catalog[Table].rise * groundTilt, .75f * cameraBack));
+    for (int turn : {0, 1}) {
+        World room;
+        auto leaf = place(room, Door, 0, 0, turn);
+        assert(leaf && room.countObjects() == 3);
+        auto door = room.get(leaf);
+        assert(near(turn ? door.box.z : door.box.x, .10f));
+        assert(near(turn ? door.box.front : door.box.right, .90f));
+        // The opening spans exactly two 50 cm tiles including both posts.
+        auto ray = [&](float x) {
+            return turn ? room.trace(-1, x, 1, x, Solid | Opaque).id
+                        : room.trace(x, -1, x, 1, Solid | Opaque).id;
+        };
+        assert(ray(.5f) == leaf);
+        door.flags = Cutaway;
+        room.replace(leaf, door);
+        assert(!ray(.101f) && !ray(.899f) && !ray(-.001f) && !ray(2 * World::tile + .001f));
+        for (float x : {.05f, .95f}) {
+            auto post = ray(x);
+            assert(post && room.get(post).piece == Jamb + 1);
+            assert((room.get(post).flags & (Solid | Opaque)) == (Solid | Opaque));
+        }
+        assert(!place(room, Door, 0, 0, turn) && room.countObjects() == 3);
+    }
     World w;
     auto table = place(w, Table, -75, 50);
     auto b = w.get(table).box;

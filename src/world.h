@@ -26,6 +26,7 @@ struct Fixture {
     float open = 0; // Drawing only: 1 lets the bubble around the player cut through.
     uint8_t piece = 0; // Catalog entry plus one, see build.h. Zero is something else.
 
+    uint8_t turn = 0; // Sprite orientation in quarter turns.
     bool turned() const { return halfW > 0; }
     Ground center() const { return {(box.x + box.right) / 2, (box.z + box.front) / 2}; }
     // World to object axes, relative to the centre, and a direction back to the world.

@@ -89,6 +89,8 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             bool angled = word == "girado";
             if (!angled && (turn != int(turn) || turn < 0 || turn > 3))
                 return fail("movel usa giro de 0 a 3 quartos de volta. Use girado para outros ângulos");
+            if (kind == Door && (angled || (width && width != 100) || (depth && depth != 18)))
+                return fail("use movel porta X Z [GIRO] para o módulo de 100 por 18 cm");
             auto id = angled ? placeAngled(world, Kind(kind), x, z, turn, width, depth)
                              : place(world, Kind(kind), x, z, int(turn), width, depth);
             if (!id)
@@ -99,6 +101,8 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 world.stairs[basement] = id;
             }
             auto b = world.get(id).box;
+            if (kind == Door)
+                b = makePiece(Door, x, z, int(turn), catalog[Door].width + 2 * jambCm).box;
             constexpr float slack = .001f;
             if (b.x < world.limits.x - slack || b.z < world.limits.z - slack ||
                 b.right > world.limits.right + slack || b.front > world.limits.front + slack)

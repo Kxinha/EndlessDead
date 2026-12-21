@@ -21,6 +21,15 @@ struct GroundView {
         for (auto p : corners)
             if (test(p.x, p.z))
                 return true;
+        // At a flush joint both corners can belong to the neighbouring wall.
+        // A ray to the middle of the near face still sees a narrow jamb.
+        if (world.house && !o.turned()) {
+            Ground m = o.center();
+            if ((z < o.box.z || z > o.box.front) && test(m.x, close.z))
+                return true;
+            if ((x < o.box.x || x > o.box.right) && test(close.x, m.z))
+                return true;
+        }
         return false;
     }
 };

@@ -63,26 +63,29 @@ static void house() {
     Simulation game;
     Start entry;
     auto &world = game.world;
-    assert(readScene(file("assets/casa.txt"), world, entry, &game.items).empty());
+    auto error = readScene(file("assets/casa.txt"), world, entry, &game.items);
+    if (!error.empty())
+        fprintf(stderr, "%s\n", error.c_str());
+    assert(error.empty());
     game.start(entry.x, entry.z, entry.aim);
     assert(game.check().empty() && game.items.check().empty());
-    assert(!world.clearSight(-4.2f, -.8f, -4.2f, -2.4f));
+    assert(!world.clearSight(-4.f, -.8f, -4.f, -2.4f));
     assert(world.clearSight(-6, -5, -6, -7) && !world.clearReach(-6, -5, -6, -7));
     assert(world.trace(-6, -5, -6, -7, Solid).id);
     assert(!world.clearSight(-5, -5, -5, -7));
     Command use;
     use.action = PickUp;
-    game.start(-4.2f, -.8f, 180);
+    game.start(-4.f, -.8f, 180);
     auto door = game.interaction();
     assert(door && world.get(door).piece == Door + 1);
     for (int i = 0; i < 12; ++i)
         game.step(use);
-    assert(!(world.get(door).flags & Solid) && world.clearSight(-4.2f, -.8f, -4.2f, -2.4f));
-    game.start(-4.2f, -1.6f, 180);
+    assert(!(world.get(door).flags & Solid) && world.clearSight(-4.f, -.8f, -4.f, -2.4f));
+    game.start(-4.f, -1.6f, 180);
     game.step({});
     game.step(use);
     assert(!(world.get(door).flags & Solid));
-    game.start(-4.2f, -2.4f, 0);
+    game.start(-4.f, -2.4f, 0);
     game.step({});
     game.step(use);
     assert(world.get(door).flags & Opaque);

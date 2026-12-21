@@ -15,7 +15,8 @@ struct Room : Simulation {
     std::vector<Texture2D> sprites; // Shared by pieces of the same type and size.
     void loadDecor();
     void closeDecor();
-    void drawSurface(int tx, int tz, int tone, float tilt) const;
+    Texture2D flooring[2]{};
+    Texture2D makeFloor(Box region) const;
     void prompt(const Options &options, Font font) const;
     DrawOrder visible;
     bool sprinting = false; // Only for the Shift toggle.

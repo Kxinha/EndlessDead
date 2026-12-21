@@ -136,7 +136,13 @@ barra-rapida-grande --tela inventario --pos -3.4,-1.4 --olhar 180 --opcao quick_
 mapas --tela mapas
 casa --cena casa --zoom 79
 casa-janela --cena casa --pos -4.2,-2.3 --olhar 200 --zoom 145
-casa-porta --cena casa --trajeto "inicio -4.2 -0.7 180; 12 - 180 pegar; 60 - 180" --tela paineis --opcao hud_size=0
+casa-porta --cena casa --trajeto "inicio -4 -0.7 180; 12 - 180 pegar; 60 - 180" --tela paineis --opcao hud_size=0
 casa-escada --cena casa --pos 1.5,-1.8 --olhar 180 --tela paineis --opcao hud_size=1
 casa-porao --cena casa --trajeto "inicio 1.5 -1.8 180; 12 - 180 pegar; 72 - 180" --tela paineis --opcao hud_size=2
 casa-volta --cena casa --trajeto "inicio 1.5 -1.8 180; 12 - 180 pegar; 72 - 180; 12 - 180 pegar; 72 - 0"
+casa-escala --cena casa --pos 0.95,6.42 --olhar 195 --zoom 165
+casa-cozinha --cena casa --pos 5.55,-1.2 --olhar 180 --zoom 112
+casa-lateral --cena casa --pos 6.9,-2 --olhar 90 --zoom 130
+casa-jantar --cena casa --pos 2.4,2.5 --olhar 78 --zoom 120
+casa-estar --cena casa --pos -4,5.25 --olhar 180 --zoom 98
+casa-banho --cena casa --pos -1.5,-2.15 --olhar 180 --zoom 140

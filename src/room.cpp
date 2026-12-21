@@ -1,9 +1,10 @@
 #include "room.h"
 #include "cutaway.h"
+#include "icons.h"
 
 #include <cmath>
 namespace {
-constexpr float tilt = .59f;
+constexpr float tilt = groundTilt;
 // Draw between simulation samples, even when display refresh exceeds 120 Hz.
 Player sample(const Player &a, const Player &b, float t) {
     Player v = b;
@@ -89,6 +90,12 @@ void Room::drawItems(const Box &view, float tilt, Color accent) const {
         // The ID picks an angle that never changes while the item lies there.
         float turn = t.wear == NoSlot || slotKind(t.wear) == Shoulder ? float(id % 1024 * 47 % 150) - 75 : 0;
         Vector2 at{p.x, p.z * tilt};
+        if (world.house) {
+            if (id == marked)
+                DrawCircleV(at, length*.55f, Fade(accent,.48f));
+            drawIcon(item.type,at.x-length/2,at.y-length/2,length);
+            return;
+        }
         auto box = [&](float grow, float down, Color c) {
             Rectangle r{at.x, at.y + down, length + grow, (width + grow) * .8f};
             DrawRectanglePro(r, {r.width / 2, r.height / 2}, turn, c);
@@ -230,7 +237,9 @@ void Room::frame(float elapsed, const Options &options) {
         rect(room.x, room.z, wide, deep, {42, 49, 52, 255});
     } else {
         outside = room;
-        rect(room.x, room.z, wide, deep, {55, 45, 41, 255});
+        auto tile = flooring[world.level];
+        DrawTexturePro(tile, {0, 0, float(tile.width), float(tile.height)},
+                       {room.x, room.z * tilt, wide, deep * tilt}, {}, 0, WHITE);
     }
     int firstX = int(lroundf(room.x / World::tile)), firstZ = int(lroundf(room.z / World::tile));
     int countX = int(lroundf(wide / World::tile)), countZ = int(lroundf(deep / World::tile));
@@ -238,40 +247,34 @@ void Room::frame(float elapsed, const Options &options) {
     Box cameraBox{x - extentX, z - .69f / tilt - extentZ, x + extentX, z - .69f / tilt + extentZ};
     cameraBox.x = std::max(room.x, cameraBox.x);
     cameraBox.right = std::min(room.right - .001f, cameraBox.right);
-    for (int tz = int(floorf(cameraBox.z / World::tile));
-         tz <= int(floorf(cameraBox.front / World::tile)); tz++)
-        for (int tx = int(floorf(cameraBox.x / World::tile));
-             tx <= int(floorf(cameraBox.right / World::tile)); tx++) {
-            int tone = world.tileAt(tx, tz);
-            if (!tone)
-                continue;
-            if (tone >= Lawn) {
-                drawSurface(tx, tz, tone, tilt);
-                continue;
+    if (!world.house)
+        for (int tz = int(floorf(cameraBox.z / World::tile));
+             tz <= int(floorf(cameraBox.front / World::tile)); tz++)
+            for (int tx = int(floorf(cameraBox.x / World::tile));
+                 tx <= int(floorf(cameraBox.right / World::tile)); tx++) {
+                int tone = world.tileAt(tx, tz);
+                if (!tone)
+                    continue;
+                int i = tx - firstX, j = tz - firstZ;
+                float a = tx * World::tile, b = tz * World::tile;
+                Color tile = {(unsigned char)tone, (unsigned char)(tone + 10), (unsigned char)(tone + 12),
+                              255};
+                rect(a, b, .5f - (i % 2) * .012f, .5f - (j % 2) * .012f, tile);
+                Color stripe = {193, 153, 83, 255};
+                if (i == 1 || i == countX - 2)
+                    rect(a + .215f, b, .07f, .5f, stripe);
+                if (j == 1 || j == countZ - 2)
+                    rect(a, b + .215f, .5f, .07f, stripe);
+                if (i % 4 == 0 && j % 4 == 0) {
+                    rect(a, b, .14f, .022f, LIGHTGRAY);
+                    rect(a, b, .022f, .14f, LIGHTGRAY);
+                }
             }
-            int i = tx - firstX, j = tz - firstZ;
-            float a = tx * World::tile, b = tz * World::tile;
-            Color tile = {(unsigned char)tone, (unsigned char)(tone + 10), (unsigned char)(tone + 12),
-                          255};
-            rect(a, b, .5f - (i % 2) * .012f, .5f - (j % 2) * .012f, tile);
-            Color stripe = {193, 153, 83, 255};
-            if (i == 1 || i == countX - 2)
-                rect(a + .215f, b, .07f, .5f, stripe);
-            if (j == 1 || j == countZ - 2)
-                rect(a, b + .215f, .5f, .07f, stripe);
-            if (i % 4 == 0 && j % 4 == 0) {
-                rect(a, b, .14f, .022f, LIGHTGRAY);
-                rect(a, b, .022f, .14f, LIGHTGRAY);
-            }
-        }
     if (world.house)
-        world.visit(cameraBox, [&](ObjectId, const Fixture &o) {
-            if (o.flags & Solid) {
-                Box b = o.box;
-                for (float pad : {.05f, .12f, .20f})
-                    rect(b.x - pad, b.z - pad, b.right - b.x + 2*pad, b.front - b.z + 2*pad, {20, 15, 17, 30});
-            }
-        });
+        for (int i = 0; i < 5; ++i) {
+            float r = .4f - .046f * i;
+            DrawCircleV({p.x + .045f, p.z * tilt}, r * .67f, {15, 10, 10, 22});
+        }
     drawItems(cameraBox, tilt, accentOf(options)); // Under the darkness, like the floor.
     vision.draw(tilt, outside);
     GroundView view{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
@@ -279,7 +282,7 @@ void Room::frame(float elapsed, const Options &options) {
     Box query = cameraBox;
     query.front += world.maxRise();
     world.visit(query, [&](ObjectId id, const Fixture &o) {
-        if (o.box.z - o.rise <= cameraBox.front)
+        if (o.box.z - (o.piece == Door + 1 ? riseCm(ceilingCm) : o.rise) <= cameraBox.front)
             visible.ids.push_back(id);
     });
     visible.sort(world);
@@ -296,12 +299,16 @@ void Room::frame(float elapsed, const Options &options) {
             unsigned visual = o.visual;
             if (o.piece == Door + 1 && !(o.flags & Solid))
                 ++visual;
-            vision.drawObject(tilt, o, lit, visual && visual <= sprites.size() ? sprites[visual - 1] : Texture2D{});
+            Fixture surface = o;
+            if (o.piece == Door + 1)
+                surface.rise = riseCm(ceilingCm); // Include the lintel above the moving leaf.
+            vision.drawObject(tilt, surface, lit,
+                              visual && visual <= sprites.size() ? sprites[visual - 1] : Texture2D{});
         }
     }
     drawOutlines(accentOf(options));
     EndMode2D();
-    float back = sqrtf(1 - tilt * tilt);
+    float back = cameraBack;
     float center = z - .69f / tilt;
     Camera3D camera = {
         {x, tilt * 30, center + back * 30}, {x, 0, center}, {0, 1, 0}, h / scale, CAMERA_ORTHOGRAPHIC};

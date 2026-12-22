@@ -21,6 +21,7 @@ furniture oval_coffee -720 -1750
 furniture square_side -480 -1750
 furniture fridge2 250 -2040
 furniture stove6 460 -2040
+inside beans
 furniture dishwasher 640 -2040
 furniture sink_upper 870 -2090
 furniture counter_upper 990 -2090
@@ -84,8 +85,10 @@ furniture lamp -400 -1000
 furniture fridge 290 -1430
 furniture sink 530 -1430
 furniture stove 820 -1430
+inside beans
 furniture counter 1070 -1430
 furniture bin 1370 -1430
+inside battery
 furniture dining_table 270 -1000
 furniture island 600 -1000
 furniture stool 940 -1000
@@ -99,10 +102,13 @@ furniture side_table -1500 140
 furniture plant -1220 140
 furniture sideboard -1500 430
 # Bathroom and laundry
+furniture double_basin 870 -850
+furniture bath_counter 1140 -850
+furniture pedestal_sink 1280 -850
 furniture bathtub 1030 -530
 furniture basin 1410 -530
-furniture toilet 1100 -190
-furniture washer 1410 -190
+furniture toilet 960 -190
+furniture washer 1160 -190
 furniture hamper 1100 140
 furniture boiler 1410 140
 # Workshop and garden

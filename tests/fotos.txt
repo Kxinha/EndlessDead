@@ -193,3 +193,6 @@ showroom-aereos --scene showroom --pos 10.5,-18.6 --aim 180 --zoom 128
 showroom-banheira --scene showroom --pos 10,-4 --aim 180 --zoom 174
 showroom-parquet --scene showroom --pos -5,2 --aim 180 --zoom 156
 showroom-xadrez --scene showroom --pos 7,2 --aim 180 --zoom 168
+showroom-pias --scene showroom --pos 11.4,-6.8 --aim 180 --zoom 143
+showroom-coluna --scene showroom --pos 12.5,-7.5 --aim 180 --zoom 230
+showroom-lavadora --scene showroom --pos 11.3,-.6 --aim 180 --zoom 200

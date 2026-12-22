@@ -186,6 +186,8 @@ struct House {
         clear.resize(p.zones);
     }
     void fill(Kind kind, Use use) {
+        static const Loot oven[] = {{"beans", 2, 45}, {"bar", 1, 15}};
+        static const Loot trash[] = {{"battery", 2, 25}, {"tape", 1, 15}};
         static const Loot fridge[] = {{"water", 4, 90}, {"bar", 3, 60}, {"beans", 2, 30}};
         static const Loot counter[] = {{"rice", 1, 50}, {"beans", 6, 60}, {"knife", 1, 30}, {"water", 2, 30}};
         static const Loot sink[] = {{"towel", 1, 50}, {"water", 2, 20}};
@@ -209,6 +211,8 @@ struct House {
         int count = 0;
         auto take = [&](const Loot *t, int n) { table = t, count = n; };
         switch (kind) {
+        case Stove: case Stove6: take(oven, 2); break;
+        case Bin: take(trash, 2); break;
         case Fridge: take(fridge, 3); break;
         case Counter: case Island: take(counter, 4); break;
         case Sink: use == LaundryRoom ? take(laundry, 2) : take(sink, 2); break;
@@ -1110,9 +1114,9 @@ struct House {
                 continue;
             if (ObjectId id = place(world, k, x, z)) {
                 line("furniture " + std::string(catalog[k].name) + " " + num(x) + " " + num(z));
-                if (k == Crate) {
+                if (k == Crate || k == Bin) {
                     placed.push_back({id, out->size() - 1, bodies.size(), clear.size(), true});
-                    fill(Crate, Storage);
+                    fill(k, Storage);
                 }
             }
         }

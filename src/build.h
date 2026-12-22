@@ -64,6 +64,9 @@ enum Kind : uint8_t {
     UpperSink,
     UpperCounter,
     UpperBasin,
+    DoubleBasin,
+    BathCounter,
+    Pedestal,
     Rail,
     KindCount
 };
@@ -117,7 +120,7 @@ constexpr Piece catalog[KindCount] = {
     {"dining_table", 160, 90, 75, low, false, 0x8a5c3a},
     {"fridge", 70, 70, 180, high, false, 0xe4e6e4, "Refrigerator", 280, 60},
     {"sink", 120, 60, 90, low, false, 0xd8d4cc, "Sink cabinet", 80, 50},
-    {"stove", 60, 60, 90, low, false, 0xd0d2d0},
+    {"stove", 60, 60, 90, low, false, 0xd0d2d0, "Oven", 50, 45},
     {"counter", 100, 60, 90, low, false, 0xd8d4cc, "Counter", 105, 65},
     {"bathtub", 170, 70, 55, low, false, 0xf0f0ec},
     {"basin", 60, 50, 85, low, false, 0xf0f0ec, "Bathroom cabinet", 38, 35},
@@ -136,7 +139,7 @@ constexpr Piece catalog[KindCount] = {
     {"side_table", 50, 50, 50, low, false, 0x7a5236},
     {"hamper", 50, 40, 60, low, false, 0xb8a078, "Laundry hamper", 52, 65},
     {"dresser", 100, 50, 90, low, false, 0x9a7656, "Dresser", 145, 80},
-    {"bin", 30, 30, 50, low, false, 0x5a6266},
+    {"bin", 30, 30, 50, low, false, 0x5a6266, "Trash bin", 22, 28},
     {"tool_cart", 70, 50, 100, low, false, 0xa83a32, "Tool cart", 96, 80},
     {"wardrobe4", 240, 60, 220, high, false, 0xa88a68, "Wardrobe", 480, 130},
     {"wardrobe6", 320, 60, 220, high, false, 0xa88a68, "Wardrobe", 640, 130},
@@ -146,11 +149,14 @@ constexpr Piece catalog[KindCount] = {
     {"oval_coffee", 120, 60, 42, low},
     {"square_side", 50, 50, 55, low},
     {"fridge2", 100, 70, 190, high, false, 0xa88a68, "Refrigerator", 450, 70},
-    {"stove6", 90, 60, 90, low},
+    {"stove6", 90, 60, 90, low, false, 0xd0d2d0, "Large oven", 80, 65},
     {"dishwasher", 60, 60, 90, low, false, 0xa88a68, "Dishwasher", 55, 50},
     {"sink_upper", 120, 60, 215, high, false, 0xa88a68, "Sink cabinet", 165, 50},
     {"counter_upper", 100, 60, 215, high, false, 0xa88a68, "Counter", 180, 65},
     {"basin_upper", 60, 50, 215, high, false, 0xa88a68, "Bathroom cabinet", 62, 35},
+    {"double_basin", 140, 50, 85, low, false, 0xf0f0ec, "Double vanity", 90, 45},
+    {"bath_counter", 90, 50, 85, low, false, 0xf0f0ec, "Bathroom cabinet", 60, 40},
+    {"pedestal_sink", 60, 50, 85, low, false, 0xf0f0ec},
     {"railing", 10, 100, 100, low, false, 0x5a4636},
 };
 // Optional alignment for editors: nearest multiple of step, also for negative values.

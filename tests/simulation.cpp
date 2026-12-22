@@ -254,7 +254,11 @@ static void showroom() {
     assert(error.empty() && w.showroom);
     bool pieces[KindCount]{}, floors[SurfaceEnd]{}, wood[timberCount]{};
     for (auto bounds : w.levels)
-        w.visit(bounds, [&](ObjectId, const Fixture &o) {
+        w.visit(bounds, [&](ObjectId id, const Fixture &o) {
+            if (o.piece == Bin + 1 || o.piece == Stove + 1 || o.piece == Stove6 + 1) {
+                auto place = Place::furniture(id);
+                assert(Carrier::storage(w, place).litres > 0 && game.items.held(place) > 0);
+            }
             if (o.piece)
                 pieces[o.piece - 1] = true;
             if (o.piece == Dresser + 1) {

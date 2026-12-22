@@ -86,6 +86,7 @@ inside bar 3
 furniture sink 190 -590
 inside towel
 furniture stove 320 -590
+inside beans
 furniture counter 390 -590
 inside rice
 inside beans 6
@@ -96,6 +97,7 @@ inside bar 2
 furniture stool 330 -280
 furniture stool 400 -280
 furniture bin 740 -170
+inside battery
 
 # Living and dining room
 furniture downstairs 680 40 2

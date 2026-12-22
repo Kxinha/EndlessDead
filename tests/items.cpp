@@ -112,6 +112,16 @@ static void protections() {
     assert(findRegion("Wing") < 0);
 }
 int main() {
+    for (auto name : {"bin", "stove", "stove6"}) {
+        Game g(std::string("furniture ") + name + " 60 -20\ninside battery\n");
+        auto item = g.find("battery");
+        assert(item);
+        auto source = g.items.get(item)->place;
+        g.stay({item, 0, Place::worn(MainHand)});
+        assert(g.items.worn(MainHand) == item);
+        g.stay({item, 0, source});
+        assert(g.items.get(item)->place.same(source));
+    }
     selectUnits();
     protections();
     treatments();

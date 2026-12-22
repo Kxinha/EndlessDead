@@ -1,7 +1,8 @@
 #pragma once
+#include "stance.h"
 #include <algorithm>
 #include <cmath>
-constexpr float radius = .32f, dt = 1.f / 120, pi = 3.14159265f;
+constexpr float radius = stanceTable[Standing].radius, dt = 1.f / 120, pi = 3.14159265f;
 // Body and gait are authored for a figure 1.79 m tall when standing. Everything in Gait,
 // including foot positions, uses those body units: world metres divided by Gait::scale.
 constexpr float modelHeight = 1.79f;

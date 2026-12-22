@@ -171,7 +171,8 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 return fail("use 0 to 3 quarter turns for furniture or rotated for other angles");
             if (kind == Stairs || kind == Steps) {
                 int w = width ? width : catalog[kind].width, d = depth ? depth : catalog[kind].depth;
-                if (w < 2 * railCm + 2 * stanceTable[Standing].radius * 100 || d < 100)
+                // Preserve the 70 cm clear stair width independently of the walking hitbox.
+                if (w < 2 * railCm + 70 || d < 100)
                     return fail("stair flight too narrow or short");
             }
             auto id = angled ? placeAngled(world, Kind(kind), x, z, turn, width, depth)

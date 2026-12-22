@@ -2,6 +2,21 @@
 #include "../src/motion.h"
 #include <cassert>
 int main() {
+    // Walk front-on through a furniture gap, including a slightly off-centre approach.
+    for (float gap : {.40f, .50f, .60f}) {
+        World aisle;
+        aisle.limits = {-4, -4, 4, 4};
+        aisle.add({{-2, 0, -gap / 2, 1}, 1, Solid});
+        aisle.add({{gap / 2, 0, 2, 1}, 1, Solid});
+        Player walker;
+        walker.z = -1;
+        walker.x = gap > .5f ? .04f : 0;
+        for (int i = 0; i < 240; ++i) {
+            walker.step(0, 1, 0, false, &aisle);
+            assert(aisle.fits(walker.x, walker.z, radius, aisle.limits));
+        }
+        assert(gap < .5f ? walker.z < 0 : walker.z > 1.5f);
+    }
     World world;
     world.limits = {-10, -8, 10, 8};
     constexpr float pillarHalf = .5f;

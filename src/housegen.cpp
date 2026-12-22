@@ -900,9 +900,34 @@ struct House {
                     return false;
             }
         for (auto &p : placed) {
-            if (!p.container || p.storey != world.level)
+            if (p.storey != world.level)
                 continue;
             const Fixture &o = world.get(p.id);
+            int kind = o.piece - 1;
+            // A free rectangle can still be cut off from the door. Test actual standing positions.
+            if (kind == Tub || kind == Shower || kind == Toilet || kind == Couch || kind == Couch2 || kind == Couch4) {
+                auto accessible = [&](int turn) {
+                    Rect face = frontZone(f.bodies[p.body], turn, 30);
+                    if (turn & 1)
+                        face.z0 += 20, face.z1 -= 20;
+                    else
+                        face.x0 += 20, face.x1 -= 20;
+                    for (int z = face.z0; z <= face.z1; z += 10)
+                        for (int x = face.x0; x <= face.x1; x += 10) {
+                            int i = tileOf(x - x0, 10), j = tileOf(z - z0, 10);
+                            if (i >= 0 && j >= 0 && i < cols && j < rows && seen[j * cols + i])
+                                return true;
+                        }
+                    return false;
+                };
+                if (kind == Couch || kind == Couch2 || kind == Couch4) {
+                    if (!accessible(o.turn + 1) || !accessible(o.turn + 3))
+                        return false;
+                } else if (!accessible(o.turn))
+                    return false;
+            }
+            if (!p.container)
+                continue;
             Ground m = o.center();
             if (m.x * 100 < x0 || m.x * 100 > x0 + f.w * 50 || m.z * 100 < z0 || m.z * 100 > z0 + f.d * 50)
                 continue;
@@ -1146,6 +1171,34 @@ struct House {
         }
         return false;
     }
+    // Extend the vanity or worktop along its wall before considering a separate run.
+    bool extendCounter(const Space &room, size_t first, bool bath) {
+        Kind kind = bath ? BathCounter : Counter;
+        for (int width = bath ? 90 : 80; width >= (bath ? 90 : 40); width -= 10) {
+            auto rank = [&](const Frame &f, int t, const Rect &r) {
+                bool joined = false;
+                for (size_t j = first; j < placed.size(); ++j) {
+                    const auto &p = placed[j];
+                    const Fixture &o = world.get(p.id);
+                    if (o.piece == Shower + 1)
+                        continue;
+                    const Rect &other = here().bodies[p.body];
+                    int gap = r.gap(other);
+                    bool same = o.turn == f.turn() && (alongX(f.side) ? r.z0 == other.z0 : r.x0 == other.x0);
+                    if (same && gap == 0)
+                        joined = true;
+                    else if (gap < (bath ? 80 : 40) && (bath || same))
+                        return -1;
+                }
+                if (joined)
+                    return 0;
+                return width < 80 ? -1 : 500 + edge(f, t, width) + std::max(0, 90 - doorGap(room, r));
+            };
+            if (best(kind, room, bath ? 60 : 90, rank, width))
+                return true;
+        }
+        return false;
+    }
     // Keep the toilet near the middle of a wall. Fit a real sink before optional storage.
     void bath(const Space &room) {
         if (room.use == Bath)
@@ -1161,6 +1214,7 @@ struct House {
         };
         middle(Toilet, room, 60);
         const float area = room.area();
+        size_t vanity = placed.size();
         bool done = false;
         if (room.use == Powder)
             done = rng.chance(60) && best(Pedestal, room, 60, wall(60, 1, 60));
@@ -1170,11 +1224,12 @@ struct House {
             done = best(UpperBasin, room, 60, wall(60, 1, 60));
         if (!done && !best(Basin, room, 60, wall(60, 1, 60)))
             best(Pedestal, room, 60, wall(60, 1, 60));
+        size_t afterSink = placed.size();
         if (area >= 8)
             best(Shower, room, 70, wall(90, 3, 80));
-        if (area >= 5)
+        if (area >= 5 && afterSink > vanity)
             for (int i = 0; i < (area >= 8 ? 2 : 1); ++i)
-                if (!best(BathCounter, room, 60, wall(90, 1, 60)))
+                if (!extendCounter(room, vanity, true))
                     break;
         if (rng.chance(50))
             corner(Laundry, room, 0);
@@ -1277,11 +1332,16 @@ struct House {
                 fillers[gaps] = slack - left;
         } else
             share(slack, 0, gaps - 1);
+        // Widen the sink base for small remainders. Appliance-only runs leave them at the outer end.
+        int extra = 0;
+        for (int &width : fillers)
+            if (width < 40) {
+                extra += width;
+                width = 0;
+            }
         int t = a;
         for (int i = 0; i <= gaps; ++i) {
-            if (fillers[i] > 0 && fillers[i] < 40) // A sliver left at the end of the run.
-                t += fillers[i];
-            else if (fillers[i]) {
+            if (fillers[i]) {
                 if (!counterAt(room, f, t, fillers[i]))
                     return false;
                 t += fillers[i];
@@ -1289,9 +1349,9 @@ struct House {
             if (i == gaps)
                 break;
             const Module &m = modules[i];
-            if (!put(m.kind, room, f, t, 0, 0, 100, m.kind == Sink ? m.width : 0))
+            if (!put(m.kind, room, f, t, 0, 0, 100, m.kind == Sink ? m.width + extra : 0))
                 return false;
-            t += m.width;
+            t += m.width + (m.kind == Sink ? extra : 0);
         }
         return true;
     }
@@ -1349,8 +1409,8 @@ struct House {
                     std::reverse(second.begin(), second.end());
                 // Leave sub-module slack at the exposed end, never next to the corner.
                 int spare = d - c - oven.width - fridge.width;
-                if (near && spare > 0 && spare < 40)
-                    d -= spare;
+                if (!near && spare > 0 && spare < 40)
+                    c += spare;
                 done = done && run(room, n->f, c, d, second);
                 if (done) {
                     // Local back-left is the intersection of the two walls.
@@ -1393,9 +1453,11 @@ struct House {
         if (!cabinets(room)) { // Irregular walls: piece by piece, wherever each fits.
             for (Kind k : {Fridge, Stove})
                 corner(k, room, 90);
+            size_t first = placed.size();
             middle(Sink, room, 90, 100);
             for (int i = 0; i < 2; ++i)
-                corner(Counter, room, 90, 80);
+                if (!extendCounter(room, first, false))
+                    break;
         }
         bool seated = false;
         if (room.area() >= 18 && rng.chance(60))

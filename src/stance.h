@@ -8,7 +8,7 @@ struct StanceInfo {
     float speed;  // Of the walking speed.
     float radius; // Collision, in metres.
 };
-constexpr StanceInfo stanceTable[Stances] = {{"standing", 1, .32f}, {"crouch", .55f, .32f}, {"crawl", .28f, .40f}};
+constexpr StanceInfo stanceTable[Stances] = {{"standing", 1, .25f}, {"crouch", .55f, .25f}, {"crawl", .28f, .40f}};
 constexpr float readyPace = .80f; // Walking speed in the combat stance.
 enum Action { NoAction, Waving, PickUp, Actions };
 struct ActionInfo {

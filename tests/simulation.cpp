@@ -74,6 +74,32 @@ static void checkAccess(Simulation &game, const std::string &scene = "house") {
         tryStep(i, j - 1);
         tryStep(i, j + 1);
     }
+    if (scene != "house" && scene != "showroom") {
+        // Check the approach from the actual spawn with doors open and runtime collisions.
+        for (int n : queue)
+            visited[n] = 2;
+        world.visit(b, [&](ObjectId, const Fixture &o) {
+            int k = o.piece - 1;
+            bool sofa = k == Couch || k == Couch2 || k == Couch4;
+            if (!sofa && k != Tub && k != Toilet && k != Shower)
+                return;
+            auto approach = [&](int side) {
+                Box r = o.box;
+                switch (side & 3) {
+                case 0: r.z = r.front + .3f; r.front = r.z; break;
+                case 1: r.right = r.x - .3f; r.x = r.right; break;
+                case 2: r.front = r.z - .3f; r.z = r.front; break;
+                case 3: r.x = r.right + .3f; r.right = r.x; break;
+                }
+                for (int j = lroundf((r.z - b.z) * 10); j <= lroundf((r.front - b.z) * 10); ++j)
+                    for (int i = lroundf((r.x - b.x) * 10); i <= lroundf((r.right - b.x) * 10); ++i)
+                        if (i >= 0 && j >= 0 && i < width && j < depth && visited[j * width + i] == 2)
+                            return true;
+                return false;
+            };
+            assert(sofa ? approach(o.turn + 1) && approach(o.turn + 3) : approach(o.turn));
+        });
+    }
     for (int room : floor.labels)
         if (room && !switches[room]) {
             auto &lamp = floor.lamps[room];
@@ -216,7 +242,9 @@ static void house() {
     walk.z = 1;
     for (int i = 0; i < 120; ++i)
         game.step(walk);
-    assert(game.player.z < 5.6f);
+    auto entrance = game.interaction();
+    assert(entrance && world.get(entrance).piece == Door + 1);
+    assert(fabsf(game.player.z + stanceTable[Standing].radius - world.get(entrance).box.z) < .001f);
     game.step(use);
     for (int i = 0; i < 120; ++i)
         game.step(walk);
@@ -298,6 +326,18 @@ static void checkFurnishing(const World &world) {
                 assert(!window);
         }
         if (kitchen) {
+            // A short void between coplanar worktops is never useful walking space.
+            world.visit({b.x - .39f, b.z - .39f, b.right + .39f, b.front + .39f}, [&](ObjectId other, const Fixture &v) {
+                int type = v.piece - 1;
+                if (other == id || o.turn != v.turn || (type != Counter && type != UpperCounter &&
+                    type != Sink && type != UpperSink) || roomOf(v) != roomOf(o))
+                    return;
+                if (o.turn & 1) {
+                    if (fabsf(b.x - v.box.x) < .001f)
+                        assert(std::max(b.z - v.box.front, v.box.z - b.front) < .001f);
+                } else if (fabsf(b.z - v.box.z) < .001f)
+                    assert(std::max(b.x - v.box.right, v.box.x - b.right) < .001f);
+            });
             Box front = b;
             switch (o.turn) {
             case 0: front.z = b.front; front.front += .9f; break;
@@ -552,7 +592,7 @@ int main(int count, char **arguments) {
     run.run = true;
     for (int i = 0; i < 180; i++) {
         corner.step(run);
-        assert(corner.world.fits(corner.player.x, corner.player.z, .32f, corner.world.limits));
+        assert(corner.world.fits(corner.player.x, corner.player.z, stanceTable[Standing].radius, corner.world.limits));
     }
     house();
     // Scenes: the two files load, and mistakes name their line.

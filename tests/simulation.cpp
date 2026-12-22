@@ -235,6 +235,64 @@ static void house() {
     takeStairs(game, Street, true);
     checkAccess(game);
 }
+// Check the final geometry after loading, independently of the placement scores.
+static void checkFurnishing(const World &world) {
+    Rooms rooms;
+    rooms.build(world, world.limits);
+    struct Contents { bool sink = false, wardrobe = false, stove = false; };
+    std::vector<Contents> items(rooms.lamps.size());
+    auto roomOf = [&](const Fixture &o) { return rooms.at(o.center().x, o.center().z); };
+    world.visit(world.limits, [&](ObjectId, const Fixture &o) {
+        int k = o.piece - 1;
+        auto &room = items[roomOf(o)];
+        room.sink |= k == Basin || k == DoubleBasin || k == UpperBasin || k == Pedestal;
+        room.wardrobe |= k == Wardrobe || k == Wardrobe4 || k == Cabinet;
+        room.stove |= k == Stove || k == Stove6;
+    });
+    world.visit(world.limits, [&](ObjectId id, const Fixture &o) {
+        int k = o.piece - 1;
+        const auto &room = items[roomOf(o)];
+        Box b = o.box;
+        if (k == Bed || k == Single)
+            assert(room.wardrobe);
+        if (k == Pane) {
+            Box line = o.turn ? Box{b.x, b.z - .799f, b.right, b.front + .799f}
+                              : Box{b.x - .799f, b.z, b.right + .799f, b.front};
+            world.visit(line, [&](ObjectId other, const Fixture &v) {
+                assert(other == id || v.piece != Pane + 1 || v.turn != o.turn);
+            });
+        }
+        if (k == Toilet) {
+            assert(room.sink);
+            float dx = o.turn & 1 ? -.001f : .299f, dz = o.turn & 1 ? .299f : -.001f;
+            world.visit({b.x - dx, b.z - dz, b.right + dx, b.front + dz}, [&](ObjectId other, const Fixture &v) {
+                assert(other == id || !(v.flags & Solid));
+            });
+        }
+        bool kitchen = k == Counter || k == UpperCounter || k == UpperSink || (k == Sink && room.stove);
+        if (kitchen || k == Basin || k == DoubleBasin || k == UpperBasin) {
+            bool window = false;
+            world.visit({b.x - .095f, b.z - .095f, b.right + .095f, b.front + .095f}, [&](ObjectId, const Fixture &v) {
+                window |= v.piece == Pane + 1;
+            });
+            if (k == Counter || k == Sink)
+                assert(window);
+            else
+                assert(!window);
+        }
+        if (kitchen) {
+            Box front = b;
+            switch (o.turn) {
+            case 0: front.z = b.front; front.front += .9f; break;
+            case 1: front.right = b.x; front.x -= .9f; break;
+            case 2: front.front = b.z; front.z -= .9f; break;
+            case 3: front.x = b.right; front.right += .9f; break;
+            }
+            world.visit({front.x + .001f, front.z + .001f, front.right - .001f, front.front - .001f},
+                        [](ObjectId, const Fixture &v) { assert(!(v.flags & Solid)); });
+        }
+    });
+}
 // Rules of the plans that a player notices: rooms, windows by size, framed openings and halls.
 static void checkPlan(const World &loaded, const std::string &text, const HouseInfo &info, const std::string &name) {
     World world = loaded;
@@ -345,6 +403,7 @@ static void randomHouse(unsigned seed, int plan, int basement, HouseCount &all) 
             all.finishes[tone] = true;
         });
         checkRugs(world);
+        checkFurnishing(world);
     }
     if (stoves != 1 || fridges != 1 || !sofas || !doubles || loot < 3)
         fprintf(stderr, "%s: %d stoves, %d fridges, %d sofas, %d double beds, %d places with items\n", name.c_str(), stoves,

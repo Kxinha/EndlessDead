@@ -160,9 +160,9 @@ struct House {
     Side street = South;
     Opening frontDoor{};
     bool entrance = false, complete = true;
-    bool upperCabinets, wide; // Kitchen with wall cabinets, and appliances of the larger size.
+    bool wide; // Larger kitchen appliances.
     House(unsigned seed, const Plan &p, bool under) : rng(seed), plan(p), basement(under && p.cellar) {
-        upperCabinets = rng.chance(60);
+        rng.next(); // Keep the 0.5 layout sequence after retiring the cabinet lottery.
         wide = rng.chance(35);
     }
 
@@ -583,6 +583,14 @@ struct House {
         default: return area >= 14 ? 2 : 1;
         }
     }
+    // The same facade can span several rooms. Measure between opening edges, not centres.
+    bool windowFits(const Frame &f, int at, int width) const {
+        for (const auto &s : here().spaces)
+            for (const auto &o : s.openings)
+                if (!o.passage && o.side == f.side && o.line == f.line && abs(o.at - at) < (o.width + width) / 2 + 80)
+                    return false;
+        return true;
+    }
     void addWindows() {
         if (world.level == Cellar)
             return;
@@ -617,7 +625,8 @@ struct House {
                     std::stable_sort(spots.begin(), spots.end(), [&](int p, int q) { return abs(p - middle) < abs(q - middle); });
                     for (int at : spots) {
                         at = snap(at, 10);
-                        if (!apart(int(k), f, at, width) || at - width / 2 < f.a + 20 || at + width / 2 > f.b - 20)
+                        if (!apart(int(k), f, at, width) || !windowFits(f, at, width) ||
+                            at - width / 2 < f.a + 20 || at + width / 2 > f.b - 20)
                             continue;
                         ObjectId pane = addWindow(world, alongX(f.side) ? at : f.line, alongX(f.side) ? f.line : at, width, sash);
                         if (!pane)
@@ -676,8 +685,7 @@ struct House {
     }
     // One piece by its corner and quarter turn, with clearance centimetres of free floor in front.
     ObjectId putAt(Kind kind, const Space &room, int x, int z, int turn, int clearance, int width = 0, int depth = 0) {
-        const Piece &p = catalog[kind];
-        const int w = width ? width : p.width, d = depth ? depth : p.depth, k = indexOf(room);
+        const int w = width ? width : catalog[kind].width, d = depth ? depth : catalog[kind].depth, k = indexOf(room);
         turn &= 3;
         Rect r{x, z, x + (turn & 1 ? d : w), z + (turn & 1 ? w : d)};
         if (!holds(k, r, true) || any(here().clear, r))
@@ -687,13 +695,32 @@ struct House {
         Rect zone = frontZone(r, turn, clearance);
         if (clearance && (!holds(k, zone, false) || any(here().bodies, zone)))
             return 0;
-        if (p.height > 150 && atWindow(room, r)) // Tall pieces never stand in front of a window.
+        // Use the same rule for regular runs and for individually placed kitchen modules.
+        // A side window beyond the wall and curtain must not suppress a wall cabinet.
+        const bool window = atWindow(room, r, room.use == Kitchen ? 20 : 40);
+        if (room.use == Kitchen && !window) {
+            if (kind == Counter)
+                kind = UpperCounter;
+            if (kind == Sink)
+                kind = UpperSink;
+        }
+        const Piece &p = catalog[kind];
+        if (window && (p.height > 150 || kind == Basin || kind == DoubleBasin)) // Mirrors rise above the base.
             return 0;
+        Rect sides = r;
+        if (kind == Toilet) {
+            int dx = turn & 1 ? 0 : 30, dz = turn & 1 ? 30 : 0;
+            sides = {r.x0 - dx, r.z0 - dz, r.x1 + dx, r.z1 + dz};
+            if (!holds(k, sides, false) || any(here().bodies, sides))
+                return 0;
+        }
         size_t lines = here().text.size(), body = here().bodies.size(), zones = here().clear.size();
         ObjectId id = place(world, kind, x, z, turn, width, depth);
         if (!id)
             return 0;
         here().bodies.push_back(r);
+        if (kind == Toilet)
+            here().clear.push_back(sides);
         if (clearance)
             here().clear.push_back(zone);
         std::string text = "furniture " + std::string(p.name) + " " + num(x) + " " + num(z) + " " + num(turn);
@@ -760,7 +787,13 @@ struct House {
             use == Living ? take(living, 4) : use == Storage || use == Kitchen ? take(store, 6)
             : use == Closet ? take(drawers, 4) : take(desk, 3);
             break;
-        case Console: case Television: case Cabinet: take(living, 4); break;
+        case Cabinet:
+            if (use == Bedroom || use == Master) {
+                take(clothes, 7);
+                break;
+            }
+            [[fallthrough]];
+        case Console: case Television: take(living, 4); break;
         case Desk: take(desk, 3); break;
         case Bench: case ToolChest: take(bench, 5); break;
         case Crate: take(crate, 5); break;
@@ -1049,7 +1082,7 @@ struct House {
             };
         };
         if (!(large && rng.chance(60) && best(Wardrobe4, room, 90, blind(240))) && !best(Wardrobe, room, 80, blind(160)))
-            corner(Dresser, room, 70);
+            best(Cabinet, room, 70, blind(100));
         if (master || rng.chance(45))
             middle(Dresser, room, 80);
         if (!two || (large && rng.chance(30)))
@@ -1110,7 +1143,7 @@ struct House {
         }
         return false;
     }
-    // The tub away from the door, then the toilet beside it and the basin near the door.
+    // Keep the toilet near the middle of a wall. Fit a real sink before optional storage.
     void bath(const Space &room) {
         if (room.use == Bath)
             tub(room);
@@ -1123,19 +1156,19 @@ struct House {
                 return cost;
             };
         };
-        best(Toilet, room, 60, wall(40, 1, 120));
+        middle(Toilet, room, 60);
         const float area = room.area();
         bool done = false;
         if (room.use == Powder)
             done = rng.chance(60) && best(Pedestal, room, 60, wall(60, 1, 60));
         else if (area >= 8.5f && rng.chance(65))
             done = best(DoubleBasin, room, 60, wall(140, 1, 60));
-        else if (area >= 6.5f && rng.chance(50))
-            done = best(BathCounter, room, 60, wall(90, 1, 60));
         else if (rng.chance(35))
             done = best(UpperBasin, room, 60, wall(60, 1, 60));
-        if (!done)
-            best(Basin, room, 60, wall(60, 1, 60));
+        if (!done && !best(Basin, room, 60, wall(60, 1, 60)))
+            best(Pedestal, room, 60, wall(60, 1, 60));
+        if (room.use == Bath && area >= 6.5f && rng.chance(50))
+            best(BathCounter, room, 60, wall(90, 1, 60));
         if (rng.chance(50))
             corner(Laundry, room, 0);
         if (rng.chance(40))
@@ -1185,19 +1218,16 @@ struct House {
                 a = from, b = t + 10;
         }
     }
-    bool counterAt(const Space &room, const Frame &f, int t, int width, bool blind) {
-        const int aisle = blind ? 0 : 100;
+    bool counterAt(const Space &room, const Frame &f, int t, int width) {
         // Two shorter counters read better than a long one.
         if (width > 120) {
             int half = width / 20 * 10;
-            return counterAt(room, f, t, half, blind) && counterAt(room, f, t + half, width - half, false);
+            return counterAt(room, f, t, half) && counterAt(room, f, t + half, width - half);
         }
-        Rect r = f.map(t, 0, t + width, 60);
-        bool tall = upperCabinets && width >= 60 && !atWindow(room, r) && doorGap(room, r) > 40;
-        return (tall && put(UpperCounter, room, f, t, 0, 0, aisle, width, 60)) || put(Counter, room, f, t, 0, 0, aisle, width, 60);
+        return put(Counter, room, f, t, 0, 0, 100, width, 60);
     }
     // Lays the modules tightly between a and b, filling with counters. The sink looks for the window.
-    bool run(const Space &room, const Frame &f, int a, int b, const std::vector<Module> &modules, bool cornerFirst) {
+    bool run(const Space &room, const Frame &f, int a, int b, const std::vector<Module> &modules) {
         int total = 0;
         for (auto &m : modules)
             total += m.width;
@@ -1245,20 +1275,14 @@ struct House {
             if (fillers[i] > 0 && fillers[i] < 40) // A sliver left at the end of the run.
                 t += fillers[i];
             else if (fillers[i]) {
-                if (!counterAt(room, f, t, fillers[i], cornerFirst && t == a))
+                if (!counterAt(room, f, t, fillers[i]))
                     return false;
                 t += fillers[i];
             }
             if (i == gaps)
                 break;
             const Module &m = modules[i];
-            int aisle = cornerFirst && t == a ? 0 : 100;
-            if (m.kind == Sink) {
-                Rect r = f.map(t, 0, t + m.width, 60);
-                bool tall = upperCabinets && !atWindow(room, r) && doorGap(room, r) > 40;
-                if (!(tall && put(UpperSink, room, f, t, 0, 0, aisle, m.width, 60)) && !put(Sink, room, f, t, 0, 0, aisle, m.width, 60))
-                    return false;
-            } else if (!put(m.kind, room, f, t, 0, 0, aisle))
+            if (!put(m.kind, room, f, t, 0, 0, 100, m.kind == Sink ? m.width : 0))
                 return false;
             t += m.width;
         }
@@ -1296,9 +1320,9 @@ struct House {
                 bool flip = rng.chance(50);
                 if (flip)
                     std::reverse(row.begin(), row.end());
-                done = run(room, f, m.a, std::min(m.b, m.a + 520), row, false);
+                done = run(room, f, m.a, std::min(m.b, m.a + 520), row);
             } else {
-                // The corner both walls share: the first run owns it, the second starts 60 cm away.
+                // Both runs start beyond the shared 60 cm corner so every door opens fully.
                 bool low = std::min(abs(n->f.line - m.f.a), abs(n->f.line - m.f.b)) == abs(n->f.line - m.f.a);
                 bool near = abs(m.f.line - n->f.a) < abs(m.f.line - n->f.b);
                 int a = m.a, b = m.b, c = near ? std::max(n->a, m.f.line + 70) : n->a, d = near ? n->b : std::min(n->b, m.f.line - 70);
@@ -1312,13 +1336,13 @@ struct House {
                 if (near ? c > m.f.line + 75 : d < m.f.line - 75)
                     return false;
                 (near ? d : c) = near ? std::min(d, c + 330) : std::max(c, d - 330);
-                // Runs are laid from a to b. The corner cabinet comes first, by hand: half of its front is behind
-                // the other run, the other half opens.
-                done = b - a >= 220 && counterAt(room, m.f, low ? a : b - 120, 120, true) &&
-                       run(room, m.f, low ? a + 120 : a, low ? b : b - 120, first, false);
+                done = b - a >= 220 && counterAt(room, m.f, low ? a + 60 : b - 120, 60) &&
+                       run(room, m.f, low ? a + 120 : a, low ? b : b - 120, first);
                 if (!near)
                     std::reverse(second.begin(), second.end());
-                done = done && run(room, n->f, c, d, second, false);
+                done = done && run(room, n->f, c, d, second);
+                if (done) // Nothing can be retrieved from the recess between the two runs.
+                    here().clear.push_back(m.f.map(low ? a : b - 60, 0, low ? a + 60 : b, 60));
             }
             if (done && keep(mark))
                 return true;
@@ -1333,8 +1357,8 @@ struct House {
                     for (auto &n : walls)
                         if (&n != &m) {
                             size_t mark = placed.size();
-                            if (run(room, m.f, m.a, std::min(m.b, m.a + 300), {sink}, false) &&
-                                run(room, n.f, n.a, std::min(n.b, n.a + 300), {oven, fridge}, false) && keep(mark))
+                            if (run(room, m.f, m.a, std::min(m.b, m.a + 300), {sink}) &&
+                                run(room, n.f, n.a, std::min(n.b, n.a + 300), {oven, fridge}) && keep(mark))
                                 return true;
                             while (placed.size() > mark)
                                 undo();
@@ -1727,10 +1751,10 @@ struct House {
                 case Kitchen: fine = has({Fridge, DoubleFridge}) && has({Stove, Stove6}) && has({Sink, UpperSink}); break;
                 case Living: fine = has({Couch, Couch2, Couch4}); break;
                 case DiningRoom: fine = has({Dining}); break;
-                case Master: fine = has({Bed}) && has({Wardrobe, Wardrobe4, Dresser}); break;
-                case Bedroom: fine = has({Bed, Single}) && has({Wardrobe, Wardrobe4, Dresser}); break;
+                case Master: fine = has({Bed}) && has({Wardrobe, Wardrobe4, Cabinet}); break;
+                case Bedroom: fine = has({Bed, Single}) && has({Wardrobe, Wardrobe4, Cabinet}); break;
                 case Office: fine = has({Desk}); break;
-                case Bath: fine = has({Tub}) && has({Toilet}) && has({Basin, UpperBasin, DoubleBasin, BathCounter}); break;
+                case Bath: fine = has({Tub}) && has({Toilet}) && has({Basin, UpperBasin, DoubleBasin, Pedestal}); break;
                 case Powder: fine = has({Toilet}) && has({Basin, Pedestal}); break;
                 case LaundryRoom: fine = has({Washer}); break;
                 case Closet: fine = has({Rack, Shelves}); break;

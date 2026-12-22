@@ -221,7 +221,7 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Vão com moldura.** `doorway X Z [LARGURA]` abre a parede sem folha, de 60 a 600 cm. A peça `archway` (`Arch`) é a verga, na altura das portas. Ela não bloqueia o corpo e entra no recorte de paredes. `addDoorway` a cria sozinha.
 
-**Luzes de teto.** `Rooms::build` identifica os cômodos por andar, incluindo os vãos sem folha em `World::passages`. A placa fica junto a um batente de entrada, separada do recorte em `Room::frame`. `F` (comando `light` nas rotas) alterna a luz pelo lado interno, até 1,4 m, sem disputar E com portas e cortinas. `Room::updateLights` atualiza uma textura por andar apenas quando necessário, com buffers reaproveitados. Confira o alcance em `checkAccess` e os dois modos de iluminação em `tests/fotos.txt`.
+**Luzes de teto.** `Rooms::build` identifica os cômodos por andar, incluindo os vãos sem folha em `World::passages`. A placa precisa de uma faixa de parede livre de pelo menos 18 cm, sem sobrepor o batente. Pode ocupar a parede lateral perto da entrada. A tecla e o indicador laranja de `drawSwitch` ficam junto à placa, separados do recorte em `Room::frame`. `F` (comando `light` nas rotas) alterna a luz pelo lado interno, até 1,4 m, sem disputar E com portas e cortinas. `Room::updateLights` atualiza uma textura por andar apenas quando necessário, com buffers reaproveitados. Confira o alcance em `checkAccess` e os dois modos de iluminação em `tests/fotos.txt`.
 
 **Janelas.** `sash X Z [LARGURA]` cria a guilhotina (90 cm por padrão), com o bit `sashWindow` de `Fixture::visual` preservado ao marcar a fachada. `window` mantém o modelo original. Ambas usam `sillStone(world.style)` e a mesma regra de cortinas.
 

@@ -36,6 +36,22 @@ static void checkAccess(Simulation &game, const std::string &scene = "house", co
             queue.push_back(index);
     };
     auto &floor = game.rooms[world.level];
+    // The whole faceplate must be supported by a wall and clear of the door trim.
+    for (const auto &lamp : floor.lamps) {
+        if (!lamp.jamb)
+            continue;
+        Ground p = lamp.plate;
+        bool mounted = false;
+        world.visit({p.x - .08f, p.z - .08f, p.x + .08f, p.z + .08f}, [&](ObjectId, const Fixture &o) {
+            assert(o.piece != Jamb + 1 && o.piece != Door + 1);
+            if (!isWall(o.piece) || bool(o.turn) != lamp.turned)
+                return;
+            Box w = o.box;
+            mounted |= lamp.turned ? w.z <= p.z - .07f && w.front >= p.z + .07f
+                                   : w.x <= p.x - .07f && w.right >= p.x + .07f;
+        });
+        assert(mounted);
+    }
     std::vector<bool> switches(floor.lamps.size(), false);
     std::vector<ObjectId> doors, containers, curtains;
     world.visit(b, [&](ObjectId id, const Fixture &o) {

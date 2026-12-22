@@ -9,7 +9,7 @@ struct Rooms {
         Ground center{}, plate{};
         ObjectId jamb = 0;
         int side = 0, priority = 0;
-        bool on = false;
+        bool on = false, turned = false;
     };
     std::vector<Lamp> lamps;
     bool dirty = true;
@@ -123,37 +123,49 @@ struct Rooms {
                 if (!room)
                     continue;
                 auto &s = lamps[room];
-                // Prefer a strip of wall by the door handle. Short returns use the jamb itself.
-                float along = 0;
-                world.visit({c.x - .26f, c.z - .26f, c.x + .26f, c.z + .26f}, [&](ObjectId, const Fixture &wall) {
-                    if (!isWall(wall.piece) || wall.turn != o.turn)
+                // Anchor the entire plate to masonry, never to the trim. At a tight
+                // corner the return wall can serve the same doorway.
+                world.visit({c.x - .85f, c.z - .85f, c.x + .85f, c.z + .85f}, [&](ObjectId, const Fixture &wall) {
+                    if (!isWall(wall.piece))
                         return;
-                    auto m = wall.center();
-                    if (fabsf(o.turn ? m.x - c.x : m.z - c.z) > .01f)
+                    bool turned = wall.turn;
+                    Box b = wall.box;
+                    float lo = (turned ? b.z : b.x) + .09f, hi = (turned ? b.front : b.right) - .09f;
+                    if (lo > hi)
                         return;
-                    float delta = (o.turn ? m.z - c.z : m.x - c.x) > 0 ? .22f : -.22f;
-                    auto near = wall.nearest(c.x + (o.turn ? 0 : delta), c.z + (o.turn ? delta : 0));
-                    if (fabsf((o.turn ? near.z - c.z : near.x - c.x) - delta) < .01f)
-                        along = delta;
+                    bool parallel = turned == bool(o.turn);
+                    float origin = turned ? c.z : c.x;
+                    for (int sign : {1, -1}) {
+                        if (parallel && sign != side)
+                            continue;
+                        float face = turned ? (sign > 0 ? b.right : b.x) : (sign > 0 ? b.front : b.z);
+                        for (float d : {.22f, -.22f, .32f, -.32f, .47f, -.47f, .65f, -.65f}) {
+                            float t = std::clamp(origin + d, lo, hi);
+                            float normal = face + sign * .025f;
+                            Ground plate = turned ? Ground{normal, t} : Ground{t, normal};
+                            float distance = hypotf(plate.x - c.x, plate.z - c.z);
+                            if (distance > .85f || (parallel && fabsf(t - origin) < .14f))
+                                continue;
+                            int score = 100 + (parallel ? 120 : 0) + ((o.visual & 3) == Facade + 1 ? 80 : 0) +
+                                        (t > origin ? 5 : 0) - int(100 * fabsf(distance - .24f));
+                            if (score <= s.priority || at(plate.x, plate.z) != room)
+                                continue;
+                            Box space{plate.x - .085f, plate.z - .085f, plate.x + .085f, plate.z + .085f};
+                            bool free = true;
+                            world.visit(space, [&](ObjectId, const Fixture &other) {
+                                if (&other != &wall && (other.flags & (Opaque | Glass) || other.rise > 1.f))
+                                    free = false;
+                            });
+                            if (!free)
+                                continue;
+                            s.plate = plate;
+                            s.turned = turned;
+                            s.priority = score;
+                            s.jamb = id;
+                            s.side = side;
+                        }
+                    }
                 });
-                float offset = ((o.turn ? o.box.right - o.box.x : o.box.front - o.box.z) * .5f + .035f) * side;
-                auto position = [&](float d) {
-                    return Ground{c.x + (o.turn ? offset : d), c.z + (o.turn ? d : offset)};
-                };
-                auto plate = position(along);
-                // Keep the plate clear of perpendicular walls and tall cabinets at tight corners.
-                Box space{plate.x - .09f, plate.z - .09f, plate.x + .09f, plate.z + .09f};
-                world.visit(space, [&](ObjectId, const Fixture &other) {
-                    if ((other.flags & Opaque) && !(isWall(other.piece) && other.turn == o.turn))
-                        along = 0;
-                });
-                int priority = ((o.visual & 3) == Facade + 1 ? 4 : 1) + (along > 0 ? 2 : along < 0 ? 1 : 0);
-                if (priority <= s.priority)
-                    continue;
-                s.plate = position(along);
-                s.priority = priority;
-                s.jamb = id;
-                s.side = side;
             }
         });
     }

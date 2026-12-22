@@ -948,6 +948,21 @@ float modelHeightOf(const Fixture &o, float height) {
     return kind > Steps && kind < Rail ? height * tops[kind] : height;
 }
 
+// Present the controls towards the isometric camera even on a lowered wall.
+void drawSwitch(Ground center, bool turned, bool on, Pass pass) {
+    float x = turned ? .025f : .07f, z = turned ? .07f : .025f;
+    Fixture plate{{center.x - x, center.z - z, center.x + x, center.z + z}, 1.25f, 0};
+    plate.turn = turned ? 3 : 0;
+    Builder b{plate, {&plate, false, pass, &center}, {}, 14, 5, 14, 5, 125};
+    // Porcelain-coloured rim, inset bezel and a two-position ivory rocker.
+    b.box(0, 0, 14, 1.5f, 105, 124, 0xa39e92);
+    b.box(.4f, 1.5f, 13.6f, 2, 105.4f, 123.6f, 0xf8f3e5);
+    b.box(2, 2, 12, 2.4f, 108, 121, 0x3e3932);
+    b.box(2.6f, 2.4f, 11.4f, 3, 108.6f, 120.4f, 0xd4cfc1);
+    b.box(2.6f, 3, 11.4f, 4, on ? 108.6f : 114.5f, on ? 114.5f : 120.4f, 0xfff9e9);
+    b.box(4, 2, 10, 2.3f, 121.5f, 123, 0x514438);
+    b.box(4.5f, 2.3f, 9.5f, 2.6f, 121.75f, 122.75f, on ? 0xb35620 : 0xff7b13, Indicator);
+}
 void drawBlock(Box b, float y0, float y1, unsigned color, Pass pass, bool solid) {
     Fixture o{b, y1, Opaque};
     Ground ring[4] = {{b.x, b.z}, {b.right, b.z}, {b.right, b.front}, {b.x, b.front}};

@@ -451,14 +451,7 @@ void Room::frame(float elapsed, const Options &options) {
                 const auto &lamp = floor.lamps[r];
                 if ((!o.seen && r != nearSwitch) || (currentRoom && currentRoom != r && side < 0))
                     continue;
-                auto plate = [&](float w, float offset, float lo, float hi, unsigned color) {
-                    float px = lamp.plate.x + (o.turn ? offset : 0);
-                    float pz = lamp.plate.z + (o.turn ? 0 : offset);
-                    float dx = o.turn ? .012f : w, dz = o.turn ? w : .012f;
-                    drawBlock({px - dx, pz - dz, px + dx, pz + dz}, lo, hi, color, pass, false);
-                };
-                plate(.07f, 0, 1.05f, 1.24f, 0xf3efe5);
-                plate(.043f, .022f, 1.09f, 1.20f, lamp.on ? 0xffcf72 : 0x51565a);
+                drawSwitch(lamp.plate, lamp.turned, lamp.on, pass);
             }
         }
         if (!o.seen)

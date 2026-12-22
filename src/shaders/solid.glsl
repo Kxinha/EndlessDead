@@ -64,6 +64,8 @@ void main() {
         if (lamp)
             color += vec3(.85, .62, .30) * light * (grain + .5);
     }
+    // A locator LED emits its own light, still subject to sight and exploration.
+    if (id == 14.) color = base * min(1., light * 2.);
     // Keep five of sixteen pixels. Discard after texture reads to preserve mipmap derivatives.
     if (opacity < 0.) {
         vec2 p = mod(floor(gl_FragCoord.xy), 4.);

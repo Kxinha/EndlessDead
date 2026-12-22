@@ -235,3 +235,6 @@ cozinha-revestimento --scene random:9 --pos -3.25,-3.25 --aim 225 --zoom 145
 cozinha-acima-geladeira --scene random:5 --pos -3.7,-3.2 --aim 205 --zoom 138
 banheiro-bancadas-juntas --scene random:5 --pos 18.5,-2.7 --aim 235 --zoom 138
 parede-quina-traseira --scene random:9 --pos -2.95,-1.9 --aim 195 --zoom 125
+interruptor-laranja --scene house --pos 2.6,5.25 --aim 40 --zoom 315
+interruptor-aceso --scene house --route "start 2.6 5.25 40; 1 - 40 light; 29 - 40" --zoom 315
+interruptor-parede --scene random:9 --pos -.05,-2.2 --aim 230 --zoom 315

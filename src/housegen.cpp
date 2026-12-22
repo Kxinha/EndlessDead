@@ -220,7 +220,7 @@ struct House {
         case Wardrobe: take(clothes, 7); break;
         case Nightstand: take(bedside, 4); break;
         case Dresser: take(drawers, 4); break;
-        case Laundry: take(laundry, 2); break;
+        case Washer: case Laundry: take(laundry, 2); break;
         case Shelf: use == Living ? take(living, 4) : use == Storage ? take(store, 6) : take(desk, 3); break;
         case Console: case Television: case Cabinet: take(living, 4); break;
         case Desk: take(desk, 3); break;
@@ -1056,9 +1056,11 @@ struct House {
             line(o);
     }
     void colours() {
-        static const char *livingFloors[] = {"wood", "parquet", "walnut", "rustic", "wood", "carpet"};
+        static const char *livingFloors[] = {"wood", "parquet", "walnut", "rustic", "wood", "carpet",
+                                             "fitted_carpet", "fitted_carpet", "fitted_carpet"};
         static const char *kitchenFloors[] = {"slate", "tile", "white_tile", "dark_tile", "wood"};
-        static const char *bedFloors[] = {"wood", "parquet", "walnut", "carpet", "rustic"};
+        static const char *bedFloors[] = {"wood", "parquet", "walnut", "carpet", "rustic",
+                                          "fitted_carpet", "fitted_carpet", "fitted_carpet"};
         static const char *bathFloors[] = {"tile", "white_tile", "dark_tile", "slate"};
         static const char *livingPaints[] = {"white", "cream", "sand", "sage", "sky", "blush", "grey", "butter", "olive", "terracotta"};
         static const char *bedPaints[] = {"white", "cream", "sky", "blush", "lilac", "mint", "sage", "grey", "navy", "butter"};

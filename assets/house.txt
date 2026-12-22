@@ -150,6 +150,7 @@ furniture upstairs 2100 -490
 # Laundry room
 furniture boiler 1510 -490
 furniture washer 1600 -490
+inside towel
 furniture sink 1670 -490
 inside towel 2
 furniture hamper 1800 -490

@@ -3,6 +3,14 @@ inline constexpr unsigned applianceColors[] = {0x303030, 0x606060, 0x969696, 0xc
 inline constexpr unsigned curtainColors[] = {0xf0e5d1, 0xa93239, 0x6586a3, 0x788f72, 0xc99754};
 inline constexpr unsigned curtainColor(unsigned style) { return curtainColors[style % 5]; }
 
+// First shade matches the showroom's numeric floor 132.
+inline constexpr unsigned carpetColors[] = {
+    0x848e90, 0x605f62, 0x494e55, 0xb2aeaa, 0xbba78e,
+    0x9c856d, 0x796456, 0x806d62, 0x839580, 0x586f62,
+    0x8096a6, 0x546d83, 0x434f65, 0x844f52, 0x876f80
+};
+inline constexpr unsigned carpetColor(unsigned style) { return carpetColors[(style >> 8) % 15]; }
+
 struct Timber {
     unsigned body, trim;
     const char *name;
@@ -19,7 +27,7 @@ inline Timber houseTimber(unsigned style) { return finishes[style % timberCount]
 // Grey detail drawn over the colour of a face, from assets/detail_a.png and detail_b.png (one per
 // channel, see scripts/texturas.py). The solid shader reads the number from the alpha of the vertex colour.
 enum Finish : unsigned char { Plain, Plaster, Brick, Grain, Cloth, Metal, Glaze, Cement, Stone, Wallpaint, Lampshade,
-                              Porcelain, Mirror };
+                              Porcelain, Mirror, Enamel };
 // Wallpaint: plaster that takes the paint of the room in front of the face (the paint map of Room::loadDecor).
 // Paints of the walls of a room, by name in scene files ("paint X Z WIDTH DEPTH NAME"). A finish other than
 // plaster gives tiles, bare concrete or bare brick to a whole room. The first is the plaster of the catalog.

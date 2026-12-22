@@ -89,10 +89,10 @@ struct Piece {
 // Floor materials, in the order of their names in scene files (surfaceNames) and of their photos
 // (src/decor.cpp). Tones below Lawn are plain greys.
 enum Surface { Lawn = 241, Oak, Tile, Slate, Runner, Rug, Paving, Concrete, Mat, Parquet, Walnut, Rustic, WhiteTile,
-               DarkTile, Carpet, Gravel, SurfaceEnd };
+               DarkTile, Carpet, Gravel, FittedCarpet, SurfaceEnd };
 constexpr const char *surfaceNames[] = {"grass",  "wood",    "tile",   "slate",  "runner",     "rug",
                                         "stone",  "concrete", "mat",   "parquet", "walnut",    "rustic",
-                                        "white_tile", "dark_tile", "carpet", "gravel"};
+                                        "white_tile", "dark_tile", "carpet", "gravel", "fitted_carpet"};
 static_assert(sizeof(surfaceNames) / sizeof(*surfaceNames) == SurfaceEnd - Lawn, "one name per surface");
 inline bool outdoors(int tone) { return tone == Lawn || tone == Paving || tone == Gravel; }
 constexpr unsigned high = Solid | Opaque | StopsShot | Cutaway, low = Solid;
@@ -130,7 +130,7 @@ constexpr Piece catalog[KindCount] = {
     {"bathtub", 170, 70, 55, low, false, 0xf0f0ec},
     {"basin", 60, 50, 85, low, false, 0xf0f0ec, "Bathroom cabinet", 38, 35},
     {"toilet", 40, 70, 80, low, false, 0xf0f0ec},
-    {"washer", 60, 60, 90, low, false, 0xe8eaea},
+    {"washer", 60, 60, 90, low, false, 0xe8eaea, "Washing machine", 55, 35},
     {"workbench", 200, 60, 90, low, false, 0x8a6a48, "Workbench", 185, 110},
     {"shelf", 120, 50, 200, high, false, 0x6a7072, "Shelf", 360, 125},
     {"crate", 100, 60, 60, low, false, 0x9a7a52, "Crate", 150, 115},

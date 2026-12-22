@@ -112,7 +112,7 @@ static void protections() {
     assert(findRegion("Wing") < 0);
 }
 int main() {
-    for (auto name : {"bin", "square_bin", "stove", "stove6"}) {
+    for (auto name : {"bin", "square_bin", "stove", "stove6", "washer"}) {
         Game g(std::string("furniture ") + name + " 60 -20\ninside battery\n");
         auto item = g.find("battery");
         assert(item);

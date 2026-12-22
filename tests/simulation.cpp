@@ -203,6 +203,7 @@ static void house() {
 // every container, both floors and the stairs can be reached.
 static void randomHouses() {
     bool curtains[5]{}, finishesSeen[5]{}, roundBin = false, squareBin = false;
+    int carpeted = 0, loadedWashers = 0;
     int basements = 0, rooms = 0, tables = 0;
     for (unsigned seed = 1; seed <= 80; ++seed) {
         std::string text = generateHouse(seed);
@@ -220,9 +221,12 @@ static void randomHouses() {
         for (int i = 0; i < 5; ++i)
             if (curtainColor(game.world.style) == curtainColors[i])
                 curtains[i] = true;
+        carpeted += text.find(" fitted_carpet\n") != std::string::npos;
         int finish = -1;
         for (auto bounds : game.world.levels)
-            game.world.visit(bounds, [&](ObjectId, const Fixture &o) {
+            game.world.visit(bounds, [&](ObjectId id, const Fixture &o) {
+                if (o.piece == Washer + 1 && game.items.held(Place::furniture(id)) > 0)
+                    ++loadedWashers;
                 roundBin |= o.piece == Bin + 1;
                 squareBin |= o.piece == SquareBin + 1;
                 if (!applianceFinish(o.piece - 1))
@@ -247,6 +251,7 @@ static void randomHouses() {
         for (size_t at = 0; (at = text.find("\npaint ", at)) != std::string::npos; ++at)
             rooms++;
     }
+    assert(carpeted > 20 && loadedWashers > 0);
     assert(roundBin && squareBin);
     for (bool seen : finishesSeen)
         assert(seen);
@@ -270,7 +275,8 @@ static void showroom() {
     bool pieces[KindCount]{}, floors[SurfaceEnd]{}, wood[timberCount]{};
     for (auto bounds : w.levels)
         w.visit(bounds, [&](ObjectId id, const Fixture &o) {
-            if (o.piece == Bin + 1 || o.piece == SquareBin + 1 || o.piece == Stove + 1 || o.piece == Stove6 + 1) {
+            if (o.piece == Bin + 1 || o.piece == SquareBin + 1 || o.piece == Washer + 1 ||
+                o.piece == Stove + 1 || o.piece == Stove6 + 1) {
                 auto place = Place::furniture(id);
                 assert(Carrier::storage(w, place).litres > 0 && game.items.held(place) > 0);
             }

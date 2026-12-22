@@ -1,7 +1,7 @@
 # Furniture showroom. Central aisle: timber, floor finishes, then the grey reference chart.
 room -1700 -2100 1700 1500
 start 0 -100 180
-floor -1700 -2100 3400 3600 132
+floor -1700 -2100 3400 3600 fitted_carpet
 showroom -400 550
 wall -1700 -2100 1700 -2100
 wall -1700 -2100 -1700 1500
@@ -111,6 +111,7 @@ furniture bathtub 1030 -530
 furniture basin 1410 -530
 furniture toilet 960 -190
 furniture washer 1160 -190
+inside towel
 furniture hamper 1100 140
 furniture boiler 1410 140
 # Workshop and garden

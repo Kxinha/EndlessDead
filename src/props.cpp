@@ -310,6 +310,8 @@ struct Builder {
         order(ring, lo, hi, n);
         // Material takes precedence over the local palette (upholstery, handles, worktops).
         auto finish = [&](unsigned value, Finish material) {
+            if (material == Metal && applianceFinish(o.piece - 1))
+                material = Enamel;
             return Face{material == Grain ? light.pass.timber.body : resolve(value), material};
         };
         Face side = finish(color, m);
@@ -835,10 +837,13 @@ void model(Builder &b, int kind) {
         b.box(16, 5, 32, 5.4f, 82, 102, 0xb8b0a0, Glaze);
         break;
     case Stool:
-        b.legs(6, 6, W - 6, D - 6, 3, 0, 65, Second, Metal);
-        b.box(8, 19, W - 8, 21, 22, 24, Second, Metal);
-        b.box(19, 8, 21, W - 8, 22, 24, Second, Metal);
-        b.round(3, 3, W - 3, D - 3, 64, 70, Main, Grain);
+        b.legs(9, 9, W - 9, D - 9, 3, 0, 62, Second, Metal);
+        for (int offset : {10, 29}) {
+            b.box(12, offset, W - 12, offset + 2, 22, 24, Second, Metal);
+            b.box(offset, 12, offset + 2, D - 12, 22, 24, Second, Metal);
+        }
+        b.round(4, 4, W - 4, D - 4, 62, 65, Second, Metal);
+        b.round(-1, -1, W + 1, D + 1, 65, 70, Main, Grain);
         break;
     case SideTable:
         b.round(12, 12, 38, 38, 0, 3, Second, Metal);

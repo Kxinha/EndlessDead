@@ -200,7 +200,9 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Catálogo de móveis.** A ala junto à porta do Showroom reúne `wardrobe4`, `wardrobe6`, `shelves`, `sofa2`, `sofa4`, `oval_coffee`, `square_side`, `fridge2`, `stove6` e `dishwasher`. Os conjuntos `sink_upper`, `counter_upper` e `basin_upper` incluem a base e o aéreo em uma peça alta. Coloque-os junto a paredes sem janelas. A geração de casas ainda usa as bases simples. A cor das cortinas vem de `curtainColor(world.style)` para todas as janelas. Em `src/decor.cpp`, `parquet` usa a foto de `walnut` em outra escala e tom, e `slate` clareia só os tons claros no carregamento.
 
-**Eletrodomésticos e lixeiras.** Mantenha o grupo de `applianceFinish` em `src/build.h` compartilhado entre a escolha de estilo em `scene.cpp` e a renderização em `props.cpp`. Os cinco tons vêm de `applianceColors` em `paints.h`. Os dois formatos de lixeira têm a mesma área e capacidade.
+**Carpete.** `fitted_carpet` usa o ruído do piso numérico 132 com uma das 15 cores de `carpetColor` por casa. O Showroom usa sempre a primeira. Mantenha o piso fotográfico `carpet` separado. A sala e o corredor compartilham o sorteio do piso, e cada quarto tem seu próprio sorteio.
+
+**Eletrodomésticos e lixeiras.** Mantenha o grupo de `applianceFinish` em `src/build.h` compartilhado entre a escolha de estilo em `scene.cpp` e a renderização em `props.cpp`. Os cinco tons vêm de `applianceColors` em `paints.h`. Os dois formatos de lixeira têm a mesma área e capacidade. O acabamento `Enamel` suaviza o metal desse grupo no shader sem mudar o metal dos demais móveis. A lavadora `washer` guarda 55 litros e usa a tabela de itens da lavanderia.
 
 **Banheiro e saque.** O Showroom inclui `double_basin` e `bath_counter` com armazenamento, `pedestal_sink` sem armário e a lavadora `washer`. As lixeiras `bin` e `square_bin` e os fornos `stove` e `stove6` usam as capacidades de `catalog` e as tabelas de `fill` em `housegen.cpp`. Confira as transferências em `tests/items.cpp`.
 

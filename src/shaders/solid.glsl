@@ -41,6 +41,10 @@ void main() {
     // Keep only a faint suggestion of plaster and timber. Glazed wall tiles keep their grout.
     if (id == 1.) grain = mix(.5, grain, .38);
     if (id == 3.) grain = mix(.5, grain, .22);
+    if (id == 13.) {
+        grain = mix(.5, b.r, .18); // Enamel keeps the metal highlight with less mottling.
+        id = 5.;
+    }
     if (id == 11.) grain = .5; // Smooth porcelain.
     if (id == 12.) {
         // Broad diagonal reflections in the blue silvering, fixed to the world.

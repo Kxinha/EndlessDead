@@ -13,7 +13,7 @@ Color tint(Color c, float amount) {
     return {channel(c.r), channel(c.g), channel(c.b), 255};
 }
 // A tile is still 50 cm. Its subdivisions below are texture coordinates only.
-Color surface(int type, int x, int y, int edge, int i, int j, int step) {
+Color surface(int type, int x, int y, int edge, int i, int j, int step, unsigned carpet) {
     float u = (x % step + .5f) / step, v = (y % step + .5f) / step;
     int grain = int(hash2(x, y) % 19) - 9;
     auto paint = [&](unsigned rgb, float brightness = 1.f) {
@@ -59,6 +59,8 @@ Color surface(int type, int x, int y, int edge, int i, int j, int step) {
     }
     if (type == Mat)
         return paint(y % 4 ? 0x946842 : 0x543826);
+    if (type == FittedCarpet)
+        return paint(carpet);
     if (type < Lawn)
         return paint(type * 0x010101 + 0x000a0c);
     bool concrete = type == Concrete;
@@ -84,7 +86,8 @@ constexpr FloorPhoto floorPhotos[] = {
     {"floor_grass.png", 2},      {"floor_oak.png", 1.5f},       {"floor_tile.png", 1},     {"floor_slate.png", 1.2f},
     {"floor_runner.png", 1},     {"floor_rug.png", 1},       {"floor_stone.png", 1.5f}, {"floor_concrete.png", 2},
     {"floor_mat.png", .5f},      {"floor_walnut.png", 2}, {"floor_walnut.png", 1.2f}, {"floor_rustic.png", 1.4f},
-    {"floor_white_tile.png", 1}, {"floor_dark_tile.png", 1.2f}, {"floor_carpet.png", 1.5f}, {"floor_gravel.png", 1.5f}};
+    {"floor_white_tile.png", 1}, {"floor_dark_tile.png", 1.2f}, {"floor_carpet.png", 1.5f}, {"floor_gravel.png", 1.5f},
+    {nullptr, 0}};
 static_assert(sizeof(floorPhotos) / sizeof(*floorPhotos) == SurfaceEnd - Lawn, "one photo per surface");
 // A photo resized once to the pixels per metre of the baked floor, read with wrapping.
 struct Swatch {
@@ -110,6 +113,7 @@ Texture2D Room::makeFloor(Box b) const {
     Image im = GenImageColor(cols * step, rows * step, BLACK);
     Color *pixels = static_cast<Color *>(im.data);
     const float perMetre = step / World::tile;
+    const unsigned carpet = carpetColor(world.showroom ? 0 : world.style);
     Swatch swatches[SurfaceEnd - Lawn];
     for (int j = 0; j < rows; j++)
         for (int i = 0; i < cols; i++) {
@@ -118,6 +122,8 @@ Texture2D Room::makeFloor(Box b) const {
                 continue;
             Swatch &s = swatches[type - Lawn];
             s.tried = true;
+            if (!floorPhotos[type - Lawn].file)
+                continue;
             s.image = LoadImage(("assets/" + std::string(floorPhotos[type - Lawn].file)).c_str());
             if (!s.image.data)
                 continue; // Without the file, the drawn material below.
@@ -152,9 +158,9 @@ Texture2D Room::makeFloor(Box b) const {
                     int wx = originX + u, wy = originY + v;
                     Color c;
                     if (!s || !s->image.data)
-                        c = surface(type, u, v, edge, i, j, step);
+                        c = surface(type, u, v, edge, i, j, step, carpet);
                     else if (type == Rug || type == Runner)
-                        c = tint(surface(type, u, v, edge, i, j, step), .25f + .75f * s->grain(wx, wy));
+                        c = tint(surface(type, u, v, edge, i, j, step, carpet), .25f + .75f * s->grain(wx, wy));
                     else if (type == Mat)
                         c = tint({138, 96, 64, 255}, s->grain(wx, wy));
                     else

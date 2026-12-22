@@ -1,5 +1,6 @@
 #include "room.h"
 #include "canvas.h"
+#include "paints.h"
 
 namespace {
 unsigned hash2(int x, int y) {
@@ -205,6 +206,35 @@ Texture2D Room::makeFloor(Box b) const {
 }
 void Room::prompt(const Options &options, Font font) const {
     ObjectId id = interaction();
+    if (!id && world.showroom) {
+        const float x = player.x, z = player.z;
+        float distance = 1.8f;
+        const Fixture *near = nullptr;
+        world.visit({x - distance, z - distance, x + distance, z + distance}, [&](ObjectId, const Fixture &o) {
+            if (!o.seen || !o.piece || isWall(o.piece) || o.piece == Jamb + 1)
+                return;
+            auto p = o.nearest(x, z);
+            float d = hypotf(p.x - x, p.z - z);
+            if (d < distance)
+                distance = d, near = &o;
+        });
+        int tone = world.tileAt(int(floorf(x / World::tile)), int(floorf(z / World::tile)));
+        const char *floor = tone >= Lawn ? surfaceNames[tone - Lawn] : TextFormat("grey %d", tone);
+        const char *piece = near ? catalog[near->piece - 1].name : "";
+        int sample = near && near->piece == Dresser + 1 ? near->visual >> 8 : 0;
+        const char *text = sample ? TextFormat("Wood %d/%d   %s", sample, timberCount, finishes[sample - 1].name)
+                                  : TextFormat("Floor   %s%s%s", floor, near ? "     /     " : "", piece);
+        float scale = canvasScale(options);
+        float cx = GetScreenWidth() / scale / 2, y = GetScreenHeight() / scale - 126;
+        int *drag = nullptr;
+        Canvas c{font, {}, false, true, drag, 1, accentOf(options)};
+        float w = c.width(text, 19) + 40;
+        BeginMode2D({{}, {}, 0, scale});
+        DrawRectangleRec({cx - w / 2, y, w, 36}, Fade(BLACK, .9f));
+        DrawRectangleRec({cx - w / 2, y, 3, 36}, c.accent);
+        c.centered(text, cx, y + 7, 19, paper);
+        EndMode2D();
+    }
     if (!id)
         return;
     const auto &o = world.get(id);

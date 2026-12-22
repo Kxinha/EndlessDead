@@ -76,6 +76,15 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 return fail("start outside room");
             start = {x * .01f, z * .01f, aim};
             entry = true;
+        } else if (word == "showroom") {
+            // All 241 numeric tones, sixteen per row. The white end fills the last row.
+            int x, z;
+            if (!(in >> x >> z) || world.showroom || basement || x % step || z % step ||
+                x < x0 || z < z0 || x > x1 - 16 * step || z > z1 - 16 * step)
+                return fail("showroom X Z needs an 8 m square on the ground floor");
+            world.showroom = true;
+            for (int n = 0; n < 256; ++n)
+                world.setTile(x / step + n % 16, z / step + n / 16, std::min(n, 240));
         } else if (word == "floor") {
             int x, z, w, d, tone;
             if (!(in >> x >> z >> w >> d >> name))
@@ -179,13 +188,18 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 b.right > world.limits.right + slack || b.front > world.limits.front + slack)
                 return fail("furniture outside room");
             holder = Place::furniture(id);
+        } else if (word == "wood") {
+            int number;
+            if (!world.showroom || !styled || !(in >> number) || number < 1 || number > timberCount)
+                return fail("wood needs a showroom furniture sample and a valid finish number");
+            world.setVisual(styled, uint16_t((world.get(styled).visual & 255) | (number << 8)));
         } else if (word == "style") {
             int variant;
             if (!(in >> variant) || variant < 0 || variant > 255)
                 return fail("use style N, from 0 to 255");
             if (!styled)
                 return fail("style must follow furniture");
-            world.setVisual(styled, uint16_t(variant));
+            world.setVisual(styled, uint16_t((world.get(styled).visual & 0xff00) | variant));
         } else if (word == "paint") {
             int x, z, w, d;
             if (!(in >> x >> z >> w >> d >> name))

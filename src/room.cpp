@@ -419,7 +419,7 @@ void Room::frame(float elapsed, const Options &options) {
     vision.beginSolids();
     for (auto id : visible) {
         const auto &o = world.get(id);
-        if (seen.sees(world, id))
+        if (world.showroom || seen.sees(world, id))
             world.remember(id);
         if (!o.seen)
             continue;

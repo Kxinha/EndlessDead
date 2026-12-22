@@ -5,7 +5,7 @@
 enum Screen { Home, Maps, Settings, Debug };
 struct Menu {
     Font title, ui;
-    int map = 0;             // Empty Tiles, House, Random House.
+    int map = 0;             // Empty Tiles, House, Random House, Showroom.
     unsigned houseSeed = 0;  // Of the random house, new each time it is chosen.
     bool canResume = false;
     unsigned currentSeed = 0;

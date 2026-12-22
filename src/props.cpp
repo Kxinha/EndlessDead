@@ -782,6 +782,8 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     const Face brick{catalog[Facade].color, Brick};
     const Face xFace = wall == Facade && o.visual & OutdoorX ? brick : plaster;
     const Face zFace = wall == Facade && o.visual & OutdoorZ ? brick : plaster;
+    if (kind > Steps && kind < Rail && (o.visual >> 8))
+        pass.timber = houseTimber((o.visual >> 8) - 1);
     const Light light{&o, bool(o.flags & Opaque) || masonry || kind == Column, pass};
     // Masonry in fractions of the piece (u, v) and metres.
     auto block = [&](const Fixture &f, float u0, float v0, float u1, float v1, float y0, float y1, Face side,

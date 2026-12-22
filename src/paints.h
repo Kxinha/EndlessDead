@@ -1,4 +1,17 @@
 #pragma once
+struct Timber {
+    unsigned body, trim;
+    const char *name;
+};
+inline constexpr Timber finishes[] = {
+    {0xe8cea1, 0x64432c, "Birch"}, {0xc3996a, 0x59402a, "Pine"},
+    {0xb88a5c, 0x583923, "Oak"}, {0x976f4b, 0x473122, "Teak"},
+    {0xa16b49, 0x503123, "Cherry"}, {0x95613f, 0x492c1c, "Chestnut"},
+    {0x805739, 0x40291d, "Walnut"}, {0x503425, 0x301e17, "Dark walnut"}
+};
+inline constexpr int timberCount = sizeof(finishes) / sizeof(*finishes);
+inline Timber houseTimber(unsigned style) { return finishes[style % timberCount]; }
+
 // Grey detail drawn over the colour of a face, from assets/detail_a.png and detail_b.png (one per
 // channel, see scripts/texturas.py). The solid shader reads the number from the alpha of the vertex colour.
 enum Finish : unsigned char { Plain, Plaster, Brick, Grain, Cloth, Metal, Glaze, Cement, Stone, Wallpaint, Lampshade,

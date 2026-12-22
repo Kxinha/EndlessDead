@@ -178,3 +178,10 @@ interior-louca --scene random:4 --pos .5,-2.5 --aim 220 --zoom 148
 cortina-aberta --scene house --pos -5.95,-5 --aim 180 --zoom 163 --dummy -5,-7
 cortina-fechada --scene house --route "start -5.95 -5 180; 12 - 180 pickup; 60 - 180" --zoom 163 --dummy -5,-7
 cortina-reaberta --scene house --route "start -5.95 -5 180; 12 - 180 pickup; 60 - 180; 12 - 180 pickup; 60 - 180" --zoom 163 --dummy -5,-7
+
+# Showroom: wood samples, surfaces and walkable furniture aisles
+showroom-madeiras --scene showroom --pos 0,-1.5 --aim 180 --zoom 74 --screen panels
+showroom-pisos --scene showroom --pos 0.5,1 --aim 180 --zoom 55 --screen panels
+showroom-sala --scene showroom --pos -12,0 --aim 200 --zoom 84 --screen panels
+showroom-cozinha --scene showroom --pos 8,-7 --aim 180 --zoom 80
+showroom-cinzas --scene showroom --pos 0,9 --aim 180 --zoom 80 --screen panels

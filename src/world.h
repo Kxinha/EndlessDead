@@ -186,7 +186,7 @@ template <int Tiles = grid::chunkTiles> class Grid {
     Box levels[2]{};
     ObjectId stairs[2]{};
     int level = 0;
-    bool house = false;
+    bool house = false, showroom = false;
     // Only for the drawing: a number that tells scenes apart (it picks the colours of furniture sets) and the
     // paint of the walls of each area (an index of paints in src/paints.h).
     unsigned style = 0;

@@ -91,33 +91,35 @@ bool Menu::draw(Screen &screen, Options &live) {
              asking || list, drag, 1, accentOf(screen == Settings ? draft : live)}; // Previews while choosing.
     BeginMode2D(camera);
     if (screen == Home || screen == Maps) {
-        DrawTextEx(title, "ENDLESS", {87, 205}, 112, -3, paper);
+        const bool maps = screen == Maps;
+        float offset = maps ? (canResume ? 112.f : 48.f) : 0;
+        DrawTextEx(title, "ENDLESS", {87, 205 - offset}, 112, -3, paper);
         float split = 87 + MeasureTextEx(title, "ENDLESS", 112, -3).x;
-        DrawTextEx(title, "DEAD", {split, 205}, 112, -3, c.accent);
+        DrawTextEx(title, "DEAD", {split, 205 - offset}, 112, -3, c.accent);
         // The update item changes with the updater: check, install, then restart.
         Updater::State u = updater ? updater->state() : Updater::Idle;
         const char *update = u == Updater::Available ? "Install update"
                              : u == Updater::Ready   ? "Restart game"
                                                      : "Check for updates";
-        const bool maps = screen == Maps;
         const char *home[] = {"Play", "Settings", update, "Quit"};
-        const char *places[] = {"Empty Tiles", "House", "Random House", canResume ? "Resume House" : "Back", "Back"};
+        const char *places[] = {"Empty Tiles", "House", "Random House", "Showroom", canResume ? "Resume House" : "Back", "Back"};
         const char **items = maps ? places : home;
-        const int itemCount = maps && canResume ? 5 : 4;
+        const int itemCount = maps ? (canResume ? 6 : 5) : 4;
         if (maps) {
-            c.label("CHOOSE A MAP", 95, 322, 19, c.accent);
-            c.label("Test room with items and a cabinet.", 440, 384, 20, muted);
-            c.label("Press E at doors. Walk onto the stairs to reach the basement.", 440, 448, 20, muted);
-            c.label("Start over with new rooms, furniture and loot.", 440, 512, 20, muted);
+            c.label("CHOOSE A MAP", 95, 322 - offset, 19, c.accent);
+            c.label("Test room with items and a cabinet.", 440, 384 - offset, 20, muted);
+            c.label("Press E at doors. Walk onto the stairs to reach the basement.", 440, 448 - offset, 20, muted);
+            c.label("Start over with new rooms, furniture and loot.", 440, 512 - offset, 20, muted);
+            c.label("Inspect every piece of furniture, floor and wood finish.", 440, 576 - offset, 20, muted);
             if (canResume)
-                c.label(TextFormat("Continue exploring your house (seed %u).", currentSeed), 440, 576, 20, muted);
-            c.label(mapError.c_str(), 440, 640, 19, c.accent);
+                c.label(TextFormat("Continue exploring your house (seed %u).", currentSeed), 440, 640 - offset, 20, muted);
+            c.label(mapError.c_str(), 440, 608, 19, c.accent);
         }
         bool chosen = !asking && IsKeyPressed(KEY_ENTER);
         if (!asking)
             selected = (selected + IsKeyPressed(KEY_DOWN) - IsKeyPressed(KEY_UP) + itemCount) % itemCount;
         for (int i = 0; i < itemCount; i++) {
-            float y = 368 + 64 * i;
+            float y = 368 + 64 * i - offset;
             bool over = c.hover(94, y, 325, 54);
             if (over && (GetMouseDelta().x || GetMouseDelta().y || c.click))
                 selected = i;
@@ -137,8 +139,8 @@ bool Menu::draw(Screen &screen, Options &live) {
             if (esc || selected == itemCount - 1)
                 screen = Home;
             else {
-                map = selected == 3 ? 2 : selected;
-                if (selected == 3)
+                map = selected == 4 ? 2 : selected;
+                if (selected == 4)
                     houseSeed = currentSeed;
                 else if (map == 2) // Any number will do: the same one gives the same house.
                     houseSeed = unsigned(GetTime() * 1000) ^ unsigned(time(nullptr)) * 2654435761u;
@@ -161,7 +163,7 @@ bool Menu::draw(Screen &screen, Options &live) {
                     screen = selected ? Settings : Maps;
             }
         }
-        c.label("BUILD 0.4", 95, maps && canResume ? 693 : 660, 16, faint);
+        c.label("BUILD 0.4", 95, maps ? 680 : 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;

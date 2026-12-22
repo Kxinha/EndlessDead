@@ -18,6 +18,7 @@ vec3 tint(vec2 point) {
 }
 // 0 is hidden and 1 is fully visible. Both ramps stay inside the visible side.
 float visibility(vec2 point) {
+    if (eye.z == 0. && eye.w == 0.) return 1.; // Showroom.
     vec2 ray = point - eye.xy;
     float len = length(ray);
     float cone = dot(ray, eye.zw) - edgeCos * len;

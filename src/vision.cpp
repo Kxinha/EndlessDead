@@ -220,6 +220,13 @@ static void castShadows(const World &world, RenderTexture2D target, Box area, fl
     EndTextureMode();
 }
 void Vision::update(const World &world, float x, float z, float angle) {
+    // A zero gaze marks the inspection room. Compare surfaces without shadows or exploration fog.
+    if (world.showroom) {
+        float eye[] = {x, z, 0, 0};
+        SetShaderValue(shader, eyeLoc, eye, SHADER_UNIFORM_VEC4);
+        SetShaderValue(solid, solidEye, eye, SHADER_UNIFORM_VEC4);
+        return;
+    }
     if (source != &world || x != oldX || z != oldZ || lastRevision != world.version()) {
         source = &world;
         castShadows(world, shadow, area, x, z, look.softness);

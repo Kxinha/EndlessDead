@@ -276,8 +276,8 @@ int main(int count, char **args) {
         } else {
             changed = menu.draw(screen, opts);
             if (screen == Debug) {
-                std::string path = menu.map == 2 ? "random:" + std::to_string(menu.houseSeed)
-                                                 : launch.assets + (menu.map ? "/house.txt" : "/debug.txt");
+                const char *file = menu.map == 3 ? "/showroom.txt" : menu.map == 1 ? "/house.txt" : "/debug.txt";
+                std::string path = menu.map == 2 ? "random:" + std::to_string(menu.houseSeed) : launch.assets + file;
                 if (path != current) {
                     std::string text;
                     if (menu.map == 2)

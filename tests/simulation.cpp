@@ -3,6 +3,7 @@
 #include "../src/look.h"
 #include "../src/scene.h"
 #include "../src/rooms.h"
+#include "../src/paints.h"
 #include "../src/simulation.h"
 #include <cassert>
 #include <cstdio>
@@ -237,7 +238,41 @@ static void randomHouses() {
     assert(!randomScene("random:4294967296", seed) && randomScene("random:0", seed) && seed == 0);
     assert(randomScene("random:42", seed) && seed == 42 && randomScene("random", seed) && !randomScene("house", seed));
 }
+static void showroom() {
+    Simulation game;
+    World &w = game.world;
+    Start start;
+    std::string error = readScene(file("assets/showroom.txt"), w, start, &game.items);
+    if (!error.empty())
+        fprintf(stderr, "%s\n", error.c_str());
+    assert(error.empty() && w.showroom);
+    bool pieces[KindCount]{}, floors[SurfaceEnd]{}, wood[timberCount]{};
+    for (auto bounds : w.levels)
+        w.visit(bounds, [&](ObjectId, const Fixture &o) {
+            if (o.piece)
+                pieces[o.piece - 1] = true;
+            if (o.piece == Dresser + 1) {
+                int sample = o.visual >> 8;
+                assert(sample > 0 && sample <= timberCount && !wood[sample - 1]);
+                wood[sample - 1] = true;
+            }
+        });
+    for (int x = lroundf(w.limits.x * 2); x < w.limits.right * 2; ++x)
+        for (int z = lroundf(w.limits.z * 2); z < w.limits.front * 2; ++z)
+            floors[w.tileAt(x, z)] = true;
+    for (bool present : pieces)
+        assert(present);
+    for (bool present : floors)
+        assert(present);
+    for (bool present : wood)
+        assert(present);
+    game.start(start.x, start.z, start.aim);
+    checkAccess(game, true, "showroom");
+    takeStairs(game, true);
+    takeStairs(game, false);
+}
 int main() {
+    showroom();
     // In a 70 cm aisle the standing body fits, the 80 cm crawling body does not.
     Simulation aisle;
     aisle.world.add({{-3, -1, 0, -.35f}, 1, Solid});

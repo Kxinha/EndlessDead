@@ -1,15 +1,30 @@
 # Furniture showroom. Central aisle: timber, floor finishes, then the grey reference chart.
-room -1700 -1500 1700 1500
+room -1700 -2100 1700 1500
 start 0 -100 180
-floor -1700 -1500 3400 3000 132
+floor -1700 -2100 3400 3600 132
 showroom -400 550
-wall -1700 -1500 1700 -1500
-wall -1700 -1500 -1700 1500
-facade 1700 -1500 1700 1500
+wall -1700 -2100 1700 -2100
+wall -1700 -2100 -1700 1500
+facade 1700 -2100 1700 1500
 facade -1700 1500 1700 1500
 window -1700 -450 180
 window -1700 550 180
-door 0 -1500
+door 0 -2100
+
+# Extended furniture sets
+furniture wardrobe4 -1500 -2040
+furniture wardrobe6 -1090 -2040
+furniture shelves -720 -2050
+furniture sofa2 -1500 -1750
+furniture sofa4 -1110 -1750
+furniture oval_coffee -720 -1750
+furniture square_side -480 -1750
+furniture fridge2 250 -2040
+furniture stove6 460 -2040
+furniture dishwasher 640 -2040
+furniture sink_upper 870 -2090
+furniture counter_upper 990 -2090
+furniture basin_upper 1300 -2090
 
 # Matching dressers, ordered from light to dark.
 furniture dresser -680 -350

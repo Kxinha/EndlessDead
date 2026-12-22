@@ -13,6 +13,7 @@ struct Pass {
     unsigned texture;
     float eyeX = 0, eyeZ = 0;
     Timber timber = houseTimber(0);
+    unsigned curtain = curtainColor(0);
 };
 float modelHeightOf(const Fixture &o, float height);
 // cut: highest point drawn in metres. glass: only the glass parts, otherwise only the rest.

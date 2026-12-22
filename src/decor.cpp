@@ -83,7 +83,7 @@ struct FloorPhoto {
 constexpr FloorPhoto floorPhotos[] = {
     {"floor_grass.png", 2},      {"floor_oak.png", 1.5f},       {"floor_tile.png", 1},     {"floor_slate.png", 1.2f},
     {"floor_runner.png", 1},     {"floor_rug.png", 1},       {"floor_stone.png", 1.5f}, {"floor_concrete.png", 2},
-    {"floor_mat.png", .5f},      {"floor_parquet.png", 2}, {"floor_walnut.png", 1.2f}, {"floor_rustic.png", 1.4f},
+    {"floor_mat.png", .5f},      {"floor_walnut.png", 2}, {"floor_walnut.png", 1.2f}, {"floor_rustic.png", 1.4f},
     {"floor_white_tile.png", 1}, {"floor_dark_tile.png", 1.2f}, {"floor_carpet.png", 1.5f}, {"floor_gravel.png", 1.5f}};
 static_assert(sizeof(floorPhotos) / sizeof(*floorPhotos) == SurfaceEnd - Lawn, "one photo per surface");
 // A photo resized once to the pixels per metre of the baked floor, read with wrapping.
@@ -126,7 +126,11 @@ Texture2D Room::makeFloor(Box b) const {
             ImageResize(&s.image, std::max(4, int(lroundf(s.image.width * scale))), std::max(4, int(lroundf(s.image.height * scale))));
             double sum = 0;
             for (int k = 0; k < s.image.width * s.image.height; k++) {
-                Color c = static_cast<Color *>(s.image.data)[k];
+                Color &c = static_cast<Color *>(s.image.data)[k];
+                if (type == Parquet)
+                    c = ColorLerp(c, {85, 60, 40, 255}, .32f);
+                if (type == Slate)
+                    c = ColorLerp(c, {248, 247, 243, 255}, .63f * std::clamp((c.r - 55) / 90.f, 0.f, 1.f));
                 sum += c.r * .3 + c.g * .59 + c.b * .11;
             }
             s.mean = std::max(1.f, float(sum / (s.image.width * s.image.height)));

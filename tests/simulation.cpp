@@ -202,6 +202,7 @@ static void house() {
 // Random houses (src/housegen.cpp) load as they are, the same seed gives the same text, and from the start
 // every container, both floors and the stairs can be reached.
 static void randomHouses() {
+    bool curtains[5]{};
     int basements = 0, rooms = 0, tables = 0;
     for (unsigned seed = 1; seed <= 80; ++seed) {
         std::string text = generateHouse(seed);
@@ -216,6 +217,9 @@ static void randomHouses() {
                          "furniture bed ", "furniture sink ", "inside "})
             assert(text.find(key) != std::string::npos);
         assert(text.find("furniture stove ") == text.rfind("furniture stove "));
+        for (int i = 0; i < 5; ++i)
+            if (curtainColor(game.world.style) == curtainColors[i])
+                curtains[i] = true;
         checkRugs(game.world);
         tables += text.find("furniture coffee_table ") != std::string::npos;
         game.start(entry.x, entry.z, entry.aim);
@@ -231,6 +235,8 @@ static void randomHouses() {
         for (size_t at = 0; (at = text.find("\npaint ", at)) != std::string::npos; ++at)
             rooms++;
     }
+    for (bool seen : curtains)
+        assert(seen);
     assert(tables > 20);
     assert(basements > 20 && basements < 70 && rooms > 80 * 6);
     unsigned seed = 0;

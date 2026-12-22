@@ -12,8 +12,8 @@ unsigned mix(unsigned v) {
 // Furniture that comes in sets: every piece of a set in one scene shares its colours.
 int setOf(int kind) {
     switch (kind) {
-    case Sink: case Counter: case Island: return 1;
-    case Fridge: case Stove: case Washer: return 2;
+    case Sink: case Counter: case Island: case UpperSink: case UpperCounter: return 1;
+    case Fridge: case Stove: case Washer: case DoubleFridge: case Stove6: case Dishwasher: return 2;
     case Chair: case Stool: return 3;
     case Tub: case Toilet: return 4;
     }

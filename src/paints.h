@@ -1,4 +1,7 @@
 #pragma once
+inline constexpr unsigned curtainColors[] = {0xf0e5d1, 0xa93239, 0x6586a3, 0x788f72, 0xc99754};
+inline constexpr unsigned curtainColor(unsigned style) { return curtainColors[style % 5]; }
+
 struct Timber {
     unsigned body, trim;
     const char *name;

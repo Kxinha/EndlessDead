@@ -400,7 +400,7 @@ void Room::frame(float elapsed, const Options &options) {
         if (o.box.overlaps(room)) // Only the floor on show: the other one lies elsewhere on the grid.
             visible.push_back(id);
     });
-    const Pass pass{vision.memory.texture.id, eyes.x, eyes.z, houseTimber(world.style)};
+    const Pass pass{vision.memory.texture.id, eyes.x, eyes.z, houseTimber(world.style), curtainColor(world.style)};
     vision.paint = painting[world.level];
     auto submit = [&](Fixture part) {
         bool fade = options.wallMode && part.open > 0;

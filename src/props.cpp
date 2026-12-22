@@ -81,6 +81,18 @@ const Palette palettes[] = {
 };
 #undef CASES
 const Palette *paletteOf(int kind) {
+    switch (kind) {
+    case Wardrobe4: case Wardrobe6: kind = Wardrobe; break;
+    case Couch2: case Couch4: kind = Couch; break;
+    case DoubleFridge: kind = Fridge; break;
+    case Stove6: case Dishwasher: kind = Stove; break;
+    case UpperSink: kind = Sink; break;
+    case UpperCounter: kind = Counter; break;
+    case UpperBasin: kind = Basin; break;
+    case Shelves: kind = Shelf; break;
+    case OvalCoffee: kind = Coffee; break;
+    case SquareSide: kind = SideTable; break;
+    }
     for (const Palette &p : palettes)
         if (p.kind == kind)
             return &p;
@@ -241,8 +253,8 @@ void curtains(const Fixture &o, const Light &light, float cut, float wide, float
         for (int row = 0; row < 3; ++row) {
             for (int i = 0; i < strips; ++i) {
                 bool tie = !closed && row == 1;
-                Face ridge{tie ? 0xa17c48U : 0xf0e5d1U, Cloth};
-                Face valley{tie ? 0x75522eU : 0xada08dU, Cloth};
+                Face ridge{tie ? 0xa17c48U : light.pass.curtain, Cloth};
+                Face valley{tie ? 0x75522eU : shade(light.pass.curtain, .72f), Cloth};
                 paint(i % 2 ? ridge : valley);
                 point(i, row);
                 point(i, row + 1);
@@ -403,10 +415,12 @@ void model(Builder &b, int kind) {
         b.box(2, 0, W - 2, D - 5, 0, 8, dark);
         b.fronts(0, W, D, 9, 185, 2, 1, Main, false);
         break;
+    case Couch2:
+    case Couch4:
     case Couch:
     case Armchair: {
-        float arm = kind == Couch ? 18 : 14;
-        int seats = kind == Couch ? 3 : 1;
+        float arm = kind == Armchair ? 14 : 18;
+        int seats = kind == Couch4 ? 4 : kind == Couch2 ? 2 : kind == Couch ? 3 : 1;
         b.legs(6, 6, W - 6, D - 6, 5, 0, 10, Third);
         b.box(0, 0, W, 20, 10, 78, Main, Cloth);              // Back.
         b.box(arm, 20, W - arm, D, 10, 40, Main, Cloth);      // Seat base.
@@ -493,11 +507,32 @@ void model(Builder &b, int kind) {
             b.slope(10, 11, W - 10, 44, 50, 64, 58, Third, Cloth);
         break;
     }
+    case OvalCoffee:
+        b.round(0, 0, W, D, 37, 42, Main, Grain);
+        for (float x : {30.f, 90.f}) {
+            b.round(x - 15, 15, x + 15, 45, 0, 4, dark, Metal);
+            b.round(x - 8, 22, x + 8, 38, 4, 37, Main, Grain);
+        }
+        break;
+    case SquareSide:
+        b.legs(3, 3, W - 3, D - 3, 4, 0, 51, Main);
+        b.box(4, 4, W - 4, D - 4, 9, 12, Main, Grain);
+        b.box(0, 0, W, D, 51, 55, Main, Grain);
+        break;
+    case Shelves:
+        b.legs(2, 2, W - 2, D - 2, 4, 0, 177, dark, Metal);
+        for (int y = 5; y <= 177; y += 43)
+            b.box(0, 0, W, D, y, y + 3, Main, Grain);
+        b.books(10, 54, 6, 30, 51, 82, 12);
+        b.books(67, 110, 6, 30, 137, 167, 27);
+        break;
+    case Wardrobe4:
+    case Wardrobe6:
     case Wardrobe:
         b.box(0, 0, W, D - 2, 8, 216, Main, Grain);
         b.box(-1, -1, W + 1, D + 1, 216, 220, Main, Grain);
         b.box(2, 0, W - 2, D - 5, 0, 8, dark);
-        b.fronts(0, W, D, 9, 215, W > 120 ? 3 : 2, 1, Main, false);
+        b.fronts(0, W, D, 9, 215, kind == Wardrobe6 ? 6 : kind == Wardrobe4 ? 4 : 3, 1, Main, false);
         break;
     case Nightstand:
         b.legs(2, 2, W - 2, D - 4, 3, 0, 6, Main);
@@ -525,6 +560,39 @@ void model(Builder &b, int kind) {
         b.box(W - 7, 1, W - 3, 5, 48, 90, Main, Grain);
         b.box(5, 1.5f, W - 5, 4.5f, 62, 88, Main, Grain);
         break;
+    case DoubleFridge:
+        b.box(0, 0, W, D - 5, 4, 190, Main, Metal);
+        b.box(3, 3, W - 3, D - 6, 0, 4, dark);
+        b.box(1, D - 5, W - 1, D - 4, 5, 189, dark);
+        for (float x : {0.f, 50.5f})
+            b.box(x, D - 4, x + 49.5f, D, 5, 190, Main, Metal);
+        for (float x : {44.f, 53.f})
+            b.box(x, D, x + 3, D + 4, 75, 150, Second, Metal);
+        b.box(10, D, 35, D + 1, 83, 116, dark, Metal);
+        b.box(10, D, 35, D + 5, 83, 85, steel, Metal);
+        b.box(18, D + 1, 27, D + 2, 111, 113, 0x78c2db);
+        break;
+    case Dishwasher:
+        b.box(0, 0, W, D - 3, 0, 89, dark, Metal);
+        b.box(0, D - 3, W, D, 9, 75, Main, Metal);
+        b.box(0, D - 3, W, D, 76, 89, Second, Metal);
+        b.box(14, D, 46, D + 1, 66, 72, dark);
+        b.box(14, D, 46, D + 3, 71, 73, steel, Metal);
+        b.box(6, D, 21, D + 1, 80, 85, dark);
+        for (int x = 32; x < 55; x += 6)
+            b.box(x, D, x + 3, D + 1, 81, 84, x == 32 ? 0x81cc91 : steel, Metal);
+        b.box(0, 0, W, D, 89, 90, Main, Metal);
+        break;
+    case UpperCounter:
+    case UpperSink:
+    case UpperBasin: {
+        bool bath = kind == UpperBasin;
+        float base = bath ? 175 : 142, depth = bath ? 22 : 34;
+        b.box(0, 0, W, depth - 2, base, 215, Main, Grain);
+        b.fronts(0, W, depth, base, 215, 2, 1, Main, false);
+        model(b, bath ? Basin : kind == UpperSink ? Sink : Counter);
+        break;
+    }
     case Fridge:
         b.box(0, 0, W, D - 3, 4, 180, Main, Metal);
         b.box(3, 0, W - 3, D - 6, 0, 4, dark);
@@ -560,6 +628,7 @@ void model(Builder &b, int kind) {
             b.box(W * .15f, 6, W * .15f + 30, 30, 90, 92, 0xb08a5a, Grain);
         break;
     }
+    case Stove6:
     case Stove:
         b.box(0, 0, W, D - 2, 6, 88, Main, Metal);
         b.box(2, 0, W - 2, D - 7, 0, 6, dark);
@@ -567,23 +636,46 @@ void model(Builder &b, int kind) {
         b.box(8, D, W - 8, D + .5f, 22, 54, 0x1e2022, Glaze);
         b.box(6, D, W - 6, D + 3, 58, 61, steel, Metal);
         b.box(2, D - 2, W - 2, D, 66, 86, shade(b.resolve(Main), .92f), Metal);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < (kind == Stove6 ? 6 : 4); i++)
             b.round(8 + i * 12.5f, D, 13 + i * 12.5f, D + 2.5f, 73, 79, 0x3a3c3e, Metal);
         b.box(0, 0, W, D, 88, 90, 0x1e2022, Glaze);
-        for (int i = 0; i < 4; i++)
-            b.round(i % 2 ? 33 : 9, i / 2 ? 33 : 9, (i % 2 ? 33 : 9) + 18, (i / 2 ? 33 : 9) + 18, 90, 90.4f,
-                    0x3c3e40, Metal);
+        for (int x = 15; x < W; x += 30)
+            for (int z : {18, 44}) {
+                b.round(x - 10, z - 10, x + 10, z + 10, 90, 91, steel, Metal);
+                b.round(x - 8, z - 8, x + 8, z + 8, 91, 92, dark, Metal);
+            }
         b.box(0, 0, W, 4, 90, 100, Main, Metal);
         break;
-    case Tub:
-        b.box(0, 0, W, 7, 0, 55, Main, Porcelain);
-        b.box(0, D - 7, W, D, 0, 55, Main, Porcelain);
-        b.box(0, 7, 7, D - 7, 0, 55, Main, Porcelain);
-        b.box(W - 7, 7, W, D - 7, 0, 55, Main, Porcelain);
+    case Tub: {
+        b.box(2, 2, W - 2, D - 2, 0, 6, 0xbac6cc, Porcelain);
+        b.box(7, 7, W - 7, D - 7, 16, 17, 0xd9e4e8, Porcelain);
+        // Sloped porcelain sides and a reclining end above the recessed foot.
+        b.slope(7, 7, W - 7, 13, 16, 54, 17, Main, Porcelain);
+        b.slope(7, D - 13, W - 7, D - 7, 16, 17, 54, Main, Porcelain);
+        Ground rest[] = {{W - 27, 7}, {W - 7, 7}, {W - 7, D - 7}, {W - 27, D - 7}};
+        float lo[] = {16, 16, 16, 16}, hi[] = {17, 54, 54, 17};
+        b.shape(rest, 4, lo, hi, Main, Porcelain);
+        b.round(18, 31, 26, 39, 17, 18, steel, Metal);
+        b.round(20, 33, 24, 37, 18, 18.3f, dark, Metal);
+        for (int z : {21, 49}) {
+            b.round(1, z - 3, 7, z + 3, 55, 60, steel, Metal);
+            b.round(2, z - 2, 6, z + 2, 60, 61, z == 21 ? 0xb6463b : 0x447aaf);
+        }
+        b.box(7, 29, 8, 41, 42, 46, steel, Metal);
+        for (int x : {115, 121, 127, 133})
+            b.box(x, 1, x + 5, D - 1, 55, 57, Main, Grain);
+        b.round(119, 14, 128, 23, 57, 67, 0x508782);
+        b.round(121, 16, 126, 21, 67, 70, steel, Metal);
+        b.round(121, 39, 132, 55, 57, 60, 0xf1dfbe);
+        b.box(0, 0, W, 7, 6, 55, Main, Porcelain);
+        b.box(0, D - 7, W, D, 6, 55, Main, Porcelain);
+        b.box(0, 7, 7, D - 7, 6, 55, Main, Porcelain);
+        b.box(W - 7, 7, W, D - 7, 6, 55, Main, Porcelain);
         b.box(7, 7, W - 7, D - 7, 0, 16, shade(b.resolve(Main), .9f), Porcelain);
         b.round(2, D / 2 - 3, 6, D / 2 + 3, 55, 68, steel, Metal);
         b.box(2, D / 2 - 1.5f, 14, D / 2 + 1.5f, 64, 67, steel, Metal);
         break;
+    }
     case Basin:
         b.box(2, 0, W - 2, D - 2, 8, 80, Main, Grain);
         b.box(4, 0, W - 4, D - 6, 0, 8, dark);

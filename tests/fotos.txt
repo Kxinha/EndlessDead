@@ -230,3 +230,4 @@ casa-sofa --scene random:42 --pos -3.9,4.4 --aim 190 --zoom 102
 mostruario-box --scene showroom --pos 13.5,-7.2 --aim 120 --zoom 190
 cozinha-continua --scene random:208 --pos -1.7,-3.7 --aim 180 --zoom 150
 banheiro-alinhado --scene random:5 --pos 3.5,4.5 --aim 35 --zoom 145
+cozinha-luz-canto --scene random:9 --pos -3.25,-3.25 --aim 225 --zoom 195

@@ -15,6 +15,12 @@ struct Pass {
     Timber timber = houseTimber(0);
     unsigned curtain = curtainColor(0), stone = sillStone(0);
 };
+// Both fronts meet opaque neighbours. Look just beyond the inside corner, in the open aisle.
+inline Ground cornerAisle(const Fixture &o) {
+    bool west = o.turn == 0 || o.turn == 3;
+    bool north = o.turn == 0 || o.turn == 1;
+    return {west ? o.box.right + .15f : o.box.x - .15f, north ? o.box.front + .15f : o.box.z - .15f};
+}
 float modelHeightOf(const Fixture &o, float height);
 // cut: highest point drawn in metres. glass: only the glass parts, otherwise only the rest.
 void drawFixture(const Fixture &o, float cut, bool glass, Pass pass);

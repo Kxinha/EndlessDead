@@ -108,6 +108,7 @@ struct Light {
     const Fixture *o;
     bool solid;
     Pass pass;
+    const Ground *fixed = nullptr;
 };
 struct Local {
     Ground c;
@@ -171,7 +172,9 @@ void prism(const Ground *ring, int n, const float *lo, const float *hi, Face sid
     rlCheckRenderBatchLimit(4 * n + 2 * (n - 2));
     rlSetTexture(l.pass.texture);
     rlBegin(RL_QUADS);
-    auto vertex = [](Ground p, float y, Ground at) {
+    auto vertex = [&](Ground p, float y, Ground at) {
+        if (l.fixed)
+            at = *l.fixed;
         rlTexCoord2f(at.x, at.z);
         rlVertex3f(p.x, y, p.z);
     };
@@ -1163,6 +1166,12 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     float realW = (o.turned() ? 2 * o.halfW : o.turn & 1 ? o.box.front - o.box.z : o.box.right - o.box.x) * 100;
     float realD = (o.turned() ? 2 * o.halfD : o.turn & 1 ? o.box.right - o.box.x : o.box.front - o.box.z) * 100;
     Builder b{o, light, colors, float(p.width), float(p.depth), realW, realD, cut * 100};
+    // Both faces of an L meet other modules. Sample the open aisle diagonally past their fronts.
+    Ground aisle{};
+    if (kind == UpperCorner || kind == CounterCorner) {
+        aisle = cornerAisle(o);
+        b.light.fixed = &aisle;
+    }
     b.seed = hash(unsigned(lroundf(o.box.x * 100)) * 73856093u ^ unsigned(lroundf(o.box.z * 100)) * 19349663u ^ kind);
     model(b, kind);
 }

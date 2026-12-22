@@ -431,7 +431,12 @@ void Room::frame(float elapsed, const Options &options) {
     vision.beginSolids();
     for (auto id : visible) {
         const auto &o = world.get(id);
-        if (world.showroom || seen.sees(world, id))
+        if (!o.seen && (o.piece == UpperCorner + 1 || o.piece == CounterCorner + 1)) {
+            Ground aisle = cornerAisle(o);
+            if (seen.contains(aisle.x, aisle.z) && world.clearSight(eyes.x, eyes.z, aisle.x, aisle.z))
+                world.remember(id);
+        }
+        if (!o.seen && (world.showroom || seen.sees(world, id)))
             world.remember(id);
         if (o.piece == Jamb + 1 && (o.seen || (nearSwitch && rooms[world.level].lamps[nearSwitch].jamb == id))) {
             Ground c = o.center();

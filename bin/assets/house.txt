@@ -6,6 +6,9 @@ floor -800 -600 1600 1200 wood
 floor -200 -600 300 350 tile
 floor 100 -600 700 500 slate
 floor -100 100 300 250 rug
+floor -600 -350 200 150 rug
+floor -650 350 150 100 rug
+floor -150 -400 100 50 runner
 floor 250 600 100 500 stone
 floor 250 600 100 50 mat
 floor 800 -400 400 100 stone
@@ -30,7 +33,7 @@ door -50 -250
 door 450 -100
 # Windows
 window -500 -600 150
-window -50 -600 60
+sash -50 -600 60
 window 450 -600 180
 window -800 -450 120
 window -800 300 150
@@ -69,7 +72,7 @@ furniture chair -520 460 2
 # Bathroom
 furniture bathtub -190 -590
 furniture toilet 50 -500
-furniture basin -180 -310 2
+furniture basin -190 -340 3
 inside gauze 5
 inside bandage 3
 inside antiseptic
@@ -83,6 +86,7 @@ inside bar 3
 furniture sink 190 -590
 inside towel
 furniture stove 320 -590
+inside beans
 furniture counter 390 -590
 inside rice
 inside beans 6
@@ -93,6 +97,7 @@ inside bar 2
 furniture stool 330 -280
 furniture stool 400 -280
 furniture bin 740 -170
+inside battery
 
 # Living and dining room
 furniture downstairs 680 40 2
@@ -145,6 +150,7 @@ furniture upstairs 2100 -490
 # Laundry room
 furniture boiler 1510 -490
 furniture washer 1600 -490
+inside towel
 furniture sink 1670 -490
 inside towel 2
 furniture hamper 1800 -490

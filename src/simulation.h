@@ -27,7 +27,7 @@ inline Player standing(const Stats &stats, float x, float z, float aim) {
 // World and character without window, keyboard or drawing. The game and the tests use the same code.
 struct Simulation {
     World world;
-    Rooms rooms[2];
+    Rooms rooms[storeys];
     bool switching = false;
     int nearbySwitch() const { return rooms[world.level].nearby(world, player.x, player.z); }
     Player player;
@@ -67,31 +67,38 @@ struct Simulation {
     // point of the flight on the other floor (see flightDepth in build.h), still walking.
     void climb() {
         player.lift = 0;
-        if (!world.stairs[1])
+        for (bool down : {true, false}) {
+            ObjectId id = down ? world.down[world.level] : world.up[world.level];
+            if (!id)
+                continue;
+            const Fixture &here = world.get(id);
+            float depth = flightDepth(here, player.x, player.z);
+            if (depth < 0)
+                continue;
+            // A small dead band prevents roundoff from switching floors while standing on the midpoint.
+            if (down ? depth > .5001f : depth < .4999f) {
+                int to = down ? storeyBelow(world.level) : storeyAbove(world.level);
+                Ground a = here.center(), b = world.get(down ? world.up[to] : world.down[to]).center();
+                moved = {b.x - a.x, b.z - a.z};
+                movedUp = down ? flightRise : -flightRise;
+                player.shift(moved.x, moved.z);
+                carrier.x = player.x;
+                carrier.z = player.z;
+                world.selectLevel(to);
+                down = !down;
+            }
+            player.lift = flightRise * (down ? -depth : 1 - depth);
             return;
-        const Fixture &here = world.get(world.stairs[world.level]);
-        float depth = flightDepth(here, player.x, player.z);
-        if (depth < 0)
-            return;
-        // A small dead band prevents roundoff from switching floors while standing on the midpoint.
-        if (world.level ? depth < .4999f : depth > .5001f) {
-            Ground a = here.center(), b = world.get(world.stairs[1 - world.level]).center();
-            moved = {b.x - a.x, b.z - a.z};
-            movedUp = world.level ? -flightRise : flightRise;
-            player.shift(moved.x, moved.z);
-            carrier.x = player.x;
-            carrier.z = player.z;
-            world.selectLevel(1 - world.level);
         }
-        player.lift = flightRise * (world.level - depth);
     }
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.
     void start(float x, float z, float aim) {
         if (rooms[0].labels.empty() && world.house)
-            for (int i : {0, 1})
+            for (int i = 0; i < storeys; ++i)
                 rooms[i].build(world, world.levels[i]);
-        if (world.stairs[1])
-            world.selectLevel(x >= world.levels[1].x);
+        for (int i = 0; i < storeys; ++i)
+            if (world.has(i) && x >= world.levels[i].x && x <= world.levels[i].right)
+                world.selectLevel(i);
         player = standing(Stats(player.stats), x, z, aim);
         carrier.x = x;
         carrier.z = z;

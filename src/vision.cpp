@@ -295,9 +295,14 @@ void Vision::endSolids() const {
     rlSetTexture(0);
     EndShaderMode();
 }
-void Vision::changeFloor(Box region) {
-    std::swap(memory, otherMemory);
-    std::swap(shadow, otherShadow);
+void Vision::changeFloor(int to, Box region) {
+    if (to == floor)
+        return;
+    kept[floor] = {memory, shadow};
+    memory = kept[to].memory;
+    shadow = kept[to].shadow;
+    kept[to] = {};
+    floor = to;
     if (!memory.id) {
         init(region);
         return;
@@ -306,12 +311,18 @@ void Vision::changeFloor(Box region) {
     // Reuse both targets on the way back. prepare() forces a fresh silhouette mask.
     prepare();
 }
-void Vision::resize(Box region) {
-    if (otherMemory.id) {
-        UnloadRenderTexture(otherMemory);
-        UnloadRenderTexture(otherShadow);
+void Vision::forget() {
+    for (auto &k : kept) {
+        if (k.memory.id) {
+            UnloadRenderTexture(k.memory);
+            UnloadRenderTexture(k.shadow);
+        }
+        k = {};
     }
-    otherMemory = otherShadow = {};
+}
+void Vision::resize(Box region) {
+    forget();
+    floor = Street;
     UnloadRenderTexture(shadow);
     UnloadRenderTexture(memory);
     init(region);
@@ -320,10 +331,7 @@ void Vision::close() {
     for (auto *t : {&detail[0], &detail[1], &unpainted, &white})
         if (t->id)
             UnloadTexture(*t), *t = {};
-    if (otherMemory.id) {
-        UnloadRenderTexture(otherMemory);
-        UnloadRenderTexture(otherShadow);
-    }
+    forget();
     UnloadShader(shader);
     UnloadShader(solid);
     if (post.id)

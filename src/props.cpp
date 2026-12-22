@@ -924,7 +924,7 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     const float wallTop = ceilingCm * .01f;
     // Walls and the frames of their openings: brick outside a facade, the paint of the room inside.
     const int wall = (o.visual & 3) ? (o.visual & 3) - 1 : kind;
-    const bool masonry = isWall(o.piece) || kind == Jamb || kind == Door || kind == Pane;
+    const bool masonry = isWall(o.piece) || kind == Jamb || kind == Door || kind == Pane || kind == Arch;
     const Face trim{pass.timber.trim, Grain};
     const Face plaster{catalog[Wall].color, Wallpaint};
     const Face brick{catalog[Facade].color, Brick};
@@ -1093,6 +1093,14 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         }
         order(ring, lo, hi, 4);
         prism(ring, 4, lo, hi, hand, hand, light);
+        return;
+    }
+    if (kind == Arch) { // The lintel of an opening without a leaf, trimmed like the one of a door.
+        const float head = grid::doorCm * .01f;
+        if (cut <= head)
+            return;
+        block(o, 0, -.12f, 1, 1.12f, head, head + .1f, trim, trim, false);
+        block(o, 0, 0, 1, 1, head + .1f, wallTop, plaster, {cap});
         return;
     }
     if (kind == Jamb) {

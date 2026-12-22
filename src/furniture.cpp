@@ -5,11 +5,12 @@
 
 // Walls and furniture are 3D boxes now (src/props.cpp). Only the floors are baked, once per map.
 void Room::closeDecor() {
-    for (auto *tex : {&flooring[0], &flooring[1], &painting[0], &painting[1], &lighting[0], &lighting[1]}) {
-        if (tex->id)
-            UnloadTexture(*tex);
-        *tex = {};
-    }
+    for (auto *set : {flooring, painting, lighting})
+        for (int n = 0; n < storeys; ++n) {
+            if (set[n].id)
+                UnloadTexture(set[n]);
+            set[n] = {};
+        }
     vision.paint = vision.basicLight = vision.light = {};
 }
 void Room::closeImage() {
@@ -64,7 +65,7 @@ Image bakeLight(const World &world, int level) {
         } else if (o.piece == FloorLamp + 1 || o.piece == Nightstand + 1)
             sources.push_back({m.x, m.z, 0, 0, o.piece == FloorLamp + 1 ? .5f : .32f, 4, 1.1f, lamp});
     });
-    const Vector3 ambient = level ? Vector3{.34f, .34f, .37f} : Vector3{.46f, .48f, .53f};
+    const Vector3 ambient = level == Cellar ? Vector3{.34f, .34f, .37f} : Vector3{.46f, .48f, .53f};
     auto *texels = static_cast<Color *>(map.data);
     for (int j = 0; j < h; j++)
         for (int i = 0; i < w; i++) {
@@ -99,7 +100,9 @@ Image bakeLight(const World &world, int level) {
 void Room::loadLights() {
     if (!world.house || lighting[0].id)
         return;
-    for (int n = 0; n <= int(world.stairs[1] != 0); ++n) {
+    for (int n = 0; n < storeys; ++n) {
+        if (!world.has(n))
+            continue;
         Image map = bakeLight(world, n);
         auto *base = static_cast<Color *>(map.data);
         lightPixels[n].base.assign(base, base + map.width * map.height);
@@ -149,7 +152,9 @@ void Room::loadDecor() {
     loadLights();
     if (!cutout.id)
         cutout = LoadShaderFromMemory(nullptr, cutoutShader);
-    for (int n = 0; n <= int(world.stairs[1] != 0); ++n) {
+    for (int n = 0; n < storeys; ++n) {
+        if (!world.has(n))
+            continue;
         flooring[n] = makeFloor(world.levels[n]);
         // The paint areas of the scene, one texel per 10 cm. Alpha: the finish, zero where unpainted.
         const Box &r = world.levels[n];
@@ -169,7 +174,8 @@ void Room::loadDecor() {
         SetTextureFilter(painting[n], TEXTURE_FILTER_POINT);
         SetTextureWrap(painting[n], TEXTURE_WRAP_CLAMP);
         world.visit(world.levels[n], [&](ObjectId id, const Fixture &o) {
-            if (!isWall(o.piece) && o.piece != Jamb + 1 && o.piece != Door + 1 && o.piece != Pane + 1)
+            if (!isWall(o.piece) && o.piece != Jamb + 1 && o.piece != Door + 1 && o.piece != Pane + 1 &&
+                o.piece != Arch + 1)
                 return;
             auto outdoor = [&](float x, float z) {
                 int tone = world.tileAt(int(floorf(x / World::tile)), int(floorf(z / World::tile)));

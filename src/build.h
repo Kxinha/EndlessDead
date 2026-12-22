@@ -69,6 +69,7 @@ enum Kind : uint8_t {
     Pedestal,
     SquareBin,
     Rail,
+    Arch,
     KindCount
 };
 constexpr bool applianceFinish(int kind) {
@@ -164,6 +165,8 @@ constexpr Piece catalog[KindCount] = {
     {"pedestal_sink", 60, 50, 85, low, false, 0xf0f0ec},
     {"square_bin", 30, 30, 50, low, false, 0x5a6266, "Trash bin", 22, 28},
     {"railing", 10, 100, 100, low, false, 0x5a4636},
+    // The lintel over a doorway without a leaf (addDoorway). The body walks under it, so it is not solid.
+    {"archway", 100, grid::innerCm, ceilingCm, Cutaway, false, 0xe8e2d6},
 };
 // Optional alignment for editors: nearest multiple of step, also for negative values.
 inline int snap(int cm, int step) {
@@ -188,12 +191,12 @@ inline bool isFree(const World &world, const Fixture &item) {
     constexpr float gap = .001f;
     bool free = true;
     world.visit(item.box, [&](ObjectId, const Fixture &o) {
-        free = free && !((o.flags & Solid || isStairs(o.piece)) && overlap(item, o, gap));
+        free = free && !((o.flags & Solid || isStairs(o.piece) || o.piece == Arch + 1) && overlap(item, o, gap));
     });
     return free;
 }
-// Stairs: one flight seen from both floors. The ground floor piece (downstairs) goes down from its entry, the
-// front edge along local +Z, towards the back. The basement piece (upstairs) goes up from its own entry. Placed
+// Stairs: one flight seen from both floors. The piece of the upper one (downstairs) goes down from its entry, the
+// front edge along local +Z, towards the back. The piece of the lower one (upstairs) goes up from its own entry. Placed
 // half a turn apart, they are the same flight: a point on one is the point of the other moved by the
 // difference of their centres. Walking past the middle of the flight changes the floor (Simulation::climb).
 constexpr float flightRise = grid::storeyCm * .01f;
@@ -222,7 +225,7 @@ inline Box stairPart(const Fixture &s, float u0, float v0, float u1, float v1) {
     Ground a = at(u0, v0), b = at(u1, v1);
     return {std::min(a.x, b.x), std::min(a.z, b.z), std::max(a.x, b.x), std::max(a.z, b.z)};
 }
-// Share of the way down, from 0 at the ground floor entry to 1 at the basement entry. Negative when off it.
+// Share of the way down, from 0 at the entry of the upper floor to 1 at the entry of the lower one. Negative when off it.
 inline float flightDepth(const Fixture &s, float x, float z) {
     Ground l = stairLocal(s, x, z);
     if (l.x < 0 || l.x > 1 || l.z < 0 || l.z > 1)
@@ -260,7 +263,7 @@ inline Ground landing(const Fixture &stairs) {
 // Furniture and columns. Returns zero when another solid object occupies the space.
 inline ObjectId place(World &world, Kind kind, int x, int z, int turn = 0, int width = 0,
                       int depth = 0) {
-    if (kind == Door || kind == Pane || kind == Jamb || kind == Rail)
+    if (kind == Door || kind == Pane || kind == Jamb || kind == Rail || kind == Arch)
         return 0; // Openings are cut into walls, see addDoor and addWindow. Railings come with stairs.
     auto item = makePiece(kind, x, z, turn, width, depth);
     if (!isFree(world, item))
@@ -274,7 +277,7 @@ inline ObjectId place(World &world, Kind kind, int x, int z, int turn = 0, int w
 inline ObjectId placeAngled(World &world, Kind kind, int x, int z, float degrees, int width = 0,
                             int depth = 0) {
     const Piece &p = catalog[kind];
-    if (kind <= Steps || kind == Rail)
+    if (kind <= Steps || kind >= Rail)
         return 0;
     auto item = turnedBox(x * .01f, z * .01f, (width > 0 ? width : p.width) * .01f,
                           (depth > 0 ? depth : p.depth) * .01f, degrees, p.height * .01f, p.flags);
@@ -296,7 +299,7 @@ inline ObjectId addWall(World &world, Kind kind, int x0, int z0, int x1, int z1,
     item.turn = x0 == x1;
     bool free = true;
     world.visit(item.box, [&](ObjectId, const Fixture &o) {
-        free = free && (isWall(o.piece) || (!(o.flags & Solid) && !isStairs(o.piece)) || !overlap(item, o, .001f));
+        free = free && (isWall(o.piece) || (!(o.flags & Solid) && !isStairs(o.piece) && o.piece != Arch + 1) || !overlap(item, o, .001f));
     });
     return free ? world.add(item) : 0;
 }
@@ -361,8 +364,8 @@ inline ObjectId addDoor(World &world, int x, int z) {
     world.add(openingPiece(Jamb, b, turned, kind));
     return world.add(openingPiece(Door, leaf, turned, kind));
 }
-// An opening without a leaf, width centimetres centred on (x, z): a 10 cm jamb on each side and nothing
-// above, for open plans between rooms. Returns false when no single wall spans it.
+// An opening without a leaf, width centimetres centred on (x, z): a 10 cm jamb on each side and a lintel at
+// the height of the doors, for open plans between rooms. Returns false when no single wall spans it.
 inline bool addDoorway(World &world, int x, int z, int width) {
     Kind kind;
     bool turned;
@@ -370,16 +373,17 @@ inline bool addDoorway(World &world, int x, int z, int width) {
     if (g.right <= g.x)
         return false;
     float f = grid::frameCm * .01f;
-    Box a = g, b = g;
+    Box a = g, b = g, over = g;
     if (turned) {
-        a.front = g.z + f;
-        b.z = g.front - f;
+        a.front = over.z = g.z + f;
+        b.z = over.front = g.front - f;
     } else {
-        a.right = g.x + f;
-        b.x = g.right - f;
+        a.right = over.x = g.x + f;
+        b.x = over.right = g.right - f;
     }
     world.add(openingPiece(Jamb, a, turned, kind));
     world.add(openingPiece(Jamb, b, turned, kind));
+    world.add(openingPiece(Arch, over, turned, kind));
     world.passages.push_back(g);
     return true;
 }

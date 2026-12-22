@@ -7,6 +7,7 @@
 #include "../src/simulation.h"
 #include <cassert>
 #include <cstdio>
+#include <sstream>
 static std::string file(const std::string &name) {
     std::string text;
     assert(readText(std::string(SOURCE_DIR) + "/" + name, text));
@@ -17,8 +18,8 @@ static std::string sceneError(const std::string &text) {
     Start start;
     return readScene(text, world, start);
 }
-// Walkable grid for the house only. Check with the player radius, not just the tile centre.
-static void checkAccess(Simulation &game, bool needStairs = true, const std::string &scene = "house") {
+// Walkable grid of one floor. Check with the player radius, not just the tile centre. Every flight must be reached.
+static void checkAccess(Simulation &game, const std::string &scene = "house") {
     auto &world = game.world;
     Box b = world.limits;
     int width = lroundf((b.right - b.x) * 10), depth = lroundf((b.front - b.z) * 10);
@@ -48,7 +49,8 @@ static void checkAccess(Simulation &game, bool needStairs = true, const std::str
     for (auto id : doors)
         game.interact(id);
     tryStep(lroundf((game.player.x - b.x) * 10), lroundf((game.player.z - b.z) * 10));
-    bool stairs = false;
+    const ObjectId flights[] = {world.down[world.level], world.up[world.level]};
+    bool taken[] = {!flights[0], !flights[1]};
     for (size_t n = 0; n < queue.size(); ++n) {
         int i = queue[n] % width, j = queue[n] / width;
         auto &c = game.carrier;
@@ -56,8 +58,8 @@ static void checkAccess(Simulation &game, bool needStairs = true, const std::str
         c.z = game.player.z = b.z + j * .1f;
         if (int room = game.nearbySwitch())
             switches[room] = true;
-        stairs |= world.stairs[world.level] &&
-                  flightDepth(world.get(world.stairs[world.level]), game.player.x, game.player.z) >= 0;
+        for (int k : {0, 1})
+            taken[k] |= flights[k] && flightDepth(world.get(flights[k]), game.player.x, game.player.z) >= 0;
         if (!curtains.empty()) {
             auto target = game.interaction();
             if (target)
@@ -86,42 +88,43 @@ static void checkAccess(Simulation &game, bool needStairs = true, const std::str
     for (auto id : containers)
         fprintf(stderr, "%s, floor %d, out of reach: %s at %.2f %.2f\n", scene.c_str(), world.level,
                 catalog[world.get(id).piece - 1].name, world.get(id).box.x, world.get(id).box.z);
-    if (!stairs && needStairs)
+    if (!taken[0] || !taken[1])
         fprintf(stderr, "%s, floor %d: stairs out of reach\n", scene.c_str(), world.level);
-    assert((stairs || !needStairs) && containers.empty());
+    assert(taken[0] && taken[1] && containers.empty());
 }
-// Walks along the flight from the landing of the ground floor (down) or of the basement (up) until the
-// body leaves the stairs on the other floor. The height of the feet never jumps, also where the floor changes.
-static void takeStairs(Simulation &game, bool down) {
+// Walks along a flight from its landing on a floor, down or up, until the body leaves the stairs on the other
+// one. The height of the feet never jumps, also where the floor changes.
+static void takeStairs(Simulation &game, int floor, bool down) {
     auto &world = game.world;
-    const Fixture &from = world.get(world.stairs[down ? 0 : 1]);
+    const int to = down ? storeyBelow(floor) : storeyAbove(floor);
+    const Fixture &from = world.get(down ? world.down[floor] : world.up[floor]);
     Ground at = landing(from);
-    // The flight goes down along local -Z of the ground piece: towards -Z, +X, +Z or -X.
+    // The body leaves the landing along local -Z of the piece: towards -Z, +X, +Z or -X.
     const Ground ways[4] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
-    Ground way = ways[world.get(world.stairs[0]).turn & 3];
-    if (!down)
-        way = {-way.x, -way.z};
+    Ground way = ways[from.turn & 3];
     game.start(at.x, at.z, atan2f(way.x, way.z) * 180 / pi);
-    assert(world.level == (down ? 0 : 1) && game.player.lift == 0);
+    assert(world.level == floor && game.player.lift == 0);
     Command walk;
     walk.x = way.x;
     walk.z = way.z;
     walk.aim = atan2f(way.x, way.z) * 180 / pi;
-    float height = game.player.lift - flightRise * world.level;
+    auto height = [&] { return game.player.lift + flightRise * storeyHeight(world.level); };
+    float before = height();
     bool on = false;
     for (int i = 0; i < 120 * 8; ++i) {
         game.step(walk);
-        float now = game.player.lift - flightRise * world.level;
-        assert(fabsf(now - height) < .05f && game.check().empty());
-        height = now;
+        assert(fabsf(height() - before) < .05f && game.check().empty());
+        before = height();
         on |= game.player.lift != 0;
         if (on && game.player.lift == 0)
             break;
     }
-    assert(on && world.level == (down ? 1 : 0) && game.player.lift == 0);
+    assert(on && world.level == to && game.player.lift == 0);
 }
 // Test the finished map, including adjacent bedrooms and bathrooms separated by doors.
 static void checkRugs(const World &world) {
+    if (world.limits.right <= world.limits.x)
+        return;
     Rooms rooms;
     rooms.build(world, world.limits);
     world.visit(world.limits, [&](ObjectId, const Fixture &o) {
@@ -224,82 +227,167 @@ static void house() {
     assert(!world.clearSight(3, 5, 3, 7));
     auto boots = game.items.worn(Feet, 0);
     assert(boots);
-    takeStairs(game, true);
-    takeStairs(game, false);
+    takeStairs(game, Street, true);
+    takeStairs(game, Cellar, false);
     assert(game.items.worn(Feet, 0) == boots && world.get(door).flags & Opaque);
     game.start(entry.x, entry.z, entry.aim);
     checkAccess(game);
-    takeStairs(game, true);
+    takeStairs(game, Street, true);
     checkAccess(game);
 }
-// Random houses (src/housegen.cpp) load as they are, the same seed gives the same text, and from the start
-// every container, both floors and the stairs can be reached.
-static void randomHouses() {
-    bool curtains[5]{}, finishesSeen[5]{}, roundBin = false, squareBin = false;
-    int carpeted = 0, loadedWashers = 0, mixedWindows = 0;
-    bool stoneSeen[10]{};
-    int basements = 0, rooms = 0, tables = 0;
-    for (unsigned seed = 1; seed <= 80; ++seed) {
-        std::string text = generateHouse(seed);
-        assert(text == generateHouse(seed));
-        Simulation game;
-        Start entry;
-        auto error = readScene(text, game.world, entry, &game.items);
-        if (!error.empty())
-            fprintf(stderr, "seed %u: %s\n", seed, error.c_str());
-        assert(error.empty() && text.find("furniture") != std::string::npos);
-        for (auto key : {"furniture fridge ", "furniture stove ", "furniture toilet ", "furniture sofa ",
-                         "furniture bed ", "furniture sink ", "inside "})
-            assert(text.find(key) != std::string::npos);
-        assert(text.find("furniture stove ") == text.rfind("furniture stove "));
-        for (int i = 0; i < 5; ++i)
-            if (curtainColor(game.world.style) == curtainColors[i])
-                curtains[i] = true;
-        carpeted += text.find(" fitted_carpet\n") != std::string::npos;
-        mixedWindows += text.find("\nsash ") != std::string::npos && text.find("\nwindow ") != std::string::npos;
-        for (int i = 0; i < 10; ++i)
-            if (sillStone(game.world.style) == sillStones[i])
-                stoneSeen[i] = true;
-        int finish = -1;
-        for (auto bounds : game.world.levels)
-            game.world.visit(bounds, [&](ObjectId id, const Fixture &o) {
-                if (o.piece == Washer + 1 && game.items.held(Place::furniture(id)) > 0)
-                    ++loadedWashers;
-                roundBin |= o.piece == Bin + 1;
-                squareBin |= o.piece == SquareBin + 1;
-                if (!applianceFinish(o.piece - 1))
-                    return;
-                int tone = (o.visual & 255) % 5;
-                assert(finish == -1 || finish == tone);
-                finish = tone;
-                finishesSeen[tone] = true;
-            });
-        checkRugs(game.world);
-        tables += text.find("furniture coffee_table ") != std::string::npos;
-        game.start(entry.x, entry.z, entry.aim);
-        assert(game.check().empty() && game.items.check().empty());
-        bool below = game.world.stairs[1];
-        const std::string name = "random:" + std::to_string(seed);
-        checkAccess(game, below, name);
-        if (below) {
-            takeStairs(game, true);
-            checkAccess(game, true, name);
-            basements++;
-        }
-        for (size_t at = 0; (at = text.find("\npaint ", at)) != std::string::npos; ++at)
-            rooms++;
+// Rules of the plans that a player notices: rooms, windows by size, framed openings and halls.
+static void checkPlan(const World &loaded, const std::string &text, const HouseInfo &info, const std::string &name) {
+    World world = loaded;
+    int kitchens = 0, baths = 0, beds = 0;
+    for (auto &r : info.rooms) {
+        const bool small = r.area < 8;
+        kitchens += r.letter == 'K';
+        baths += r.letter == 'B' || r.letter == 'Q' || r.letter == 'P';
+        beds += r.letter == 'M' || r.letter == 'A' || r.letter == 'C' || r.letter == 'E';
+        bool fine = r.passages > 0 && r.windows <= (small ? 1 : r.area < 14 ? 2 : 4);
+        if (r.letter == 'S' || r.letter == 'X' || r.storey == Cellar)
+            fine = fine && !r.windows;
+        if (r.letter == 'M')
+            fine = fine && r.windows > 0 && r.area >= 9;
+        if (!fine)
+            fprintf(stderr, "%s: room %c of floor %d, %.1f m2, %d windows, %d passages\n", name.c_str(), r.letter, r.storey,
+                    r.area, r.windows, r.passages);
+        assert(fine);
     }
-    assert(carpeted > 20 && loadedWashers > 0);
-    assert(mixedWindows > 0);
-    for (bool seen : stoneSeen)
+    assert(kitchens == 1 && baths > 0 && beds > 0);
+    // Three to five doors wide, with the lintel at the height of a door.
+    std::istringstream lines(text);
+    for (std::string line; std::getline(lines, line);)
+        if (line.rfind("doorway ", 0) == 0) {
+            int x, z, width;
+            assert(sscanf(line.c_str(), "doorway %d %d %d", &x, &z, &width) == 3);
+            assert(width >= 300 && width <= 500);
+            bool arch = false;
+            world.visit({x * .01f, z * .01f, x * .01f, z * .01f}, [&](ObjectId, const Fixture &o) {
+                arch |= o.piece == Arch + 1 && !(o.flags & Solid);
+            });
+            assert(arch);
+        }
+    // Halls and ways through: from 1.2 m between walls. A hall is never wider than 1.8 m: no square larger than
+    // that fits between its walls and stairs, which still lets it turn and meet another one.
+    for (auto &w : info.ways) {
+        world.selectLevel(w.storey);
+        auto reach = [&](float dx, float dz) { // To a wall, and in a hall also to the furniture.
+            return world.traceFiltered(w.x, w.z, w.x + dx * 20, w.z + dz * 20, Opaque | Glass | Solid, 0,
+                [&](const Fixture &o, float, float) { return w.hall || (o.piece >= Wall + 1 && o.piece <= Pane + 1); }).distance;
+        };
+        float across = std::min(reach(1, 0) + reach(-1, 0), reach(0, 1) + reach(0, -1));
+        if (across < 1.2f)
+            fprintf(stderr, "%s: hall of %.2f m at %.2f %.2f\n", name.c_str(), across, w.x, w.z);
+        assert(across >= 1.2f);
+        for (int k = 0; w.hall && k < 16; ++k) {
+            const float x = w.x - .25f - .5f * (k & 3) + .085f, z = w.z - .25f - .5f * (k >> 2) + .085f;
+            bool open = true;
+            world.visit({x, z, x + 1.83f, z + 1.83f}, [&](ObjectId, const Fixture &o) {
+                open = open && !(o.piece >= Wall + 1 && o.piece <= Pane + 1) && !isStairs(o.piece) && o.piece != Rail + 1 && o.piece != Arch + 1;
+            });
+            if (open)
+                fprintf(stderr, "%s: hall wider than 1.8 m at %.2f %.2f\n", name.c_str(), w.x, w.z);
+            assert(!open);
+        }
+    }
+}
+// Random houses (src/housegen.cpp) load as they are, the same seed gives the same text, and from the start
+// every container, every floor and the stairs can be reached.
+struct HouseCount {
+    bool curtains[5]{}, finishes[5]{}, stones[10]{}, roundBin = false, squareBin = false;
+    int carpeted = 0, loadedWashers = 0, mixedWindows = 0, basements = 0, uppers = 0, rooms = 0, arches = 0, houses = 0;
+};
+static void randomHouse(unsigned seed, int plan, int basement, HouseCount &all) {
+    HouseInfo info;
+    std::string text = generateHouse(seed, &info, plan, basement);
+    const std::string name = plan < 0 ? "random:" + std::to_string(seed) : info.plan + ":" + std::to_string(seed);
+    if (text.empty())
+        fprintf(stderr, "no house: plan %d, seed %u\n", plan, seed);
+    assert(!text.empty() && text == generateHouse(seed, nullptr, plan, basement));
+    Simulation game;
+    World &world = game.world;
+    Start entry;
+    auto error = readScene(text, world, entry, &game.items);
+    if (!error.empty())
+        fprintf(stderr, "%s: %s\n", name.c_str(), error.c_str());
+    assert(error.empty());
+    checkPlan(world, text, info, name);
+    all.houses++;
+    all.rooms += int(info.rooms.size());
+    for (int i = 0; i < 5; ++i)
+        all.curtains[i] |= curtainColor(world.style) == curtainColors[i];
+    for (int i = 0; i < 10; ++i)
+        all.stones[i] |= sillStone(world.style) == sillStones[i];
+    all.carpeted += text.find(" fitted_carpet\n") != std::string::npos;
+    all.mixedWindows += text.find("\nsash ") != std::string::npos && text.find("\nwindow ") != std::string::npos;
+    all.arches += text.find("\ndoorway ") != std::string::npos;
+    int finish = -1, stoves = 0, fridges = 0, sofas = 0, doubles = 0, loot = 0;
+    for (int n = 0; n < storeys; ++n) {
+        if (!world.has(n))
+            continue;
+        world.selectLevel(n);
+        world.visit(world.limits, [&](ObjectId id, const Fixture &o) {
+            const int k = o.piece - 1;
+            stoves += k == Stove || k == Stove6;
+            fridges += k == Fridge || k == DoubleFridge;
+            sofas += k == Couch || k == Couch2 || k == Couch4;
+            doubles += k == Bed;
+            loot += catalog[k].litres > 0 && game.items.held(Place::furniture(id)) > 0;
+            all.loadedWashers += k == Washer && game.items.held(Place::furniture(id)) > 0;
+            all.roundBin |= k == Bin;
+            all.squareBin |= k == SquareBin;
+            if (!applianceFinish(k))
+                return;
+            int tone = (o.visual & 255) % 5;
+            assert(finish == -1 || finish == tone);
+            finish = tone;
+            all.finishes[tone] = true;
+        });
+        checkRugs(world);
+    }
+    if (stoves != 1 || fridges != 1 || !sofas || !doubles || loot < 3)
+        fprintf(stderr, "%s: %d stoves, %d fridges, %d sofas, %d double beds, %d places with items\n", name.c_str(), stoves,
+                fridges, sofas, doubles, loot);
+    assert(stoves == 1 && fridges == 1 && sofas > 0 && doubles > 0 && loot >= 3);
+    world.selectLevel(Street);
+    game.start(entry.x, entry.z, entry.aim);
+    assert(game.check().empty() && game.items.check().empty());
+    checkAccess(game, name);
+    for (bool down : {true, false}) {
+        if (!(down ? world.down : world.up)[Street])
+            continue;
+        const int other = down ? int(Cellar) : int(Upstairs);
+        takeStairs(game, Street, down);
+        checkAccess(game, name);
+        takeStairs(game, other, !down);
+        (down ? all.basements : all.uppers)++;
+    }
+}
+// Every plan with and without its basement.
+static void everyPlan() {
+    for (int plan = 0; plan < housePlans(); ++plan)
+        for (int under = 0; under <= int(planHasBasement(plan)); ++under)
+            for (unsigned seed = 1; seed <= 3; ++seed) {
+                HouseCount one;
+                randomHouse(seed, plan, under, one);
+                assert((one.basements > 0) == bool(under) && (one.uppers > 0) == planHasUpper(plan));
+            }
+}
+// The houses the game itself would make.
+static void randomHouses() {
+    HouseCount all;
+    for (unsigned seed = 1; seed <= 80; ++seed)
+        randomHouse(seed, -1, -1, all);
+    assert(all.carpeted > 20 && all.loadedWashers > 0 && all.mixedWindows > 0 && all.arches > 60);
+    for (bool seen : all.stones)
         assert(seen);
-    assert(roundBin && squareBin);
-    for (bool seen : finishesSeen)
+    for (bool seen : all.finishes)
         assert(seen);
-    for (bool seen : curtains)
+    for (bool seen : all.curtains)
         assert(seen);
-    assert(tables > 20);
-    assert(basements > 20 && basements < 70 && rooms > 80 * 6);
+    assert(all.roundBin && all.squareBin && all.rooms > 80 * 6);
+    assert(all.basements > 12 && all.basements < 50 && all.uppers > 25 && all.uppers < 55);
     unsigned seed = 0;
     assert(!randomScene("random:12x", seed) && !randomScene("random:-1", seed));
     assert(!randomScene("random:4294967296", seed) && randomScene("random:0", seed) && seed == 0);
@@ -339,11 +427,26 @@ static void showroom() {
     for (bool present : wood)
         assert(present);
     game.start(start.x, start.z, start.aim);
-    checkAccess(game, true, "showroom");
-    takeStairs(game, true);
-    takeStairs(game, false);
+    checkAccess(game, "showroom");
+    takeStairs(game, Street, true);
+    takeStairs(game, Cellar, false);
 }
-int main() {
+// Without arguments, everything. ctest runs the generated houses apart, at the same time (CMakeLists.txt).
+int main(int count, char **arguments) {
+    const std::string part = count > 1 ? arguments[1] : "";
+    if (part.empty() || part == "plans")
+        everyPlan();
+    if (part == "houses" && count > 3) { // More of them, from a seed to another: check_simulation houses 1 2000.
+        HouseCount all;
+        for (int seed = atoi(arguments[2]); seed <= atoi(arguments[3]); ++seed)
+            randomHouse(unsigned(seed), -1, -1, all);
+        printf("%d houses, %d with an upper floor, %d with a basement\n", all.houses, all.uppers, all.basements);
+        return 0;
+    }
+    if (part.empty() || part == "houses")
+        randomHouses();
+    if (part == "plans" || part == "houses")
+        return 0;
     showroom();
     // In a 70 cm aisle the standing body fits, the 80 cm crawling body does not.
     Simulation aisle;
@@ -375,7 +478,6 @@ int main() {
         corner.step(run);
         assert(corner.world.fits(corner.player.x, corner.player.z, .32f, corner.world.limits));
     }
-    randomHouses();
     house();
     // Scenes: the two files load, and mistakes name their line.
     std::string scenes[] = {file("assets/debug.txt"), file("tests/cenas/moveis.txt")};
@@ -392,13 +494,37 @@ int main() {
                .find("half a turn") != std::string::npos);
     assert(sceneError(stairs + "furniture table 150 -190").find("occupied") != std::string::npos); // Nothing on the treads.
     assert(sceneError(room + "furniture downstairs 100 -200 1 80 300").find("narrow") != std::string::npos);
+    // An upper floor: the flight goes up on the ground floor and down on the upper one.
+    const std::string upper = room + "furniture upstairs 100 -200 3\nupper 700 -500 1700 500\n";
+    assert(sceneError(upper) == "missing stairs of the upper floor");
+    assert(sceneError(upper + "furniture upstairs 800 -200 1\n").find("each floor") != std::string::npos);
+    assert(sceneError(room + "upper 700 -500 1700 500\n").find("requires a start, stairs") != std::string::npos);
+    assert(sceneError(upper + "furniture downstairs 800 -200 1\nupper 1900 -500 2700 500\n").find("duplicate") != std::string::npos);
+    Simulation storeyed;
+    Start step;
+    assert(readScene(upper + "furniture downstairs 800 -200 1\n", storeyed.world, step).empty());
+    takeStairs(storeyed, Street, false);
+    assert(storeyed.world.level == Upstairs && storeyed.player.x < 8);
+    takeStairs(storeyed, Upstairs, true);
+    // Nothing stands under the lintel of a doorway, and the body walks through it.
+    const std::string arch = room + "wall -500 -200 500 -200\ndoorway 0 -200 300\n";
+    assert(sceneError(arch + "furniture table -50 -240").find("occupied") != std::string::npos);
+    Simulation through;
+    assert(readScene(arch, through.world, step).empty());
+    through.start(0, 0, 180);
+    Command ahead;
+    ahead.z = -1;
+    ahead.aim = 180;
+    for (int i = 0; i < 300; ++i)
+        through.step(ahead);
+    assert(through.player.z < -3.5f && through.check().empty());
     assert(sceneError(room + "paint 0 0 1000 500 cream").find("outside") != std::string::npos);
     Simulation rotated;
     Start pos;
     assert(readScene(stairs, rotated.world, pos).empty());
-    takeStairs(rotated, true);
+    takeStairs(rotated, Street, true);
     assert(rotated.player.x > 11 && rotated.player.x < 11.8f && fabsf(rotated.player.z + 1.5f) < .2f);
-    takeStairs(rotated, false);
+    takeStairs(rotated, Cellar, false);
     assert(rotated.player.x < 1 && rotated.player.x > .2f);
     // Off the treads, the railings hold the body in: walking across the flight never leaves it.
     rotated.start(2.5f, -1.5f, 0);

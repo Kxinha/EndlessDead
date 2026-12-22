@@ -191,7 +191,7 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
                  o.msaa ? "4x" : "off");
         if (!glVersion.empty())
             line("OpenGL", "%s", glVersion.c_str());
-        line("Version", "EndlessDead 0.4   Raylib %s", RAYLIB_VERSION);
+        line("Version", "EndlessDead 0.5   Raylib %s", RAYLIB_VERSION);
         int up = int(GetTime());
         line("Session", "%d:%02d:%02d elapsed", up / 3600, up / 60 % 60, up % 60);
     }

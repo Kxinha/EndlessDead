@@ -60,7 +60,7 @@ std::string Room::open(const std::string &scene) {
     if (!error.empty())
         return error;
     world = std::move(fresh);
-    for (int level : {0, 1})
+    for (int level = 0; level < storeys; ++level)
         rooms[level].build(world, world.levels[level]);
     cuts.prepare(world);
     layers.reserve(cuts.states.size() + world.countObjects());
@@ -81,7 +81,7 @@ void Room::start(float x, float z, float aim) {
     int level = world.level;
     Simulation::start(x, z, aim);
     if (level != world.level && vision.shader.id)
-        vision.changeFloor(world.limits);
+        vision.changeFloor(world.level, world.limits);
     previous = player;
     heldAim = aim;
     heldReach = 0;
@@ -103,7 +103,8 @@ std::string Room::become(const Character &character) {
 void Room::apply(const Options &o) {
     vision.setLook(o.bubble * .01f, o.explored * .01f);
     if (vision.rich != o.lighting)
-        rooms[0].dirty = rooms[1].dirty = true;
+        for (auto &floor : rooms)
+            floor.dirty = true;
     vision.setRich(o.lighting);
     if (!o.lighting)
         closeImage();
@@ -143,16 +144,19 @@ void Room::drawItems(const Box &area, Color accent) const {
 // Lowered height of a piece in the cutaway, or its full height.
 float Room::cutHeight(const Fixture &o) const {
     if (o.piece == Steps + 1 || (o.piece == Rail + 1 && o.visual == Steps + 1)) {
-        // The basement flight and its railings rise above their own height. While the character climbs one
+        // A flight going up and its railings rise above their own height. While the character climbs one
         // that goes up towards the camera, the treads ahead would hide the body: they stop a little above it.
-        bool towards = (o.turn == 1 || o.turn == 2) && world.level == 1 &&
-                       flightDepth(world.get(world.stairs[1]), player.x, player.z) >= 0;
-        return towards ? std::max(.05f, player.lift + .3f) : flightRise + 1;
+        bool on = flightDepth(world.get(world.up[world.level]), player.x, player.z) >= 0;
+        if (on)
+            return o.turn == 1 || o.turn == 2 ? std::max(.05f, player.lift + .3f) : flightRise + 1;
+        // Under an upper floor it ends at the ceiling. Between the character and the camera it is lowered.
+        float full = world.level == Cellar ? flightRise + 1 : ceilingCm * .01f;
+        return full + (vision.look.cutStub - full) * o.open;
     }
-    float full = o.piece == Door + 1 || o.piece == Pane + 1 ? ceilingCm * .01f : o.rise;
+    float full = o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1 ? ceilingCm * .01f : o.rise;
     full = modelHeightOf(o, full);
     // Walls keep a low stub that outlines the room. A door leaf would read as a plank on the floor.
-    float stub = o.piece == Door + 1 ? 0 : std::min(full, vision.look.cutStub);
+    float stub = o.piece == Door + 1 || o.piece == Arch + 1 ? 0 : std::min(full, vision.look.cutStub);
     // Exponential easing never quite reaches its target. Snap the last millimetre
     // so a lowered door leaves no strip and a raised top regains its material.
     float height = full + (stub - full) * o.open;
@@ -294,7 +298,7 @@ void Room::frame(float elapsed, const Options &options) {
         step(c);
         if (world.level != level) {
             // The stairs moved the body to the same point of the flight on the other floor: so does the camera.
-            vision.changeFloor(world.limits);
+            vision.changeFloor(world.level, world.limits);
             previous.shift(moved.x, moved.z);
             previous.lift += movedUp;
             previousX += moved.x;
@@ -456,8 +460,10 @@ void Room::frame(float elapsed, const Options &options) {
             cuts.draw(id, o, rooms[world.level], currentRoom, cut, ease, reset, submit);
             continue;
         }
-        auto &state = cuts.states[cuts.spans[id].first];
-        world.setOpen(id, cuts.update(state, cut.covers(o), ease, reset));
+        if (o.piece == Rail + 1 && o.visual == Steps + 1)
+            world.setOpen(id, world.get(world.up[world.level]).open); // Lowered with its flight.
+        else
+            world.setOpen(id, cuts.update(cuts.states[cuts.spans[id].first], cut.covers(o), ease, reset));
         submit(o);
     }
     vision.endSolids();
@@ -492,8 +498,10 @@ void Room::frame(float elapsed, const Options &options) {
     rlEnableBackfaceCulling();
     EndMode3D();
     // Fade briefly across the change of floor, but keep the stairs visible if the player stops.
-    if (world.stairs[1]) {
-        float depth = flightDepth(world.get(world.stairs[world.level]), p.x, p.z);
+    for (ObjectId id : {world.down[world.level], world.up[world.level]}) {
+        if (!id)
+            continue;
+        float depth = flightDepth(world.get(id), p.x, p.z);
         float t = std::clamp(fabsf(depth - .5f) / .3f, 0.f, 1.f);
         if (depth >= 0 && t < 1) {
             float shade = .15f + .55f * std::min(1.f, p.speed);

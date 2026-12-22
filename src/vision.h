@@ -10,8 +10,11 @@ struct Vision {
     // The camera looks down this many radians from the corner at +X +Z (see Room::frame).
     static constexpr float pitch = 30 * 3.14159265f / 180;
     RenderTexture2D memory{}, shadow{};
-    RenderTexture2D otherMemory{}, otherShadow{}; // Kept while exploring the other floor.
-    void changeFloor(Box region);
+    struct Kept {
+        RenderTexture2D memory, shadow;
+    } kept[storeys]{}; // Of the floors out of view.
+    int floor = Street;
+    void changeFloor(int to, Box region);
     int shadowLoc;
     unsigned lastRevision = 0;
     Shader shader{}, solid{};
@@ -50,4 +53,7 @@ struct Vision {
     void beginSolids(float opacity = 1) const;
     void endSolids() const;
     void close();
+
+  private:
+    void forget(); // Unloads what was kept of the other floors.
 };

@@ -174,7 +174,7 @@ Texture2D Room::makeFloor(Box b) const {
     float density = step / World::tile;
     world.visit(b, [&](ObjectId, const Fixture &o) {
         Kind k = Kind(o.piece - 1);
-        if (!o.piece || k == Door || k == Stairs || k == Rail)
+        if (!o.piece || k == Door || k == Stairs || k == Rail || k == Arch)
             return;
         bool lamp = k == Nightstand || k == FloorLamp;
         float pad = lamp ? 1.6f : .52f;
@@ -231,7 +231,7 @@ void Room::prompt(const Options &options, Font font) const {
         float distance = 1.8f;
         const Fixture *near = nullptr;
         world.visit({x - distance, z - distance, x + distance, z + distance}, [&](ObjectId, const Fixture &o) {
-            if (!o.seen || !o.piece || isWall(o.piece) || o.piece == Jamb + 1)
+            if (!o.seen || !o.piece || isWall(o.piece) || o.piece == Jamb + 1 || o.piece == Arch + 1)
                 return;
             auto p = o.nearest(x, z);
             float d = hypotf(p.x - x, p.z - z);

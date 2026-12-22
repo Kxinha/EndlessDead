@@ -14,6 +14,12 @@ struct Box {
 struct Ground {
     float x, z;
 };
+// Storeys of a building. The ground floor comes first: scenes start there and may have nothing else.
+enum Storey { Street, Cellar, Upstairs, storeys };
+constexpr int storeyBelow(int n) { return n == Upstairs ? Street : Cellar; }
+constexpr int storeyAbove(int n) { return n == Cellar ? Street : Upstairs; }
+// Height of a storey's floor, in storeys above the ground.
+constexpr int storeyHeight(int n) { return n == Cellar ? -1 : n == Upstairs ? 1 : 0; }
 enum Property : unsigned { Solid = 1, Opaque = 2, StopsShot = 4, Cutaway = 8, Glass = 16 };
 using ObjectId = unsigned;
 struct Fixture {
@@ -182,10 +188,13 @@ template <int Tiles = grid::chunkTiles> class Grid {
   public:
     float maxRise() const { return tallest; }
     Box limits{-INFINITY, -INFINITY, INFINITY, INFINITY};
-    // Two disjoint regions share the object and item IDs. Only the active one is simulated and drawn.
-    Box levels[2]{};
-    ObjectId stairs[2]{};
+    // Disjoint regions share the object and item IDs, one per storey (Storey). Only the active one is
+    // simulated and drawn. A flight of stairs is a pair of pieces: down[n] is the one that leaves storey n
+    // downwards (Stairs in src/build.h) and up[n] the one that leaves it upwards (Steps).
+    Box levels[storeys]{};
+    ObjectId down[storeys]{}, up[storeys]{};
     int level = 0;
+    bool has(int n) const { return levels[n].right > levels[n].x; }
     bool house = false, showroom = false;
     // Only for the drawing: a number that tells scenes apart (it picks the colours of furniture sets) and the
     // paint of the walls of each area (an index of paints in src/paints.h).

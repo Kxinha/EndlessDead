@@ -57,7 +57,7 @@ int main() {
     assert(near(catalog[Table].height * .01f, .75f));
     for (int k = 0; k < KindCount; k++) // Footprints on the grid, walls in 5 cm steps. Heights are real.
         assert(grid::on(catalog[k].width) &&
-               (k <= Pane ? catalog[k].depth % 5 == 0 : grid::on(catalog[k].depth)));
+               (k <= Pane || k == Arch ? catalog[k].depth % 5 == 0 : grid::on(catalog[k].depth)));
     // Walls are centred on the line and close their corners.
     // A narrow window can be thinner than the wall. The glass still follows the wall axis.
     for (int turn : {0, 1}) {

@@ -6,7 +6,9 @@
 # facade X Z X Z [THICKNESS]     exterior wall, 20 cm by default
 # door X Z                       center of a 100 cm opening with 10 cm jambs
 # window X Z [WIDTH]             center of a window, default width 120 cm
-# doorway X Z [WIDTH]            passage without a door, default width 120 cm
+# doorway X Z [WIDTH]            framed passage without a door, 60 to 600 cm, 120 by default
+# basement X Z X Z               the lower floor, a region at least 2 m to the right of the previous one
+# upper X Z X Z                  the upper floor, same rule. See the stairs in AGENTS.md
 # paint X Z WIDTH DEPTH NAME     wall finish inside this area, names in src/paints.h
 # furniture NAME X Z [TURN [WIDTH DEPTH]]   minimum corner, 0-3 quarter turns from +Z
 # style N                        color variant of the preceding furniture, 0-255

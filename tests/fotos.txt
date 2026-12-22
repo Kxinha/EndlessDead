@@ -153,7 +153,7 @@ inventory-max --screen inventory --option inventory_h=720 --option hud_size=2 --
 stairs-view --scene house --pos 7.3,-0.27 --aim 0
 stairs-flight --scene house --route "start 7.3 -0.27 0; 2.3s s 0" --photos 9 --size 640x360 --option lighting=1
 random-entry --scene random:42
-random-living --scene random:42 --pos 4.5,4 --aim 225 --option lighting=1
+random-living --scene random:42 --pos -2.8,2.7 --aim 250 --option lighting=1
 house-light --scene house --pos 3,4.5 --aim 180 --zoom 95 --option lighting=1
 
 # Stable rooms, local wall cuts and independent actor perception
@@ -173,8 +173,8 @@ interior-quarto --scene house --pos -4,-3 --aim 210 --zoom 148
 interior-solteiro --scene house --pos -4,3 --aim 315 --zoom 120
 interior-banho --scene house --pos -.4,-3.2 --aim 225 --zoom 163
 interior-porta --scene house --pos 3,1 --aim 180 --zoom 170
-interior-aleatorio --scene random:42 --pos -4,-3 --aim 220 --zoom 140
-interior-louca --scene random:4 --pos .5,-2.5 --aim 220 --zoom 148
+interior-aleatorio --scene random:42 --pos -1.7,-3.1 --aim 220 --zoom 120
+interior-louca --scene random:4 --pos -1.2,-2.5 --aim 220 --zoom 148
 cortina-aberta --scene house --pos -5.95,-5 --aim 180 --zoom 163 --dummy -5,-7
 cortina-fechada --scene house --route "start -5.95 -5 180; 12 - 180 pickup; 60 - 180" --zoom 163 --dummy -5,-7
 cortina-reaberta --scene house --route "start -5.95 -5 180; 12 - 180 pickup; 60 - 180; 12 - 180 pickup; 60 - 180" --zoom 163 --dummy -5,-7
@@ -198,7 +198,7 @@ showroom-coluna --scene showroom --pos 12.5,-7.5 --aim 180 --zoom 230
 showroom-lavadora --scene showroom --pos 11.3,-.6 --aim 180 --zoom 200
 showroom-lixeiras --scene showroom --pos 12,-13.4 --aim 180 --zoom 220
 showroom-banco --scene showroom --pos 9.1,-9.1 --aim 180 --zoom 235
-casa-carpete --scene random:42 --pos 5.5,-3.7 --aim 200 --zoom 144
+casa-carpete --scene random:2 --pos -3.6,-2.2 --aim 200 --zoom 120
 
 # Room switches and window treatments
 luz-apagada --scene house --route "start 3 5.3 180; 30 - 180" --zoom 125
@@ -214,3 +214,11 @@ peitoril-quarto --scene house --pos -5.95,-5 --aim 180 --zoom 180
 mostruario-guilhotina --scene showroom --pos -15.7,5.5 --aim 270 --zoom 220
 mostruario-janela --scene showroom --pos -15.8,-4.6 --aim 270 --zoom 185
 luz-rica-apagada --scene house --route "start 3 5.3 180; 30 - 180" --zoom 125 --option lighting=1
+
+# Generated houses: framed openings, both flights of stairs, upper floor and basement
+showroom-moldura --scene showroom --pos -14.3,-10.2 --aim 250 --zoom 110
+casa-moldura --scene random:42 --pos 2.1,-.6 --aim 180 --zoom 85
+casa-subir --scene random:42 --route "start -1.25 4 180; 2.6s w 180" --photos 9 --size 640x360
+casa-atras-escada --scene random:42 --pos -2.5,1.2 --aim 0 --zoom 85
+casa-andar --scene random:42 --pos 17.5,-.7 --aim 90 --zoom 70
+casa-suite --scene random:42 --pos 16,3.6 --aim 230 --zoom 95

@@ -10,6 +10,7 @@ facade -1700 1500 1700 1500
 window -1700 -450 180
 sash -1700 550 90
 door 0 -2100
+doorway -1700 -1200 300
 
 # Extended furniture sets
 furniture wardrobe4 -1500 -2040

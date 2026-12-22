@@ -108,8 +108,8 @@ bool Menu::draw(Screen &screen, Options &live) {
         if (maps) {
             c.label("CHOOSE A MAP", 95, 322 - offset, 19, c.accent);
             c.label("Test room with items and a cabinet.", 440, 384 - offset, 20, muted);
-            c.label("Press E at doors. Walk onto the stairs to reach the basement.", 440, 448 - offset, 20, muted);
-            c.label("Start over with new rooms, furniture and loot.", 440, 512 - offset, 20, muted);
+            c.label("Press E at doors. Walk onto the stairs to change floors.", 440, 448 - offset, 20, muted);
+            c.label("A new house: one or two floors, sometimes a basement.", 440, 512 - offset, 20, muted);
             c.label("Inspect every piece of furniture, floor and wood finish.", 440, 576 - offset, 20, muted);
             if (canResume)
                 c.label(TextFormat("Continue exploring your house (seed %u).", currentSeed), 440, 640 - offset, 20, muted);
@@ -163,7 +163,7 @@ bool Menu::draw(Screen &screen, Options &live) {
                     screen = selected ? Settings : Maps;
             }
         }
-        c.label("BUILD 0.4", 95, maps ? 680 : 660, 16, faint);
+        c.label("BUILD 0.5", 95, maps ? 680 : 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;

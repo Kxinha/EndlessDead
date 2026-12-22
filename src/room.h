@@ -30,12 +30,12 @@ struct Room : Simulation {
     void updateLights(int level);
     struct LightPixels {
         std::vector<Color> base, pixels;
-    } lightPixels[2];
+    } lightPixels[storeys];
     void closeDecor();
     void closeImage();
-    Texture2D flooring[2]{};
-    Texture2D painting[2]{}; // Paint of the walls per floor, 10 cm per texel (see shaders/solid.glsl).
-    Texture2D lighting[2]{}; // Light map per floor for both quality levels, 20 cm per texel.
+    Texture2D flooring[storeys]{};
+    Texture2D painting[storeys]{}; // Paint of the walls per floor, 10 cm per texel (see shaders/solid.glsl).
+    Texture2D lighting[storeys]{}; // Light map per floor for both quality levels, 20 cm per texel.
     RenderTexture2D image{}; // The 3D view, before shaders/post.glsl, with rich lighting.
     Texture2D makeFloor(Box region) const;
     void prompt(const Options &options, Font font) const;

@@ -71,12 +71,12 @@ int main() {
     nearWall(false);
     // The basement starts unexplored. A return restores exactly the old memory and refreshes shadows.
     Texture2D upstairs = close.memory.texture;
-    close.changeFloor({12, -4, 20, 4});
+    close.changeFloor(Cellar, {12, -4, 20, 4});
     assert(close.memory.texture.id != upstairs.id && !close.source);
     Image basement = LoadImageFromTexture(close.memory.texture);
     assert(GetImageColor(basement, 128, 128).r == 0);
     UnloadImage(basement);
-    close.changeFloor({-10, -8, 10, 8});
+    close.changeFloor(Street, {-10, -8, 10, 8});
     assert(close.memory.texture.id == upstairs.id && !close.source);
     Image explored = LoadImageFromTexture(close.memory.texture);
     assert(GetImageColor(explored, 390, 256).r > 250);

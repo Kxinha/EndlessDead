@@ -910,11 +910,11 @@ float modelHeightOf(const Fixture &o, float height) {
     return kind > Steps && kind < Rail ? height * tops[kind] : height;
 }
 
-void drawBlock(Box b, float y0, float y1, unsigned color, Pass pass) {
+void drawBlock(Box b, float y0, float y1, unsigned color, Pass pass, bool solid) {
     Fixture o{b, y1, Opaque};
     Ground ring[4] = {{b.x, b.z}, {b.right, b.z}, {b.right, b.front}, {b.x, b.front}};
     float lo[4] = {y0, y0, y0, y0}, hi[4] = {y1, y1, y1, y1};
-    prism(ring, 4, lo, hi, {color}, {color}, {&o, true, pass});
+    prism(ring, 4, lo, hi, {color}, {color}, {&o, solid, pass});
 }
 void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     if (!o.piece)
@@ -956,19 +956,33 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
             block(o, 0, .46f, 1, .54f, sill, head, {0xa8c8d8}, {0xa8c8d8}, false);
             return;
         }
-        block(o, 0, 0, 1, 1, 0, sill, plaster, {0xe8e2d6, Stone});
+        block(o, 0, 0, 1, 1, 0, sill - .045f, plaster, {cap});
+        const Face stone{pass.stone, Stone};
+        // The ledge projects 4 cm into the room, behind the folds.
+        float thickness = o.turn ? o.box.right - o.box.x : o.box.front - o.box.z;
+        float lip = .04f / thickness;
+        // Omit the overhang when closed so it cannot peek around the fabric at oblique angles.
+        float edge = o.flags & Opaque ? 0.f : .02f / wide;
+        float extension = o.flags & Opaque ? 0.f : lip;
+        block(o, -edge, -extension, 1 + edge, 1 + extension, sill - .045f, sill, stone, stone, false);
         block(o, 0, 0, 1, 1, head, wallTop, plaster, {cap});
         const Face frame = trim;
         block(o, 0, .36f, post, .64f, sill, head, frame, frame, false);
         block(o, 1 - post, .36f, 1, .64f, sill, head, frame, frame, false);
         block(o, 0, .36f, 1, .64f, sill, sill + .05f, frame, frame, false);
         block(o, 0, .36f, 1, .64f, head - .05f, head, frame, frame, false);
-        if (wide > 1.f)
+        if (o.visual & sashWindow) {
+            float middle = (sill + head) * .5f;
+            block(o, post, .27f, 1 - post, .73f, middle - .045f, middle + .045f, frame, frame, false);
+            for (float u : {post, 1 - 1.5f * post})
+                block(o, u, .29f, u + post * .5f, .71f, sill + .05f, middle, frame, frame, false);
+            block(o, .5f - post, .2f, .5f + post, .8f, middle, middle + .035f, {brass, Metal}, {brass, Metal}, false);
+        } else if (wide > 1.f)
             block(o, .5f - post / 2, .4f, .5f + post / 2, .6f, sill, head, frame, frame, false);
         // Place the rail and the two fabric panels on the room side of the glass.
         bool positive = !(o.visual & (o.turn ? OutdoorX : OutdoorZ));
         bool front = o.turn ? !positive : positive;
-        float v = front ? 1.14f : -.14f;
+        float v = front ? 1.14f + lip : -.14f - lip;
         float overhang = std::min(.15f, .08f / wide);
         block(o, -overhang, v - .08f, 1 + overhang, v + .08f, head + .07f, head + .10f, trim, trim, false);
         if (cut > sill - .15f)

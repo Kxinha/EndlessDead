@@ -216,6 +216,16 @@ Texture2D Room::makeFloor(Box b) const {
 }
 void Room::prompt(const Options &options, Font font) const {
     ObjectId id = interaction();
+    if (int room = nearbySwitch()) {
+        float scale = canvasScale(options);
+        float x = GetScreenWidth() / scale / 2, y = GetScreenHeight() / scale - 187;
+        int *drag = nullptr;
+        Canvas c{font, {}, false, true, drag, 1, accentOf(options)};
+        DrawRectangleRec({x - 105, y, 210, 36}, Fade(BLACK, .9f));
+        c.centered(rooms[world.level].lamps[room].on ? "F   Turn light off" : "F   Turn light on",
+                   x, y + 7, 19, paper);
+        EndMode2D();
+    }
     if (!id && world.showroom) {
         const float x = player.x, z = player.z;
         float distance = 1.8f;

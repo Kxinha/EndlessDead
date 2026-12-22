@@ -33,7 +33,7 @@ door -50 -250
 door 450 -100
 # Windows
 window -500 -600 150
-window -50 -600 60
+sash -50 -600 60
 window 450 -600 180
 window -800 -450 120
 window -800 300 150

@@ -10,7 +10,7 @@ void Room::closeDecor() {
             UnloadTexture(*tex);
         *tex = {};
     }
-    vision.paint = vision.light = {};
+    vision.paint = vision.basicLight = vision.light = {};
 }
 void Room::closeImage() {
     if (image.id)
@@ -34,7 +34,7 @@ void main() {
 // Light of each spot of a floor, for the rich lighting option (shaders/common.glsl), as a colour up to 1.
 // Indoors a dim ambient, the daylight that comes through each window and falls off with distance and angle,
 // and the warm light of lamps (floor lamps and the lamps on nightstands); walls and tall furniture cast
-// their shadows (World::clearSight). Outdoors full daylight. The basement has no windows: a few bulbs.
+// their shadows (World::clearSight). Outdoors full daylight. Switched ceiling lighting is added separately.
 Image bakeLight(const World &world, int level) {
     constexpr float cell = .2f;
     const Box &r = world.levels[level];
@@ -49,7 +49,7 @@ Image bakeLight(const World &world, int level) {
         float power, reach, falloff;
         Vector3 colour;
     };
-    const Vector3 day{1, .97, .9}, lamp{1, .74, .46}, bulb{1, .86, .66};
+    const Vector3 day{1, .97, .9}, lamp{1, .74, .46};
     std::vector<Source> sources;
     world.visit(r, [&](ObjectId, const Fixture &o) {
         Ground m = o.center();
@@ -64,14 +64,6 @@ Image bakeLight(const World &world, int level) {
         } else if (o.piece == FloorLamp + 1 || o.piece == Nightstand + 1)
             sources.push_back({m.x, m.z, 0, 0, o.piece == FloorLamp + 1 ? .5f : .32f, 4, 1.1f, lamp});
     });
-    if (level == 1) // Bulbs on a 3 m grid, where nothing solid stands.
-        for (float z = r.z + 1.5f; z < r.front - .5f; z += 3)
-            for (float x = r.x + 1.5f; x < r.right - .5f; x += 3) {
-                bool free = true;
-                world.visit({x - .3f, z - .3f, x + .3f, z + .3f}, [&](ObjectId, const Fixture &o) { free = free && !(o.flags & Solid); });
-                if (free)
-                    sources.push_back({x, z, 0, 0, .5f, 5, 1.8f, bulb});
-            }
     const Vector3 ambient = level ? Vector3{.34f, .34f, .37f} : Vector3{.46f, .48f, .53f};
     auto *texels = static_cast<Color *>(map.data);
     for (int j = 0; j < h; j++)
@@ -109,17 +101,52 @@ void Room::loadLights() {
         return;
     for (int n = 0; n <= int(world.stairs[1] != 0); ++n) {
         Image map = bakeLight(world, n);
+        auto *base = static_cast<Color *>(map.data);
+        lightPixels[n].base.assign(base, base + map.width * map.height);
+        lightPixels[n].pixels.resize(map.width * map.height);
+        rooms[n].dirty = true;
         lighting[n] = LoadTextureFromImage(map);
         UnloadImage(map);
         SetTextureFilter(lighting[n], TEXTURE_FILTER_BILINEAR);
         SetTextureWrap(lighting[n], TEXTURE_WRAP_CLAMP);
     }
 }
+// Reuse the baked daylight and buffers. Only a switch or lighting setting change updates the texture.
+void Room::updateLights(int level) {
+    auto &floor = rooms[level];
+    floor.dirty = false;
+    auto map = lighting[level];
+    if (!map.id)
+        return;
+    const Box &b = world.levels[level];
+    auto &data = lightPixels[level];
+    for (int j = 0; j < map.height; ++j)
+        for (int i = 0; i < map.width; ++i) {
+            int index = j * map.width + i;
+            float x = b.x + (i + .5f) * .2f, z = b.z + (j + .5f) * .2f;
+            int room = floor.at(x, z);
+            Color base = vision.rich ? data.base[index] : WHITE;
+            if (room && floor.lamps[room].jamb) {
+                const auto &lamp = floor.lamps[room];
+                float dx = x - lamp.center.x, dz = z - lamp.center.z;
+                float intensity = lamp.on ? .52f + .48f / (1 + (dx * dx + dz * dz) * .18f) : 0;
+                if (!vision.rich)
+                    base = {175, 180, 190, 255};
+                auto channel = [&](int value, int extra) {
+                    return (unsigned char)std::min(255, value + int(extra * intensity));
+                };
+                base = {channel(base.r, 124), channel(base.g, 105), channel(base.b, 79), 255};
+                if (world.showroom && lamp.on && !vision.rich)
+                    base = WHITE;
+            }
+            data.pixels[index] = base;
+        }
+    UpdateTexture(map, data.pixels.data());
+}
 // Marks which faces of the masonry look outdoors: lawn, paving or no floor in front of them.
 void Room::loadDecor() {
     closeDecor();
-    if (vision.rich)
-        loadLights();
+    loadLights();
     if (!cutout.id)
         cutout = LoadShaderFromMemory(nullptr, cutoutShader);
     for (int n = 0; n <= int(world.stairs[1] != 0); ++n) {

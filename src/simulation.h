@@ -4,6 +4,7 @@
 #include "health.h"
 #include "motion.h"
 #include "route.h"
+#include "rooms.h"
 #include "skills.h"
 
 // A character at rest, with both feet on the ground. Aim in degrees.
@@ -26,6 +27,9 @@ inline Player standing(const Stats &stats, float x, float z, float aim) {
 // World and character without window, keyboard or drawing. The game and the tests use the same code.
 struct Simulation {
     World world;
+    Rooms rooms[2];
+    bool switching = false;
+    int nearbySwitch() const { return rooms[world.level].nearby(world, player.x, player.z); }
     Player player;
     Items items;
     Carrier carrier; // What the player does with them.
@@ -83,6 +87,9 @@ struct Simulation {
     }
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.
     void start(float x, float z, float aim) {
+        if (rooms[0].labels.empty() && world.house)
+            for (int i : {0, 1})
+                rooms[i].build(world, world.levels[i]);
         if (world.stairs[1])
             world.selectLevel(x >= world.levels[1].x);
         player = standing(Stats(player.stats), x, z, aim);
@@ -92,6 +99,15 @@ struct Simulation {
         climb();
     }
     void step(const Command &c) {
+        if (c.light && !switching) {
+            auto &floor = rooms[world.level];
+            if (int room = nearbySwitch()) {
+                auto &lamp = floor.lamps[room];
+                lamp.on = !lamp.on;
+                floor.dirty = true;
+            }
+        }
+        switching = c.light;
         if (c.action == PickUp && !pressing) {
             ObjectId target = interaction();
             usingFixture = target != 0;

@@ -5,6 +5,22 @@
 struct Rooms {
     int x0 = 0, z0 = 0, width = 0, depth = 0;
     std::vector<int> labels;
+    struct Lamp {
+        Ground center{}, plate{};
+        ObjectId jamb = 0;
+        int side = 0, priority = 0;
+        bool on = false;
+    };
+    std::vector<Lamp> lamps;
+    bool dirty = true;
+    int nearby(const World &world, float x, float z) const {
+        int room = at(x, z);
+        if (!room)
+            return 0;
+        const auto &s = lamps[room];
+        return s.jamb && hypotf(s.plate.x - x, s.plate.z - z) <= 1.4f &&
+               world.clearReach(x, z, s.plate.x, s.plate.z, s.jamb) ? room : 0;
+    }
     int at(float x, float z) const {
         int i = int(floorf(x * 2)) - x0, j = int(floorf(z * 2)) - z0;
         return i >= 0 && i < width && j >= 0 && j < depth ? labels[j * width + i] : 0;
@@ -20,27 +36,32 @@ struct Rooms {
         z0 = lroundf(bounds.z * 2);
         width = lroundf(bounds.right * 2) - x0;
         depth = lroundf(bounds.front * 2) - z0;
+        lamps.clear();
+        dirty = true;
         labels.assign(width * depth, 0);
         if (labels.empty())
             return;
         std::vector<unsigned char> edges(labels.size());
-        world.visit(bounds, [&](ObjectId, const Fixture &o) {
-            if (o.piece < Wall + 1 || o.piece > Pane + 1)
+        auto boundary = [&](Box b, bool turned) {
+            int line = lroundf(turned ? b.x + b.right : b.z + b.front) - (turned ? x0 : z0);
+            if (line < 0 || line > (turned ? width : depth))
                 return;
-            const auto &b = o.box;
-            auto c = o.center();
-            int line = lroundf((o.turn ? c.x : c.z) * 2) - (o.turn ? x0 : z0);
-            if (line < 0 || line > (o.turn ? width : depth))
-                return;
-            int start = lroundf((o.turn ? b.z : b.x) * 2) - (o.turn ? z0 : x0);
-            int end = lroundf((o.turn ? b.front : b.right) * 2) - (o.turn ? z0 : x0);
-            for (int k = std::max(0, start); k < std::min(end, o.turn ? depth : width); ++k) {
-                int n = o.turn ? k * width + line : line * width + k;
+            int start = lroundf((turned ? b.z : b.x) * 2) - (turned ? z0 : x0);
+            int end = lroundf((turned ? b.front : b.right) * 2) - (turned ? z0 : x0);
+            for (int k = std::max(0, start); k < std::min(end, turned ? depth : width); ++k) {
+                int n = turned ? k * width + line : line * width + k;
                 if (line > 0)
-                    edges[n - (o.turn ? 1 : width)] |= o.turn ? 2 : 8;
-                if (line < (o.turn ? width : depth))
-                    edges[n] |= o.turn ? 1 : 4;
+                    edges[n - (turned ? 1 : width)] |= turned ? 2 : 8;
+                if (line < (turned ? width : depth))
+                    edges[n] |= turned ? 1 : 4;
             }
+        };
+        for (Box b : world.passages)
+            if (bounds.overlaps(b))
+                boundary(b, b.front - b.z > b.right - b.x);
+        world.visit(bounds, [&](ObjectId, const Fixture &o) {
+            if (o.piece >= Wall + 1 && o.piece <= Pane + 1)
+                boundary(o.box, o.turn);
         });
         for (int j = 0; j < depth; ++j)
             for (int i = 0; i < width; ++i)
@@ -76,5 +97,64 @@ struct Rooms {
                 for (int n : queue)
                     labels[n] = 0;
         }
+        lamps.resize(next + 1);
+        std::vector<int> count(next + 1);
+        for (int i = 0; i < width * depth; ++i) {
+            int room = labels[i];
+            if (room) {
+                ++count[room];
+                lamps[room].center.x += (x0 + i % width + .5f) * .5f;
+                lamps[room].center.z += (z0 + i / width + .5f) * .5f;
+            }
+        }
+        for (int i = 1; i <= next; ++i)
+            if (count[i]) {
+                lamps[i].center.x /= count[i];
+                lamps[i].center.z /= count[i];
+                lamps[i].on = world.showroom;
+            }
+        // Each side of a jamb can serve the room facing it. Prefer the main entrance.
+        world.visit(bounds, [&](ObjectId id, const Fixture &o) {
+            if (o.piece != Jamb + 1)
+                return;
+            Ground c = o.center();
+            for (int side : {-1, 1}) {
+                int room = at(c.x + (o.turn ? side * .26f : 0), c.z + (o.turn ? 0 : side * .26f));
+                if (!room)
+                    continue;
+                auto &s = lamps[room];
+                // Prefer a strip of wall by the door handle. Short returns use the jamb itself.
+                float along = 0;
+                world.visit({c.x - .26f, c.z - .26f, c.x + .26f, c.z + .26f}, [&](ObjectId, const Fixture &wall) {
+                    if (!isWall(wall.piece) || wall.turn != o.turn)
+                        return;
+                    auto m = wall.center();
+                    if (fabsf(o.turn ? m.x - c.x : m.z - c.z) > .01f)
+                        return;
+                    float delta = (o.turn ? m.z - c.z : m.x - c.x) > 0 ? .22f : -.22f;
+                    auto near = wall.nearest(c.x + (o.turn ? 0 : delta), c.z + (o.turn ? delta : 0));
+                    if (fabsf((o.turn ? near.z - c.z : near.x - c.x) - delta) < .01f)
+                        along = delta;
+                });
+                float offset = ((o.turn ? o.box.right - o.box.x : o.box.front - o.box.z) * .5f + .035f) * side;
+                auto position = [&](float d) {
+                    return Ground{c.x + (o.turn ? offset : d), c.z + (o.turn ? d : offset)};
+                };
+                auto plate = position(along);
+                // Keep the plate clear of perpendicular walls and tall cabinets at tight corners.
+                Box space{plate.x - .09f, plate.z - .09f, plate.x + .09f, plate.z + .09f};
+                world.visit(space, [&](ObjectId, const Fixture &other) {
+                    if ((other.flags & Opaque) && !(isWall(other.piece) && other.turn == o.turn))
+                        along = 0;
+                });
+                int priority = ((o.visual & 3) == Facade + 1 ? 4 : 1) + (along > 0 ? 2 : along < 0 ? 1 : 0);
+                if (priority <= s.priority)
+                    continue;
+                s.plate = position(along);
+                s.priority = priority;
+                s.jamb = id;
+                s.side = side;
+            }
+        });
     }
 };

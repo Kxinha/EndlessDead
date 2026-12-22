@@ -212,6 +212,10 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Random House** gera um lote por partida. `--scene random:42` repete a semente 42. `Resume House` retoma a casa atual e mostra a semente. `generateHouse` monta a cena em centímetros e testa com `readScene`. A verificação de acesso em `House::reachable` considera portas abertas, raio do corpo com folga, passagens, patamares e alcance de cada recipiente.
 
+**Luzes de teto.** `Rooms::build` identifica os cômodos por andar, incluindo os vãos sem folha em `World::passages`. A placa fica junto a um batente de entrada, separada do recorte em `Room::frame`. `F` (comando `light` nas rotas) alterna a luz pelo lado interno, até 1,4 m, sem disputar E com portas e cortinas. `Room::updateLights` atualiza uma textura por andar apenas quando necessário, com buffers reaproveitados. Confira o alcance em `checkAccess` e os dois modos de iluminação em `tests/fotos.txt`.
+
+**Janelas.** `sash X Z [LARGURA]` cria a guilhotina (90 cm por padrão), com o bit `sashWindow` de `Fixture::visual` preservado ao marcar a fachada. `window` mantém o modelo original. Ambas usam `sillStone(world.style)` e a mesma regra de cortinas.
+
 **Cortinas.** Toda janela começa com cortinas abertas. A tecla E no lado de dentro alterna `Opaque` na própria `Pane`, preservando `Glass`, a colisão e o alcance. `World::replace` atualiza a máscara de visão. Confira tanto `clearSight` como `seesActor` nos dois sentidos e as fotos `cortina-*`. O mapa estático de luz rica não muda durante a interação.
 
 **Acabamentos.** Em `src/paints.h`, `houseTimber(world.style)` escolhe um par de tons naturais por casa. Use `Grain` para a madeira dos móveis e a guarnição escura para batentes e rodapés. Use `Porcelain` para louça lisa, `Mirror` para espelhos azuis e `Glaze` para os azulejos das paredes. O gerador verifica o acesso às cortinas e procura espaço livre para tapetes nos quartos e banheiros. Confira as fotos `interior-*` e os testes de acesso em `tests/simulation.cpp`.

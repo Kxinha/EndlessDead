@@ -259,7 +259,7 @@ void Vision::draw(Box cover) const {
     BeginBlendMode(BLEND_MULTIPLIED); // Light times the floor under it (shaders/floor.glsl).
     BeginShaderMode(shader);
     SetShaderValueTexture(shader, shadowLoc, shadow.texture);
-    SetShaderValueTexture(shader, lightLoc[0], rich > 0 && light.id ? light : white);
+    SetShaderValueTexture(shader, lightLoc[0], activeLight());
     DrawTexturePro(memory.texture, part, {cover.x, cover.z, cover.right - cover.x, cover.front - cover.z}, {}, 0,
                    WHITE);
     EndShaderMode();
@@ -287,7 +287,7 @@ void Vision::beginSolids(float opacity) const {
     // itself. Raylib never touches that unit, so it stays bound until the faces are drawn.
     const int unit = 5;
     rlActiveTextureSlot(unit);
-    rlEnableTexture(rich > 0 && light.id ? light.id : white.id);
+    rlEnableTexture(activeLight().id);
     rlActiveTextureSlot(0);
     SetShaderValue(solid, lightLoc[1], &unit, SHADER_UNIFORM_INT);
 }

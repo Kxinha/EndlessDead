@@ -199,3 +199,18 @@ showroom-lavadora --scene showroom --pos 11.3,-.6 --aim 180 --zoom 200
 showroom-lixeiras --scene showroom --pos 12,-13.4 --aim 180 --zoom 220
 showroom-banco --scene showroom --pos 9.1,-9.1 --aim 180 --zoom 235
 casa-carpete --scene random:42 --pos 5.5,-3.7 --aim 200 --zoom 144
+
+# Room switches and window treatments
+luz-apagada --scene house --route "start 3 5.3 180; 30 - 180" --zoom 125
+luz-acesa --scene house --route "start 3 5.3 180; 1 - 180 light; 29 - 180" --zoom 125
+luz-rica --scene house --route "start 3 5.3 180; 1 - 180 light; 29 - 180" --zoom 125 --option lighting=1
+guilhotina --scene house --pos -.5,-4.9 --aim 180 --zoom 209
+guilhotina-fechada --scene house --route "start -.5 -4.9 180; 1 - 180 pickup; 30 - 180" --zoom 209
+peitoril --scene house --pos 4.5,-4.6 --aim 180 --zoom 175
+interruptor --scene house --route "start 3 5.3 0; 1 - 0 light; 29 - 0" --zoom 200 --screen panels
+interruptor-quarto --scene house --route "start -2.8 -1.8 90; 1 - 90 light; 29 - 90" --zoom 180
+interruptor-banho --scene house --route "start -.5 -3.2 0; 1 - 0 light; 29 - 0" --zoom 195
+peitoril-quarto --scene house --pos -5.95,-5 --aim 180 --zoom 180
+mostruario-guilhotina --scene showroom --pos -15.7,5.5 --aim 270 --zoom 220
+mostruario-janela --scene showroom --pos -15.8,-4.6 --aim 270 --zoom 185
+luz-rica-apagada --scene house --route "start 3 5.3 180; 30 - 180" --zoom 125 --option lighting=1

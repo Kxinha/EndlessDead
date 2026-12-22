@@ -49,6 +49,8 @@ std::string Route::parse(const std::string &text) {
         while (in >> last) {
             bool known = last == "run";
             item.command.run = item.command.run || known;
+            if (last == "light")
+                item.command.light = known = true;
             if (last == "guard")
                 item.command.ready = known = true;
             for (int i = 1; i < Stances; i++)
@@ -90,6 +92,8 @@ std::string Route::write() const {
         }
         if (c.run)
             out += " run";
+        if (c.light)
+            out += " light";
         if (c.ready)
             out += " guard";
         if (c.stance)

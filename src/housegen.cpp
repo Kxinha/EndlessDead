@@ -1030,6 +1030,9 @@ struct House {
                 int a = side == North || side == South ? s.r.x0 : s.r.z0, b = side == North || side == South ? s.r.x1 : s.r.z1;
                 int width = s.use == Bath ? rng.pick({60, 80}) : s.use == LaundryRoom ? 80 : s.use == Kitchen ? rng.pick({100, 120, 150})
                             : s.use == Living ? rng.pick({150, 180, 240}) : rng.pick({120, 150, 180});
+                bool sash = rng.chance(35);
+                if (sash)
+                    width = std::clamp(width - 30, 60, 100);
                 int count = s.use == Living && b - a >= 550 ? 2 : 1;
                 for (int k = 0; k < count; k++) {
                     int lo = a + 60 + width / 2, hi = b - 60 - width / 2;
@@ -1044,10 +1047,10 @@ struct House {
                         continue;
                     int x, z;
                     wallPoint(s.r, side, at, x, z);
-                    ObjectId pane = addWindow(world, x, z, width);
+                    ObjectId pane = addWindow(world, x, z, width, sash);
                     if (!pane)
                         continue;
-                    openings.push_back("window " + num(x) + " " + num(z) + " " + num(width));
+                    openings.push_back((sash ? "sash " : "window ") + num(x) + " " + num(z) + " " + num(width));
                     s.openings.push_back({side, at, width, false, pane});
                 }
             }

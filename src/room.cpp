@@ -67,7 +67,7 @@ std::string Room::open(const std::string &scene) {
     visible.reserve(world.countObjects());
     items = std::move(things);
     carrier = {};
-    pressing = usingFixture = usePressed = false;
+    switching = lightPressed = pressing = usingFixture = usePressed = false;
     loadDecor();
     marked = 0;
     outlined[0] = outlined[1] = 0;
@@ -102,6 +102,8 @@ std::string Room::become(const Character &character) {
 }
 void Room::apply(const Options &o) {
     vision.setLook(o.bubble * .01f, o.explored * .01f);
+    if (vision.rich != o.lighting)
+        rooms[0].dirty = rooms[1].dirty = true;
     vision.setRich(o.lighting);
     if (!o.lighting)
         closeImage();
@@ -251,6 +253,8 @@ void Room::frame(float elapsed, const Options &options) {
         crouching = !crouching;
     if (sprint && moving)
         crouching = false;
+    if (hit(KEY_F))
+        lightPressed = true;
     if (hit(KEY_E))
         usePressed = true;
     int action = held(KEY_G) ? Waving : (held(KEY_E) || usePressed) ? PickUp : NoAction;
@@ -279,7 +283,8 @@ void Room::frame(float elapsed, const Options &options) {
             heldAim = (hypotf(dx, dz) > .08f ? atan2f(dx, dz) : p.angle) * 180 / pi;
             heldReach = hypotf(dx, dz);
         }
-        Command c{inputX, inputZ, heldAim, sprint, crouching ? Crouching : Standing, action, heldReach, ready};
+        Command c{inputX, inputZ, heldAim, sprint, crouching ? Crouching : Standing, action, heldReach, ready, lightPressed};
+        lightPressed = false;
         if (replay && !replay->next(c))
             replay = nullptr;
         if (record)
@@ -340,7 +345,9 @@ void Room::frame(float elapsed, const Options &options) {
               std::min(room.front, sight.front)};
     // Rich lighting: the view goes to a texture first, then through shaders/post.glsl to the screen.
     bool rich = options.lighting && vision.post.id;
-    vision.light = lighting[world.level];
+    if (rooms[world.level].dirty)
+        updateLights(world.level);
+    vision.basicLight = vision.light = lighting[world.level];
     if (rich) {
         int iw = int(w), ih = int(h);
         if (image.texture.width != iw || image.texture.height != ih) {
@@ -400,7 +407,7 @@ void Room::frame(float elapsed, const Options &options) {
         if (o.box.overlaps(room)) // Only the floor on show: the other one lies elsewhere on the grid.
             visible.push_back(id);
     });
-    const Pass pass{vision.memory.texture.id, eyes.x, eyes.z, houseTimber(world.style), curtainColor(world.style)};
+    const Pass pass{vision.memory.texture.id, eyes.x, eyes.z, houseTimber(world.style), curtainColor(world.style), sillStone(world.style)};
     vision.paint = painting[world.level];
     auto submit = [&](Fixture part) {
         bool fade = options.wallMode && part.open > 0;
@@ -416,11 +423,33 @@ void Room::frame(float elapsed, const Options &options) {
         if (part.piece == Pane + 1)
             layers.push_back({part, height, depth, true});
     };
+    const int nearSwitch = nearbySwitch();
     vision.beginSolids();
     for (auto id : visible) {
         const auto &o = world.get(id);
         if (world.showroom || seen.sees(world, id))
             world.remember(id);
+        if (o.piece == Jamb + 1 && (o.seen || (nearSwitch && rooms[world.level].lamps[nearSwitch].jamb == id))) {
+            Ground c = o.center();
+            const auto &floor = rooms[world.level];
+            for (int side : {-1, 1}) {
+                int r = floor.at(c.x + (o.turn ? side * .26f : 0), c.z + (o.turn ? 0 : side * .26f));
+                if (!r || floor.lamps[r].jamb != id || floor.lamps[r].side != side)
+                    continue;
+                // Separate from the cutaway geometry, so the plate stays at hand height.
+                const auto &lamp = floor.lamps[r];
+                if ((!o.seen && r != nearSwitch) || (currentRoom && currentRoom != r && side < 0))
+                    continue;
+                auto plate = [&](float w, float offset, float lo, float hi, unsigned color) {
+                    float px = lamp.plate.x + (o.turn ? offset : 0);
+                    float pz = lamp.plate.z + (o.turn ? 0 : offset);
+                    float dx = o.turn ? .012f : w, dz = o.turn ? w : .012f;
+                    drawBlock({px - dx, pz - dz, px + dx, pz + dz}, lo, hi, color, pass, false);
+                };
+                plate(.07f, 0, 1.05f, 1.24f, 0xf3efe5);
+                plate(.043f, .022f, 1.09f, 1.20f, lamp.on ? 0xffcf72 : 0x51565a);
+            }
+        }
         if (!o.seen)
             continue;
         if (isWall(o.piece)) {

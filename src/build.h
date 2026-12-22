@@ -380,14 +380,21 @@ inline bool addDoorway(World &world, int x, int z, int width) {
     }
     world.add(openingPiece(Jamb, a, turned, kind));
     world.add(openingPiece(Jamb, b, turned, kind));
+    world.passages.push_back(g);
     return true;
 }
+constexpr uint16_t sashWindow = 4; // Pane visual bit above the wall kind.
 // A fixed window starts with open curtains. Closing them adds Opaque without changing collision.
-inline ObjectId addWindow(World &world, int x, int z, int width = 0) {
+inline ObjectId addWindow(World &world, int x, int z, int width = 0, bool sash = false) {
     Kind kind;
     bool turned;
     Box g = cutWall(world, x, z, width > 0 ? width : catalog[Pane].width, kind, turned);
-    return g.right > g.x ? world.add(openingPiece(Pane, g, turned, kind)) : 0;
+    if (g.right <= g.x)
+        return 0;
+    auto pane = openingPiece(Pane, g, turned, kind);
+    if (sash)
+        pane.visual |= sashWindow;
+    return world.add(pane);
 }
 
 // The generator tests curtain access with the same selection rule used by the interaction prompt.

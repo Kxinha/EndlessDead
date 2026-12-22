@@ -11,6 +11,12 @@ inline constexpr unsigned carpetColors[] = {
 };
 inline constexpr unsigned carpetColor(unsigned style) { return carpetColors[(style >> 8) % 15]; }
 
+inline constexpr unsigned sillStones[] = {
+    0xe2dccc, 0xd1c3a8, 0xb5aa98, 0xbdbdb8, 0x969795,
+    0x858078, 0x71695e, 0x666c70, 0x505253, 0x383938
+};
+inline constexpr unsigned sillStone(unsigned style) { return sillStones[(style >> 16) % 10]; }
+
 struct Timber {
     unsigned body, trim;
     const char *name;

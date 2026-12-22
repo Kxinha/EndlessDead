@@ -20,8 +20,12 @@ struct Vision {
     Texture2D paint{}, unpainted{}; // Paint of the walls of the floor on show (Room::loadDecor), or none.
     int paintLoc = -1;
     // Rich lighting (Options::lighting): the light map of the floor on show (Room::loadDecor), and the pass over
-    // the whole image (shaders/post.glsl). Off, a white texel stands in for the map.
-    Texture2D light{}, white{};
+    // the whole image (shaders/post.glsl). Basic mode uses only room lights, defaulting to white.
+    Texture2D light{}, white{}, basicLight{};
+    Texture2D activeLight() const {
+        auto map = rich > 0 ? light : basicLight;
+        return map.id ? map : white;
+    }
     Shader post{};
     int lightLoc[2]{-1, -1}, richLoc[2]{-1, -1}, texelLoc = -1;
     float rich = 0;

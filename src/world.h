@@ -195,6 +195,7 @@ template <int Tiles = grid::chunkTiles> class Grid {
         uint8_t paint;
     };
     std::vector<PaintArea> paintAreas;
+    std::vector<Box> passages; // Open doorways still separate lighting zones.
     void selectLevel(int n) {
         level = n;
         limits = levels[n];

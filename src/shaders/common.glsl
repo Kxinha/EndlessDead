@@ -10,7 +10,7 @@ uniform float softness;
 uniform float remembered;
 uniform int passId;
 // Light of each spot of the floor (Room::loadDecor): daylight from the windows, lamps, a dim ambient indoors.
-// Plain white when the rich lighting option is off.
+// Basic mode uses the same map for room switches only.
 uniform sampler2D lightMap;
 uniform float rich; // 1 with the rich lighting option.
 vec3 tint(vec2 point) {

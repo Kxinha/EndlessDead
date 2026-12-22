@@ -8,7 +8,7 @@
 #include "vision.h"
 struct Room : Simulation {
     Player previous;
-    Rooms rooms[2];
+    bool lightPressed = false;
     WallCuts cuts;
     struct Layer {
         Fixture piece;
@@ -27,11 +27,15 @@ struct Room : Simulation {
     Vision vision;
     void loadDecor();
     void loadLights();
+    void updateLights(int level);
+    struct LightPixels {
+        std::vector<Color> base, pixels;
+    } lightPixels[2];
     void closeDecor();
     void closeImage();
     Texture2D flooring[2]{};
     Texture2D painting[2]{}; // Paint of the walls per floor, 10 cm per texel (see shaders/solid.glsl).
-    Texture2D lighting[2]{}; // Light map per floor for the rich lighting option, 20 cm per texel.
+    Texture2D lighting[2]{}; // Light map per floor for both quality levels, 20 cm per texel.
     RenderTexture2D image{}; // The 3D view, before shaders/post.glsl, with rich lighting.
     Texture2D makeFloor(Box region) const;
     void prompt(const Options &options, Font font) const;

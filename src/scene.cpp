@@ -124,7 +124,7 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 return fail("wall outside room");
             if (!addWall(world, kind, a, b, c, d, thick))
                 return fail("walls must be horizontal or vertical and clear of furniture");
-        } else if (word == "door" || word == "window" || word == "doorway") {
+        } else if (word == "door" || word == "window" || word == "sash" || word == "doorway") {
             int x, z, width = 0;
             if (!(in >> x >> z))
                 return fail("use " + word + (word == "door" ? " X Z" : " X Z [WIDTH]"));
@@ -135,6 +135,7 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             if (word == "doorway" && width && width < 60)
                 return fail("doorways are at least 60 cm wide");
             auto id = word == "door"     ? addDoor(world, x, z)
+                      : word == "sash" ? addWindow(world, x, z, width ? width : 90, true)
                       : word == "window" ? addWindow(world, x, z, width)
                                          : ObjectId(addDoorway(world, x, z, width ? width : 120));
             if (!id)

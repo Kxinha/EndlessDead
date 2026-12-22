@@ -34,6 +34,8 @@ static void checkAccess(Simulation &game, bool needStairs = true, const std::str
         if (fabsf(x - a) + fabsf(z - c) < .001f)
             queue.push_back(index);
     };
+    auto &floor = game.rooms[world.level];
+    std::vector<bool> switches(floor.lamps.size(), false);
     std::vector<ObjectId> doors, containers, curtains;
     world.visit(b, [&](ObjectId id, const Fixture &o) {
         if (o.piece == Door + 1)
@@ -52,6 +54,8 @@ static void checkAccess(Simulation &game, bool needStairs = true, const std::str
         auto &c = game.carrier;
         c.x = game.player.x = b.x + i * .1f;
         c.z = game.player.z = b.z + j * .1f;
+        if (int room = game.nearbySwitch())
+            switches[room] = true;
         stairs |= world.stairs[world.level] &&
                   flightDepth(world.get(world.stairs[world.level]), game.player.x, game.player.z) >= 0;
         if (!curtains.empty()) {
@@ -68,6 +72,13 @@ static void checkAccess(Simulation &game, bool needStairs = true, const std::str
         tryStep(i, j - 1);
         tryStep(i, j + 1);
     }
+    for (int room : floor.labels)
+        if (room && !switches[room]) {
+            auto &lamp = floor.lamps[room];
+            fprintf(stderr, "%s: switch unreachable in room %d center %.2f %.2f switch %.2f %.2f\n",
+                    scene.c_str(), room, lamp.center.x, lamp.center.z, lamp.plate.x, lamp.plate.z);
+            assert(false);
+        }
     for (auto id : curtains)
         fprintf(stderr, "%s: curtains out of reach at %.2f %.2f\n", scene.c_str(),
                 world.get(id).center().x, world.get(id).center().z);
@@ -137,6 +148,28 @@ static void house() {
     game.start(entry.x, entry.z, entry.aim);
     assert(game.check().empty() && game.items.check().empty());
     checkRugs(world);
+    // The front switch toggles once per press without operating the door or neighbouring rooms.
+    game.start(3, 5.3f, 0);
+    int living = game.nearbySwitch();
+    assert(living && !game.rooms[0].lamps[living].on);
+    Command toggle;
+    toggle.light = true;
+    game.step(toggle);
+    game.step(toggle);
+    for (int i = 1; i < int(game.rooms[0].lamps.size()); ++i)
+        assert(game.rooms[0].lamps[i].on == (i == living));
+    assert(!world.clearSight(3, 5, 3, 7));
+    game.step({});
+    game.step(toggle);
+    assert(!game.rooms[0].lamps[living].on);
+    game.step({});
+    game.start(-.5f, -4.8f, 180);
+    auto sash = game.interaction();
+    assert(sash && world.get(sash).piece == Pane + 1 && (world.get(sash).visual & sashWindow));
+    assert(world.clearSight(-.5f, -4.8f, -.5f, -7));
+    game.interact(sash);
+    assert(!world.clearSight(-.5f, -4.8f, -.5f, -7));
+    game.interact(sash);
     // Bedroom door in the wall at x = -2, kitchen window in the facade at z = -6.
     assert(!world.clearSight(-1.2f, -1.8f, -2.8f, -1.8f));
     assert(world.clearSight(4.5f, -5, 4.5f, -7) && !world.clearReach(4.5f, -5, 4.5f, -7));
@@ -203,7 +236,8 @@ static void house() {
 // every container, both floors and the stairs can be reached.
 static void randomHouses() {
     bool curtains[5]{}, finishesSeen[5]{}, roundBin = false, squareBin = false;
-    int carpeted = 0, loadedWashers = 0;
+    int carpeted = 0, loadedWashers = 0, mixedWindows = 0;
+    bool stoneSeen[10]{};
     int basements = 0, rooms = 0, tables = 0;
     for (unsigned seed = 1; seed <= 80; ++seed) {
         std::string text = generateHouse(seed);
@@ -222,6 +256,10 @@ static void randomHouses() {
             if (curtainColor(game.world.style) == curtainColors[i])
                 curtains[i] = true;
         carpeted += text.find(" fitted_carpet\n") != std::string::npos;
+        mixedWindows += text.find("\nsash ") != std::string::npos && text.find("\nwindow ") != std::string::npos;
+        for (int i = 0; i < 10; ++i)
+            if (sillStone(game.world.style) == sillStones[i])
+                stoneSeen[i] = true;
         int finish = -1;
         for (auto bounds : game.world.levels)
             game.world.visit(bounds, [&](ObjectId id, const Fixture &o) {
@@ -252,6 +290,9 @@ static void randomHouses() {
             rooms++;
     }
     assert(carpeted > 20 && loadedWashers > 0);
+    assert(mixedWindows > 0);
+    for (bool seen : stoneSeen)
+        assert(seen);
     assert(roundBin && squareBin);
     for (bool seen : finishesSeen)
         assert(seen);
@@ -379,6 +420,9 @@ int main() {
     assert(route.parse("1s w 0 crouch wave guard").empty() && route.legs.back().command.ready &&
            route.legs.back().command.stance == Crouching);
     assert(route.legs.back().command.action == Waving);
+    assert(route.parse("1 - 0 light").empty());
+    Route replay;
+    assert(replay.parse(route.write()).empty() && replay.legs.back().command.light);
     for (auto bad : {"abc", "1s", "1s q 0", "1s w 0 jump", "-1s w 0", "start 1", "start 1 2 3 extra", "0.001s w 90", "1000000s - 0; 1 - 0"})
         assert(!Route().parse(bad).empty());
     // Every seed, in every scene, keeps the rules and repeats exactly, also after being saved.

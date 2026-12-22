@@ -15,7 +15,7 @@ int setOf(int kind) {
     if (applianceFinish(kind))
         return 2;
     switch (kind) {
-    case Sink: case Counter: case Island: case UpperSink: case UpperCounter: return 1;
+    case Sink: case Counter: case Island: case UpperSink: case UpperCounter: case CounterCorner: case UpperCorner: return 1;
     case Chair: case Stool: return 3;
     case Tub: case Toilet: return 4;
     }

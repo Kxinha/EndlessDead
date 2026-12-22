@@ -68,6 +68,9 @@ enum Kind : uint8_t {
     BathCounter,
     Pedestal,
     SquareBin,
+    Shower,
+    CounterCorner,
+    UpperCorner,
     Rail,
     Arch,
     KindCount
@@ -164,6 +167,9 @@ constexpr Piece catalog[KindCount] = {
     {"bath_counter", 90, 50, 85, low, false, 0xf0f0ec, "Bathroom cabinet", 60, 40},
     {"pedestal_sink", 60, 50, 85, low, false, 0xf0f0ec},
     {"square_bin", 30, 30, 50, low, false, 0x5a6266, "Trash bin", 22, 28},
+    {"shower", 90, 90, 210, Solid | Cutaway, false, 0xfafaf8},
+    {"counter_corner", 60, 60, 90, low, false, 0xa88a68},
+    {"corner_upper", 60, 60, 215, high, false, 0xa88a68},
     {"railing", 10, 100, 100, low, false, 0x5a4636},
     // The lintel over a doorway without a leaf (addDoorway). The body walks under it, so it is not solid.
     {"archway", 100, grid::innerCm, ceilingCm, Cutaway, false, 0xe8e2d6},

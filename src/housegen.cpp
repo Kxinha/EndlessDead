@@ -699,6 +699,8 @@ struct House {
         // A side window beyond the wall and curtain must not suppress a wall cabinet.
         const bool window = atWindow(room, r, room.use == Kitchen ? 20 : 40);
         if (room.use == Kitchen && !window) {
+            if (kind == CounterCorner)
+                kind = UpperCorner;
             if (kind == Counter)
                 kind = UpperCounter;
             if (kind == Sink)
@@ -708,8 +710,9 @@ struct House {
         if (window && (p.height > 150 || kind == Basin || kind == DoubleBasin)) // Mirrors rise above the base.
             return 0;
         Rect sides = r;
-        if (kind == Toilet) {
-            int dx = turn & 1 ? 0 : 30, dz = turn & 1 ? 30 : 0;
+        int margin = kind == Toilet ? 30 : (kind == Couch || kind == Couch2 || kind == Couch4) ? 60 : 0;
+        if (margin) {
+            int dx = turn & 1 ? 0 : margin, dz = turn & 1 ? margin : 0;
             sides = {r.x0 - dx, r.z0 - dz, r.x1 + dx, r.z1 + dz};
             if (!holds(k, sides, false) || any(here().bodies, sides))
                 return 0;
@@ -719,7 +722,7 @@ struct House {
         if (!id)
             return 0;
         here().bodies.push_back(r);
-        if (kind == Toilet)
+        if (margin)
             here().clear.push_back(sides);
         if (clearance)
             here().clear.push_back(zone);
@@ -1167,8 +1170,12 @@ struct House {
             done = best(UpperBasin, room, 60, wall(60, 1, 60));
         if (!done && !best(Basin, room, 60, wall(60, 1, 60)))
             best(Pedestal, room, 60, wall(60, 1, 60));
-        if (room.use == Bath && area >= 6.5f && rng.chance(50))
-            best(BathCounter, room, 60, wall(90, 1, 60));
+        if (area >= 8)
+            best(Shower, room, 70, wall(90, 3, 80));
+        if (area >= 5)
+            for (int i = 0; i < (area >= 8 ? 2 : 1); ++i)
+                if (!best(BathCounter, room, 60, wall(90, 1, 60)))
+                    break;
         if (rng.chance(50))
             corner(Laundry, room, 0);
         if (rng.chance(40))
@@ -1340,9 +1347,18 @@ struct House {
                        run(room, m.f, low ? a + 120 : a, low ? b : b - 120, first);
                 if (!near)
                     std::reverse(second.begin(), second.end());
+                // Leave sub-module slack at the exposed end, never next to the corner.
+                int spare = d - c - oven.width - fridge.width;
+                if (near && spare > 0 && spare < 40)
+                    d -= spare;
                 done = done && run(room, n->f, c, d, second);
-                if (done) // Nothing can be retrieved from the recess between the two runs.
-                    here().clear.push_back(m.f.map(low ? a : b - 60, 0, low ? a + 60 : b, 60));
+                if (done) {
+                    // Local back-left is the intersection of the two walls.
+                    bool north = m.f.side == North || n->f.side == North;
+                    bool west = m.f.side == West || n->f.side == West;
+                    int turn = north ? (west ? 0 : 1) : (west ? 3 : 2);
+                    done = put(CounterCorner, room, m.f, low ? a : b - 60, 0, turn - m.f.turn(), 0);
+                }
             }
             if (done && keep(mark))
                 return true;

@@ -424,7 +424,7 @@ void Room::frame(float elapsed, const Options &options) {
             layers.push_back({part, height, depth, false});
         else
             drawFixture(part, height, false, pass);
-        if (part.piece == Pane + 1)
+        if (part.piece == Pane + 1 || part.piece == Shower + 1)
             layers.push_back({part, height, depth, true});
     };
     const int nearSwitch = nearbySwitch();

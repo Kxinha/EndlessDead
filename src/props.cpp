@@ -79,7 +79,7 @@ const Palette *paletteOf(int kind) {
     case Wardrobe4: case Wardrobe6: kind = Wardrobe; break;
     case Couch2: case Couch4: kind = Couch; break;
     case UpperSink: kind = Sink; break;
-    case UpperCounter: kind = Counter; break;
+    case CounterCorner: case UpperCorner: case UpperCounter: kind = Counter; break;
     case DoubleBasin: case BathCounter: case UpperBasin: kind = Basin; break;
     case Shelves: kind = Shelf; break;
     case OvalCoffee: kind = Coffee; break;
@@ -577,6 +577,19 @@ void model(Builder &b, int kind) {
             b.box(x, D, x + 3, D + 1, 81, 84, x == 32 ? 0x81cc91 : steel, Metal);
         b.box(0, 0, W, D, 89, 90, Main, Metal);
         break;
+    case UpperCorner:
+        // Two shallow returns share the same back corner.
+        b.box(0, 0, W, 32, 142, 215, Main, Grain);
+        b.box(0, 32, 32, D, 142, 215, Main, Grain);
+        b.fronts(34, W, 34, 142, 215, 1, 1, Main, false);
+        b.box(32, 32, 34, D, 142, 215, Main, Grain);
+        b.box(34, 38, 36, 40, 148, 163, Handle, Metal);
+        [[fallthrough]];
+    case CounterCorner:
+        b.box(2, 2, W, D, 0, 10, dark);
+        b.box(0, 0, W, D, 10, 86, Main, Grain);
+        b.box(0, 0, W, D, 86, 90, Third, Stone);
+        break;
     case UpperCounter:
     case UpperSink:
     case UpperBasin: {
@@ -640,6 +653,28 @@ void model(Builder &b, int kind) {
             }
         b.box(0, 0, W, 4, 90, 100, Main, Metal);
         break;
+    case Shower: {
+        b.box(0, 0, W, D, 0, 7, Main, Porcelain);
+        b.round(39, 39, 51, 51, 7, 7.5f, steel, Metal);
+        for (int x : {1, 86}) {
+            b.box(x, 1, x + 3, D - 1, 7, 12, Main, Porcelain);
+            b.box(x, 1, x + 3, D - 1, 207, 210, steel, Metal);
+            for (int z : {1, 86})
+                b.box(x, z, x + 3, z + 3, 12, 207, steel, Metal);
+        }
+        for (int z : {1, 86}) {
+            b.box(4, z, 86, z + 3, 7, 12, Main, Porcelain);
+            b.box(4, z, 86, z + 3, 207, 210, steel, Metal);
+        }
+        b.box(44, 86, 46, 89, 12, 207, steel, Metal);
+        b.box(49, 89, 51, 93, 95, 119, steel, Metal);
+        b.round(43, 5, 47, 9, 98, 201, steel, Metal);
+        b.box(35, 4, 55, 12, 98, 104, steel, Metal);
+        b.box(43, 7, 47, 40, 197, 201, steel, Metal);
+        b.round(33, 28, 57, 52, 194, 197, steel, Metal);
+        b.round(34, 29, 56, 51, 193, 194, dark, Metal);
+        break;
+    }
     case Tub: {
         b.box(2, 2, W - 2, D - 2, 0, 6, 0xbac6cc, Porcelain);
         b.box(7, 7, W - 7, D - 7, 16, 17, 0xd9e4e8, Porcelain);
@@ -988,6 +1023,13 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         if (cut > sill - .15f)
             curtains(o, light, cut, wide, overhang, v, sill - .15f, head + .07f);
         return;
+    }
+    if (glass && kind == Shower && cut > .12f) {
+        Face pane{0xa8c8d8};
+        for (float t : {.025f, .97f}) {
+            block(o, t, .04f, t + .005f, .96f, .12f, 2.07f, pane, pane, false);
+            block(o, .04f, t, .96f, t + .005f, .12f, 2.07f, pane, pane, false);
+        }
     }
     if (glass)
         return;

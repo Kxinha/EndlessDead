@@ -225,3 +225,6 @@ casa-suite --scene random:42 --pos 16,3.6 --aim 230 --zoom 95
 casa-bancadas --scene random:42 --pos -3.5,-2.6 --aim 215 --zoom 118
 casa-lavabo --scene random:42 --pos 1.65,2.4 --aim 190 --zoom 135
 casa-roupeiro --scene random:42 --pos 17.3,-2.4 --aim 215 --zoom 105
+casa-box --scene random:5 --pos 18.5,-2.7 --aim 230 --zoom 132
+casa-sofa --scene random:42 --pos -3.9,4.4 --aim 190 --zoom 102
+mostruario-box --scene showroom --pos 13.5,-7.2 --aim 120 --zoom 190

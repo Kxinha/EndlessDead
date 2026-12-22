@@ -104,7 +104,10 @@ furniture coffee_table -1220 -190
 furniture side_table -1500 140
 furniture plant -1220 140
 furniture sideboard -1500 430
+furniture counter_corner 1140 -2090
+furniture corner_upper 1220 -2090
 # Bathroom and laundry
+furniture shower 1410 -850
 furniture double_basin 870 -850
 furniture bath_counter 1140 -850
 furniture pedestal_sink 1280 -850

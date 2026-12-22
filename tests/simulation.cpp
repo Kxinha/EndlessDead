@@ -262,12 +262,29 @@ static void checkFurnishing(const World &world) {
                 assert(other == id || v.piece != Pane + 1 || v.turn != o.turn);
             });
         }
-        if (k == Toilet) {
-            assert(room.sink);
-            float dx = o.turn & 1 ? -.001f : .299f, dz = o.turn & 1 ? .299f : -.001f;
+        if (k == Shower)
+            assert(room.sink && (o.flags & Solid) && !(o.flags & Opaque));
+        if (k == Toilet || k == Couch || k == Couch2 || k == Couch4) {
+            if (k == Toilet)
+                assert(room.sink);
+            float margin = k == Toilet ? .299f : .599f;
+            float dx = o.turn & 1 ? -.001f : margin, dz = o.turn & 1 ? margin : -.001f;
             world.visit({b.x - dx, b.z - dz, b.right + dx, b.front + dz}, [&](ObjectId other, const Fixture &v) {
                 assert(other == id || !(v.flags & Solid));
             });
+        }
+        if (k == CounterCorner || k == UpperCorner) {
+            // Both runs must meet the filler, even if an appliance starts a run.
+            bool alongX = false, alongZ = false;
+            world.visit({b.x - .001f, b.z - .001f, b.right + .001f, b.front + .001f}, [&](ObjectId, const Fixture &v) {
+                int type = v.piece - 1;
+                if (type != Counter && type != UpperCounter && type != Stove && type != Stove6 &&
+                    type != Fridge && type != DoubleFridge && type != Dishwasher && type != Sink && type != UpperSink)
+                    return;
+                alongX |= v.box.z < b.front - .01f && v.box.front > b.z + .01f;
+                alongZ |= v.box.x < b.right - .01f && v.box.right > b.x + .01f;
+            });
+            assert(alongX && alongZ);
         }
         bool kitchen = k == Counter || k == UpperCounter || k == UpperSink || (k == Sink && room.stove);
         if (kitchen || k == Basin || k == DoubleBasin || k == UpperBasin) {

@@ -200,7 +200,9 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 
 **Catálogo de móveis.** A ala junto à porta do Showroom reúne `wardrobe4`, `wardrobe6`, `shelves`, `sofa2`, `sofa4`, `oval_coffee`, `square_side`, `fridge2`, `stove6` e `dishwasher`. Os conjuntos `sink_upper`, `counter_upper` e `basin_upper` incluem a base e o aéreo em uma peça alta. Coloque-os junto a paredes sem janelas. A geração de casas ainda usa as bases simples. A cor das cortinas vem de `curtainColor(world.style)` para todas as janelas. Em `src/decor.cpp`, `parquet` usa a foto de `walnut` em outra escala e tom, e `slate` clareia só os tons claros no carregamento.
 
-**Banheiro e saque.** O Showroom inclui `double_basin` e `bath_counter` com armazenamento, `pedestal_sink` sem armário e a lavadora `washer`. A lixeira `bin` e os fornos `stove` e `stove6` usam as capacidades de `catalog` e as tabelas de `fill` em `housegen.cpp`. Confira as transferências em `tests/items.cpp`.
+**Eletrodomésticos e lixeiras.** Mantenha o grupo de `applianceFinish` em `src/build.h` compartilhado entre a escolha de estilo em `scene.cpp` e a renderização em `props.cpp`. Os cinco tons vêm de `applianceColors` em `paints.h`. Os dois formatos de lixeira têm a mesma área e capacidade.
+
+**Banheiro e saque.** O Showroom inclui `double_basin` e `bath_counter` com armazenamento, `pedestal_sink` sem armário e a lavadora `washer`. As lixeiras `bin` e `square_bin` e os fornos `stove` e `stove6` usam as capacidades de `catalog` e as tabelas de `fill` em `housegen.cpp`. Confira as transferências em `tests/items.cpp`.
 
 **Showroom** (`--scene showroom`). Mantenha `assets/showroom.txt` em dia ao incluir móveis, pisos ou madeiras. `showroom X Z` coloca a escala de cinza de 8 × 8 m, mostra o cenário inteiro e habilita a legenda. Só nessa cena, `wood N` após um móvel escolhe a amostra de madeira de 1 a 8 no byte alto de `visual`. As casas usam uma paleta por cena. Confira `showroom()` em `tests/simulation.cpp` e as fotos `showroom-*`.
 

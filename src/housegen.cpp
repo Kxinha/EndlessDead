@@ -212,7 +212,7 @@ struct House {
         auto take = [&](const Loot *t, int n) { table = t, count = n; };
         switch (kind) {
         case Stove: case Stove6: take(oven, 2); break;
-        case Bin: take(trash, 2); break;
+        case Bin: case SquareBin: take(trash, 2); break;
         case Fridge: take(fridge, 3); break;
         case Counter: case Island: take(counter, 4); break;
         case Sink: use == LaundryRoom ? take(laundry, 2) : take(sink, 2); break;
@@ -514,6 +514,11 @@ struct House {
         if (rng.chance(30))
             tryWalls(FloorLamp, room, 0, Corner);
     }
+    // Same footprint and loot. Keep the layout random sequence unchanged.
+    Kind binModel() const {
+        Rng choice = rng;
+        return choice.chance(50) ? Bin : SquareBin;
+    }
     void bath(const Space &room) {
         Rect in = room.inner();
         if (std::max(in.w(), in.d()) >= 180)
@@ -525,7 +530,7 @@ struct House {
         if (rng.chance(50))
             tryWalls(Laundry, room, 0, Corner);
         if (rng.chance(30))
-            tryWalls(Bin, room, 0, Corner);
+            tryWalls(binModel(), room, 0, Corner);
     }
     void laundry(const Space &room) {
         tryWalls(Washer, room, 90, Corner);
@@ -611,7 +616,7 @@ struct House {
                 }
         } else if (rng.chance(40))
             table(room, room.inner(), true);
-        tryWalls(Bin, room, 0, Corner);
+        tryWalls(binModel(), room, 0, Corner);
     }
     // A table in the middle of an area with chairs on its long sides: 90 cm free at the ends (36 inches, as
     // dining room guides ask) and on the long sides the chairs and 80 cm to walk behind them, or 40 where the
@@ -1108,13 +1113,13 @@ struct House {
                 }
         // A few things in the back yard.
         for (int i = rng.range(1, 3, 1); i > 0; i--) {
-            Kind k = rng.chance(40) ? Crate : rng.chance(50) ? Bin : Fern;
+            Kind k = rng.chance(40) ? Crate : rng.chance(50) ? binModel() : Fern;
             int x = rng.range(lot.x0 + 100, lot.x1 - 200, 10), z = rng.range(lot.z0 + 130, home.z0 - 140, 10);
             if (z + catalog[k].depth > home.z0 - 90)
                 continue;
             if (ObjectId id = place(world, k, x, z)) {
                 line("furniture " + std::string(catalog[k].name) + " " + num(x) + " " + num(z));
-                if (k == Crate || k == Bin) {
+                if (k == Crate || k == Bin || k == SquareBin) {
                     placed.push_back({id, out->size() - 1, bodies.size(), clear.size(), true});
                     fill(k, Storage);
                 }

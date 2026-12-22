@@ -48,10 +48,6 @@ const Palette palettes[] = {
     {Desk, {CASES}, 8},
     {Chair, {{oak, oak}, {walnut, 0x6e2e34}, {ebony, 0x4a4a4e}, {whitePaint, light}, {pine, 0x5a7896},
              {0x9a3a30, 0x9a3a30}}, 6},
-    {Fridge, {{0xe8eaea, steel}, {0xb4b8ba, 0x8a8e90}, {0x2c2e30, steel}, {0xe6dcc4, 0xb8964a},
-              {0xb03a32, steel}, {0x9cc8b4, steel}}, 6},
-    {Stove, {{0xe8eaea}, {0xb4b8ba}, {0x2c2e30}, {0xe6dcc4}}, 4},
-    {Washer, {{0xe8eaea}, {0xb4b8ba}, {0x2c2e30}, {0xe6dcc4}}, 4},
     // Kitchen and bathroom cabinets: fronts, handle, worktop.
     {Sink, {{0xe8e6e0, steel, 0xd8d6d0}, {0x5a6a5a, brass, 0x2c2c2e}, {oak, steel, 0xd8d6d0}, {0x3e4c62, brass, 0xe4e2dc},
             {0x8c908e, steel, 0xa07850}, {walnut, steel, 0x2c2c2e}, {0xd8d0c0, brass, 0x8a8a86}}, 7},
@@ -65,7 +61,6 @@ const Palette palettes[] = {
     {Bench, {{oak, 0x5a5e60}, {pine, 0x3a4a5a}, {0x9a7a52, 0x6a2e2a}}, 3},
     {Rack, {{0x6a7072}, {0x2e3032}, {0x3a5a7a}, {0xa8aca8}}, 4},
     {Crate, {{0x9a7a52}, {0xb89a68}, {0x7a6040}}, 3},
-    {Boiler, {{0xe8e8e4}, {0xb8bcbc}}, 2},
     {Hedge, {{0x3f6a36}, {0x4a7a3a}, {0x35602e}}, 3},
     {Flowers, {{0x6a4a34, 0x5f7f45, 0xc84a4a}, {0x6a4a34, 0x5a7a40, 0xd8c070}, {0x8a8a86, 0x5f7f45, 0xb87ab8},
                {0x6a4a34, 0x4f7040, 0xe8e8e0}, {0xa86d52, 0x5f7f45, 0xe08a4a}}, 5},
@@ -76,7 +71,6 @@ const Palette palettes[] = {
     {SideTable, {{walnut, walnut}, {oak, oak}, {whitePaint, light}, {ebony, brass}, {light, light}}, 5},
     {Laundry, {{0xb8a078}, {0xa8a8a4}, {0xe8e4dc}, {0x5a7896}}, 4},
     {Dresser, {CASES}, 8},
-    {Bin, {{0x5a6266}, {0xb4b8ba}, {0x2e3032}, {0x4a6a4a}, {0xe8e8e4}}, 5},
     {ToolChest, {{0xa83a32, steel}, {0x2e4a7a, steel}, {0x2e3032, steel}}, 3},
 };
 #undef CASES
@@ -84,8 +78,6 @@ const Palette *paletteOf(int kind) {
     switch (kind) {
     case Wardrobe4: case Wardrobe6: kind = Wardrobe; break;
     case Couch2: case Couch4: kind = Couch; break;
-    case DoubleFridge: kind = Fridge; break;
-    case Stove6: case Dishwasher: kind = Stove; break;
     case UpperSink: kind = Sink; break;
     case UpperCounter: kind = Counter; break;
     case DoubleBasin: case BathCounter: case UpperBasin: kind = Basin; break;
@@ -573,7 +565,7 @@ void model(Builder &b, int kind) {
         b.box(18, D + 1, 27, D + 2, 111, 113, 0x78c2db);
         break;
     case Dishwasher:
-        b.box(0, 0, W, D - 3, 0, 89, dark, Metal);
+        b.box(0, 0, W, D - 3, 0, 89, Main, Metal);
         b.box(0, D - 3, W, D, 9, 75, Main, Metal);
         b.box(0, D - 3, W, D, 76, 89, Second, Metal);
         b.box(14, D, 46, D + 1, 66, 72, dark);
@@ -867,6 +859,14 @@ void model(Builder &b, int kind) {
         b.box(16, 6, 28, 6.4f, 92, 106, 0xc8b8a0, Glaze);
         b.box(W - 34, 12, W - 14, 26, 90, 97, 0x6a3a2a, Grain);
         break;
+    case SquareBin:
+        b.box(2, 2, W - 2, D - 2, 0, 3, dark, Metal);
+        b.box(1, 1, W - 1, D - 1, 3, 44, Main, Metal);
+        b.box(1, 1, W - 1, D - 1, 44, 45, dark, Metal);
+        b.box(0, 0, W, D, 45, 49, Main, Metal);
+        b.box(7, 3, W - 7, 6, 49, 50, steel, Metal);
+        b.box(9, D - 3, W - 9, D, 2, 5, steel, Metal);
+        break;
     case Bin:
         b.round(2, 2, 28, 28, 0, 46, Main, Metal);
         b.round(1, 1, 29, 29, 46, 50, shade(b.resolve(Main), .85f), Metal);
@@ -1087,7 +1087,9 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     }
     const Palette *palette = paletteOf(kind);
     Variant colors{p.color};
-    if (palette)
+    if (applianceFinish(kind))
+        colors = {applianceColors[(o.visual & 255) % 5], steel};
+    else if (palette)
         colors = palette->variants[(o.visual & 255) % palette->count];
     float realW = (o.turned() ? 2 * o.halfW : o.turn & 1 ? o.box.front - o.box.z : o.box.right - o.box.x) * 100;
     float realD = (o.turned() ? 2 * o.halfD : o.turn & 1 ? o.box.right - o.box.x : o.box.front - o.box.z) * 100;

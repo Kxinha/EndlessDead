@@ -67,9 +67,14 @@ enum Kind : uint8_t {
     DoubleBasin,
     BathCounter,
     Pedestal,
+    SquareBin,
     Rail,
     KindCount
 };
+constexpr bool applianceFinish(int kind) {
+    return kind == Fridge || kind == DoubleFridge || kind == Stove || kind == Stove6 ||
+           kind == Dishwasher || kind == Washer || kind == Boiler || kind == Bin || kind == SquareBin;
+}
 struct Piece {
     const char *name;              // Used by scene files.
     uint16_t width, depth, height; // Centimetres before rotation.
@@ -157,6 +162,7 @@ constexpr Piece catalog[KindCount] = {
     {"double_basin", 140, 50, 85, low, false, 0xf0f0ec, "Double vanity", 90, 45},
     {"bath_counter", 90, 50, 85, low, false, 0xf0f0ec, "Bathroom cabinet", 60, 40},
     {"pedestal_sink", 60, 50, 85, low, false, 0xf0f0ec},
+    {"square_bin", 30, 30, 50, low, false, 0x5a6266, "Trash bin", 22, 28},
     {"railing", 10, 100, 100, low, false, 0x5a4636},
 };
 // Optional alignment for editors: nearest multiple of step, also for negative values.

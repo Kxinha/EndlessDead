@@ -87,7 +87,9 @@ furniture sink 530 -1430
 furniture stove 820 -1430
 inside beans
 furniture counter 1070 -1430
-furniture bin 1370 -1430
+furniture bin 1220 -1430
+inside battery
+furniture square_bin 1280 -1430
 inside battery
 furniture dining_table 270 -1000
 furniture island 600 -1000

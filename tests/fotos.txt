@@ -196,3 +196,4 @@ showroom-xadrez --scene showroom --pos 7,2 --aim 180 --zoom 168
 showroom-pias --scene showroom --pos 11.4,-6.8 --aim 180 --zoom 143
 showroom-coluna --scene showroom --pos 12.5,-7.5 --aim 180 --zoom 230
 showroom-lavadora --scene showroom --pos 11.3,-.6 --aim 180 --zoom 200
+showroom-lixeiras --scene showroom --pos 12,-13.4 --aim 180 --zoom 220

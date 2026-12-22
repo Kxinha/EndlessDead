@@ -202,7 +202,7 @@ static void house() {
 // Random houses (src/housegen.cpp) load as they are, the same seed gives the same text, and from the start
 // every container, both floors and the stairs can be reached.
 static void randomHouses() {
-    bool curtains[5]{};
+    bool curtains[5]{}, finishesSeen[5]{}, roundBin = false, squareBin = false;
     int basements = 0, rooms = 0, tables = 0;
     for (unsigned seed = 1; seed <= 80; ++seed) {
         std::string text = generateHouse(seed);
@@ -220,6 +220,18 @@ static void randomHouses() {
         for (int i = 0; i < 5; ++i)
             if (curtainColor(game.world.style) == curtainColors[i])
                 curtains[i] = true;
+        int finish = -1;
+        for (auto bounds : game.world.levels)
+            game.world.visit(bounds, [&](ObjectId, const Fixture &o) {
+                roundBin |= o.piece == Bin + 1;
+                squareBin |= o.piece == SquareBin + 1;
+                if (!applianceFinish(o.piece - 1))
+                    return;
+                int tone = (o.visual & 255) % 5;
+                assert(finish == -1 || finish == tone);
+                finish = tone;
+                finishesSeen[tone] = true;
+            });
         checkRugs(game.world);
         tables += text.find("furniture coffee_table ") != std::string::npos;
         game.start(entry.x, entry.z, entry.aim);
@@ -235,6 +247,9 @@ static void randomHouses() {
         for (size_t at = 0; (at = text.find("\npaint ", at)) != std::string::npos; ++at)
             rooms++;
     }
+    assert(roundBin && squareBin);
+    for (bool seen : finishesSeen)
+        assert(seen);
     for (bool seen : curtains)
         assert(seen);
     assert(tables > 20);
@@ -255,7 +270,7 @@ static void showroom() {
     bool pieces[KindCount]{}, floors[SurfaceEnd]{}, wood[timberCount]{};
     for (auto bounds : w.levels)
         w.visit(bounds, [&](ObjectId id, const Fixture &o) {
-            if (o.piece == Bin + 1 || o.piece == Stove + 1 || o.piece == Stove6 + 1) {
+            if (o.piece == Bin + 1 || o.piece == SquareBin + 1 || o.piece == Stove + 1 || o.piece == Stove6 + 1) {
                 auto place = Place::furniture(id);
                 assert(Carrier::storage(w, place).litres > 0 && game.items.held(place) > 0);
             }

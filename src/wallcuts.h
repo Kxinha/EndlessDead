@@ -72,7 +72,10 @@ struct WallCuts {
         float pos = wall.turn ? cut.z - wall.box.z : cut.x - wall.box.x;
         auto near = wall.nearest(cut.x, cut.z);
         float radius = cut.reach + 2;
-        if (hypotf(near.x - cut.x, near.z - cut.z) > radius) {
+        // The camera ray only travels towards +X and +Z. A rear wall cannot cover
+        // the player, even when the endpoint of a short slice projects over the body.
+        bool behind = wall.turn ? wall.box.right <= cut.x : wall.box.front <= cut.z;
+        if (behind || hypotf(near.x - cut.x, near.z - cut.z) > radius) {
             emit(wall);
             return;
         }

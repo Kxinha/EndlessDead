@@ -19,7 +19,7 @@ static std::string sceneError(const std::string &text) {
     return readScene(text, world, start);
 }
 // Walkable grid of one floor. Check with the player radius, not just the tile centre. Every flight must be reached.
-static void checkAccess(Simulation &game, const std::string &scene = "house") {
+static void checkAccess(Simulation &game, const std::string &scene = "house", const HouseInfo *info = nullptr) {
     auto &world = game.world;
     Box b = world.limits;
     int width = lroundf((b.right - b.x) * 10), depth = lroundf((b.front - b.z) * 10);
@@ -74,10 +74,21 @@ static void checkAccess(Simulation &game, const std::string &scene = "house") {
         tryStep(i, j - 1);
         tryStep(i, j + 1);
     }
-    if (scene != "house" && scene != "showroom") {
+    if (info) {
         // Check the approach from the actual spawn with doors open and runtime collisions.
         for (int n : queue)
             visited[n] = 2;
+        for (const auto &way : info->ways) {
+            if (way.storey != world.level)
+                continue;
+            bool reached = false;
+            for (float dz : {-.15f, -.05f, .05f, .15f})
+                for (float dx : {-.15f, -.05f, .05f, .15f}) {
+                    int i = lroundf((way.x + dx - b.x) * 10), j = lroundf((way.z + dz - b.z) * 10);
+                    reached |= visited[j * width + i] == 2;
+                }
+            assert(reached);
+        }
         world.visit(b, [&](ObjectId, const Fixture &o) {
             int k = o.piece - 1;
             bool sofa = k == Couch || k == Couch2 || k == Couch4;
@@ -469,13 +480,13 @@ static void randomHouse(unsigned seed, int plan, int basement, HouseCount &all) 
     world.selectLevel(Street);
     game.start(entry.x, entry.z, entry.aim);
     assert(game.check().empty() && game.items.check().empty());
-    checkAccess(game, name);
+    checkAccess(game, name, &info);
     for (bool down : {true, false}) {
         if (!(down ? world.down : world.up)[Street])
             continue;
         const int other = down ? int(Cellar) : int(Upstairs);
         takeStairs(game, Street, down);
-        checkAccess(game, name);
+        checkAccess(game, name, &info);
         takeStairs(game, other, !down);
         (down ? all.basements : all.uppers)++;
     }

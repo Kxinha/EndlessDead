@@ -40,6 +40,10 @@ int main() {
             });
             assert(near(total, 16.15f) && down < 3 && (down > 0) == expected);
         };
+        // No isolated notches in the back wall near a joint.
+        cuts.step(0);
+        cuts.draw(id, plan.get(id), {}, 0, Bubble(.1f, 1.35f), 1, true,
+                  [](const Fixture &o) { assert(o.open == 0); });
         check(0, 0, true);
         check(.2f, 0, true);
         check(.1f, 20, false);

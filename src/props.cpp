@@ -956,8 +956,14 @@ void drawBlock(Box b, float y0, float y1, unsigned color, Pass pass, bool solid)
 }
 // The floor at the wall is inside an opaque cabinet. Light only the exposed band of
 // actual masonry from the aisle, preserving the room paint and world-space tile pattern.
-void drawBacksplash(const World &world, const Fixture &o, Pass pass) {
-    bool corner = o.piece == UpperCorner + 1;
+void drawWallBehind(const World &world, const Fixture &o, Pass pass) {
+    int k = o.piece - 1;
+    bool corner = k == UpperCorner || k == CounterCorner;
+    bool kitchen = corner || k == UpperCounter || k == UpperSink || k == Counter || k == Sink ||
+                   k == Stove || k == Stove6 || k == Dishwasher;
+    if (!kitchen && k != UpperBasin && k != Fridge && k != DoubleFridge && k != Wardrobe &&
+        k != Wardrobe4 && k != Wardrobe6 && k != Cabinet && k != Shelf && k != Shelves && k != Rack)
+        return;
     Ground aisle = corner ? cornerAisle(o) : toGround(o, .5f, 1.25f);
     auto face = [&](int turn) {
         if (turn != 0 && turn != 3)
@@ -984,16 +990,20 @@ void drawBacksplash(const World &world, const Fixture &o, Pass pass) {
             paint({catalog[Wall].color, Wallpaint});
             rlNormal3f(alongX ? 0 : 1, 0, alongX ? 1 : 0);
             rlTexCoord2f(aisle.x, aisle.z);
-            rlVertex3f(x, .90f, front);
-            rlVertex3f(right, .90f, z);
-            rlVertex3f(right, 1.42f, z);
-            rlVertex3f(x, 1.42f, front);
+            // The depth buffer hides the part behind a wall cabinet.
+            float bottom = kitchen ? .90f : o.rise;
+            rlVertex3f(x, bottom, front);
+            rlVertex3f(right, bottom, z);
+            rlVertex3f(right, wall.rise, z);
+            rlVertex3f(x, wall.rise, front);
             rlEnd();
         });
     };
-    face(o.turn);
-    if (corner)
-        face((o.turn + 3) & 3);
+    // At a wall joint the side of the unit shadows the adjacent wall too.
+    if (o.turn != 2 || corner)
+        face(0);
+    if (o.turn != 1 || corner)
+        face(3);
 }
 void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     if (!o.piece)

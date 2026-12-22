@@ -690,8 +690,18 @@ struct House {
         Rect r{x, z, x + (turn & 1 ? d : w), z + (turn & 1 ? w : d)};
         if (!holds(k, r, true) || any(here().clear, r))
             return 0;
-        if (room.use == Hall && !holds(k, frontZone(r, turn, 120), false)) // A hall keeps its 120 cm to walk.
-            return 0;
+        if (room.use == Hall)
+            clearance = std::max(clearance, 120); // Protect the aisle from later placements too.
+        if (kind == Shelf || kind == Shelves) {
+            // Leave a usable passage at either end, or fit the shelf flush to its neighbour.
+            for (int side : {turn + 1, turn + 3}) {
+                Rect end = frontZone(r, side, 60);
+                Rect joint = frontZone(r, side, 10);
+                if (holds(k, joint, false) && !any(here().bodies, joint) &&
+                    (!holds(k, end, false) || any(here().bodies, end)))
+                    return 0;
+            }
+        }
         Rect zone = frontZone(r, turn, clearance);
         if (clearance && (!holds(k, zone, false) || any(here().bodies, zone)))
             return 0;
@@ -724,6 +734,12 @@ struct House {
         here().bodies.push_back(r);
         if (margin)
             here().clear.push_back(sides);
+        if (kind == Shelf || kind == Shelves)
+            for (int side : {turn + 1, turn + 3}) {
+                Rect end = frontZone(r, side, 60);
+                if (holds(k, end, false) && !any(here().bodies, end))
+                    here().clear.push_back(end);
+            }
         if (clearance)
             here().clear.push_back(zone);
         std::string text = "furniture " + std::string(p.name) + " " + num(x) + " " + num(z) + " " + num(turn);
@@ -880,6 +896,19 @@ struct House {
                     if (!seen[g])
                         return false;
         }
+        // Every marked passage tile must contain a reachable standing point, including
+        // dead ends that are not on a route between two doors.
+        for (int j = 0; j < f.d; ++j)
+            for (int i = 0; i < f.w; ++i) {
+                if (f.wayAt(i, j) != Through)
+                    continue;
+                bool reached = false;
+                for (int z = 1; z < 5 && !reached; ++z)
+                    for (int x = 1; x < 5; ++x)
+                        reached |= seen[(j * 5 + z) * cols + i * 5 + x];
+                if (!reached)
+                    return false;
+            }
         for (const auto &room : f.spaces)
             for (const auto &o : room.openings) {
                 if (o.passage)
@@ -1192,6 +1221,8 @@ struct House {
                 }
                 if (joined)
                     return 0;
+                if (bath && placed.size() > first + 1 && world.get(placed.back().id).piece == BathCounter + 1)
+                    return -1;
                 return width < 80 ? -1 : 500 + edge(f, t, width) + std::max(0, 90 - doorGap(room, r));
             };
             if (best(kind, room, bath ? 60 : 90, rank, width))
@@ -1215,20 +1246,36 @@ struct House {
         middle(Toilet, room, 60);
         const float area = room.area();
         size_t vanity = placed.size();
-        bool done = false;
+        Kind sink = Basin;
         if (room.use == Powder)
-            done = rng.chance(60) && best(Pedestal, room, 60, wall(60, 1, 60));
+            sink = rng.chance(60) ? Pedestal : Basin;
         else if (area >= 8.5f && rng.chance(65))
-            done = best(DoubleBasin, room, 60, wall(140, 1, 60));
+            sink = DoubleBasin;
         else if (rng.chance(35))
-            done = best(UpperBasin, room, 60, wall(60, 1, 60));
-        if (!done && !best(Basin, room, 60, wall(60, 1, 60)))
+            sink = UpperBasin;
+        // Try both ends of a continuous vanity before committing to a stand-alone sink.
+        auto pair = [&](Kind bowl) {
+            const int w = catalog[bowl].width;
+            for (auto &s : spotsFor(room, w + 90, 50, wall(w + 90, 1, 60)))
+                for (int offset : {0, 90}) {
+                    if (!put(bowl, room, s.f, s.t + offset, 0, 0, 60))
+                        continue;
+                    if (put(BathCounter, room, s.f, s.t + (offset ? 0 : w), 0, 0, 60) && keep(vanity))
+                        return true;
+                    while (placed.size() > vanity)
+                        undo();
+                }
+            return false;
+        };
+        bool joined = area >= 5 && sink != Pedestal && (pair(sink) || (sink == DoubleBasin && pair(Basin)));
+        if (!joined && !best(sink, room, 60, wall(catalog[sink].width, 1, 60)) &&
+            (sink == Basin || !best(Basin, room, 60, wall(60, 1, 60))))
             best(Pedestal, room, 60, wall(60, 1, 60));
         size_t afterSink = placed.size();
         if (area >= 8)
             best(Shower, room, 70, wall(90, 3, 80));
         if (area >= 5 && afterSink > vanity)
-            for (int i = 0; i < (area >= 8 ? 2 : 1); ++i)
+            for (int i = joined ? 1 : 0; i < (area >= 8 ? 2 : 1); ++i)
                 if (!extendCounter(room, vanity, true))
                     break;
         if (rng.chance(50))

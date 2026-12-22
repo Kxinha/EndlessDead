@@ -954,6 +954,47 @@ void drawBlock(Box b, float y0, float y1, unsigned color, Pass pass, bool solid)
     float lo[4] = {y0, y0, y0, y0}, hi[4] = {y1, y1, y1, y1};
     prism(ring, 4, lo, hi, {color}, {color}, {&o, solid, pass});
 }
+// The floor at the wall is inside an opaque cabinet. Light only the exposed band of
+// actual masonry from the aisle, preserving the room paint and world-space tile pattern.
+void drawBacksplash(const World &world, const Fixture &o, Pass pass) {
+    bool corner = o.piece == UpperCorner + 1;
+    Ground aisle = corner ? cornerAisle(o) : toGround(o, .5f, 1.25f);
+    auto face = [&](int turn) {
+        if (turn != 0 && turn != 3)
+            return; // Only the +Z and +X faces point at the camera.
+        bool alongX = turn == 0;
+        Box b = o.box;
+        if (alongX)
+            b.front = b.z, b.z -= .04f;
+        else
+            b.right = b.x, b.x -= .04f;
+        world.visit(b, [&](ObjectId, const Fixture &wall) {
+            if (!isWall(wall.piece) || bool(wall.turn) == alongX)
+                return;
+            Box w = wall.box;
+            float x = std::max(b.x, w.x), z = std::max(b.z, w.z);
+            float right = std::min(b.right, w.right), front = std::min(b.front, w.front);
+            if (alongX)
+                z = front = w.front + .002f;
+            else
+                x = right = w.right + .002f;
+            rlCheckRenderBatchLimit(4);
+            rlSetTexture(pass.texture);
+            rlBegin(RL_QUADS);
+            paint({catalog[Wall].color, Wallpaint});
+            rlNormal3f(alongX ? 0 : 1, 0, alongX ? 1 : 0);
+            rlTexCoord2f(aisle.x, aisle.z);
+            rlVertex3f(x, .90f, front);
+            rlVertex3f(right, .90f, z);
+            rlVertex3f(right, 1.42f, z);
+            rlVertex3f(x, 1.42f, front);
+            rlEnd();
+        });
+    };
+    face(o.turn);
+    if (corner)
+        face((o.turn + 3) & 3);
+}
 void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     if (!o.piece)
         return;

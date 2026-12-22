@@ -424,6 +424,9 @@ void Room::frame(float elapsed, const Options &options) {
             layers.push_back({part, height, depth, false});
         else
             drawFixture(part, height, false, pass);
+        if (!fade && height >= 1.42f && (part.piece == UpperCorner + 1 || part.piece == UpperCounter + 1 ||
+                                        part.piece == UpperSink + 1))
+            drawBacksplash(world, part, pass);
         if (part.piece == Pane + 1 || part.piece == Shower + 1)
             layers.push_back({part, height, depth, true});
     };

@@ -427,13 +427,25 @@ void Room::frame(float elapsed, const Options &options) {
         if (!(isWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1))
             return false;
         int r = floorRooms.behind(o);
-        if (!marks.has(r, cuts.now))
+        bool marked = marks.has(r, cuts.now);
+        if (!r)
             return false;
-        if (r == currentRoom)
+        if (marked) // The whole camera face of a room in view, as in Project Zomboid.
             return true;
-        // Another room only when the eyes reach its side of the piece.
+        // Another room when the eyes see the floor it hides, up to 2 m behind it (a doorway into a bathroom
+        // shows its floor while the side wall would still cover it). Seeing it marks the whole room.
         auto c = o.center();
-        return !world.trace(eyes.x, eyes.z, c.x - (o.turn ? .26f : 0), c.z - (o.turn ? 0 : .26f), Opaque).id;
+        for (float back = .26f; back < 2.1f; back += .6f) {
+            float x = c.x - (o.turn ? back : 0), z = c.z - (o.turn ? 0 : back);
+            if (floorRooms.at(x, z) != r)
+                break;
+            if (hypotf(x - eyes.x, z - eyes.z) < cut.reach && seen.contains(x, z) &&
+                !world.trace(eyes.x, eyes.z, x, z, Opaque).id) {
+                marks.add(r, cuts.now, vision.look.cutHold);
+                return true;
+            }
+        }
+        return false;
     };
     float ease = slide && !options.wallMode && !freshView ? 1 - expf(-vision.look.cutRate * elapsed) : 1; // Off: straight to the stub.
     bool reset = freshView;

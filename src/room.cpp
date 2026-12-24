@@ -425,11 +425,12 @@ void Room::frame(float elapsed, const Options &options) {
         if (!thinking || !(o.flags & Cutaway) || o.rise < vision.look.cutLow)
             return false;
         auto c = o.center();
-        // Indoors only what stands between the character and the camera: a far wall seen past a window stays.
         bool masonry = solidWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1;
-        if (currentRoom && (masonry ? (o.turn ? o.box.right <= eyes.x : o.box.front <= eyes.z)
-                                    : c.x + c.z < eyes.x + eyes.z))
+        // Indoors, furniture only between the character and the camera. A wall counts only for indoor ground:
+        // the floor of a room seen through a side door, not the yard seen past a far window.
+        if (currentRoom && !masonry && c.x + c.z < eyes.x + eyes.z)
             return false;
+        bool roomsOnly = currentRoom && masonry;
         // Outside, the eyes look across a whole house: walls deep inside it may hide what they see.
         float reach = masonry ? vision.look.cutSee * (currentRoom ? 1 : 2.4f)
                               : vision.look.cutFurniture * (currentRoom ? 1 : 1.6f);
@@ -440,7 +441,8 @@ void Room::frame(float elapsed, const Options &options) {
         float span = std::min(o.rise, ceilingCm * .01f) / tanPitch;
         for (float d = .35f; d <= span; d += .6f) {
             float x = c.x - .7071f * d, z = c.z - .7071f * d;
-            if (yardOnly && floorRooms.at(x, z))
+            int under = floorRooms.at(x, z);
+            if ((yardOnly && under) || (roomsOnly && !under))
                 continue;
             if (hypotf(x - eyes.x, z - eyes.z) < reach + 2 && focus.contains(x, z) &&
                 !world.trace(eyes.x, eyes.z, x, z, Opaque).id && --needed == 0)
@@ -455,7 +457,7 @@ void Room::frame(float elapsed, const Options &options) {
             return false;
         int r = floorRooms.behind(o);
         auto c = o.center();
-        if (r && r == currentRoom && hypotf(c.x - p.x, c.z - p.z) < cut.roomRadius)
+        if (r && r == currentRoom) // The whole camera face of the room underfoot, as in Project Zomboid.
             return true;
         // From outside, the face of a house towards the camera stays whole, doors and windows too, unless it
         // hides the yard the character looks at: a room seen through its windows does not count.

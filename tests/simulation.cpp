@@ -393,6 +393,8 @@ static void checkPlan(const World &loaded, const std::string &text, const HouseI
             fine = fine && !r.windows;
         if (r.letter == 'M')
             fine = fine && r.windows > 0 && r.area >= 9;
+        if ((r.letter == 'B' || r.letter == 'Q') && r.storey != Cellar)
+            fine = fine && r.windows > 0; // Full bathrooms, with a tub, always get a window. Powder rooms may not.
         if (!fine)
             fprintf(stderr, "%s: room %c of floor %d, %.1f m2, %d windows, %d passages\n", name.c_str(), r.letter, r.storey,
                     r.area, r.windows, r.passages);

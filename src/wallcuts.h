@@ -100,7 +100,8 @@ struct WallCuts {
         for (int i = 0; i < span.count; ++i) {
             Fixture part = slice(wall, i, i + 1);
             bool next = i + 1 < span.count && opens(slice(wall, i + 1, i + 2));
-            bool down = cur || (prev && next);
+            // And a lone open slice between two standing ones stays up, unless the wall is that short.
+            bool down = (cur && (prev || next || span.count < 3)) || (prev && next);
             prev = cur;
             cur = next;
             float value = update(states[span.first + i], down, ease, reset);

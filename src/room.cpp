@@ -438,8 +438,10 @@ void Room::frame(float elapsed, const Options &options) {
         // Outside, a house keeps its walls, as in Project Zomboid: it opens only when the gaze reaches a room
         // through a door or window close by (marks). Yard walls and fences still clear.
         bool masonry = solidWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1;
-        if (!currentRoom && masonry && floorRooms.behind(o))
-            return false;
+        if (!currentRoom && masonry && floorRooms.behind(o) && !floorRooms.ahead(o))
+            return false; // The outer face only: inner walls still open over a corridor seen from outside.
+        // A sliver of wall where two others meet must see more ground, or it opens alone and slits the corner.
+        int needed = masonry && std::max(o.box.right - o.box.x, o.box.front - o.box.z) < .3f ? 2 : 1;
         // The traces below are the dearest part of the cutaway. Thinking every third frame is enough:
         // a piece stays down for cutDelay after the last yes, so nothing flickers in between.
         if (!thinking)
@@ -451,7 +453,7 @@ void Room::frame(float elapsed, const Options &options) {
         for (float d = .35f; d <= span; d += .6f) {
             float x = c.x - .7071f * d, z = c.z - .7071f * d;
             if (hypotf(x - eyes.x, z - eyes.z) < reach + 2 && seen.contains(x, z) &&
-                !world.trace(eyes.x, eyes.z, x, z, Opaque).id)
+                !world.trace(eyes.x, eyes.z, x, z, Opaque).id && --needed == 0)
                 return true;
         }
         return false;

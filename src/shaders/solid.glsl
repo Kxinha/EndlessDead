@@ -16,6 +16,11 @@ float bayer2(vec2 p) {
     return 2. * p.x + 3. * p.y - 4. * p.x * p.y;
 }
 void main() {
+    // Depth pass of the see-through furniture (Room::frame): no colour is written.
+    if (opacity == 0.) {
+        gl_FragColor = vec4(0.);
+        return;
+    }
     vec2 spot = fragTexCoord;
     vec2 uv = clamp((spot - bounds.xy) / bounds.zw, .001, .999);
     // A piece is drawn once part of it was seen. Its faces never seen stay very dark, not black,

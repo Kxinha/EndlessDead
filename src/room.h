@@ -14,7 +14,6 @@ struct Room : Simulation {
         Fixture piece;
         float height, depth;
         bool glass;
-        float alpha;
         bool bare; // Door or window without its wall.
     };
     int peek = 0;          // Room seen from outside through a door or window close by (Room::frame).

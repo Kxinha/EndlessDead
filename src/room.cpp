@@ -515,14 +515,13 @@ void Room::frame(float elapsed, const Options &options) {
             }
         }
         if (fade)
-            layers.push_back({part, height, depth, false, solidWall(part.piece) ? .32f : seeThrough,
-                              opening && !options.wallMode});
+            layers.push_back({part, height, depth, false, opening && !options.wallMode});
         else
             drawFixture(part, height, false, pass);
         if (!fade && !part.open && !part.turned() && part.piece > Steps + 1 && part.piece < Rail + 1)
             drawWallBehind(world, part, pass);
         if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1))
-            layers.push_back({part, height, depth, true, .32f, false});
+            layers.push_back({part, height, depth, true, false});
     };
     auto covered = [&](const Fixture &o) { return opens(o) || hides(o, false); };
     const int nearSwitch = nearbySwitch();
@@ -577,21 +576,30 @@ void Room::frame(float elapsed, const Options &options) {
     avatar.draw(p);
     if (targetVisible)
         dummy.avatar.drawVisible(dummy.player, dummy.silhouette);
-    if (blended != layers.end()) {
-        // Increasing projection onto the camera axis, including the glass of intact windows.
-        std::sort(blended, layers.end(), [](const Layer &a, const Layer &b) { return a.depth < b.depth; });
-        rlDisableDepthMask();
-        float alpha = blended->alpha;
-        vision.beginSolids(alpha);
-        for (auto it = blended; it != layers.end(); ++it) {
-            if (it->alpha != alpha) {
-                vision.endSolids();
-                vision.beginSolids(alpha = it->alpha);
+    // Furniture, doors and windows: their depth first, then only the nearest face of each pixel is blended, once.
+    // Otherwise the doors, sides, back and shelves of a wardrobe add up and it turns almost black.
+    auto rest = std::partition(blended, layers.end(),
+                               [](const Layer &l) { return !l.glass && !solidWall(l.piece.piece); });
+    if (blended != rest && seeThrough > 0)
+        for (bool depthOnly : {true, false}) {
+            rlDrawRenderBatchActive();
+            rlColorMask(!depthOnly, !depthOnly, !depthOnly, !depthOnly);
+            vision.beginSolids(depthOnly ? 0 : seeThrough);
+            for (auto it = blended; it != rest; ++it) {
+                Pass bare = pass;
+                bare.bare = it->bare;
+                drawFixture(it->piece, it->height, false, bare);
             }
-            Pass bare = pass;
-            bare.bare = it->bare;
-            drawFixture(it->piece, it->height, it->glass, bare);
+            vision.endSolids();
         }
+    if (rest != layers.end()) {
+        // Increasing projection onto the camera axis, including the glass of intact windows.
+        std::sort(rest, layers.end(), [](const Layer &a, const Layer &b) { return a.depth < b.depth; });
+        rlDrawRenderBatchActive();
+        rlDisableDepthMask();
+        vision.beginSolids(.32f);
+        for (auto it = rest; it != layers.end(); ++it)
+            drawFixture(it->piece, it->height, it->glass, pass);
         vision.endSolids();
         rlEnableDepthMask();
     }

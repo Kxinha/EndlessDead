@@ -27,12 +27,22 @@ static void checkAccess(Simulation &game, const std::string &scene = "house", co
     int width = lroundf((b.right - b.x) * 10), depth = lroundf((b.front - b.z) * 10);
     std::vector<char> visited(width * depth);
     std::vector<int> queue;
+    const ObjectId flights[] = {world.down[world.level], world.up[world.level]};
+    bool taken[] = {!flights[0], !flights[1]};
     auto tryStep = [&](int i, int j) {
         int index = i + width * j;
         if (i < 4 || j < 4 || i > width - 4 || j > depth - 4 || visited[index])
             return;
         visited[index] = 1;
         float x = b.x + i * .1f, z = b.z + j * .1f, a = x, c = z, vx = 0, vz = 0;
+        // Stacked flights are no way through: stepping in from behind goes down, from the front up (climb).
+        if (flights[0] && stacked(world.get(flights[0]))) {
+            float lower = flightDepth(world.get(flights[0]), x, z);
+            if (lower >= 0) {
+                taken[lower < .5f ? 0 : 1] = true;
+                return;
+            }
+        }
         world.collide(a, c, vx, vz, stanceTable[Standing].radius);
         if (fabsf(x - a) + fabsf(z - c) < .001f)
             queue.push_back(index);
@@ -67,8 +77,6 @@ static void checkAccess(Simulation &game, const std::string &scene = "house", co
     for (auto id : doors)
         game.interact(id);
     tryStep(lroundf((game.player.x - b.x) * 10), lroundf((game.player.z - b.z) * 10));
-    const ObjectId flights[] = {world.down[world.level], world.up[world.level]};
-    bool taken[] = {!flights[0], !flights[1]};
     for (size_t n = 0; n < queue.size(); ++n) {
         int i = queue[n] % width, j = queue[n] / width;
         auto &c = game.carrier;
@@ -519,6 +527,14 @@ static void everyPlan() {
                 HouseCount one;
                 randomHouse(seed, plan, under, one);
                 assert((one.basements > 0) == bool(under) && (one.uppers > 0) == planHasUpper(plan));
+                if (under && planHasUpper(plan)) {
+                    // With a basement and an upper floor, the basement flight runs under the one going up.
+                    World world;
+                    Start start;
+                    assert(readScene(generateHouse(seed, nullptr, plan, under), world, start).empty());
+                    world.selectLevel(Street);
+                    assert(stacked(world.get(world.up[Street])) && stacked(world.get(world.down[Street])));
+                }
             }
 }
 // The houses the game itself would make.

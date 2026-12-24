@@ -186,7 +186,8 @@ bool House::reachable() const {
             if (f.at(std::min(i / 5, f.w - 1), std::min(j / 5, f.d - 1)) < 0)
                 free[j * cols + i] = 0;
     world.visit({x0 * .01f, z0 * .01f, (x0 + f.w * 50) * .01f, (z0 + f.d * 50) * .01f}, [&](ObjectId, const Fixture &o) {
-        if (!(o.flags & Solid) || o.piece == Door + 1)
+        // A stacked flight is not a way through: the body would climb or go down instead.
+        if ((!(o.flags & Solid) && !stacked(o)) || o.piece == Door + 1)
             return;
         int i0 = std::max(0, int(floorf(((o.box.x - lane) * 100 - x0) / 10))), i1 = std::min(cols - 1, int(ceilf(((o.box.right + lane) * 100 - x0) / 10)));
         int j0 = std::max(0, int(floorf(((o.box.z - lane) * 100 - z0) / 10))), j1 = std::min(rows - 1, int(ceilf(((o.box.front + lane) * 100 - z0) / 10)));

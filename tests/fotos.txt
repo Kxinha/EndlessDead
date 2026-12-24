@@ -152,6 +152,8 @@ health-no-widget --screen health --option health_shown=0 --option hud_size=2
 inventory-max --screen inventory --option inventory_h=720 --option hud_size=2 --option quick_size=2
 stairs-view --scene house --pos 7.3,-0.27 --aim 0
 stairs-flight --scene house --route "start 7.3 -0.27 0; 2.3s s 0" --photos 9 --size 640x360 --option lighting=1
+stacked-down --scene random:9 --route "start -0.25 -0.9 0; 0.5s - 0; 3.5s s 0" --photos 9 --size 640x360
+stacked-up --scene random:9 --route "start -0.25 3.97 180; 0.3s - 180; 3s w 180" --photos 9 --size 640x360
 random-entry --scene random:42
 random-living --scene random:42 --pos -2.8,2.7 --aim 250 --option lighting=1
 house-light --scene house --pos 3,4.5 --aim 180 --zoom 95 --option lighting=1

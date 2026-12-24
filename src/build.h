@@ -238,19 +238,48 @@ inline float flightDepth(const Fixture &s, float x, float z) {
         return -1;
     return s.piece == Steps + 1 ? l.z : 1 - l.z;
 }
-// Solid railings on both sides and at the back of the flight, inside its footprint.
-inline void addRails(World &world, ObjectId stairs) {
+// Solid railings on both sides and at the back of the flight, inside its footprint. tag goes to the high byte
+// of the railing's visual (see stackFlights).
+inline void addRails(World &world, ObjectId stairs, bool back = true, uint16_t tag = 0) {
     const Fixture s = world.get(stairs);
     float wide = s.turn & 1 ? s.box.front - s.box.z : s.box.right - s.box.x;
     float deep = s.turn & 1 ? s.box.right - s.box.x : s.box.front - s.box.z;
-    float side = railCm * .01f / wide, back = railCm * .01f / deep;
-    const Box parts[] = {stairPart(s, 0, 0, side, 1), stairPart(s, 1 - side, 0, 1, 1), stairPart(s, side, 0, 1 - side, back)};
-    for (Box b : parts) {
-        Fixture rail{b, catalog[Rail].height * .01f, catalog[Rail].flags};
+    float side = railCm * .01f / wide, depth = railCm * .01f / deep;
+    const Box parts[] = {stairPart(s, 0, 0, side, 1), stairPart(s, 1 - side, 0, 1, 1), stairPart(s, side, 0, 1 - side, depth)};
+    for (int i = 0; i < (back ? 3 : 2); ++i) {
+        Fixture rail{parts[i], catalog[Rail].height * .01f, catalog[Rail].flags};
         rail.piece = Rail + 1;
         rail.turn = s.turn;
-        rail.visual = uint16_t(s.piece); // The flight it belongs to, for the drawing.
+        rail.visual = uint16_t(s.piece | tag << 8); // The flight it belongs to, for the drawing.
         world.add(rail);
+    }
+}
+// Stacked flights: on the ground floor the basement flight runs under the one going up, in the same footprint
+// and half a turn from it. The one going up is entered from the street side, the one going down from behind
+// (Simulation::climb picks by where the body came in). Neither keeps its back railing, which would close the
+// entry of the other. Both keep their side railings; those of the basement flight (tag 1) draw only the shaft.
+inline bool stacked(const Fixture &s) { return isStairs(s.piece) && (s.visual & 1); }
+inline ObjectId stackPartner(const World &world, const Fixture &item) {
+    ObjectId found = 0;
+    constexpr float e = .001f;
+    world.visit(item.box, [&](ObjectId id, const Fixture &o) {
+        if (isStairs(o.piece) && o.piece != item.piece && o.turn == ((item.turn + 2) & 3) && fabsf(o.box.x - item.box.x) < e &&
+            fabsf(o.box.z - item.box.z) < e && fabsf(o.box.right - item.box.right) < e && fabsf(o.box.front - item.box.front) < e)
+            found = id;
+    });
+    return found;
+}
+inline void stackFlights(World &world, ObjectId a, ObjectId b) {
+    std::vector<ObjectId> rails;
+    world.visit(world.get(a).box, [&](ObjectId id, const Fixture &o) {
+        if (o.piece == Rail + 1 && (o.visual & 255) == world.get(a).piece)
+            rails.push_back(id);
+    });
+    for (ObjectId id : rails)
+        world.remove(id);
+    for (ObjectId id : {a, b}) {
+        world.setVisual(id, 1);
+        addRails(world, id, false, world.get(id).piece == Stairs + 1);
     }
 }
 // The landing is outside the lowest tread, along the furniture's local +Z axis.
@@ -272,10 +301,13 @@ inline ObjectId place(World &world, Kind kind, int x, int z, int turn = 0, int w
     if (kind == Door || kind == Pane || kind == Jamb || kind == Rail || kind == Arch)
         return 0; // Openings are cut into walls, see addDoor and addWindow. Railings come with stairs.
     auto item = makePiece(kind, x, z, turn, width, depth);
-    if (!isFree(world, item))
+    const ObjectId partner = kind == Stairs || kind == Steps ? stackPartner(world, item) : 0;
+    if (!partner && !isFree(world, item))
         return 0;
     ObjectId id = world.add(item);
-    if (kind == Stairs || kind == Steps)
+    if (partner)
+        stackFlights(world, partner, id);
+    else if (kind == Stairs || kind == Steps)
         addRails(world, id);
     return id;
 }

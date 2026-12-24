@@ -114,6 +114,7 @@ struct Floor {
     int x0 = 0, z0 = 0, w = 0, d = 0;
     std::vector<int> room;
     std::vector<char> way;
+    std::vector<char> stack; // Tiles of a % cell: the basement flight under the one going up.
     std::vector<Space> spaces;
     std::vector<std::string> text;
     Rect region{};
@@ -193,11 +194,13 @@ struct House {
         Rect cell;
         bool up;
         int host;
+        bool stacked = false; // Shares its cell with the other flight of the ground floor (stackFlights).
     };
     std::vector<Step> steps;
     // Finds the flights of every storey. The two letters may touch, so each one is a block of 3 x 7 tiles.
     void findSteps();
     void addSteps();
+    void addCellarDoor();
     Space *spaceOf(char letter);
     static int doorDepth(const Space &s) { return s.use == Closet ? 80 : s.use == Bath || s.use == Powder ? 90 : 110; }
     // Records an opening on both sides and keeps the floor in front of it free.

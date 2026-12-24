@@ -1154,7 +1154,11 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
             // Cut above the climbing body (Room::cutHeight), the treads ahead read as a landing.
             float v1 = 1 - float(k) / treadCount, v0 = v1 - 1.f / treadCount;
             float top = std::min(cut, flightRise * (k + .5f) / treadCount);
-            block(o, 0, v0, 1, v1, 0, top, riser, tread, false);
+            // Over a stacked basement flight the treads float, so the way down under them stays open.
+            float bottom = stacked(o) ? std::max(0.f, flightRise * (k + .5f) / treadCount - .25f) : 0.f;
+            if (top <= bottom)
+                continue;
+            block(o, 0, v0, 1, v1, bottom, top, riser, tread, false);
             block(o, side, v1 - .012f, 1 - side, v1, top - .02f, top + .006f, nosing, nosing, false);
         }
         return;
@@ -1162,13 +1166,15 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     if (kind == Rail) {
         // Railings of a flight: visual is the flight piece. Around the opening upstairs they stand on the floor
         // above the walls of the stairwell. Along the basement flight they follow the treads.
-        const bool down = o.visual == Stairs + 1;
+        const bool down = (o.visual & 255) == Stairs + 1;
         const float u = o.turn & 1 ? o.box.front - o.box.z : o.box.right - o.box.x;
         const float v = o.turn & 1 ? o.box.right - o.box.x : o.box.front - o.box.z;
         const bool along = v > u; // Side railings run along the flight, the back one across it.
         const Face post = trim, hand{pass.timber.body, Grain}, shaft{0x5e5850, Plaster};
         if (down)
             block(o, 0, 0, 1, 1, -flightRise, 0, shaft, shaft, false);
+        if (down && o.visual >> 8)
+            return; // Under a stacked flight going up: its own railings stand above (stackFlights).
         if (!along) {
             if (!down)
                 return; // The top of the basement flight meets the floor above.

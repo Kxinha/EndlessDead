@@ -146,7 +146,9 @@ float Room::cutHeight(const Fixture &o) const {
     if (o.piece == Steps + 1 || (o.piece == Rail + 1 && o.visual == Steps + 1)) {
         // A flight going up and its railings rise above their own height. While the character climbs one
         // that goes up towards the camera, the treads ahead would hide the body: they stop a little above it.
-        bool on = flightDepth(world.get(world.up[world.level]), player.x, player.z) >= 0;
+        if (flight && flight == world.down[world.level] && stacked(world.get(flight)))
+            return 0; // Going down a stacked basement flight, under this one: it would hide the body.
+        bool on = flight && flight == world.up[world.level];
         if (on)
             return o.turn == 1 || o.turn == 2 ? std::max(.05f, player.lift + .3f) : flightRise + 1;
         // Under an upper floor it ends at the ceiling. Between the character and the camera it is lowered.
@@ -498,7 +500,7 @@ void Room::frame(float elapsed, const Options &options) {
     rlEnableBackfaceCulling();
     EndMode3D();
     // Fade briefly across the change of floor, but keep the stairs visible if the player stops.
-    for (ObjectId id : {world.down[world.level], world.up[world.level]}) {
+    for (ObjectId id : {flight}) { // Stacked flights share a footprint: only the one the body is on.
         if (!id)
             continue;
         float depth = flightDepth(world.get(id), p.x, p.z);

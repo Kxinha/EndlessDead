@@ -38,6 +38,7 @@ struct Simulation {
     Skills skills;
     int practice = 0; // Steps until the next XP.
     float before = 0; // Speed before the last step.
+    ObjectId flight = 0; // The flight the body is on, see climb.
 
     bool pressing = false, usingFixture = false;
     Ground moved{}; // How far the last floor change moved the character, for the camera.
@@ -64,32 +65,36 @@ struct Simulation {
         world.replace(id, o); // Invalidates the shadow mask, keeping the same ID.
     }
     // Stairs: the body goes down or up with the flight. Past its middle the character is moved to the same
-    // point of the flight on the other floor (see flightDepth in build.h), still walking.
+    // point of the flight on the other floor (see flightDepth in build.h), still walking. Where two flights are
+    // stacked (stackFlights) the body stays on the one it came in by: going down when it entered from behind.
     void climb() {
         player.lift = 0;
-        for (bool down : {true, false}) {
-            ObjectId id = down ? world.down[world.level] : world.up[world.level];
-            if (!id)
-                continue;
-            const Fixture &here = world.get(id);
-            float depth = flightDepth(here, player.x, player.z);
-            if (depth < 0)
-                continue;
-            // A small dead band prevents roundoff from switching floors while standing on the midpoint.
-            if (down ? depth > .5001f : depth < .4999f) {
-                int to = down ? storeyBelow(world.level) : storeyAbove(world.level);
-                Ground a = here.center(), b = world.get(down ? world.up[to] : world.down[to]).center();
-                moved = {b.x - a.x, b.z - a.z};
-                movedUp = down ? flightRise : -flightRise;
-                player.shift(moved.x, moved.z);
-                carrier.x = player.x;
-                carrier.z = player.z;
-                world.selectLevel(to);
-                down = !down;
-            }
-            player.lift = flightRise * (down ? -depth : 1 - depth);
+        const ObjectId down = world.down[world.level], up = world.up[world.level];
+        const float lower = down ? flightDepth(world.get(down), player.x, player.z) : -1;
+        const float upper = up ? flightDepth(world.get(up), player.x, player.z) : -1;
+        if (lower >= 0 && upper >= 0)
+            flight = flight == down || flight == up ? flight : lower < .5f ? down : up;
+        else
+            flight = lower >= 0 ? down : upper >= 0 ? up : 0;
+        if (!flight)
             return;
+        bool going = flight == down;
+        const Fixture &here = world.get(flight);
+        float depth = going ? lower : upper;
+        // A small dead band prevents roundoff from switching floors while standing on the midpoint.
+        if (going ? depth > .5001f : depth < .4999f) {
+            int to = going ? storeyBelow(world.level) : storeyAbove(world.level);
+            flight = going ? world.up[to] : world.down[to];
+            Ground a = here.center(), b = world.get(flight).center();
+            moved = {b.x - a.x, b.z - a.z};
+            movedUp = going ? flightRise : -flightRise;
+            player.shift(moved.x, moved.z);
+            carrier.x = player.x;
+            carrier.z = player.z;
+            world.selectLevel(to);
+            going = !going;
         }
+        player.lift = flightRise * (going ? -depth : 1 - depth);
     }
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.
     void start(float x, float z, float aim) {
@@ -103,6 +108,7 @@ struct Simulation {
         carrier.x = x;
         carrier.z = z;
         carrier.angle = player.angle;
+        flight = 0;
         climb();
     }
     void step(const Command &c) {

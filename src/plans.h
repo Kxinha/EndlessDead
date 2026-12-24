@@ -12,6 +12,8 @@
 //   L living  K kitchen  D dining  H hall  M master bedroom  A C E bedrooms  O office  B Q bathrooms  P powder room
 //   W laundry  S X closets  T storage  R workshop  Z landing of the basement stairs  . outside
 //   ^ stairs up and v stairs down: 150 x 350 cm. The body goes up towards the back of the house (the first row).
+//   % on the ground floor: stairs up with the basement flight under them, entered from the room behind (a door
+//     when that room is another one). Without a basement it is ^. The basement draws its v in the same column.
 // A small letter is the same room, kept free of furniture: the way through. These ways and the halls are 150 cm
 // between wall axes, 135 cm between their faces.
 //
@@ -62,16 +64,16 @@ constexpr Plan plans[] = {
      ".... TTTT RvTT RR..", "R-T"},
     // ---- Two storeys ----
     {"townhouse", "350-400 200 150 150", "350 150 150 200 300-350",
-     "DKKK DKKK LS^v LP^v LLLL", "K=D D=L X-K S-L P-L L> K<",
+     "DKKK DKKK LP%S LP%S LLLL", "K=D D=L S-L P-L L> K<",
      "ABCC hhhh QM^S QM^S MMMM", "A-H B-H C-H M-H Q-M S-H",
-     "..WW ..WW TTTv TTTv RRRR", "R-T T-W"},
+     "..WW ..WW TTvW TTvW RRRR", "R-T R-W"},
     {"colonial", "150 150 200 200 200-250", "350 150 50 300 150",
      "KKKDD ShPDD ^hPLL ^hLLL HhLLL", "K=D D=L H=L K-H P-H S-H H> K<",
      "CCBAA hhhhh ^hMMQ ^hMMQ hhMMM", "A-H B-H C-H M-H Q-M"},
     {"gallery", "350-400 150 150 350-400", "350 150 350 200",
-     "KWWD llll L^vO LLLB", "K=L D=L W-K X-L O-L B-L L> K<",
+     "KWWD llll L%LO LLLB", "K=L D=L W-K O-L B-L L> K<",
      "CBBA hhhh M^SE MMQQ", "C-H B-H A-H E-H S-H M-H Q-M",
-     ".... .... WWvR WWRR", "W-R"},
+     ".... .... WvRR WWRR", "W-R"},
     {"salon", "150 350 200 400-450", "300-350 150 350 150",
      "KKB. KKKL ^DDL HHHL", "K=D D=L B-K H-D H-L H> K<",
      "AAB. hhh. ^MM. MMM.", "A-H B-H M-H"},
@@ -88,7 +90,7 @@ constexpr Plan plans[] = {
      "LLLL LLLL K^hB KHhh", "K=L K-H B-H L-H H> L<",
      "AACC hhhh M^SB M...", "A-H C-H M-H B-H S-H"},
     {"manor", "400-450 150 150 200 300-350", "350 150 350 200",
-     "KKDDD lllll L^vBO LLLB.", "K=D K=L D=L X-L B-L O-L L> K<",
+     "KKDDD lllll L%LBO LLLB.", "K=D K=L D=L B-L O-L L> K<",
      "CCBBA hhhhh M^SEE MMQQ.", "C-H B-H A-H M-H S-H E-H Q-M",
-     "..... ..... WWvTT WWRRR", "W-R R-T"},
+     "..... ..... WvRTT WWRRR", "W-R R-T"},
 };

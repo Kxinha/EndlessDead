@@ -47,6 +47,7 @@ void House::lay() {
         f.w = W, f.d = D;
         f.room.assign(W * D, -1);
         f.way.assign(W * D, Free);
+        f.stack.assign(W * D, 0);
         std::string cells(W * D, '.');
         for (int j = 0, r = 0; j < d; ++j) {
             while (zs[r + 1] <= j * 50)
@@ -57,6 +58,8 @@ void House::lay() {
                 char cell = rows[r][c];
                 if (!basement && (cell == 'v' || cell == 'Z'))
                     cell = 'X';
+                if (cell == '%' && !basement)
+                    cell = '^';
                 int u = mirror ? w - 1 - i : i;
                 cells[turned ? u * W + j : j * W + u] = cell;
             }
@@ -69,8 +72,10 @@ void House::lay() {
                 char cell = cells[j * W + i];
                 if (cell == '.')
                     continue;
-                if (cell == '^' || cell == 'v') {
-                    bool climbs = cell == '^' ? n == Street : n == Cellar;
+                if (cell == '%')
+                    f.stack[j * W + i] = 1;
+                if (cell == '^' || cell == 'v' || cell == '%') {
+                    bool climbs = cell == 'v' ? n == Cellar : n == Street;
                     int u = i, v = j;
                     while (cells[v * W + u] == cell)
                         u += climbs ? sx : -sx, v += climbs ? sz : -sz;
@@ -156,7 +161,8 @@ void House::addWalls() {
             if (f.wayAt(u, v) != Flight || f.wayAt(u + a, v + b) == Flight || !climbs(u, v))
                 continue;
             bool sideways = street == South ? a != 0 : b != 0, back = street == South ? b < 0 : a < 0;
-            return back || (sideways && enclosed);
+            // Stacked: the basement flight is entered from behind (addCellarDoor).
+            return (back && !f.stack[v * f.w + u]) || (sideways && enclosed);
         }
         return false;
     };
@@ -220,6 +226,10 @@ void House::findSteps() {
                     up = above.wayAt(i, j) == Flight && above.wayAt(i + wide - 1, j + deep - 1) == Flight;
                 }
                 steps.push_back({n, cell, up, f.at(i, j)});
+                if (f.stack[j * f.w + i]) { // The basement flight under it, entered from the room behind.
+                    steps.back().stacked = true;
+                    steps.push_back({n, cell, false, z ? f.at(i, j - 1) : f.at(i - 1, j), true});
+                }
             }
     }
 }
@@ -244,6 +254,33 @@ void House::addSteps() {
         here().bodies.push_back(c);
         here().clear.push_back(zone);
         here().spaces[s.host].spots.push_back({(zone.x0 + zone.x1) / 20 * 10, (zone.z0 + zone.z1) / 20 * 10});
+    }
+}
+// A stacked basement flight starts behind the one going up. When the room behind is another one, a door leads
+// from it to the top of the flight, in the wall at the high end of the flight going up.
+void House::addCellarDoor() {
+    for (auto &s : steps) {
+        if (s.storey != world.level || !s.stacked || s.up)
+            continue;
+        const bool z = street == South;
+        const int front = here().at((s.cell.x0 - here().x0) / 50, (s.cell.z0 - here().z0) / 50);
+        if (s.host < 0) {
+            complete = false;
+            return;
+        }
+        if (s.host == front)
+            continue;
+        const int at = snap(z ? (s.cell.x0 + s.cell.x1) / 2 : (s.cell.z0 + s.cell.z1) / 2, 10);
+        bool done = false;
+        for (auto &f : frames(s.host, true))
+            if (!done && f.other == front && f.side == (z ? South : East) && f.line == (z ? s.cell.z0 : s.cell.x0) &&
+                f.a <= at - 60 && f.b >= at + 60 && cutDoor(f, at)) {
+                Frame g = f;
+                g.other = -1; // The other side is the top of the flight: nothing to keep clear there.
+                open(s.host, g, at, 100, true);
+                done = true;
+            }
+        complete = complete && done;
     }
 }
 Space *House::spaceOf(char letter) {
@@ -448,6 +485,7 @@ void House::build(int n) {
     addWalls();
     openings.clear();
     addLinks(n == Street ? plan.links : n == Upstairs ? plan.upperLinks : plan.cellarLinks);
+    addCellarDoor();
     addWindows();
     for (auto &o : openings)
         line(o);

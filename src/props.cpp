@@ -1060,7 +1060,8 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
             block(o, 0, .46f, 1, .54f, sill, head, {0xa8c8d8}, {0xa8c8d8}, false);
             return;
         }
-        block(o, 0, 0, 1, 1, 0, sill - .045f, plaster, {cap});
+        if (!pass.bare)
+            block(o, 0, 0, 1, 1, 0, sill - .045f, plaster, {cap});
         const Face stone{pass.stone, Stone};
         // The ledge projects 4 cm into the room, behind the folds.
         float thickness = o.turn ? o.box.right - o.box.x : o.box.front - o.box.z;
@@ -1069,7 +1070,8 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         float edge = o.flags & Opaque ? 0.f : .02f / wide;
         float extension = o.flags & Opaque ? 0.f : lip;
         block(o, -edge, -extension, 1 + edge, 1 + extension, sill - .045f, sill, stone, stone, false);
-        block(o, 0, 0, 1, 1, head, wallTop, plaster, {cap});
+        if (!pass.bare)
+            block(o, 0, 0, 1, 1, head, wallTop, plaster, {cap});
         const Face frame = trim;
         block(o, 0, .36f, post, .64f, sill, head, frame, frame, false);
         block(o, 1 - post, .36f, 1, .64f, sill, head, frame, frame, false);
@@ -1111,7 +1113,8 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         float deep = o.turn ? o.box.right - o.box.x : o.box.front - o.box.z;
         const Face wood{pass.timber.body, Grain}, knob{brass, Metal};
         block(o, 0, -.12f, 1, 1.12f, grid::doorCm * .01f, grid::doorCm * .01f + .1f, trim, trim, false);
-        block(o, 0, 0, 1, 1, grid::doorCm * .01f, wallTop, plaster, {cap});
+        if (!pass.bare)
+            block(o, 0, 0, 1, 1, grid::doorCm * .01f, wallTop, plaster, {cap});
         const float h = std::min(grid::doorCm * .01f, cut);
         if (o.flags & Solid) {
             if (h < .05f) {
@@ -1217,7 +1220,8 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         if (cut <= head)
             return;
         block(o, 0, -.12f, 1, 1.12f, head, head + .1f, trim, trim, false);
-        block(o, 0, 0, 1, 1, head + .1f, wallTop, plaster, {cap});
+        if (!pass.bare)
+            block(o, 0, 0, 1, 1, head + .1f, wallTop, plaster, {cap});
         return;
     }
     if (kind == Jamb) {

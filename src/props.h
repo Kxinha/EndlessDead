@@ -14,6 +14,7 @@ struct Pass {
     float eyeX = 0, eyeZ = 0;
     Timber timber = houseTimber(0);
     unsigned curtain = curtainColor(0), stone = sillStone(0);
+    bool bare = false; // Leave out the wall around a door or window: the cutaway drew a stub instead.
 };
 // Both fronts meet opaque neighbours. Look just beyond the inside corner, in the open aisle.
 inline Ground cornerAisle(const Fixture &o) {

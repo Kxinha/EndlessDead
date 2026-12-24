@@ -468,14 +468,25 @@ void Room::frame(float elapsed, const Options &options) {
         float height = cutHeight(part);
         auto c = part.center();
         float depth = c.x + c.z + height * .5f / lean;
+        bool opening = part.piece == Door + 1 || part.piece == Pane + 1 || part.piece == Arch + 1;
+        if (fade && opening && !options.wallMode) {
+            // Only the leaf, frame and glass stay see-through. The wall around them drops like its neighbours.
+            if (part.piece == Pane + 1) {
+                Fixture wall = part;
+                wall.piece = Wall + 1;
+                wall.open = 1;
+                drawFixture(wall, std::min(part.rise, vision.look.cutStub), false, pass);
+            }
+        }
         if (fade)
-            layers.push_back({part, height, depth, false, isWall(part.piece) ? .32f : seeThrough});
+            layers.push_back({part, height, depth, false, isWall(part.piece) ? .32f : seeThrough,
+                              opening && !options.wallMode});
         else
             drawFixture(part, height, false, pass);
         if (!fade && !part.open && !part.turned() && part.piece > Steps + 1 && part.piece < Rail + 1)
             drawWallBehind(world, part, pass);
         if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1))
-            layers.push_back({part, height, depth, true, .32f});
+            layers.push_back({part, height, depth, true, .32f, false});
     };
     auto covered = [&](const Fixture &o) { return opens(o) || look.covers(o); };
     const int nearSwitch = nearbySwitch();
@@ -541,7 +552,9 @@ void Room::frame(float elapsed, const Options &options) {
                 vision.endSolids();
                 vision.beginSolids(alpha = it->alpha);
             }
-            drawFixture(it->piece, it->height, it->glass, pass);
+            Pass bare = pass;
+            bare.bare = it->bare;
+            drawFixture(it->piece, it->height, it->glass, bare);
         }
         vision.endSolids();
         rlEnableDepthMask();

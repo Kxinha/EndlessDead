@@ -15,6 +15,7 @@ struct Room : Simulation {
         float height, depth;
         bool glass;
         float alpha;
+        bool bare; // Door or window without its wall.
     };
     // Rooms whose camera-side walls are down, each until a moment after it was last marked.
     struct Marks {

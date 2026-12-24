@@ -431,7 +431,8 @@ void Room::frame(float elapsed, const Options &options) {
                                     : c.x + c.z < eyes.x + eyes.z))
             return false;
         // Outside, the eyes look across a whole house: walls deep inside it may hide what they see.
-        float reach = (masonry ? vision.look.cutSee : vision.look.cutFurniture) * (currentRoom ? 1 : 1.6f);
+        float reach = masonry ? vision.look.cutSee * (currentRoom ? 1 : 2.4f)
+                              : vision.look.cutFurniture * (currentRoom ? 1 : 1.6f);
         if (hypotf(c.x - eyes.x, c.z - eyes.z) > reach)
             return false;
         // A sliver of wall where two others meet must see more ground, or it opens alone and slits the corner.
@@ -474,10 +475,8 @@ void Room::frame(float elapsed, const Options &options) {
     auto submit = [&](Fixture part) {
         // Furniture, doors and windows never drop to a stub: like in Project Zomboid, they stay in place,
         // see-through, so the room still reads. Only walls follow the Wall cutaway option.
-        // From outside, a door or window in a far face of the house (seen from inside, away from the camera)
-        // drops with its wall: it would only stand alone over the yard.
-        bool masonry = solidWall(part.piece) || (!currentRoom && (part.piece == Door + 1 || part.piece == Pane + 1) &&
-                                                 !floorRooms.behind(part));
+        // From outside, an open door or window drops with its wall: it would only stand alone over the yard.
+        bool masonry = solidWall(part.piece) || (!currentRoom && (part.piece == Door + 1 || part.piece == Pane + 1));
         bool fade = part.open > 0 && (options.wallMode || !masonry) && !isStairs(part.piece) &&
                     !(part.piece == Rail + 1 && part.visual == Steps + 1);
         if (fade)

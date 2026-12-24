@@ -449,7 +449,7 @@ void Room::frame(float elapsed, const Options &options) {
         bool roomsOnly = currentRoom && masonry;
         // Outside, the eyes look across a whole house: walls deep inside it may hide what they see.
         float reach = masonry ? vision.look.cutSee * (currentRoom ? 1 : 2.4f)
-                              : vision.look.cutFurniture * (currentRoom ? 1 : 1.6f);
+                              : vision.look.cutFurniture * (currentRoom ? 1 : 2.4f);
         if (hypotf(c.x - eyes.x, c.z - eyes.z) > reach)
             return false;
         // A sliver of wall where two others meet must see more ground, or it opens alone and slits the corner.

@@ -4,7 +4,7 @@
 LOOK(cutReach, 7.f, 1.f, 30.f)      // Metres from the character, before the "Cutaway radius" option.
 LOOK(cutSee, 5.f, 1.f, 15.f)        // Metres within which a wall that hides ground the eyes see goes down.
 LOOK(cutFurniture, 2.5f, 0.f, 10.f) // The same for tall furniture, which turns see-through instead.
-LOOK(cutPeek, 2.f, 0.f, 5.f)        // Metres from the eyes within which looking through an opening opens a room.
+LOOK(cutPeek, 0.f, 0.f, 5.f)        // Metres from the eyes within which looking through an opening opens a room.
 LOOK(cutCone, 80.f, 20.f, 180.f)    // Degrees of the central view whose hidden ground opens walls.
 LOOK(cutRoom, 2.5f, 0.f, 7.f)      // Extra space to open on the camera side of the current room.
 LOOK(cutDelay, .3f, 0.f, 1.f)      // Wait before closing a piece that just left the cutaway.

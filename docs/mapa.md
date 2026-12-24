@@ -1,0 +1,87 @@
+# Mapa do código
+
+| Quero mexer em... | Arquivo |
+|---|---|
+| Laço principal, troca de telas, brilho | `src/main.cpp` |
+| Tela inicial, abas, botões, sliders | `src/menu.cpp` |
+| Opções, valores padrão, `settings.ini`, janela | `src/options.h`, `src/options.cpp` |
+| Painel de desempenho (F3) na tela | `src/diagnostics.cpp`, `src/memory.cpp` |
+| Atualização pelo GitHub (menu) | `src/updater.cpp` |
+| Leitura de CPU, GPU, VRAM e RAM | `src/hwstats.cpp` (NVML, /proc, sysfs, Windows) |
+| Teclado, câmera diagonal, zoom, chão, mira, ordem do quadro | `src/room.cpp` |
+| Altura e velocidades de cada personagem, efeitos de traits e ferimentos | `src/stats.h` |
+| Velocidade, aceleração, giro do personagem | `src/motion.h` (`Player::step`) |
+| Passos, apoio dos pés, ritmo das pernas | `src/gait.h` (`animate`, `pivot`, `swingKey`) |
+| Posturas e ações: nomes, velocidade, raio, duração | `src/stance.h` |
+| Pose dos ossos, agachar, mancar, mistura de animações | `src/pose.cpp` |
+| Malha e cores de cada personagem na tela | `src/avatar.cpp` |
+| Corpo padrão, medidas do esqueleto (`Rig`) | `src/body.cpp`, `src/body.h` |
+| Leitura dos modelos e animações GLB | `src/model.cpp`, regras em `modelos/LEIA.md` |
+| Lista de personagens | `assets/characters.txt`, lido por `src/cast.cpp` |
+| Cone de visão, sombras, memória | `src/vision.cpp` |
+| Shaders | `src/shaders/*.glsl` |
+| Números da bolha e da visão | `src/look.def` |
+| Mapas, pisos, móveis e ponto inicial | `assets/debug.txt`, `assets/house.txt` e `assets/showroom.txt`, lidos por `src/scene.cpp` |
+| Forma 3D de paredes, portas, janelas, escada e móveis | `src/props.cpp` |
+| Pisos por andar, lado de fora das paredes, luzes e aviso de interação | `src/furniture.cpp` e `src/decor.cpp` |
+| Portas e escada | `Simulation::interaction`, `interact` e `climb` em `src/simulation.h` |
+| Plantas das casas geradas (desenhos em texto) | `src/plans.h` |
+| Paredes, portas, janelas, móveis e itens das casas geradas | `src/housegen.cpp` |
+| Texturas e acabamento | `scripts/texturas.py`, `src/decor.cpp`, `src/paints.h` e `src/furniture.cpp` |
+| Mundo e personagem sem janela, regras conferidas | `src/simulation.h` |
+| Opções de teste e trajetos | `src/launch.cpp`, `src/route.cpp` |
+| Recarga com o jogo aberto | `src/live.cpp` |
+| Itens: lista, peso, volume, regras do que cabe onde | `src/items.h`, `src/items.cpp` |
+| Fila de movimentos, tempos, alcance, barra rápida | `src/carrier.h`, `src/carrier.cpp` |
+| Painéis do topo (inventário rápido): conteúdo, seleção, ordens | `src/panels.h`, `src/panels.cpp` |
+| Painéis do topo: desenho e cliques | `src/panels_draw.cpp` |
+| Janela completa do inventário (Tab) | `src/inventory.h`, `src/inventory.cpp` |
+| Abas de recipientes em cima das duas listas da janela | `src/filters.cpp` |
+| O que está selecionado na janela: pilhas inteiras ou unidades | `src/selection.h` |
+| Vida e ferimentos: partes, ossos, órgãos e seus nomes | `src/health.h`, `src/health.cpp` |
+| Desenho do corpo, esqueleto e órgãos: pontos e cores | `src/shapes.cpp` |
+| Como esse desenho aparece, pisca e responde ao mouse | `src/anatomy.h`, `src/anatomy.cpp` |
+| Aba Saúde (H): corpo, vida, lista de ferimentos, largura das colunas | `src/healthpage.h`, `src/healthpage.cpp` |
+| Aba Saúde: barras de status e quadrados dos efeitos (cores) | `src/conditionpage.cpp` |
+| Status do personagem: lista, nomes, a partir de quando há efeito | `src/condition.h` |
+| Aba Saúde: itens de tratamento com você e ao redor | `src/healing.cpp` |
+| O que o personagem precisa tratar agora, e quanto | `src/treatment.h` |
+| Aba Saúde: abas do corpo e mapas por região (temperatura, isolamento, proteção) | `src/bodymaps.cpp` |
+| Regiões do corpo e seus nomes, e do que a roupa protege | `src/regions.h` |
+| Soma da proteção das roupas em cada região | `src/protection.h` |
+| Habilidades: lista, XP por nível, multiplicadores | `src/skills.h` |
+| O que dá XP ao se mover | `Simulation::practise`, em `src/simulation.h` |
+| Aba Habilidades (K) | `src/skillpage.h`, `src/skillpage.cpp` |
+| Miniatura do corpo na tela | `src/minihealth.h`, `src/minihealth.cpp` |
+| Janelinhas de barras e de efeitos na tela | `src/statushud.h`, `src/statushud.cpp` |
+| Retrato do personagem na janela (Tab) | `src/portrait.h`, `src/portrait.cpp` |
+| Lugares do corpo e suas camadas | `Slot` e `wearGroups` em `src/items.h` e `src/items.cpp` |
+| Menu do item, textos e medidas comuns aos dois | `src/itemui.h`, `src/itemui.cpp` |
+| Desenho de cada item | `src/icons.cpp` |
+| Cores, textos e botões comuns às telas | `src/canvas.h` |
+| Mouse real ou roteirizado | `src/pointer.h`, `src/pointer.cpp` |
+| Se um objeto está à vista | `src/cutaway.h` |
+| Abertura em volta do personagem | `src/bubble.h` |
+| Cômodos de cada andar (preenchimento ao abrir a cena), interruptores | `src/rooms.h` |
+| Trechos de parede abertos pelo recorte e a espera para fechar | `src/wallcuts.h` |
+| Quem vê quem (olhos, cone, vidro), igual para jogador e inimigos | `src/actor_sight.h` |
+| Boneco parado para testar visão e contorno (`--dummy`) | `src/dummy.h` |
+| Planta em texto de cada andar (`--plan`) | `src/plantext.h` |
+| Chunks, colisão, tiros (`trace`), consultas | `src/world.h` |
+| Grade de 10 cm, tiles, chunks e medidas da casa | `src/grid.h` |
+| Móveis, paredes, portas e janelas: catálogo e posicionamento | `src/build.h` |
+
+### Como um quadro funciona
+1. `main.cpp` chama `Menu::draw` ou `Room::frame`.
+2. `Room::frame` lê a entrada e avança a simulação em passos fixos de 1/120 s (`dt`), guardando `previous` e `player`.
+3. A pose desenhada é interpolada entre os dois (`sample`). Campo novo de `Player` que apareça no desenho precisa entrar em `sample`, senão treme.
+4. O piso escreve profundidade exceto no vão da escada. Itens e máscara de visão ficam no plano do piso. Paredes, móveis e corpo usam profundidade, seguidos pelo vidro e pelos contornos. Com `Rich lighting` o pós-processamento ocorre antes da HUD.
+
+### Convenções que causam erros se ignoradas
+- Mundo em **metros**, no plano XZ. A câmera fica no canto +X +Z: +X vai para a direita e para baixo na tela, +Z para a esquerda e para baixo. Ângulo 0 aponta para +Z. WASD é girado para a tela (`Room::frame`); trajetos e a simulação usam os eixos do mundo.
+- `src/build.h` e as cenas usam **centímetros inteiros, múltiplos de 10** (`grid::cm`). Móveis a partir do canto mínimo, `placeAngled` pelo centro, paredes pela linha do eixo.
+- `Gait` (incluindo `feet`) usa **unidades do corpo**: metros divididos por `scale` do próprio personagem (`bodyScale` é só o padrão, de 1,75 m). Converta ao misturar com o mundo.
+- Nos pares, o índice 0 (`feet[0]`, `Thigh`, `LeftHand`) é o lado **direito** do personagem, em x negativo. O 1 é o esquerdo.
+- `Body` é compartilhado e não muda. O que é de cada personagem fica em `Avatar`.
+- Os objetos são caixas com a altura real em metros (`rise`). A altura nas escadas segue o lance. `visual` em `src/props.cpp` identifica a paleta, o tipo de parede das aberturas ou o lance do corrimão.
+- ID de objeto zero significa "nenhum". IDs removidos são reutilizados.

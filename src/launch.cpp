@@ -1,3 +1,4 @@
+#include "plantext.h"
 #include "launch.h"
 #include "housegen.h"
 #include "scene.h"
@@ -31,6 +32,7 @@ static const char help[] = R"(EndlessDead test options
   --temperature NAME=N  temperature in degrees Celsius, e.g. "Right hand=30" (src/regions.h)
   --skill NAME=N        level from 0 to 10, e.g. Carpentry=3.5 (src/skills.h)
   --simulate            run and log a route without a window
+  --plan                print a top view of the scene as text and exit
   --seed N              generate a repeatable random walk with --simulate
   --time S              walk duration in seconds, default 60
   --dev FOLDER          project folder for live scene, shader and look.def reloads
@@ -51,8 +53,9 @@ Launch::Launch(int count, char **args) {
             stop = true;
             return;
         }
-        if (name == "--simulate") {
+        if (name == "--simulate" || name == "--plan") {
             headless = true;
+            planOnly = name == "--plan";
             continue;
         }
         if (i + 1 >= count) {
@@ -258,6 +261,10 @@ int Launch::simulate() {
     if (!error.empty()) {
         fprintf(stderr, "%s\n", error.c_str());
         return 1;
+    }
+    if (planOnly) {
+        fputs(planText(game.world, placed ? x : entry.x, placed ? z : entry.z).c_str(), stdout);
+        return 0;
     }
     if (placed)
         entry = {x, z, aim};

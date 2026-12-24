@@ -1,0 +1,26 @@
+# Personagens: o que está pronto e o que falta
+
+A base aceita novos personagens humanos, tamanhos, velocidades e animações, inclusive mudando no meio do jogo. Use estes caminhos em vez de criar outro sistema.
+
+| Para... | Faça | Programar? |
+|---|---|---|
+| Novo personagem | `.glb` em `assets/` e uma linha em `assets/characters.txt` (`modelos/LEIA.md`) | não |
+| Trocar o modelo do personagem principal | `character default nome.glb` em `characters.txt`. Animações e controles continuam | não |
+| Altura, velocidades ou cores de um personagem | linhas abaixo dele em `characters.txt` | não |
+| Trait, skill ou ferimento | um `Effect` e `player.stats = resolve(base, {efeitos})` | sim, pouco |
+| Trocar o agachar por uma animação | clipes `crouch_idle` e `crouch_walk` em `assets/animacoes.glb` | não |
+| Nova ação (golpe, cair, beber) | o clipe, uma linha em `Action` e em `actionTable` (`src/stance.h`) e quem a dispara | sim, pouco |
+| Rastejar | clipes `crawl_idle` e `crawl_walk` e uma tecla em `Room::frame`. Velocidade e raio já existem | só a tecla |
+
+### Modificações que ainda serão necessárias
+Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.
+
+- **Regras:** a vida e os ferimentos existem (`Health`), mas nada no jogo os causa e eles não mudam o personagem. Não há dano, lista de traits nem escolha de personagem no menu. O personagem sabe mancar, mas nada o faz mancar. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
+- **Outro jeito de andar em pé (zumbi):** andar e correr são calculados em `gait.h` e `pose.cpp`, iguais para todos. `Avatar::update` só procura clipes a partir de `Crouching`. A extensão é permitir clipes de andar em pé por personagem, presos a `phase`, como já ocorre no agachar.
+- **Ações simultâneas:** cada personagem toca uma por vez (`Player::action`), e ela não pode ser interrompida. Um golpe recebido durante outra ação vai precisar de prioridade.
+- **Roupas, mochilas e armas separadas:** cada personagem é um modelo inteiro, com uma malha e uma textura. Hoje só a cor das partes muda (`Avatar::paint`). Peças rígidas podem seguir a transformação de um osso, que `Avatar::update` calcula e ainda não guarda. Roupas precisam de outra malha com os mesmos ossos.
+- **Vários personagens na tela:** `Cast` e `Avatar` já aceitam muitos, com o corpo compartilhado, e `bench_avatar` mede 40. Mas `Room` e `Simulation` têm um `Player` só, e não há colisão entre personagens nem ordem de desenho entre eles e os móveis.
+- **Agachar e visão.** A máscara de iluminação do piso ainda é 2D. Entre personagens, a linha de visão considera a altura dos olhos, dos obstáculos e das aberturas.
+
+### Limites atuais
+Altura de 1,50 a 2,10 m (`statFields`), corpo humano de duas pernas e pernas entre 75% e 130% da proporção do modelo base. Criança pequena, animal ou quatro patas pedem outro movimento. Falta medir tudo em um PC antigo real.

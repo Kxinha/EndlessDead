@@ -4,9 +4,11 @@
 #include "../src/scene.h"
 #include "../src/rooms.h"
 #include "../src/paints.h"
+#include "../src/plantext.h"
 #include "../src/simulation.h"
 #include <cassert>
 #include <cstdio>
+#include <filesystem>
 #include <sstream>
 static std::string file(const std::string &name) {
     std::string text;
@@ -591,6 +593,25 @@ int main(int count, char **arguments) {
     if (part == "plans" || part == "houses")
         return 0;
     showroom();
+    { // Every source file has a line in the code map, so an AI finds it without searching.
+        std::string map = file("docs/mapa.md");
+        for (const auto &entry : std::filesystem::directory_iterator(std::string(SOURCE_DIR) + "/src")) {
+            std::string name = entry.path().filename().string(), stem = entry.path().stem().string();
+            if (entry.is_regular_file() && (entry.path().extension() == ".h" || entry.path().extension() == ".cpp") &&
+                map.find("src/" + stem + ".") == std::string::npos && map.find("`" + name + "`") == std::string::npos) {
+                fprintf(stderr, "src/%s has no line in docs/mapa.md\n", name.c_str());
+                assert(false);
+            }
+        }
+    }
+    { // The text plan shows walls, doors, windows, stairs, the start and a furniture legend on every storey.
+        World world;
+        Start start;
+        assert(readScene(file("assets/house.txt"), world, start).empty());
+        std::string plan = planText(world, start.x, start.z);
+        for (const char *part : {"storey 0", "storey -1", "#", "D", "W", "=", "@", "bed"})
+            assert(plan.find(part) != std::string::npos);
+    }
     // In a 70 cm aisle the standing body fits, the 80 cm crawling body does not.
     Simulation aisle;
     aisle.world.add({{-3, -1, 0, -.35f}, 1, Solid});

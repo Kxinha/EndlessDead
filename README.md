@@ -1,6 +1,6 @@
 # EndlessDead · 0.5
 
-Vai desenvolver, com ou sem IA? Comece por [AGENTS.md](AGENTS.md).
+Vai desenvolver, com ou sem IA? Comece por [AGENTS.md](AGENTS.md), que é curto e aponta para os detalhes em `docs/`.
 
 No Linux, execute ./Jogar.sh ou abra bin/EndlessDead64. Em Linux x86 de 32 bits, use bin/EndlessDead32. No Windows de 64 bits, abra bin/EndlessDead64.exe (testado no Windows 11 em máquina virtual, menu e atualização). Ao copiar o jogo, leve junto a pasta bin/assets. A pasta do executável deve permitir gravar settings.ini. Remover esse arquivo restaura os padrões.
 

@@ -422,9 +422,6 @@ void Room::frame(float elapsed, const Options &options) {
             break;
         marks.add(floorRooms.at(x, z), cuts.now, vision.look.cutHold);
     }
-    // Tall furniture in front of the gaze also clears, like the body.
-    Ground focus{eyes.x + fx * vision.look.cutAhead, eyes.z + fz * vision.look.cutAhead};
-    Bubble look(focus.x, focus.z, .45f * vision.bubbleScale, vision.look);
     // A tall piece hides the ground behind it along the camera axis, about height / tan(pitch) metres.
     // It opens when the eyes see some of that ground: then the view would show it, were the piece not there.
     // This catches a yard behind a house, a room seen through a window and the floor past a doorway.
@@ -433,10 +430,18 @@ void Room::frame(float elapsed, const Options &options) {
         if (!(o.flags & Cutaway) || o.rise < vision.look.cutLow)
             return false;
         auto c = o.center();
+        // Indoors, as in Project Zomboid, only what stands between the character and the camera: a far wall
+        // seen past a window stays. Furniture clears only near the character, walls a little farther.
+        if (currentRoom && c.x + c.z < eyes.x + eyes.z)
+            return false;
+        bool masonry = solidWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1;
+        float reach = masonry ? vision.look.cutSee : vision.look.cutFurniture;
+        if (hypotf(c.x - eyes.x, c.z - eyes.z) > reach)
+            return false;
         float span = std::min(o.rise, ceilingCm * .01f) / tanPitch;
         for (float d = .35f; d <= span; d += .6f) {
             float x = c.x - .7071f * d, z = c.z - .7071f * d;
-            if (hypotf(x - eyes.x, z - eyes.z) < cut.reach && seen.contains(x, z) &&
+            if (hypotf(x - eyes.x, z - eyes.z) < reach + 2 && seen.contains(x, z) &&
                 !world.trace(eyes.x, eyes.z, x, z, Opaque).id)
                 return true;
         }
@@ -499,7 +504,7 @@ void Room::frame(float elapsed, const Options &options) {
         if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1))
             layers.push_back({part, height, depth, true, .32f, false});
     };
-    auto covered = [&](const Fixture &o) { return opens(o) || look.covers(o) || hides(o); };
+    auto covered = [&](const Fixture &o) { return opens(o) || hides(o); };
     const int nearSwitch = nearbySwitch();
     vision.beginSolids();
     for (auto id : visible) {

@@ -233,10 +233,18 @@ void prism(const Ground *ring, int n, const float *lo, const float *hi, Face sid
             plain(to, INFINITY);
             continue;
         }
-        vertex(a, lo[i], sa);
-        vertex(b, lo[k], sb);
-        vertex(b, std::max(lo[k], hi[k]), sb);
-        vertex(a, std::max(lo[i], hi[i]), sa);
+        // The end of a wall is often flush with the long face of the one it meets. 4 mm farther along the view
+        // (30 degrees down the diagonal) it covers the same pixels but loses to that face instead of flickering.
+        float down = 0;
+        if (xFace && (l.o->turn ? nz : nx) > .7f) {
+            down = .002f;
+            for (Ground *p : {&a, &b})
+                p->x -= .00245f, p->z -= .00245f;
+        }
+        vertex(a, lo[i] - down, sa);
+        vertex(b, lo[k] - down, sb);
+        vertex(b, std::max(lo[k], hi[k]) - down, sb);
+        vertex(a, std::max(lo[i], hi[i]) - down, sa);
     }
     paint(top);
     rlNormal3f(0, 1, 0);

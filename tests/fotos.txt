@@ -248,3 +248,5 @@ sombra-cozinha --scene random:772825285 --route "start -4.6 -1.9 0; 0.4s - 90; 0
 sombra-roupeiro --scene random:772825285 --route "start 1.2 -1.8 0; 0.4s - 90; 0.4s - 180; 0.4s - 270; 0.5s - 160" --zoom 150 --size 1000x700 --option bubble=180
 sombra-quarto --scene random:772825285 --route "start 5.2 -1.6 0; 0.4s - 90; 0.4s - 180; 0.4s - 270; 0.5s - 200" --zoom 150 --size 1000x700 --option bubble=180
 sombra-parede-cortada --scene random:772825285 --route "start 3.7 1.6 0; 0.4s - 90; 0.4s - 180; 0.4s - 270; 0.5s - 45" --zoom 150 --size 1000x700 --option bubble=180
+encontro-paredes --scene random:2 --pos 0.30,1.88 --aim 180 --zoom 200 --size 640x480
+encontro-paredes-luz --scene random:11 --pos 0.80,1.88 --aim 180 --zoom 200 --size 640x480 --option lighting=1

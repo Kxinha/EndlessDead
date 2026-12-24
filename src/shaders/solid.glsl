@@ -57,7 +57,8 @@ void main() {
         float stripe = fract((fragPosition.x + fragPosition.z - fragPosition.y * .63) * 1.18);
         grain = .49 + .065 * (1. - smoothstep(.10, .26, abs(stripe - .5)));
     }
-    vec3 lighting = light * tint(spot);
+    // Tops overlap where walls meet: the same place needs the same light, or they flicker.
+    vec3 lighting = light * tint(id == 15. ? fragPosition.xz : spot);
     vec3 color = base * (2. * grain) * shade * lighting;
     if (rich > .5) {
         // Less light reaches the foot of walls and furniture.

@@ -100,6 +100,8 @@ constexpr const char *surfaceNames[] = {"grass",  "wood",    "tile",   "slate", 
 static_assert(sizeof(surfaceNames) / sizeof(*surfaceNames) == SurfaceEnd - Lawn, "one name per surface");
 inline bool outdoors(int tone) { return tone == Lawn || tone == Paving || tone == Gravel; }
 constexpr unsigned high = Solid | Opaque | StopsShot | Cutaway, low = Solid;
+// Units with a wall cabinet above: the counter is open to the eyes, so they cast no shadow on the walls beside.
+constexpr unsigned hung = high & ~Opaque;
 using grid::ceilingCm;
 // Real measures, rounded to the 10 cm grid. Add new furniture here, in the order of Kind.
 constexpr Piece catalog[KindCount] = {
@@ -160,16 +162,16 @@ constexpr Piece catalog[KindCount] = {
     {"fridge2", 100, 70, 190, high, false, 0xa88a68, "Refrigerator", 450, 70},
     {"stove6", 90, 60, 90, low, false, 0xd0d2d0, "Large oven", 80, 65},
     {"dishwasher", 60, 60, 90, low, false, 0xa88a68, "Dishwasher", 55, 50},
-    {"sink_upper", 120, 60, 215, high, false, 0xa88a68, "Sink cabinet", 165, 50},
-    {"counter_upper", 100, 60, 215, high, false, 0xa88a68, "Counter", 180, 65},
-    {"basin_upper", 60, 50, 215, high, false, 0xa88a68, "Bathroom cabinet", 62, 35},
+    {"sink_upper", 120, 60, 215, hung, false, 0xa88a68, "Sink cabinet", 165, 50},
+    {"counter_upper", 100, 60, 215, hung, false, 0xa88a68, "Counter", 180, 65},
+    {"basin_upper", 60, 50, 215, hung, false, 0xa88a68, "Bathroom cabinet", 62, 35},
     {"double_basin", 140, 50, 85, low, false, 0xf0f0ec, "Double vanity", 90, 45},
     {"bath_counter", 90, 50, 85, low, false, 0xf0f0ec, "Bathroom cabinet", 60, 40},
     {"pedestal_sink", 60, 50, 85, low, false, 0xf0f0ec},
     {"square_bin", 30, 30, 50, low, false, 0x5a6266, "Trash bin", 22, 28},
     {"shower", 90, 90, 210, Solid | Cutaway, false, 0xfafaf8},
     {"counter_corner", 60, 60, 90, low, false, 0xa88a68},
-    {"corner_upper", 60, 60, 215, high, false, 0xa88a68},
+    {"corner_upper", 60, 60, 215, hung, false, 0xa88a68},
     {"railing", 10, 100, 100, low, false, 0x5a4636},
     // The lintel over a doorway without a leaf (addDoorway). The body walks under it, so it is not solid.
     {"archway", 100, grid::innerCm, ceilingCm, Cutaway, false, 0xe8e2d6},

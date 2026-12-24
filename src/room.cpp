@@ -68,6 +68,7 @@ std::string Room::open(const std::string &scene) {
     for (int level = 0; level < storeys; ++level)
         rooms[level].build(world, world.levels[level]);
     cuts.prepare(world);
+    joints.build(world);
     layers.reserve(cuts.states.size() + world.countObjects());
     visible.reserve(world.countObjects());
     items = std::move(things);
@@ -491,9 +492,12 @@ void Room::frame(float elapsed, const Options &options) {
         if (o.box.overlaps(room)) // Only the floor on show: the other one lies elsewhere on the grid.
             visible.push_back(id);
     });
-    const Pass pass{vision.memory.texture.id, eyes.x, eyes.z, houseTimber(world.style), curtainColor(world.style), sillStone(world.style)};
+    Pass pass{vision.memory.texture.id, eyes.x, eyes.z, houseTimber(world.style), curtainColor(world.style), sillStone(world.style)};
     vision.paint = painting[world.level];
+    Joints::Span near{};
+    auto lend = [&](Pass &to, Joints::Span s) { to.joints = joints.all.data() + s.first, to.jointCount = s.count; };
     auto submit = [&](Fixture part) {
+        lend(pass, near);
         // Furniture, doors and windows never drop to a stub: like in Project Zomboid, they stay in place,
         // see-through, so the room still reads. Only walls follow the Wall cutaway option.
         bool masonry = solidWall(part.piece);
@@ -515,13 +519,13 @@ void Room::frame(float elapsed, const Options &options) {
             }
         }
         if (fade)
-            layers.push_back({part, height, depth, false, opening && !options.wallMode});
+            layers.push_back({part, height, depth, false, near, opening && !options.wallMode});
         else
             drawFixture(part, height, false, pass);
         if (!fade && !part.open && !part.turned() && part.piece > Steps + 1 && part.piece < Rail + 1)
             drawWallBehind(world, part, pass);
         if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1))
-            layers.push_back({part, height, depth, true, false});
+            layers.push_back({part, height, depth, true, near, false});
     };
     auto covered = [&](const Fixture &o) { return opens(o) || hides(o, false); };
     const int nearSwitch = nearbySwitch();
@@ -551,6 +555,7 @@ void Room::frame(float elapsed, const Options &options) {
         }
         if (!o.seen)
             continue;
+        near = joints.of(id);
         if (isWall(o.piece)) {
             cuts.draw(id, o, ease, reset, opens, submit);
             continue;
@@ -568,8 +573,10 @@ void Room::frame(float elapsed, const Options &options) {
                                  [](const Layer &l) { return !l.glass && solidWall(l.piece.piece); });
         if (blended != layers.begin()) {
             vision.beginSolids(-1.f);
-            for (auto it = layers.begin(); it != blended; ++it)
+            for (auto it = layers.begin(); it != blended; ++it) {
+                lend(pass, it->joints);
                 drawFixture(it->piece, it->height, false, pass);
+            }
             vision.endSolids();
         }
     }
@@ -587,6 +594,7 @@ void Room::frame(float elapsed, const Options &options) {
             vision.beginSolids(depthOnly ? 0 : seeThrough);
             for (auto it = blended; it != rest; ++it) {
                 Pass bare = pass;
+                lend(bare, it->joints);
                 bare.bare = it->bare;
                 drawFixture(it->piece, it->height, false, bare);
             }
@@ -598,8 +606,10 @@ void Room::frame(float elapsed, const Options &options) {
         rlDrawRenderBatchActive();
         rlDisableDepthMask();
         vision.beginSolids(.32f);
-        for (auto it = rest; it != layers.end(); ++it)
+        for (auto it = rest; it != layers.end(); ++it) {
+            lend(pass, it->joints);
             drawFixture(it->piece, it->height, it->glass, pass);
+        }
         vision.endSolids();
         rlEnableDepthMask();
     }

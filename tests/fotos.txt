@@ -244,3 +244,7 @@ interruptor-aceso --scene house --route "start 2.6 5.25 40; 1 - 40 light; 29 - 4
 interruptor-parede --scene random:9 --pos -.05,-2.2 --aim 230 --zoom 315
 fachada-fora --scene random:1189506452 --pos 6.6,0.9 --aim 280 --zoom 100 --size 640x360
 roupeiro-transparente --scene random:42 --pos 17.5,-4.3 --aim 80 --zoom 170 --size 640x480
+sombra-cozinha --scene random:772825285 --route "start -4.6 -1.9 0; 0.4s - 90; 0.4s - 180; 0.4s - 270; 0.5s - 200" --zoom 150 --size 1000x700 --option bubble=180
+sombra-roupeiro --scene random:772825285 --route "start 1.2 -1.8 0; 0.4s - 90; 0.4s - 180; 0.4s - 270; 0.5s - 160" --zoom 150 --size 1000x700 --option bubble=180
+sombra-quarto --scene random:772825285 --route "start 5.2 -1.6 0; 0.4s - 90; 0.4s - 180; 0.4s - 270; 0.5s - 200" --zoom 150 --size 1000x700 --option bubble=180
+sombra-parede-cortada --scene random:772825285 --route "start 3.7 1.6 0; 0.4s - 90; 0.4s - 180; 0.4s - 270; 0.5s - 45" --zoom 150 --size 1000x700 --option bubble=180

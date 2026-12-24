@@ -10,10 +10,12 @@ struct Room : Simulation {
     Player previous;
     bool lightPressed = false;
     WallCuts cuts;
+    Joints joints;
     struct Layer {
         Fixture piece;
         float height, depth;
         bool glass;
+        Joints::Span joints;
         bool bare; // Door or window without its wall.
     };
     int peek = 0;          // Room seen from outside through a door or window close by (Room::frame).

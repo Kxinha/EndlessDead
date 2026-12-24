@@ -190,6 +190,49 @@ void prism(const Ground *ring, int n, const float *lo, const float *hi, Face sid
         paint(nx > .7f && xFace ? *xFace : nz > .7f && zFace ? *zFace : side);
         rlNormal3f(nx, 0, nz);
         Ground sa = l.solid ? outside(l, a, nx, nz) : inset(l, a), sb = l.solid ? outside(l, b, nx, nz) : inset(l, b);
+        if (l.pass.jointCount && (l.o->turn ? nx : nz) > .7f) {
+            // Long face of a wall: skip the ground inside what stands against it (src/joints.h).
+            bool z = l.o->turn;
+            if ((z ? a.z : a.x) > (z ? b.z : b.x))
+                std::swap(a, b), std::swap(sa, sb);
+            float from = z ? a.z : a.x, to = z ? b.z : b.x, top = std::max(lo[i], hi[i]);
+            auto part = [&](float p, float q, Ground sp, Ground sq) {
+                if (q - p < 1e-4f)
+                    return;
+                Ground c = z ? Ground{a.x, p} : Ground{p, a.z}, d = z ? Ground{a.x, q} : Ground{q, a.z};
+                rlCheckRenderBatchLimit(4);
+                vertex(c, lo[i], sp);
+                vertex(d, lo[i], sq);
+                vertex(d, top, sq);
+                vertex(c, top, sp);
+            };
+            float at = from, floor = -INFINITY;
+            auto plain = [&](float q, float roof) {
+                auto spot = [&](float t) {
+                    t = floor < roof ? std::clamp(t, floor, roof) : (floor + roof) / 2;
+                    return z ? Ground{sa.x, t} : Ground{t, sa.z};
+                };
+                part(at, q, spot(at), spot(q));
+            };
+            for (int j = 0; j < l.pass.jointCount; j++) {
+                const Joint &joint = l.pass.joints[j];
+                float p = std::max(from, joint.lo), q = std::min(to, joint.hi);
+                if (joint.lo > at)
+                    plain(std::min(to, joint.lo), joint.lo - joint.margin);
+                if (q > p) {
+                    if (joint.wall) {
+                        float middle = std::clamp((joint.lo + joint.hi) / 2, p, q);
+                        part(p, middle, joint.left, joint.left);
+                        part(middle, q, joint.right, joint.right);
+                    } else
+                        part(p, q, joint.left, joint.right);
+                }
+                at = std::clamp(joint.hi, at, std::max(at, to));
+                floor = joint.hi + joint.margin;
+            }
+            plain(to, INFINITY);
+            continue;
+        }
         vertex(a, lo[i], sa);
         vertex(b, lo[k], sb);
         vertex(b, std::max(lo[k], hi[k]), sb);
@@ -242,6 +285,12 @@ void curtains(const Fixture &o, const Light &light, float cut, float wide, float
                 y += i % 2 ? .016f : 0;
             auto p = toGround(o, side ? 1 - u : u, v + (i % 2 ? .065f : -.065f));
             auto sample = outside(light, p, nx, nz);
+            for (int j = 0; j < light.pass.jointCount; j++) {
+                const Joint &joint = light.pass.joints[j];
+                float t = o.turn ? p.z : p.x;
+                if (t > joint.lo - .08f && t < joint.hi + .08f)
+                    sample = t < (joint.lo + joint.hi) / 2 ? joint.left : joint.right;
+            }
             rlTexCoord2f(sample.x, sample.z);
             rlVertex3f(p.x, std::min(y, cut), p.z);
         };
@@ -1032,8 +1081,10 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     const Face trim{pass.timber.trim, Grain};
     const Face plaster{catalog[Wall].color, Wallpaint};
     const Face brick{catalog[Facade].color, Brick};
-    const Face xFace = wall == Facade && o.visual & OutdoorX ? brick : plaster;
-    const Face zFace = wall == Facade && o.visual & OutdoorZ ? brick : plaster;
+    // The narrow end of an indoor wall only shows where the cutaway sliced it.
+    const Face end{cap, Section};
+    const Face xFace = wall == Facade && o.visual & OutdoorX ? brick : o.turn ? plaster : end;
+    const Face zFace = wall == Facade && o.visual & OutdoorZ ? brick : o.turn ? end : plaster;
     if (kind > Steps && kind < Rail && (o.visual >> 8))
         pass.timber = houseTimber((o.visual >> 8) - 1);
     const Light light{&o, bool(o.flags & Opaque) || masonry || kind == Column, pass};
@@ -1046,7 +1097,7 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         for (int i = 0; i < 4; i++)
             lo[i] = std::min(y0, cut), hi[i] = std::min(y1, cut);
         order(ring, lo, hi, 4);
-        prism(ring, 4, lo, hi, side, clipped ? Face{cap} : top, light, walls ? &xFace : nullptr, walls ? &zFace : nullptr);
+        prism(ring, 4, lo, hi, side, clipped ? Face{cap, walls ? Section : Plain} : top, light, walls ? &xFace : nullptr, walls ? &zFace : nullptr);
     };
     // The skirting continues below the sill on the visible indoor face.
     if (!glass && (isWall(o.piece) || kind == Pane) && !(o.visual & (o.turn ? OutdoorX : OutdoorZ))) {
@@ -1061,7 +1112,7 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
             return;
         }
         if (!pass.bare)
-            block(o, 0, 0, 1, 1, 0, sill - .045f, plaster, {cap});
+            block(o, 0, 0, 1, 1, 0, sill - .045f, plaster, {cap, Section});
         const Face stone{pass.stone, Stone};
         // The ledge projects 4 cm into the room, behind the folds.
         float thickness = o.turn ? o.box.right - o.box.x : o.box.front - o.box.z;
@@ -1071,7 +1122,7 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         float extension = o.flags & Opaque ? 0.f : lip;
         block(o, -edge, -extension, 1 + edge, 1 + extension, sill - .045f, sill, stone, stone, false);
         if (!pass.bare)
-            block(o, 0, 0, 1, 1, head, wallTop, plaster, {cap});
+            block(o, 0, 0, 1, 1, head, wallTop, plaster, {cap, Section});
         const Face frame = trim;
         block(o, 0, .36f, post, .64f, sill, head, frame, frame, false);
         block(o, 1 - post, .36f, 1, .64f, sill, head, frame, frame, false);
@@ -1114,7 +1165,7 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         const Face wood{pass.timber.body, Grain}, knob{brass, Metal};
         block(o, 0, -.12f, 1, 1.12f, grid::doorCm * .01f, grid::doorCm * .01f + .1f, trim, trim, false);
         if (!pass.bare)
-            block(o, 0, 0, 1, 1, grid::doorCm * .01f, wallTop, plaster, {cap});
+            block(o, 0, 0, 1, 1, grid::doorCm * .01f, wallTop, plaster, {cap, Section});
         const float h = std::min(grid::doorCm * .01f, cut);
         if (o.flags & Solid) {
             if (h < .05f) {
@@ -1221,16 +1272,16 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
             return;
         block(o, 0, -.12f, 1, 1.12f, head, head + .1f, trim, trim, false);
         if (!pass.bare)
-            block(o, 0, 0, 1, 1, head + .1f, wallTop, plaster, {cap});
+            block(o, 0, 0, 1, 1, head + .1f, wallTop, plaster, {cap, Section});
         return;
     }
     if (kind == Jamb) {
-        block(o, 0, 0, 1, 1, 2.2f, wallTop, plaster, {cap});
+        block(o, 0, 0, 1, 1, 2.2f, wallTop, plaster, {cap, Section});
         block(o, 0, -.12f, 1, 1.12f, 0, 2.2f, trim, trim, false);
         return;
     }
     if (isWall(o.piece)) {
-        block(o, 0, 0, 1, 1, 0, p.height * .01f, plaster, {cap});
+        block(o, 0, 0, 1, 1, 0, p.height * .01f, plaster, {cap, Section});
         return;
     }
     const Palette *palette = paletteOf(kind);

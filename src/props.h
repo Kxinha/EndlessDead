@@ -1,5 +1,6 @@
 #pragma once
 #include "build.h"
+#include "joints.h"
 #include "paints.h"
 
 // Bits of Fixture::visual for walls, openings and jambs: the +X or +Z face looks outdoors. The two low bits of
@@ -14,6 +15,8 @@ struct Pass {
     float eyeX = 0, eyeZ = 0;
     Timber timber = houseTimber(0);
     unsigned curtain = curtainColor(0), stone = sillStone(0);
+    const Joint *joints = nullptr; // Of this wall or opening.
+    int jointCount = 0;
     bool bare = false; // Leave out the wall around a door or window: the cutaway drew a stub instead.
 };
 // Both fronts meet opaque neighbours. Look just beyond the inside corner, in the open aisle.

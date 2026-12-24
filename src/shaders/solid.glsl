@@ -23,14 +23,15 @@ void main() {
     }
     vec2 spot = fragTexCoord;
     vec2 uv = clamp((spot - bounds.xy) / bounds.zw, .001, .999);
-    // A piece is drawn once part of it was seen. Its faces never seen stay very dark, not black,
-    // so they read as the unknown side of something known instead of a hole.
-    float light = max(max(visibility(spot), texture2D(texture0, uv).r * remembered), .16 * remembered);
+    // A piece is drawn once part of it was seen. Its faces never seen stay dim, not black:
+    // next to lit ones, black stripes and squares read as defects.
+    float id = floor(fragColor.a * 255. + .5);
+    float light = max(max(visibility(spot), texture2D(texture0, uv).r * remembered), .5 * remembered);
+    if (id == 15.) light = .35 + .6 * remembered; // Tops of walls: one tone, whoever looks.
     vec3 n = normalize(fragNormal);
     float shade = n.y > .5 ? 1. : .7 + .1 * n.x - .1 * n.z;
     // Two metres per repeat, on the plane of the face.
     vec2 st = (n.y > .5 ? fragPosition.xz : vec2(fragPosition.x + fragPosition.z, -fragPosition.y)) * .5;
-    float id = floor(fragColor.a * 255. + .5);
     vec3 base = fragColor.rgb;
     bool lamp = id == 10.;
     if (lamp) id = 4.;
@@ -50,7 +51,7 @@ void main() {
         grain = mix(.5, b.r, .18); // Enamel keeps the metal highlight with less mottling.
         id = 5.;
     }
-    if (id == 11.) grain = .5; // Smooth porcelain.
+    if (id == 11. || id == 15.) grain = .5; // Smooth porcelain, plain cuts.
     if (id == 12.) {
         // Broad diagonal reflections in the blue silvering, fixed to the world.
         float stripe = fract((fragPosition.x + fragPosition.z - fragPosition.y * .63) * 1.18);

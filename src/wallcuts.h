@@ -1,5 +1,6 @@
 #pragma once
 #include "bubble.h"
+#include "props.h"
 #include "rooms.h"
 
 // Store only timing between frames. Collision, light and sight still see the original fixture.
@@ -62,6 +63,8 @@ struct WallCuts {
         float &lo = o.turn ? b.z : b.x, &hi = o.turn ? b.front : b.right;
         hi = std::min(hi, lo + .5f * end);
         lo += .5f * first;
+        if (hi < (o.turn ? o.box.front : o.box.right) - .001f)
+            part.visual &= ~(o.turn ? OutdoorZ : OutdoorX); // Sliced end: no brick there.
         return part;
     }
     template<class Draw>

@@ -66,7 +66,7 @@
 | Se um objeto está à vista | `src/cutaway.h` |
 | Abertura em volta do personagem | `src/bubble.h` |
 | Cômodos de cada andar (preenchimento ao abrir a cena), interruptores | `src/rooms.h` |
-| Trechos de parede abertos pelo recorte e a espera para fechar | `src/wallcuts.h` |
+| Trechos de parede abertos pelo recorte (em volta do personagem e do ponto olhado) e a espera para fechar | `src/wallcuts.h` |
 | Quem vê quem (olhos, cone, vidro), igual para jogador e inimigos | `src/actor_sight.h` |
 | Boneco parado para testar visão e contorno (`--dummy`) | `src/dummy.h` |
 | Planta em texto de cada andar (`--plan`) | `src/plantext.h` |

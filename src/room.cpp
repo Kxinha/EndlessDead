@@ -402,6 +402,14 @@ void Room::frame(float elapsed, const Options &options) {
     // Walls and furniture. The depth buffer sorts them and the body.
     GroundView seen{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
     Bubble cut(p.x, p.z, vision.bubbleScale, vision.look);
+    // The gaze opens walls too, as in Project Zomboid: a smaller bubble where the character looks, up to the
+    // aim distance (3 m from the keyboard) and stopped short of the first wall in the way, so the room
+    // ahead shows. Walls beyond it stay, since the view could not see past them anyway.
+    float lookReach = std::clamp(heldReach > .08f ? heldReach : 3.f, 1.f, vision.look.cutGaze);
+    Ground focus = sightOrigin(world, eyes.x, eyes.z, fx, fz, lookReach);
+    Bubble look(focus.x, focus.z, .45f * vision.bubbleScale, vision.look);
+    look.margin = cut.margin * 1.5f;
+    int lookRoom = rooms[world.level].at(focus.x, focus.z);
     float ease = slide && !options.wallMode && !freshView ? 1 - expf(-vision.look.cutRate * elapsed) : 1; // Off: straight to the stub.
     bool reset = freshView;
     cuts.step(elapsed, vision.look.cutDelay);
@@ -416,7 +424,10 @@ void Room::frame(float elapsed, const Options &options) {
     const Pass pass{vision.memory.texture.id, eyes.x, eyes.z, houseTimber(world.style), curtainColor(world.style), sillStone(world.style)};
     vision.paint = painting[world.level];
     auto submit = [&](Fixture part) {
-        bool fade = options.wallMode && part.open > 0;
+        // Furniture, doors and windows never drop to a stub: like in Project Zomboid, they stay in place,
+        // see-through, so the room still reads. Only walls follow the Wall cutaway option.
+        bool fade = part.open > 0 && (options.wallMode || !isWall(part.piece)) && !isStairs(part.piece) &&
+                    !(part.piece == Rail + 1 && part.visual == Steps + 1);
         if (fade)
             part.open = 0;
         float height = cutHeight(part);
@@ -428,8 +439,17 @@ void Room::frame(float elapsed, const Options &options) {
             drawFixture(part, height, false, pass);
         if (!fade && !part.open && !part.turned() && part.piece > Steps + 1 && part.piece < Rail + 1)
             drawWallBehind(world, part, pass);
-        if (part.piece == Pane + 1 || part.piece == Shower + 1)
+        if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1))
             layers.push_back({part, height, depth, true});
+    };
+    // Doors and windows in the open face of the current room, or of the one looked into, fade with it.
+    const auto &floorRooms = rooms[world.level];
+    auto covered = [&](const Fixture &o) {
+        if (cut.covers(o) || look.covers(o))
+            return true;
+        auto c = o.center();
+        return (floorRooms.front(o, currentRoom) && hypotf(c.x - cut.x, c.z - cut.z) < cut.roomRadius) ||
+               (floorRooms.front(o, lookRoom) && hypotf(c.x - look.x, c.z - look.z) < look.roomRadius);
     };
     const int nearSwitch = nearbySwitch();
     vision.beginSolids();
@@ -459,13 +479,13 @@ void Room::frame(float elapsed, const Options &options) {
         if (!o.seen)
             continue;
         if (isWall(o.piece)) {
-            cuts.draw(id, o, rooms[world.level], currentRoom, cut, ease, reset, submit);
+            cuts.draw(id, o, rooms[world.level], currentRoom, cut, &look, lookRoom, ease, reset, submit);
             continue;
         }
         if (o.piece == Rail + 1 && o.visual == Steps + 1)
             world.setOpen(id, world.get(world.up[world.level]).open); // Lowered with its flight.
         else
-            world.setOpen(id, cuts.update(cuts.states[cuts.spans[id].first], cut.covers(o), ease, reset));
+            world.setOpen(id, cuts.update(cuts.states[cuts.spans[id].first], covered(o), ease, reset));
         submit(o);
     }
     vision.endSolids();

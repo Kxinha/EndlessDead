@@ -140,6 +140,8 @@ casa-porta --scene house --route "start -1.2 -1.8 270; 12 - 270 pickup; 60 - 270
 casa-escada --scene house --pos 7.3,-0.27 --aim 0 --screen panels --option hud_size=1
 casa-porao --scene house --route "start 7.3 -0.27 0; 2.4s s 0" --screen panels --option hud_size=2
 casa-volta --scene house --route "start 7.3 -0.27 0; 2.4s s 0; 0.6s - 180; 2.5s w 180"
+corte-olhar --scene house --pos 0,4.2 --aim 270 --zoom 120 --size 640x360
+corte-porta --scene house --pos 4,-3 --aim 0 --zoom 120 --size 640x360
 casa-escala --scene house --pos 3,7 --aim 180 --zoom 165
 casa-cozinha --scene house --pos 5.5,-2.5 --aim 180 --zoom 112
 casa-corredor --scene house --pos -0.5,-1.5 --aim 180 --zoom 112

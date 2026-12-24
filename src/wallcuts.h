@@ -64,23 +64,37 @@ struct WallCuts {
         lo += .5f * first;
         return part;
     }
-    // Update only the local interval, then merge adjacent equal heights into a single draw.
     template<class Draw>
     void draw(ObjectId id, const Fixture &wall, const Rooms &rooms, int room, const Bubble &cut,
               float ease, bool reset, Draw emit) {
+        draw(id, wall, rooms, room, cut, nullptr, 0, ease, reset, emit);
+    }
+    // Near a bubble and on the camera side of it. A rear wall cannot cover the point:
+    // the camera ray only travels towards +X and +Z.
+    static bool near(const Fixture &wall, const Bubble &b) {
+        bool behind = wall.turn ? wall.box.right <= b.x : wall.box.front <= b.z;
+        auto n = wall.nearest(b.x, b.z);
+        return !behind && hypotf(n.x - b.x, n.z - b.z) <= b.reach + 2;
+    }
+    // Opened around the character and, like the gaze in Project Zomboid, around the point it looks at.
+    // Update only the local interval, then merge adjacent equal heights into a single draw.
+    template<class Draw>
+    void draw(ObjectId id, const Fixture &wall, const Rooms &rooms, int room, const Bubble &cut,
+              const Bubble *look, int lookRoom, float ease, bool reset, Draw emit) {
         auto span = spans[id];
-        float pos = wall.turn ? cut.z - wall.box.z : cut.x - wall.box.x;
-        auto near = wall.nearest(cut.x, cut.z);
-        float radius = cut.reach + 2;
-        // The camera ray only travels towards +X and +Z. A rear wall cannot cover
-        // the player, even when the endpoint of a short slice projects over the body.
-        bool behind = wall.turn ? wall.box.right <= cut.x : wall.box.front <= cut.z;
-        if (behind || hypotf(near.x - cut.x, near.z - cut.z) > radius) {
+        bool body = near(wall, cut), gaze = look && near(wall, *look);
+        if (!body && !gaze) {
             emit(wall);
             return;
         }
-        int start = std::max(0, int(floorf((pos - radius) * 2)));
-        int end = std::min(span.count, int(ceilf((pos + radius) * 2)));
+        int start = span.count, end = 0;
+        for (const Bubble *b : {&cut, look}) {
+            if (!b || !near(wall, *b))
+                continue;
+            float pos = wall.turn ? b->z - wall.box.z : b->x - wall.box.x, radius = b->reach + 2;
+            start = std::min(start, std::max(0, int(floorf((pos - radius) * 2))));
+            end = std::max(end, std::min(span.count, int(ceilf((pos + radius) * 2))));
+        }
         int first = 0;
         float open = 0;
         auto flush = [&](int i, float value) {
@@ -97,7 +111,9 @@ struct WallCuts {
             auto c = part.center();
             // Open a little more floor inside the current room, leaving distant windows intact.
             bool local = rooms.front(part, room) && hypotf(c.x - cut.x, c.z - cut.z) < cut.roomRadius;
-            float value = update(states[span.first + i], local || cut.covers(part), ease, reset);
+            bool seen = gaze && (look->covers(part) || (rooms.front(part, lookRoom) &&
+                                                         hypotf(c.x - look->x, c.z - look->z) < look->roomRadius));
+            float value = update(states[span.first + i], local || seen || cut.covers(part), ease, reset);
             if (value != open)
                 flush(i, value);
         }

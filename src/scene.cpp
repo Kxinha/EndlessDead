@@ -1,8 +1,11 @@
 #include "scene.h"
 #include "carrier.h"
+#include "jobs.h"
 #include "paints.h"
 #include "stance.h"
 #include <algorithm>
+#include <cstring>
+#include <tuple>
 #include <sstream>
 namespace {
 unsigned mix(unsigned v) {
@@ -21,48 +24,60 @@ int setOf(int kind) {
     }
     return 0;
 }
-} // namespace
-
-std::string readScene(const std::string &text, World &world, Start &start, Items *items) {
-    Items unused;
-    Items &things = items ? *items : unused;
+// Reads lines into a world. A storey of a tall building is read by its own reader, into its own world, on any
+// thread (readScene).
+struct Reader {
+    World &world;
+    Items &things;
+    Start &start;
+    int number = 1; // Of the line.
+    bool room = false, entry = false;
+    std::string read(const std::string &text);
+};
+std::string Reader::read(const std::string &text) {
     Place holder; // Where "inside" puts things.
     constexpr int step = grid::tileCm;
     std::istringstream lines(text);
     std::string line;
-    bool room = false, entry = false;
     int storey = Street;
-    const std::string regions[storeys] = {"room", "basement", "upper"};
+    const std::string regions[houseStoreys] = {"room", "basement", "upper"};
     int x0 = 0, z0 = 0, x1 = 0, z1 = 0;
     ObjectId styled = 0; // The last piece of furniture, for "style".
-    world.style = 2166136261u;
-    for (char c : text)
-        world.style = (world.style ^ (unsigned char)c) * 16777619u;
-    for (int number = 1; std::getline(lines, line); number++) {
+    for (; std::getline(lines, line); number++) {
         auto fail = [&](const std::string &why) { return "scene, line " + std::to_string(number) + ": " + why; };
         std::istringstream in(line.substr(0, line.find('#')));
         std::string word, name;
         if (!(in >> word))
             continue;
-        if (!room && word != "room")
+        if (!room && word != "room" && word != "storey")
             return fail("first line must be room X Z X Z");
-        int region = int(std::find(regions, regions + storeys, word) - regions);
-        if (region < storeys) {
-            if (region == Street ? room : world.has(region))
+        int region = word == "storey" ? int(houseStoreys) : int(std::find(regions, regions + houseStoreys, word) - regions);
+        if (region < houseStoreys || word == "storey") {
+            const bool tall = region == houseStoreys;
+            if (tall) { // One more of a tall building, by its height in storeys above the ground.
+                int height;
+                if (!(in >> height) || height == 0 || abs(height) > 200 || world.at(height) >= 0)
+                    return fail("use storey HEIGHT X Z X Z [NAME], once per height");
+                region = world.addLevel(height);
+            } else if (region == Street ? room : world.has(region))
                 return fail("duplicate room");
             // Compare the floor gap in whole centimeters. On x87, 700 * .01f can be less than 7.
             const int lastRight = x1;
             if (!(in >> x0 >> z0 >> x1 >> z1))
                 return fail("use " + word + " X Z X Z");
+            std::getline(in >> std::ws, world.titles[region]);
+            if (!world.titles[region].empty() && region < houseStoreys && region != Street)
+                return fail("unexpected '" + world.titles[region] + "'");
+            in.clear();
             if (x0 % step || z0 % step || x1 % step || z1 % step)
                 return fail("room boundaries must be multiples of 50");
             // The view mask covers the whole room in one texture.
             if (int64_t(x1) - x0 < 200 || int64_t(z1) - z0 < 200 || int64_t(x1) - x0 > 10000 || int64_t(z1) - z0 > 10000)
                 return fail("each side must be between 2 and 100 m");
-            if (region && (!entry || !(region == Cellar ? world.down : world.up)[Street] ||
+            if (region && !tall && (!entry || !(region == Cellar ? world.down : world.up)[Street] ||
                            int64_t(x0) < int64_t(lastRight) + 200))
                 return fail(word + " requires a start, stairs on the ground floor and a gap of 2 m to the right");
-            storey = region;
+            storey = world.level = region;
             holder = {};
             world.limits = world.levels[storey] = {x0 * .01f, z0 * .01f, x1 * .01f, z1 * .01f};
             for (int j = 0; j < (z1 - z0) / step; j++)
@@ -73,7 +88,7 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
         } else if (word == "start") {
             if (entry)
                 return fail("duplicate start");
-            if (storey != Street)
+            if (world.heights[storey] != 0)
                 return fail("start must be on the ground floor");
             float x, z, aim;
             if (!(in >> x >> z >> aim))
@@ -129,18 +144,23 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 return fail("wall outside room");
             if (!addWall(world, kind, a, b, c, d, thick))
                 return fail("walls must be horizontal or vertical and clear of furniture");
-        } else if (word == "door" || word == "window" || word == "sash" || word == "doorway") {
+        } else if (word == "door" || word == "glass_door" || word == "window" || word == "sash" || word == "glazing" || word == "bare_glazing" || word == "bare_window" || word == "barred_window" || word == "doorway") {
+            const bool leaf = word == "door" || word == "glass_door";
             int x, z, width = 0;
             if (!(in >> x >> z))
-                return fail("use " + word + (word == "door" ? " X Z" : " X Z [WIDTH]"));
-            if (word != "door" && !(in >> width))
+                return fail("use " + word + (leaf ? " X Z" : " X Z [WIDTH]"));
+            if (!leaf && !(in >> width))
                 in.clear(), width = 0;
-            if (!grid::on(x) || !grid::on(z) || !grid::on(width) || width < 0 || width > (word == "doorway" ? 600 : 400))
+            if (!grid::on(x) || !grid::on(z) || !grid::on(width) || width < 0 || width > (word == "doorway" || word == "glazing" || word == "bare_glazing" ? 600 : 400))
                 return fail("doors and windows must follow the 10 cm grid");
             if (word == "doorway" && width && width < 60)
                 return fail("doorways are at least 60 cm wide");
-            auto id = word == "door"     ? addDoor(world, x, z)
-                      : word == "sash" ? addWindow(world, x, z, width ? width : 90, true)
+            auto id = leaf               ? addDoor(world, x, z, word == "glass_door")
+                      : word == "glazing" ? addWindow(world, x, z, width ? width : 240, glazedPane)
+                      : word == "bare_glazing" ? addWindow(world, x, z, width ? width : 240, glazedPane | bareWindow)
+                      : word == "sash" ? addWindow(world, x, z, width ? width : 90, sashWindow)
+                      : word == "bare_window" ? addWindow(world, x, z, width, bareWindow)
+                      : word == "barred_window" ? addWindow(world, x, z, width ? width : 90, barredWindow)
                       : word == "window" ? addWindow(world, x, z, width)
                                          : ObjectId(addDoorway(world, x, z, width ? width : 120));
             if (!id)
@@ -164,7 +184,7 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 kind++;
             if (kind == KindCount)
                 return fail("unknown furniture '" + name + "'");
-            if (kind == Wall || kind == Facade || kind == Door || kind == Pane || kind == Jamb || kind == Arch)
+            if (kind == Wall || kind == Facade || kind == Door || kind == Pane || kind == Jamb || kind >= Rail)
                 return fail("use wall X Z X Z, door X Z, doorway X Z or window X Z");
             bool angled = word == "rotated";
             if (!angled && (turn != int(turn) || turn < 0 || turn > 3))
@@ -181,7 +201,7 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 return fail("space occupied or unsupported angle");
             if (kind == Stairs || kind == Steps) {
                 ObjectId &flight = (kind == Stairs ? world.down : world.up)[storey];
-                if (flight || storey == (kind == Stairs ? Cellar : Upstairs))
+                if (flight || (storey < houseStoreys && storey == (kind == Stairs ? Cellar : Upstairs)))
                     return fail("each floor has one downstairs and one upstairs at most, towards a floor that exists");
                 flight = id;
             }
@@ -197,6 +217,42 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                 b.right > world.limits.right + slack || b.front > world.limits.front + slack)
                 return fail("furniture outside room");
             holder = Place::furniture(id);
+        } else if (word == "ramp") { // For cars: a long flight without steps.
+            int x, z, turn, w, d;
+            if (!(in >> name >> x >> z >> turn >> w >> d) || (name != "down" && name != "up") || turn < 0 || turn > 3 ||
+                !grid::on(x) || !grid::on(z) || !grid::on(w) || !grid::on(d) || w < 250 || d < 600)
+                return fail("use ramp down|up X Z TURN WIDTH DEPTH, from 250 by 600 cm");
+            ObjectId &flight = (name == "down" ? world.down : world.up)[storey];
+            if (flight || !(flight = place(world, name == "down" ? Stairs : Steps, x, z, turn, w, d)))
+                return fail("space occupied, or two ramps the same way");
+            world.setVisual(flight, rampFlight);
+            world.visit(world.get(flight).box, [&](ObjectId id, const Fixture &o) {
+                if (o.piece == Rail + 1 && o.visual == world.get(flight).piece)
+                    world.setVisual(id, uint16_t(o.visual | rampRail << 8));
+            });
+            styled = 0;
+            holder = {};
+        } else if (word == "well") { // A turn of a stairwell. The same ones, in the same order, on every storey.
+            int x, z;
+            if (!(in >> x >> z >> name) || !grid::on(x) || !grid::on(z) || (name != "up" && name != "down" && name != "both"))
+                return fail("use well X Z up|down|both");
+            if (!addWell(world, x, z, 0, name == "up" ? WellUp : name == "down" ? WellDown : WellUp | WellDown))
+                return fail("space occupied");
+        } else if (word == "lift") { // Its door on a wall, and the side of the wall where the cabin is.
+            int x, z;
+            if (!(in >> x >> z >> name) || !grid::on(x) || !grid::on(z) || name.size() != 1 || !strchr("nsew", name[0]))
+                return fail("use lift X Z n|s|e|w");
+            if (!addLift(world, x, z, name == "e" ? 1 : name == "w" ? -1 : 0, name == "s" ? 1 : name == "n" ? -1 : 0))
+                return fail("a lift needs a wall and 185 cm of free space behind it");
+        } else if (word == "cladding") {
+            int n = 0;
+            if (!(in >> name))
+                return fail("use cladding NAME");
+            while (n < claddingCount && name != claddings[n].name)
+                n++;
+            if (n == claddingCount)
+                return fail("unknown cladding '" + name + "'");
+            world.cladding = uint8_t(n);
         } else if (word == "wood") {
             int number;
             if (!world.showroom || !styled || !(in >> number) || number < 1 || number > timberCount)
@@ -256,20 +312,95 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
         if (in >> word)
             return fail("unexpected '" + word + "'");
     }
+    return {};
+}
+} // namespace
+
+std::string readScene(const std::string &text, World &world, Start &start, Items *items) {
+    Items unused;
+    Items &things = items ? *items : unused;
+    world.style = 2166136261u;
+    for (char c : text)
+        world.style = (world.style ^ (unsigned char)c) * 16777619u;
+    // The storeys of a tall building, each from its own line to the next one.
+    std::vector<size_t> cuts;
+    for (size_t p = text.find("\nstorey "); p != std::string::npos; p = text.find("\nstorey ", p + 1))
+        cuts.push_back(p + 1);
+    Reader first{world, things, start};
+    std::string error = first.read(cuts.empty() ? text : text.substr(0, cuts[0]));
+    if (!error.empty())
+        return error;
+    const bool room = first.room, entry = first.entry;
+    if (!cuts.empty()) {
+        if (!room)
+            return "scene has no room";
+        struct Part {
+            World world;
+            Items items;
+            Start unused;
+            std::string error;
+        };
+        std::vector<Part> parts(cuts.size());
+        std::vector<int> line(cuts.size());
+        for (size_t i = 0; i < cuts.size(); ++i)
+            line[i] = (i ? line[i - 1] : 1) + int(std::count(text.begin() + (i ? cuts[i - 1] : 0), text.begin() + cuts[i], '\n'));
+        Jobs::shared().each(int(parts.size()), 1, [&](int i) {
+            Part &p = parts[i];
+            p.world.style = mix(world.style + unsigned(i) * 7919u);
+            Reader reader{p.world, p.items, p.unused, line[i]};
+            p.error = reader.read(text.substr(cuts[i], (size_t(i) + 1 < cuts.size() ? cuts[i + 1] : text.size()) - cuts[i]));
+        });
+        for (Part &p : parts) {
+            if (!p.error.empty())
+                return p.error;
+            const int from = p.world.storeys() - 1;
+            if (from < houseStoreys)
+                return "a storey has no region";
+            const Box b = p.world.levels[from];
+            for (const Box &o : world.levels)
+                if (o.right > o.x && b.x < o.right + 2 && o.x < b.right + 2 && b.z < o.front + 2 && o.z < b.front + 2)
+                    return "storeys must be 2 m apart";
+            if (world.at(p.world.heights[from]) >= 0)
+                return "two storeys at the same height";
+            const ObjectId add = world.absorb(p.world);
+            const int n = world.addLevel(p.world.heights[from]);
+            auto moved = [&](ObjectId id) { return id ? id + add : 0; };
+            world.levels[n] = b;
+            world.titles[n] = p.world.titles[from];
+            world.down[n] = moved(p.world.down[from]);
+            world.up[n] = moved(p.world.up[from]);
+            for (ObjectId id : p.world.wells[from])
+                world.wells[n].push_back(id + add);
+            for (auto s : p.world.stops[from])
+                world.stops[n].push_back({s.cabin + add, s.door + add});
+            things.absorb(p.items, add);
+        }
+    }
     if (!room)
         return "scene has no room";
     if (!entry)
         return "scene has no start";
-    for (int low : {int(Cellar), int(Street)}) { // One flight seen from both floors, see flightDepth in build.h.
-        ObjectId top = world.down[storeyAbove(low)], bottom = world.up[low];
-        if (!top && !bottom)
+    for (int top = 0; top < world.storeys(); ++top) { // One flight seen from both floors, see flightDepth in build.h.
+        if (!world.has(top))
             continue;
-        if (!top || !bottom)
-            return low == Cellar ? "missing basement stairs" : "missing stairs of the upper floor";
-        const Fixture &a = world.get(top), &b = world.get(bottom);
-        float aw = a.box.right - a.box.x, ad = a.box.front - a.box.z, bw = b.box.right - b.box.x, bd = b.box.front - b.box.z;
-        if (fabsf(aw - bw) > .001f || fabsf(ad - bd) > .001f || ((a.turn + 2) & 3) != b.turn)
-            return "upstairs must have the size of downstairs and half a turn more";
+        const int low = world.below(top);
+        ObjectId from = world.down[top], to = low < 0 ? 0 : world.up[low];
+        if (from || to) {
+            if (!from || !to)
+                return low == Cellar ? "missing basement stairs" : "missing stairs of the upper floor";
+            const Fixture &a = world.get(from), &b = world.get(to);
+            float aw = a.box.right - a.box.x, ad = a.box.front - a.box.z, bw = b.box.right - b.box.x, bd = b.box.front - b.box.z;
+            if (fabsf(aw - bw) > .001f || fabsf(ad - bd) > .001f || ((a.turn + 2) & 3) != b.turn)
+                return "upstairs must have the size of downstairs and half a turn more";
+        }
+        if (world.up[top] && world.above(top) < 0)
+            return "missing stairs of the upper floor";
+        // Each lane of a stairwell needs the other one on the storey it leads to.
+        for (size_t k = 0; k < world.wells[top].size(); ++k)
+            for (auto [lane, other, n] : {std::tuple<int, int, int>{WellUp, WellDown, world.above(top)}, {WellDown, WellUp, low}})
+                if (world.get(world.wells[top][k]).visual & lane &&
+                    (n < 0 || k >= world.wells[n].size() || !(world.get(world.wells[n][k]).visual & other)))
+                    return "stairwell " + std::to_string(k + 1) + " of storey " + std::to_string(world.heights[top]) + " leads nowhere";
     }
     // Validate after placement so furniture added later cannot block a spawn or a return trip.
     auto canStand = [&](Ground p, Box bounds) {
@@ -277,10 +408,19 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
     };
     if (!canStand({start.x, start.z}, world.levels[0]))
         return "blocked start";
-    for (int n = 0; n < storeys; ++n)
+    for (int n = 0; n < world.storeys(); ++n) {
         for (ObjectId id : {world.down[n], world.up[n]})
             if (id && !canStand(landing(world.get(id)), world.levels[n]))
                 return "blocked stair landing";
+        for (ObjectId id : world.wells[n]) {
+            const Fixture &w = world.get(id);
+            for (float u : {.25f, .75f}) {
+                Box p = stairPart(w, u, 1.1f, u, 1.1f);
+                if (!canStand({p.x, p.z}, world.levels[n]))
+                    return "blocked stairwell on storey " + std::to_string(world.heights[n]);
+            }
+        }
+    }
     world.selectLevel(0);
     return {};
 }

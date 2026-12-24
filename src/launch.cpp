@@ -1,6 +1,6 @@
 #include "plantext.h"
 #include "launch.h"
-#include "housegen.h"
+#include "maps.h"
 #include "scene.h"
 #include "simulation.h"
 #include <cmath>
@@ -9,7 +9,11 @@
 #include <filesystem>
 
 static const char help[] = R"(EndlessDead test options
-  --scene NAME          assets/NAME.txt, a scene path, or random[:SEED] for a generated house
+  --scene NAME          assets/NAME.txt, a scene path, random[:SEED] for a generated house or
+                        building:KIND[:SEED], commercial, residential, government or construction
+  --storey N            start on this storey of a building, at the lifts (0 is the street)
+  --reveal              show the whole storey at once, to check a map. Allows --zoom from 10
+  --threads N           threads to use, 1 to 64. By default, one per core
   --dummy X,Z           stationary visibility test character in meters
   --pos X,Z             starting position in meters
   --aim DEGREES         0 faces +Z, 90 faces +X, 180 faces -Z, 270 faces -X
@@ -24,7 +28,7 @@ static const char help[] = R"(EndlessDead test options
   --photo FILE.png      replay the route, save an image and exit
   --photos N            combine N frames into one image
   --size WxH            photo size, default 1280x720
-  --screen NAME         game, panels, inventory, health, skills, start, maps, general, hud, video, controls, sound or debug
+  --screen NAME         game, panels, inventory, health, skills, start, maps, buildings, general, hud, video, controls, sound or debug
   --mouse T             scripted input for panels, inventory, health or skills
                         e.g. "0.2s 300,200; 0.3s 700,300 left" (left, right, ctrl, shift, wheel+, wheel-)
   --wound PLACE=N       severity from 0 to 1, e.g. "Left femur=0.8" (src/health.cpp)
@@ -32,7 +36,7 @@ static const char help[] = R"(EndlessDead test options
   --temperature NAME=N  temperature in degrees Celsius, e.g. "Right hand=30" (src/regions.h)
   --skill NAME=N        level from 0 to 10, e.g. Carpentry=3.5 (src/skills.h)
   --simulate            run and log a route without a window
-  --plan                print a top view of the scene as text and exit
+  --plan                print a top view of the scene as text and exit. With --storey, only of that one
   --seed N              generate a repeatable random walk with --simulate
   --time S              walk duration in seconds, default 60
   --dev FOLDER          project folder for live scene, shader and look.def reloads
@@ -52,6 +56,10 @@ Launch::Launch(int count, char **args) {
             fputs(help, stdout);
             stop = true;
             return;
+        }
+        if (name == "--reveal") {
+            reveal = true;
+            continue;
         }
         if (name == "--simulate" || name == "--plan") {
             headless = true;
@@ -78,14 +86,23 @@ Launch::Launch(int count, char **args) {
             return at != std::string::npos && sscanf(value.c_str() + at + 1, "%f%c", &out, &extra) == 1 && std::isfinite(out);
         };
         if (name == "--scene") {
-            unsigned house;
-            sceneFile = randomScene(value, house)                  ? "random:" + std::to_string(house)
+            const std::string made = MapMaker::named(value);
+            sceneFile = !made.empty()                             ? made
                         : std::filesystem::is_regular_file(value) ? path()
                                                                   : "assets/" + value + ".txt";
         } else if (name == "--dev") {
             dev = path();
             if (!std::filesystem::is_directory(dev + "/src/shaders"))
                 fail("--dev requires the project folder: " + value);
+        } else if (name == "--storey") {
+            int *single = nullptr;
+            numbers("%d", &storey, single);
+            oneStorey = true;
+        } else if (name == "--threads") {
+            int *single = nullptr;
+            numbers("%d", &Jobs::wanted, single);
+            if (!stop && (Jobs::wanted < 1 || Jobs::wanted > 64))
+                fail("Threads must be between 1 and 64");
         } else if (name == "--seed") {
             unsigned *single = nullptr;
             numbers("%u", &seed, single);
@@ -196,7 +213,7 @@ Launch::Launch(int count, char **args) {
         } else
             fail("Unknown option: " + name);
     }
-    const char *screens[] = {"game", "panels", "inventory", "health", "skills", "start", "maps", "general", "hud", "video", "controls", "sound", "debug"};
+    const char *screens[] = {"game", "panels", "inventory", "health", "skills", "start", "maps", "buildings", "general", "hud", "video", "controls", "sound", "debug"};
     bool known = false;
     for (auto name : screens)
         known = known || screen == name;
@@ -236,14 +253,21 @@ void Launch::loadScene() {
         sceneFile = dev.empty() ? "assets/debug.txt" : dev + "/assets/debug.txt";
     World probe;
     Start entry;
-    unsigned house;
-    const bool generated = randomScene(sceneFile, house);
+    const bool generated = !MapMaker::named(sceneFile).empty();
     if (generated)
-        scene = generateHouse(house);
+        scene = MapMaker::make(sceneFile);
     std::string error = generated || readText(sceneFile, scene) ? readScene(scene, probe, entry)
                                                                                    : "could not open file";
-    if (error.empty())
+    if (error.empty()) {
+        const int n = probe.at(storey);
+        if (storey && (n < 0 || probe.wells[n].empty()))
+            return fail("There is no storey " + std::to_string(storey) + " with stairs in " + sceneFile);
+        if (storey && !placed) { // In front of the first stairs.
+            const Box door = stairPart(probe.get(probe.wells[n][0]), .5f, 1, .5f, 1);
+            x = door.x + (probe.stops[n].empty() ? 0 : 5.5f), z = door.z + 2.8f, aim = 180, placed = true;
+        }
         return;
+    }
     if (chosen || headless || !photo.empty())
         return fail(sceneFile + ": " + error);
     // A player with a damaged file still gets a room.
@@ -263,7 +287,10 @@ int Launch::simulate() {
         return 1;
     }
     if (planOnly) {
-        fputs(planText(game.world, placed ? x : entry.x, placed ? z : entry.z).c_str(), stdout);
+        const int n = game.world.at(storey);
+        if (oneStorey && n >= 0)
+            game.world.selectLevel(n);
+        fputs(planText(game.world, placed ? x : entry.x, placed ? z : entry.z, !oneStorey).c_str(), stdout);
         return 0;
     }
     if (placed)

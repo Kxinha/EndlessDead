@@ -1,0 +1,31 @@
+#include "maps.h"
+#include "housegen.h"
+#include "towergen.h"
+
+std::string MapMaker::named(const std::string &name) {
+    unsigned seed = 0;
+    int kind = 0;
+    if (randomScene(name, seed))
+        return "random:" + std::to_string(seed);
+    if (buildingScene(name, kind, seed))
+        return std::string("building:") + buildingNames[kind] + ":" + std::to_string(seed);
+    return {};
+}
+std::string MapMaker::make(const std::string &named, std::atomic<int> *done, std::atomic<int> *total) {
+    unsigned seed = 0;
+    int kind = 0;
+    if (randomScene(named, seed))
+        return generateHouse(seed);
+    return buildingScene(named, kind, seed) ? generateBuilding(kind, seed, done, total) : std::string();
+}
+void MapMaker::start(const std::string &map) {
+    name = map;
+    work = std::make_shared<Work>();
+    ticket = Jobs::shared().later([job = work, map] { job->text = make(map, &job->done, &job->total); });
+}
+std::string MapMaker::take() {
+    Jobs::shared().finish(ticket);
+    std::string text = std::move(work->text);
+    cancel();
+    return text;
+}

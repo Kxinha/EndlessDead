@@ -1,21 +1,26 @@
 #pragma once
+#include "bake.h"
 #include "dummy.h"
 #include "wallcuts.h"
 #include "cast.h"
 #include "options.h"
 #include "scene.h"
 #include "simulation.h"
+#include "solids.h"
 #include "vision.h"
 struct Room : Simulation {
     Player previous;
     bool lightPressed = false;
     WallCuts cuts;
     struct Layer {
+        ObjectId id;
         Fixture piece;
         float height, depth;
         bool glass;
     };
     std::vector<Layer> layers;
+    Solids solids;
+    std::vector<char> noticed; // Of the visible pieces: seen for the first time in this frame.
     Cast cast;
     Avatar avatar;
     Dummy dummy;
@@ -24,26 +29,38 @@ struct Room : Simulation {
     float cameraY = 0, previousY = 0; // Follows the body up and down stairs.
     float eyeReach = .1f;             // Eyes ahead of the body on the ground, smoothed: see Room::frame.
     Shader cutout{}; // Floors with depth and a hole over the stairwell.
+    Shader sunken{}; // One flat tone, for the part of the body the floor hides in the stairwells of buildings.
     Vision vision;
+    // The pictures of a storey (src/bake.h). A house has all of them from the start. A tower only those around the
+    // player: the next ones are made in the background while the player walks (stream).
+    struct Decor {
+        Texture2D floor{};
+        Texture2D paint{}; // Of the walls, 10 cm per texel (see shaders/solid.glsl).
+        Texture2D light{}; // For both quality levels, 20 cm per texel.
+        std::vector<Color> base, pixels; // Of the light: without the switches, and as it is on the card.
+        std::shared_ptr<Baked> baked;    // Being made by the job.
+        Jobs::Ticket job;
+        unsigned used = 0;
+    };
+    std::vector<Decor> decor;
+    unsigned streamed = 0;
     void loadDecor();
-    void loadLights();
+    void prepare(int level); // Starts the job of a storey.
+    void show(int level);    // Sends it to the card, waiting for the job when it has not finished.
+    void drop(Decor &d);
+    void stream();           // Each frame, in a tower.
+    bool settled();          // Starts the pictures of the storey on show and tells when they are ready.
     void updateLights(int level);
-    struct LightPixels {
-        std::vector<Color> base, pixels;
-    } lightPixels[storeys];
     void closeDecor();
     void closeImage();
-    Texture2D flooring[storeys]{};
-    Texture2D painting[storeys]{}; // Paint of the walls per floor, 10 cm per texel (see shaders/solid.glsl).
-    Texture2D lighting[storeys]{}; // Light map per floor for both quality levels, 20 cm per texel.
     RenderTexture2D image{}; // The 3D view, before shaders/post.glsl, with rich lighting.
-    Texture2D makeFloor(Box region) const;
     void prompt(const Options &options, Font font) const;
     std::vector<ObjectId> visible; // Reused between frames.
     bool sprinting = false; // Only for the Shift toggle.
     bool crouching = false, usePressed = false;
     // Set by the inventory window: the mouse is over it, or the keyboard is writing in it.
     bool covered = false, typing = false;
+    int liftOrder = Lifts::nowhere; // Storey chosen on the panel of a lift, for the next step.
     ItemId marked = 0; // Item on the floor to outline.
     ObjectId outlined[2] = {}; // Furniture: the container on show and the one under the mouse.
     ObjectId around[16] = {};  // Also lit: every container in reach, while the tab of all of them is on show.

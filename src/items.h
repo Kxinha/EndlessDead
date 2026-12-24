@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 // Items and where they are. No Raylib and no input, so a server can run it too.
@@ -101,6 +102,7 @@ struct Items {
     static constexpr int maxCount = 9999;
 
     ItemId add(int type, int count, Place place); // No rules: for scenes and tests.
+    void absorb(const Items &other, uint32_t objects); // All of another list, whose furniture ids grow by that much.
     const Item *get(ItemId id) const; // Null if it no longer exists.
     const ItemType &type(ItemId id) const { return itemTypes[get(id)->type]; }
     void favorite(ItemId id, bool on);
@@ -108,6 +110,14 @@ struct Items {
     template <class F> void each(F fn) const {
         for (size_t i = 0; i < list.size(); i++)
             if (list[i].count)
+                fn(idAt(i), list[i]);
+    }
+    // Only what is directly in one bag or piece of furniture, on one body or on the floor, in the order of each. A
+    // tall building has thousands of items: ask for a holder instead of looking at all of them.
+    template <class F> void eachIn(Place::Kind kind, uint32_t holder, F fn) const {
+        auto found = holders.find(holderKey(kind, holder));
+        if (found != holders.end())
+            for (uint32_t i : found->second)
                 fn(idAt(i), list[i]);
     }
     float kg(ItemId id, int count = 0) const;     // With contents. Count zero is the whole stack.
@@ -139,6 +149,9 @@ struct Items {
   private:
     std::vector<Item> list;
     std::vector<uint32_t> spare;
+    std::unordered_map<uint64_t, std::vector<uint32_t>> holders; // Entries by where they are, in order.
+    static uint64_t holderKey(Place::Kind kind, uint32_t id) { return uint64_t(kind) << 32 | (kind == Place::Floor ? 0 : id); }
+    void hold(uint32_t entry, bool in);
     unsigned revision = 1;
     ItemId idAt(size_t i) const { return (ItemId(list[i].generation) << 20) | ItemId(i + 1); }
     Item *edit(ItemId id) { return const_cast<Item *>(get(id)); }

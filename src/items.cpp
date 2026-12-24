@@ -166,6 +166,32 @@ int findItemType(const std::string &id) {
             return i;
     return -1;
 }
+void Items::hold(uint32_t entry, bool in) {
+    const Place &p = list[entry].place;
+    auto &all = holders[holderKey(p.kind, p.id)];
+    auto at = std::lower_bound(all.begin(), all.end(), entry);
+    if (in)
+        all.insert(at, entry);
+    else if (all.size() == 1)
+        holders.erase(holderKey(p.kind, p.id));
+    else
+        all.erase(at);
+}
+void Items::absorb(const Items &other, uint32_t objects) {
+    std::vector<ItemId> now(other.list.size());
+    for (size_t i = 0; i < other.list.size(); i++)
+        if (const Item &o = other.list[i]; o.count) {
+            now[i] = add(o.type, o.count, o.place);
+            edit(now[i])->favorite = o.favorite;
+        }
+    for (size_t i = 0; i < now.size(); i++)
+        if (Item *item = edit(now[i]); item && (item->place.kind == Place::Furniture || item->place.kind == Place::Inside)) {
+            const uint32_t entry = (now[i] & 0xfffff) - 1;
+            hold(entry, false);
+            item->place.id = item->place.kind == Place::Furniture ? item->place.id + objects : now[(item->place.id & 0xfffff) - 1];
+            hold(entry, true);
+        }
+}
 ItemId Items::add(int type, int count, Place place) {
     size_t i = list.size();
     if (spare.empty())
@@ -179,6 +205,7 @@ ItemId Items::add(int type, int count, Place place) {
     item.count = uint16_t(std::clamp(count, 1, itemTypes[type].stacks() ? maxCount : 1));
     item.favorite = false;
     item.place = place;
+    hold(uint32_t(i), true);
     revision++;
     return idAt(i);
 }
@@ -188,6 +215,7 @@ const Item *Items::get(ItemId id) const {
 }
 void Items::erase(ItemId id) {
     size_t i = (id & 0xfffff) - 1;
+    hold(uint32_t(i), false);
     list[i].count = 0;
     list[i].generation = (list[i].generation + 1) & 0xfff;
     spare.push_back(uint32_t(i));
@@ -210,7 +238,7 @@ float Items::litres(ItemId id, int count) const {
 }
 float Items::held(Place place) const {
     float sum = 0;
-    each([&](ItemId id, const Item &item) {
+    eachIn(place.kind, place.id, [&](ItemId id, const Item &item) {
         if (item.place.same(place))
             sum += litres(id);
     });
@@ -218,7 +246,7 @@ float Items::held(Place place) const {
 }
 float Items::heldKg(Place place) const {
     float sum = 0;
-    each([&](ItemId id, const Item &item) {
+    eachIn(place.kind == Place::Body ? Place::Worn : place.kind, place.id, [&](ItemId id, const Item &item) {
         if (place.kind == Place::Body ? item.place.kind == Place::Worn && item.place.id == place.id
                                       : item.place.same(place))
             sum += kg(id);
@@ -227,7 +255,7 @@ float Items::heldKg(Place place) const {
 }
 ItemId Items::worn(Slot slot, uint32_t who) const {
     ItemId found = 0;
-    each([&](ItemId id, const Item &item) {
+    eachIn(Place::Worn, who, [&](ItemId id, const Item &item) {
         if (item.place.same(Place::worn(slot, who)))
             found = id;
     });
@@ -328,7 +356,7 @@ ItemId Items::put(ItemId id, int count, Place to) {
     count = count <= 0 ? item.count : std::min<int>(count, item.count);
     ItemId twin = 0;
     if (itemTypes[item.type].stacks() && (to.kind == Place::Inside || to.kind == Place::Furniture))
-        each([&](ItemId other, const Item &o) {
+        eachIn(to.kind, to.id, [&](ItemId other, const Item &o) {
             if (!twin && other != id && o.type == item.type && o.favorite == item.favorite && o.place.same(to) &&
                 o.count + count <= maxCount)
                 twin = other;
@@ -343,7 +371,10 @@ ItemId Items::put(ItemId id, int count, Place to) {
         return twin;
     }
     if (count == item.count) {
+        const uint32_t entry = (id & 0xfffff) - 1;
+        hold(entry, false);
         edit(id)->place = to;
+        hold(entry, true);
         return id;
     }
     edit(id)->count -= count;

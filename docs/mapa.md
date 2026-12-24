@@ -21,8 +21,15 @@
 | Cone de visão, sombras, memória | `src/vision.cpp` |
 | Shaders | `src/shaders/*.glsl` |
 | Números da bolha e da visão | `src/look.def` |
-| Mapas, pisos, móveis e ponto inicial | `assets/debug.txt`, `assets/house.txt` e `assets/showroom.txt`, lidos por `src/scene.cpp` |
+| Mapas, pisos, móveis e ponto inicial | `assets/debug.txt`, `assets/house.txt`, `assets/showroom.txt` e `assets/showroom_buildings.txt`, lidos por `src/scene.cpp` |
+| Lista de mapas do menu e geração em segundo plano, com barra de progresso | `src/maps.h`, `src/maps.cpp`, desenho em `src/menu.cpp` |
+| Trabalho dividido entre os núcleos do processador (leia as regras no topo) | `src/jobs.h`, `src/jobs.cpp` |
 | Forma 3D de paredes, portas, janelas, escada e móveis | `src/props.cpp` |
+| Forma 3D das peças de prédio: escritório, garagem, máquinas, obra, cobertura | `src/props_city.cpp` |
+| Forma 3D da estrutura dos prédios: escada de incêndio, elevador, rampa, parede de vidro | `src/props_shell.cpp` |
+| Ferramentas comuns aos três arquivos de formas (blocos, rampas, materiais) | `src/builder.h` |
+| Desenho de tudo o que é sólido: guarda as faces prontas e refaz só o que mudou | `src/solids.h`, `src/solids.cpp` |
+| Imagens prontas de cada andar: piso, tinta das paredes e luz do dia | `src/bake.h`, `src/bake.cpp` |
 | Pisos por andar, lado de fora das paredes, luzes e aviso de interação | `src/furniture.cpp` e `src/decor.cpp` |
 | Portas e escada | `Simulation::interaction`, `interact` e `climb` em `src/simulation.h` |
 | Plantas das casas geradas (desenhos em texto) | `src/plans.h` |
@@ -30,6 +37,15 @@
 | Casas geradas: estrutura `House` e tipos comuns (leia primeiro, é o índice das funções) | `src/house.h` |
 | Casas geradas: encaixar um móvel, desfazer, alcance e o lugar livre mais barato | `src/house_place.cpp` |
 | Casas geradas: o que cada cômodo recebe (quarto, banheiro, cozinha, sala...) | `src/house_rooms.cpp` |
+| Prédios gerados: regras no topo (leia primeiro), planta do andar, núcleo, corredores | `src/tower.h`, `src/tower.cpp` |
+| Prédios gerados: rua, garagens com rampas, andar técnico, cobertura | `src/tower_base.cpp` |
+| Prédios gerados: prédio em construção | `src/tower_site.cpp` |
+| Prédios gerados: tipos e nomes, como o resto do jogo os pede | `src/towergen.h` |
+| Plantas de cada parte de um prédio: apartamentos, escritórios, repartições, recepções (desenhos em texto) | `src/units.h` |
+| Uma dessas partes: medidas, paredes, portas e janelas | `src/unit.h`, `src/unit.cpp` |
+| Uma dessas partes: o que cada cômodo recebe | `src/unit_rooms.cpp` |
+| Elevadores: chamar, portas, viagem | `src/lifts.h` |
+| Botões do elevador e aviso do andar na tela | `src/liftpanel.h`, `src/liftpanel.cpp` |
 | Texturas e acabamento | `scripts/texturas.py`, `src/decor.cpp`, `src/paints.h` e `src/furniture.cpp` |
 | Mundo e personagem sem janela, regras conferidas | `src/simulation.h` |
 | Opções de teste e trajetos | `src/launch.cpp`, `src/route.cpp` |
@@ -78,7 +94,9 @@
 1. `main.cpp` chama `Menu::draw` ou `Room::frame`.
 2. `Room::frame` lê a entrada e avança a simulação em passos fixos de 1/120 s (`dt`), guardando `previous` e `player`.
 3. A pose desenhada é interpolada entre os dois (`sample`). Campo novo de `Player` que apareça no desenho precisa entrar em `sample`, senão treme.
-4. O piso escreve profundidade exceto no vão da escada. Itens e máscara de visão ficam no plano do piso. Paredes, móveis e corpo usam profundidade, seguidos pelo vidro e pelos contornos. Com `Rich lighting` o pós-processamento ocorre antes da HUD.
+4. `Solids` guarda as faces de cada parede e móvel e refaz, em vários núcleos, só o que mudou (porta, cortina, recorte, lado da câmera). A lista inteira vai de uma vez para a placa de vídeo. A visão de quem ainda não foi visto também é dividida (`Jobs::each`).
+5. Nos prédios, só o andar atual e os vizinhos têm imagens prontas (`Room::stream`). As dos outros são feitas em segundo plano (`bakeStorey`, `Jobs::later`) e enviadas à placa quando chegam (`Room::show`). As casas continuam com tudo pronto ao abrir.
+6. O piso escreve profundidade exceto no vão da escada. Itens e máscara de visão ficam no plano do piso. Paredes, móveis e corpo usam profundidade, seguidos pelo vidro e pelos contornos. Com `Rich lighting` o pós-processamento ocorre antes da HUD.
 
 ### Convenções que causam erros se ignoradas
 - Mundo em **metros**, no plano XZ. A câmera fica no canto +X +Z: +X vai para a direita e para baixo na tela, +Z para a esquerda e para baixo. Ângulo 0 aponta para +Z. WASD é girado para a tela (`Room::frame`); trajetos e a simulação usam os eixos do mundo.
@@ -87,4 +105,5 @@
 - Nos pares, o índice 0 (`feet[0]`, `Thigh`, `LeftHand`) é o lado **direito** do personagem, em x negativo. O 1 é o esquerdo.
 - `Body` é compartilhado e não muda. O que é de cada personagem fica em `Avatar`.
 - Os objetos são caixas com a altura real em metros (`rise`). A altura nas escadas segue o lance. `visual` em `src/props.cpp` identifica a paleta, o tipo de parede das aberturas ou o lance do corrimão.
+- Um andar é uma região do mesmo plano (`World::levels`). Os três primeiros são os da casa (`Street`, `Cellar`, `Upstairs`). Um prédio usa `World::heights`, a altura em andares acima da rua, com `World::at`, `above` e `below`. Nunca some 1 ao número do andar.
 - ID de objeto zero significa "nenhum". IDs removidos são reutilizados.

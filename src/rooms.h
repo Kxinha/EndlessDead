@@ -60,7 +60,7 @@ struct Rooms {
             if (bounds.overlaps(b))
                 boundary(b, b.front - b.z > b.right - b.x);
         world.visit(bounds, [&](ObjectId, const Fixture &o) {
-            if (o.piece >= Wall + 1 && o.piece <= Pane + 1)
+            if (isMasonry(o.piece) && o.piece != Arch + 1)
                 boundary(o.box, o.turn);
         });
         for (int j = 0; j < depth; ++j)

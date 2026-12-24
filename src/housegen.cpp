@@ -355,9 +355,9 @@ void House::link(char a, char b, char type) {
     complete = false;
 }
 bool House::cutDoor(const Frame &f, int at) {
-    if (!addDoor(world, alongX(f.side) ? at : f.line, alongX(f.side) ? f.line : at))
+    if (!addDoor(world, alongX(f.side) ? at : f.line, alongX(f.side) ? f.line : at, glassy))
         return false;
-    openings.push_back("door " + point(f, at));
+    openings.push_back((glassy ? "glass_door " : "door ") + point(f, at));
     return true;
 }
 bool House::blocked(const Frame &f, int at) {
@@ -439,9 +439,13 @@ void House::addWindows() {
         Space &s = here().spaces[k];
         int left = windowBudget(s);
         const bool sash = rng.chance(35), small = s.use == Bath || s.use == Powder || s.use == LaundryRoom;
+        // Nobody hangs curtains among machines, and cells have bars.
+        const bool bare = working && (s.use == Storage || s.use == Files || s.use == Janitor || s.use >= Substation);
+        const unsigned look = s.use == Cell ? barredWindow : bare ? bareWindow : sash ? sashWindow : 0;
+        const char *word = s.use == Cell ? "barred_window " : bare ? "bare_window " : sash ? "sash " : "window ";
         std::vector<Frame> outer;
         for (auto &f : frames(int(k), true))
-            if (f.other < 0 && f.b - f.a >= 150)
+            if (f.other < 0 && f.b - f.a >= 150 && !blind[f.side])
                 outer.push_back(f);
         std::shuffle(outer.begin(), outer.end(), std::default_random_engine(rng.next()));
         std::stable_sort(outer.begin(), outer.end(), [](const Frame &p, const Frame &q) { return (p.b - p.a) / 150 > (q.b - q.a) / 150; });
@@ -469,11 +473,11 @@ void House::addWindows() {
                     if (!apart(int(k), f, at, width) || !windowFits(f, at, width) ||
                         at - width / 2 < f.a + 20 || at + width / 2 > f.b - 20)
                         continue;
-                    ObjectId pane = addWindow(world, alongX(f.side) ? at : f.line, alongX(f.side) ? f.line : at, width, sash);
+                    ObjectId pane = addWindow(world, alongX(f.side) ? at : f.line, alongX(f.side) ? f.line : at, width, look);
                     if (!pane)
                         continue;
-                    openings.push_back((sash ? "sash " : "window ") + point(f, at) + " " + num(width));
-                    s.openings.push_back({f.side, f.line, at, width, false, pane});
+                    openings.push_back(word + point(f, at) + " " + num(width));
+                    s.openings.push_back({f.side, f.line, at, width, false, look & (bareWindow | barredWindow) ? 0 : pane}); // Nothing to close.
                     --left;
                     break;
                 }

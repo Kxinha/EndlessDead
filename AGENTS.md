@@ -14,7 +14,7 @@ Sobrevivência com zumbis, cooperativa (PvE), no espírito de Project Zomboid. A
 - **Tecnologia:** C++17 simples, Raylib 5.5 (em `vendor/`), OpenGL 2.1 / GLSL 120, CMake. Sem outras dependências.
 
 ### O que já existe
-Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), seleção de mapas em Play (Empty Tiles com a coluna, armário e itens originais, House com quintal e porão, Random House com casas de um ou dois andares, às vezes com porão, geradas por semente e Showroom com o catálogo completo), inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível e duas janelinhas na tela (barras e efeitos, escolhidas por olhinhos), habilidades (34, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
+Menu, configurações em seis abas, painel de desempenho com CPU, GPU, VRAM e RAM (F3), seleção de mapas em Play (Empty Tiles com a coluna, armário e itens originais, House com quintal e porão, Random House com casas de um ou dois andares, às vezes com porão, geradas por semente, Buildings com prédios de 30 a 40 andares gerados por semente em quatro tipos, comercial, residencial, governo e em construção, com escadas de incêndio, elevadores e garagens, e Showroom com o catálogo completo), inventário rápido em dois painéis no topo e janela completa, com peso, volume, recipientes e barra rápida, tela de saúde (barras de status e efeitos, ainda sem regras, esqueleto, órgãos, lista de ferimentos, itens de tratamento) com miniatura sempre visível e duas janelinhas na tela (barras e efeitos, escolhidas por olhinhos), habilidades (34, com níveis, XP e multiplicadores, ainda sem efeito), personagens animados com modelos em GLB (um padrão e uma mulher de exemplo), agachar, mancar, gestos, colisão, campo de visão com sombra e memória, recorte de objetos, bolha do personagem, grade em chunks, catálogo de móveis e indicadores de desempenho.
 
 ### O que ainda NÃO existe
 Zumbis, combate, uso dos itens (comer, curar, atirar, fabricar), dano, sangramento, morte e tratamento dos ferimentos (a tela de saúde já os mostra, mas só o teste os cria), regras das barras de status (a tela existe, nada as muda), efeito do peso no movimento, itens visíveis no corpo, rede, sons, salvamento de partida, mundo aberto procedural, animação de rastejar, escolha de personagem no menu, efeito dos níveis de habilidade, leitura de livros, escolha de talentos, troca das outras teclas (só as dos inventários, da saúde e das habilidades mudam) e níveis de qualidade gráfica.
@@ -56,6 +56,8 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_body` | malha fechada, guarda de boxe, cabeça no mouse, leitura dos GLB, `characters.txt` e ossos ligados em qualquer movimento, em todo modelo listado e em corpos de outras proporções |
 | `check_world`, `check_build`, `check_angles` | grade, posicionamento, objetos girados |
 | `check_simulation` | cenas, portas, janelas, escadas nos três andares, acesso aos recipientes da casa e das casas geradas, regras das plantas (janelas por cômodo, vãos, largura dos corredores), erros de cena, trajetos, 50 passeios ao acaso sem atravessar nada, atributos mudando no meio deles, posturas, ações e mancar |
+| `check_buildings` (`tests/buildings.cpp`) | prédios gerados dos quatro tipos: número de andares, uso de cada um, janelas, acesso a toda porta, recipiente e cortina, e um corpo que sobe e desce por escadas, rampas e elevadores com o código do jogo |
+| `check_jobs` (`tests/jobs.cpp`) | divisão do trabalho entre núcleos, tarefas em segundo plano e resultado igual com qualquer número deles |
 | `check_items` | peso, volume, comprimento, pilhas, atalhos, tempos e 60 sequências de ordens ao acaso sem sumir nem duplicar item |
 | `check_health` | nomes únicos, lado certo de cada osso, ferimentos, vida e níveis dos efeitos |
 | `check_skills` | tabela, XP por nível, multiplicadores e o que dá XP ao se mover |
@@ -63,6 +65,7 @@ O jogo procura `assets/` e `settings.ini` ao lado do executável. O `settings.in
 | `check_hwstats` | leituras de CPU, GPU e RAM dentro dos limites |
 | `check_vision` (opcional, precisa de tela) | pixels da visão, memória, recorte, bolha e recarga de shaders |
 | `bench_grid` (opcional) | desempenho da grade |
+| `bench_frame` (opcional, precisa de tela) | tempo de cada quadro num mapa, também trocando de andar, com o número de núcleos pedido |
 | `bench_avatar` (opcional, precisa de tela) | custo de 40 personagens de cada modelo |
 
 ### Ver o jogo sem atrapalhar quem usa o PC
@@ -86,6 +89,11 @@ scripts/foto.sh build-64/i.png --screen inventory --pos -3.4,-1.4 --aim 180 --op
 ```
 
 Para ver ferimentos: `--wound "Left femur=0.8"`, repetível, com os nomes de `src/health.cpp`. Para ver efeitos: `--effect Hunger=30`, repetível, com os nomes de `src/condition.h`. Para a temperatura de uma região: `--temperature "Right hand=30"`, com os nomes de `src/regions.h`. Para o nível de uma habilidade: `--skill "Carpentry=3.5"`, com os nomes de `src/skills.h`. A cena `tests/cenas/protegido.txt` tem o corpo quase todo coberto.
+
+Nos prédios, `--scene building:commercial:42` abre um tipo e uma semente (`residential`, `government`, `construction`), `--storey 12` começa nesse andar, em frente aos elevadores (negativos são as garagens, e o último é a cobertura), e `--reveal` mostra o andar inteiro de uma vez, com `--zoom` a partir de 10. Num trajeto, `lift 12` é apertar o botão 12 dentro do elevador.
+```sh
+scripts/foto.sh build-64/p.png --scene building:residential:3 --storey 8 --reveal --zoom 24 --size 1600x900
+```
 
 ### Simular sem janela
 ```sh
@@ -112,6 +120,7 @@ Ao mudar algo descrito num desses arquivos, atualize-o no mesmo commit. Arquivo 
 - Procure com `grep` em `docs/` e `src/` em vez de ler arquivos inteiros. Em arquivo grande (`inventory.cpp`, `house_rooms.cpp`), leia só o trecho. Para as casas geradas, `src/house.h` lista todas as funções.
 - Para conferir uma planta, use texto, não foto: `./build/EndlessDead --plan --scene random:42` (ou `house`, ou um arquivo) desenha cada andar com um caractere por 50 cm e uma legenda dos móveis. Junte `--pos X,Z` para marcar outro ponto com `@`.
 - Para conferir as regras de uma casa gerada: `./build/check_simulation houses 42 42` (uma semente) ou `houses 1 200`. Em caso de falha ele diz a regra, o cômodo e a posição.
+- Para os prédios, leia o topo de `src/tower.h`. Para conferir as regras: `./build/check_buildings commercial 42 42` (tipo e sementes). `./build/EndlessDead --plan --scene building:commercial:42 --storey 7` desenha um andar em texto.
 - Rode só o teste que importa enquanto trabalha (`cmake --build build --target check_simulation && ./build/check_simulation plans`) e o `scripts/testar.sh` completo no fim.
 - Foto só para o que é visual de fato, e prefira `fotos.sh`, que diz quais mudaram. Para só conferir se algo aparece, use `--size 640x360`: a imagem custa cerca de um quarto dos tokens.
 - Com o `ccache` instalado, a compilação reaproveita o que não mudou (o CMake o usa sozinho).
@@ -123,6 +132,7 @@ Ao mudar algo descrito num desses arquivos, atualize-o no mesmo commit. Arquivo 
 - Nada de alocação por quadro, estado global mutável ou consulta ao mundo inteiro. Use `world.visit` com uma área.
 - Simulação (`stats.h`, `stance.h`, `motion.h`, `gait.h`, `world.h`, `build.h`, `items`, `carrier`, `health`, `skills.h`) não inclui Raylib nem lê entrada. Isso permite testar sem janela e, depois, rodar num servidor.
 - Aleatório ou procedural sempre com semente fixa.
+- Trabalho pesado e divisível vai para `Jobs` (`src/jobs.h`): `each` divide um laço entre os núcleos, `later` faz em segundo plano. Cada parte escreve só no que é seu, OpenGL fica na thread principal e o resultado não pode depender do número de núcleos (confira com `--threads 1`). Não crie `std::thread` por conta própria. Laço pequeno, de menos de 0,1 ms, fica como está: dividir custa mais do que ganha.
 - Dependência nova só com aprovação. Não edite `vendor/`.
 - Não use função direto como índice de uma escolha entre listas (`(a ? b : c)[std::min(x, 3)]`): o g++ 12 do container gera código errado. Guarde o índice antes.
 - Otimize com medição, não por palpite. Comentários explicam o porquê.

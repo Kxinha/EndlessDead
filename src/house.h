@@ -11,6 +11,7 @@
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <functional>
 #include <random>
 #include <vector>
 #include "housegen.h"
@@ -65,7 +66,11 @@ struct Rect {
     }
 };
 // Room uses. DiningRoom and LaundryRoom: Dining and Laundry are pieces of furniture (build.h).
-enum Use { Living, DiningRoom, Kitchen, Bedroom, Master, Office, Bath, Powder, LaundryRoom, Closet, Hall, Workshop, Storage };
+// From OpenOffice on, only in tall buildings (src/unit.h).
+enum Use { Living, DiningRoom, Kitchen, Bedroom, Master, Office, Bath, Powder, LaundryRoom, Closet, Hall, Workshop, Storage,
+           OpenOffice, Meeting, Boss, Duo, Break, Servers, CopyRoom, Front, Files, Passage, Men, Women, Janitor, Electrical,
+           Waste, Gym, Party, Washers, Cafeteria, Hearing, Tellers, Lobby, Shop, MailRoom, Cell, Security, Classroom, FirstAid,
+           Substation, Generators, Pumps, Maintenance, Machines, UseCount };
 enum Side { North, East, South, West }; // -Z, +X, +Z, -X of a room.
 constexpr Side opposite(Side s) { return Side((s + 2) % 4); }
 constexpr bool alongX(Side s) { return s == North || s == South; }
@@ -108,6 +113,7 @@ struct Space {
     std::vector<std::array<int, 2>> spots; // Stair landings, that must stay reachable.
     float area() const { return tiles * .25f; }
 };
+constexpr int storeys = houseStoreys;
 enum Way : char { Free, Through, Flight }; // Of a tile: furniture may stand on it, way through, stairs.
 // One storey: a grid of 50 cm tiles from (x0, z0), with the room of each one.
 struct Floor {
@@ -165,7 +171,14 @@ struct House {
     Opening frontDoor{};
     bool entrance = false, complete = true;
     bool wide; // Larger kitchen appliances.
+    // For the units of tall buildings: outer sides without windows, glass doors, and the colours of a kind of
+    // furniture when all of it matches (minus one leaves them to the scene).
+    bool blind[4] = {}, glassy = false, tight = false; // tight: no free floor beside a toilet, in stalls.
+    bool working = false; // Not a home: bare windows in its store and machine rooms, and furniture along its corridors.
+    std::array<int16_t, KindCount> tones;
+    std::vector<std::array<int, 2>> gates; // Doors to the corridor: what is reached from any of them is reached.
     House(unsigned seed, const Plan &p, bool under) : rng(seed), plan(p), basement(under && p.cellar) {
+        tones.fill(-1);
         rng.next(); // Keep the 0.5 layout sequence after retiring the cabinet lottery.
         wide = rng.chance(35);
     }
@@ -246,7 +259,16 @@ struct House {
     void fill(Kind kind, Use use);
     // Two floods over the rooms of the floor, doors open, from the first passage. The wide one, a lane of 76 cm,
     // must touch every passage and every stair landing. The one of the body, every curtain and every container.
-    bool reachable() const;
+    bool reachable();
+    // What reachable() found when it last said yes: the pieces it knew, the free cells of 10 cm, where the lane and
+    // the body get, and a place from which a hand gets to each window and to each container.
+    struct Reach {
+        int level = -1;
+        size_t count = 0, others = 0; // Of placed, and the objects that are not in it.
+        std::vector<char> free, lane, body;
+        std::vector<std::array<int, 2>> windows; // In centimetres.
+        std::vector<int> pieces;
+    } last;
     static int tileOf(int cm, int step) { return cm < 0 ? -1 : cm / step; }
     // Keeps the pieces placed since mark while the floor stays walkable, or takes them all out.
     bool keep(size_t mark);
@@ -360,4 +382,6 @@ struct House {
     bool make();
 };
 bool lit(const World &loaded);
+// What is inside a piece of furniture, as lines for the scene. One roll per kind of item.
+void stock(Rng &rng, Kind kind, Use use, const std::function<void(const std::string &)> &line);
 } // namespace housegen

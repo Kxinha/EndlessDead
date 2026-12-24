@@ -177,6 +177,10 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
              room->world.countChunks());
         line("Tile", "%d, %d   floor %d", tx, tz, int(room->world.tileAt(tx, tz)));
         line("Objects", "%zu in world   %zu on screen", room->world.countObjects(), room->visible.size());
+        line("Drawing", "%d pieces made again   %.1fk corners", room->solids.made, room->solids.corners / 1000.f);
+        line("Threads", "%d of %u cores", Jobs::shared().threads(), std::max(1u, std::thread::hardware_concurrency()));
+        if (room->world.tower())
+            line("Storey", "%d   %s", room->world.heights[room->world.level], room->world.titles[room->world.level].c_str());
         line("Camera", "x %.2f   z %.2f   zoom %.2fx", room->cameraX, room->cameraZ, room->zoom);
     }
     if (o.showRender) {
@@ -191,7 +195,7 @@ void Diagnostics::draw(Font font, const Options &o, const Room *room) {
                  o.msaa ? "4x" : "off");
         if (!glVersion.empty())
             line("OpenGL", "%s", glVersion.c_str());
-        line("Version", "EndlessDead 0.5   Raylib %s", RAYLIB_VERSION);
+        line("Version", "EndlessDead 0.6   Raylib %s", RAYLIB_VERSION);
         int up = int(GetTime());
         line("Session", "%d:%02d:%02d elapsed", up / 3600, up / 60 % 60, up % 60);
     }

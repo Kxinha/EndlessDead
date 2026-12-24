@@ -90,9 +90,44 @@ bool Menu::draw(Screen &screen, Options &live) {
     Canvas c{ui, GetScreenToWorld2D(GetMousePosition(), camera), IsMouseButtonPressed(0),
              asking || list, drag, 1, accentOf(screen == Settings ? draft : live)}; // Previews while choosing.
     BeginMode2D(camera);
-    if (screen == Home || screen == Maps) {
-        const bool maps = screen == Maps;
-        float offset = maps ? (canResume ? 112.f : 48.f) : 0;
+    if (screen == Loading) {
+        DrawTextEx(title, "ENDLESS", {87, 205}, 112, -3, paper);
+        DrawTextEx(title, "DEAD", {87 + MeasureTextEx(title, "ENDLESS", 112, -3).x, 205}, 112, -3, c.accent);
+        const bool tall = wanted.rfind("building:", 0) == 0;
+        c.label(tall ? "RAISING THE BUILDING" : "BUILDING THE HOUSE", 95, 368, 19, c.accent);
+        const float part = total ? std::clamp(done / float(total), 0.f, 1.f) : 0;
+        DrawRectangleRec({95, 404, 620, 6}, edge);
+        DrawRectangleRec({95, 404, 620 * part, 6}, c.accent);
+        if (total)
+            c.label(done < total ? TextFormat("Storey %d of %d", done, total) : "Opening the doors", 95, 424, 20, muted);
+        c.label("Esc   Cancel", 95, 660, 16, faint);
+        if (esc)
+            screen = tall ? Buildings : Maps;
+    } else if (screen == Home || screen == Maps || screen == Buildings) {
+        struct Choice {
+            const char *name, *about, *map; // map: what opens, or null for another page.
+        };
+        const bool maps = screen != Home, tower = resume.rfind("building:", 0) == 0;
+        static const Choice places[] = {
+            {"Empty Tiles", "Test room with items and a cabinet.", "debug.txt"},
+            {"House", "Press E at doors. Walk onto the stairs to change floors.", "house.txt"},
+            {"Random House", "A new house: one or two floors, sometimes a basement.", "random"},
+            {"Buildings", "30 to 40 storeys with garages, stairs and lifts. Choose what kind.", nullptr},
+            {"Showroom", "Inspect every piece of furniture, floor and wood finish.", "showroom.txt"}};
+        static const Choice towers[] = {
+            {"Commercial", "Offices, meeting rooms, a canteen, and a café or a bank in the lobby.", "building:commercial"},
+            {"Residential", "Eight flats per storey, a gym, and penthouses under the pool.", "building:residential"},
+            {"Government", "Public counters, courts, police, archives and departments.", "building:government"},
+            {"Under Construction", "Finished below, bare slabs and formwork at the top.", "building:construction"},
+            {"Showroom", "Every piece, floor and window made for the buildings.", "showroom_buildings.txt"}};
+        std::vector<Choice> pages;
+        if (maps) {
+            screen == Maps ? pages.assign(places, std::end(places)) : pages.assign(towers, std::end(towers));
+            if (!resume.empty() && (screen == Maps) != tower)
+                pages.push_back({tower ? "Resume Building" : "Resume House", nullptr, ""});
+            pages.push_back({"Back", nullptr, nullptr});
+        }
+        float offset = maps ? 48.f + 64 * std::max(0, int(pages.size()) - 5) : 0;
         DrawTextEx(title, "ENDLESS", {87, 205 - offset}, 112, -3, paper);
         float split = 87 + MeasureTextEx(title, "ENDLESS", 112, -3).x;
         DrawTextEx(title, "DEAD", {split, 205 - offset}, 112, -3, c.accent);
@@ -102,18 +137,16 @@ bool Menu::draw(Screen &screen, Options &live) {
                              : u == Updater::Ready   ? "Restart game"
                                                      : "Check for updates";
         const char *home[] = {"Play", "Settings", update, "Quit"};
-        const char *places[] = {"Empty Tiles", "House", "Random House", "Showroom", canResume ? "Resume House" : "Back", "Back"};
-        const char **items = maps ? places : home;
-        const int itemCount = maps ? (canResume ? 6 : 5) : 4;
+        const int itemCount = maps ? int(pages.size()) : 4;
         if (maps) {
-            c.label("CHOOSE A MAP", 95, 322 - offset, 19, c.accent);
-            c.label("Test room with items and a cabinet.", 440, 384 - offset, 20, muted);
-            c.label("Press E at doors. Walk onto the stairs to change floors.", 440, 448 - offset, 20, muted);
-            c.label("A new house: one or two floors, sometimes a basement.", 440, 512 - offset, 20, muted);
-            c.label("Inspect every piece of furniture, floor and wood finish.", 440, 576 - offset, 20, muted);
-            if (canResume)
-                c.label(TextFormat("Continue exploring your house (seed %u).", currentSeed), 440, 640 - offset, 20, muted);
-            c.label(mapError.c_str(), 440, 608, 19, c.accent);
+            c.label(screen == Maps ? "CHOOSE A MAP" : "CHOOSE A BUILDING", 95, 322 - offset, 19, c.accent);
+            for (int i = 0; i < itemCount; ++i) {
+                const Choice &p = pages[i];
+                const char *about = p.map && !*p.map ? TextFormat("Go on exploring it (seed %s).", resume.substr(resume.rfind(':') + 1).c_str()) : p.about;
+                if (about)
+                    c.label(about, 440, 384 + 64 * i - offset, 20, muted);
+            }
+            c.label(mapError.c_str(), 440, 384 + 64 * (itemCount - 1) - offset, 19, c.accent);
         }
         bool chosen = !asking && IsKeyPressed(KEY_ENTER);
         if (!asking)
@@ -129,21 +162,20 @@ bool Menu::draw(Screen &screen, Options &live) {
                 DrawRectangleRec({94, y, 320, 54}, fill);
             bool news = !maps && i == 2 && (u == Updater::Available || u == Updater::Ready);
             DrawRectangleRec({94, y, 3, 54}, active || news ? c.accent : edge);
-            c.label(items[i], 118, y + 11, 29, news ? c.accent : active ? paper : muted);
+            c.label(maps ? pages[i].name : home[i], 118, y + 11, 29, news ? c.accent : active ? paper : muted);
         }
         if (!maps && updater && u != Updater::Idle) {
             bool busy = u == Updater::Checking || u == Updater::Downloading;
             c.label(updater->message().c_str(), 440, 368 + 64 * 2 + 16, 19, busy || u == Updater::Failed ? muted : paper);
         }
         if (maps && (esc || chosen)) {
+            const bool page = !esc && selected < itemCount - 1 && !pages[selected].map;
             if (esc || selected == itemCount - 1)
-                screen = Home;
+                screen = screen == Buildings ? Maps : Home;
+            else if (page)
+                screen = Buildings;
             else {
-                map = selected == 4 ? 2 : selected;
-                if (selected == 4)
-                    houseSeed = currentSeed;
-                else if (map == 2) // Any number will do: the same one gives the same house.
-                    houseSeed = unsigned(GetTime() * 1000) ^ unsigned(time(nullptr)) * 2654435761u;
+                wanted = *pages[selected].map ? pages[selected].map : resume;
                 screen = Debug;
             }
             selected = 0;
@@ -163,7 +195,8 @@ bool Menu::draw(Screen &screen, Options &live) {
                     screen = selected ? Settings : Maps;
             }
         }
-        c.label("BUILD 0.5", 95, maps ? 680 : 660, 16, faint);
+        if (!maps)
+            c.label("BUILD 0.6", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;

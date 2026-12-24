@@ -13,14 +13,16 @@ struct Command {
     float reach = 0;    // Metres to the pointer. Zero is far away.
     bool ready = false; // Combat stance.
     bool light = false; // Toggle the nearest room switch.
+    int lift = -1000;   // Lifts::nowhere, or the storey asked for inside a lift, counted from the ground.
     bool operator==(const Command &o) const { return x == o.x && z == o.z && aim == o.aim && run == o.run &&
-                                                  stance == o.stance && action == o.action && reach == o.reach && ready == o.ready && light == o.light; }
+                                                  stance == o.stance && action == o.action && reach == o.reach && ready == o.ready && light == o.light &&
+                                                  lift == o.lift; }
 };
 // A recorded or handwritten walk, the same every time it runs. One item per line or ";":
 //   start -3.5 0 90       start in metres and where to look (optional)
 //   1.5s sd 200 run     time, keys ("-" for none), aim in degrees, with @metres for a near point
 //                          (200@1.5), and optional words:
-//                          run, guard (combat stance), light (switch), a stance (crouch) or an action (wave)
+//                          run, lift N (the storey, inside a lift), guard (combat stance), light (switch), a stance (crouch) or an action (wave)
 // Time without "s" counts simulation steps of 1/120 s.
 struct Route {
     struct Leg {

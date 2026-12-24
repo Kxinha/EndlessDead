@@ -276,49 +276,94 @@ void Vision::setLook(float bubble, float light) {
     for (auto program : {shader, solid})
         SetShaderValue(program, GetShaderLocation(program, "remembered"), &explored, SHADER_UNIFORM_FLOAT);
 }
-void Vision::beginSolids(float opacity) const {
-    BeginShaderMode(solid);
+void Vision::bindSolids(float opacity) const {
     SetShaderValue(solid, opacityLoc, &opacity, SHADER_UNIFORM_FLOAT);
-    SetShaderValueTexture(solid, solidShadow, shadow.texture);
-    SetShaderValueTexture(solid, detailLoc[0], detail[0]);
-    SetShaderValueTexture(solid, detailLoc[1], detail[1]);
-    SetShaderValueTexture(solid, paintLoc, paint.id ? paint : unpainted);
-    // Raylib lends four texture units to a shader (1 to 4, all taken above): the light map takes the next one
-    // itself. Raylib never touches that unit, so it stays bound until the faces are drawn.
-    const int unit = 5;
-    rlActiveTextureSlot(unit);
-    rlEnableTexture(activeLight().id);
-    rlActiveTextureSlot(0);
-    SetShaderValue(solid, lightLoc[1], &unit, SHADER_UNIFORM_INT);
+    const struct {
+        int place;
+        unsigned texture;
+    } units[] = {{solid.locs[SHADER_LOC_MAP_DIFFUSE], memory.texture.id}, {solidShadow, shadow.texture.id},
+                 {detailLoc[0], detail[0].id}, {detailLoc[1], detail[1].id},
+                 {paintLoc, paint.id ? paint.id : unpainted.id}, {lightLoc[1], activeLight().id}};
+    for (int unit = 5; unit >= 0; --unit) { // Leaves the first unit active, as Raylib expects.
+        SetShaderValue(solid, units[unit].place, &unit, SHADER_UNIFORM_INT);
+        rlActiveTextureSlot(unit);
+        rlEnableTexture(units[unit].texture);
+    }
+    rlEnableShader(solid.id);
 }
-void Vision::endSolids() const {
-    rlSetTexture(0);
-    EndShaderMode();
+void Vision::releaseSolids() const {
+    for (int unit = 5; unit >= 0; --unit) {
+        rlActiveTextureSlot(unit);
+        rlDisableTexture();
+    }
+    rlDisableShader();
 }
 void Vision::changeFloor(int to, Box region) {
     if (to == floor)
         return;
-    kept[floor] = {memory, shadow};
+    if (int(kept.size()) <= std::max(to, floor))
+        kept.resize(std::max(to, floor) + 1);
+    kept[floor].memory = memory;
+    kept[floor].shadow = shadow;
+    kept[floor].left = ++changes;
     memory = kept[to].memory;
     shadow = kept[to].shadow;
+    const auto packed = std::move(kept[to].packed);
     kept[to] = {};
     floor = to;
     if (!memory.id) {
+        tidy();
         init(region);
+        if (packed.size() > 1) {
+            std::vector<Color> pixels;
+            pixels.reserve(memory.texture.width * memory.texture.height);
+            for (size_t i = 0; i + 1 < packed.size(); i += 2)
+                pixels.insert(pixels.end(), packed[i + 1] + 1, Color{packed[i], packed[i], packed[i], 255});
+            if (int(pixels.size()) == memory.texture.width * memory.texture.height)
+                UpdateTexture(memory.texture, pixels.data());
+        }
         return;
     }
     area = region;
     // Reuse both targets on the way back. prepare() forces a fresh silhouette mask.
     prepare();
 }
+// Packs the floors left longest ago while the ones out of view take too much of the card.
+void Vision::tidy() {
+    for (;;) {
+        int total = 0;
+        Kept *oldest = nullptr;
+        for (Kept &k : kept)
+            if (k.memory.id) {
+                total += 2 * k.memory.texture.width * k.memory.texture.height;
+                if (!oldest || k.left < oldest->left)
+                    oldest = &k;
+            }
+        if (total <= room || !oldest)
+            return;
+        Image im = LoadImageFromTexture(oldest->memory.texture);
+        const auto *texels = static_cast<const Color *>(im.data);
+        for (int i = 0, n = im.width * im.height; i < n;) {
+            int run = 1;
+            while (run < 256 && i + run < n && texels[i + run].r == texels[i].r)
+                ++run;
+            oldest->packed.push_back(texels[i].r);
+            oldest->packed.push_back((unsigned char)(run - 1));
+            i += run;
+        }
+        UnloadImage(im);
+        UnloadRenderTexture(oldest->memory);
+        UnloadRenderTexture(oldest->shadow);
+        oldest->memory = oldest->shadow = {};
+    }
+}
 void Vision::forget() {
-    for (auto &k : kept) {
+    for (auto &k : kept)
         if (k.memory.id) {
             UnloadRenderTexture(k.memory);
             UnloadRenderTexture(k.shadow);
         }
-        k = {};
-    }
+    kept.clear();
 }
 void Vision::resize(Box region) {
     forget();

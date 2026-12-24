@@ -71,8 +71,20 @@ enum Kind : uint8_t {
     Shower,
     CounterCorner,
     UpperCorner,
+    // ---- Buildings (src/props_city.cpp) ----
+    Workstation, OfficeChair, MeetingTable, Whiteboard, Copier, FileCabinet, WaterCooler, Vending, Reception,
+    Turnstile, Seats, ServerRack, Divider, Lectern, Teller, Detector, Flag, Archive, Dais, StallPanel, Urinal,
+    Mailboxes, Treadmill, Weights, PoolTable, BikeRack, Lounger, Grill,
+    Car, Motorcycle, Barrier, Cone, Bollard, Shutter, Stripe,
+    Transformer, Switchgear, Generator, Pump, Tank, Pipes, Extinguisher, FireHose, AirUnit, Lockers, CleaningCart,
+    Scaffold, Bricks, CementBags, Rebar, Mixer, Barrow, SandPile, Plywood, SafetyRail, PortableToilet, Prop, Drum,
+    PipeStack, Mast, RebarColumn, Parapet, SolarPanel, Pool, Dish, StoreySign, Helipad,
+    // ---- Not furniture: made with walls, stairs and lifts ----
     Rail,
     Arch,
+    Well,
+    LiftDoor,
+    Cabin,
     KindCount
 };
 constexpr bool applianceFinish(int kind) {
@@ -93,12 +105,17 @@ struct Piece {
 // Floor materials, in the order of their names in scene files (surfaceNames) and of their photos
 // (src/decor.cpp). Tones below Lawn are plain greys.
 enum Surface { Lawn = 241, Oak, Tile, Slate, Runner, Rug, Paving, Concrete, Mat, Parquet, Walnut, Rustic, WhiteTile,
-               DarkTile, Carpet, Gravel, FittedCarpet, SurfaceEnd };
+               DarkTile, Carpet, Gravel, FittedCarpet,
+               // Buildings and their surroundings.
+               Asphalt, Marble, OfficeCarpet, Terrazzo, Epoxy, SteelPlate, Roofing, Dirt, SurfaceEnd };
 constexpr const char *surfaceNames[] = {"grass",  "wood",    "tile",   "slate",  "runner",     "rug",
                                         "stone",  "concrete", "mat",   "parquet", "walnut",    "rustic",
-                                        "white_tile", "dark_tile", "carpet", "gravel", "fitted_carpet"};
+                                        "white_tile", "dark_tile", "carpet", "gravel", "fitted_carpet",
+                                        "asphalt", "marble", "office_carpet", "terrazzo", "epoxy", "steel_plate", "roofing", "dirt"};
 static_assert(sizeof(surfaceNames) / sizeof(*surfaceNames) == SurfaceEnd - Lawn, "one name per surface");
-inline bool outdoors(int tone) { return tone == Lawn || tone == Paving || tone == Gravel; }
+inline bool outdoors(int tone) {
+    return tone == Lawn || tone == Paving || tone == Gravel || tone == Asphalt || tone == Roofing || tone == Dirt;
+}
 constexpr unsigned high = Solid | Opaque | StopsShot | Cutaway, low = Solid;
 using grid::ceilingCm;
 // Real measures, rounded to the 10 cm grid. Add new furniture here, in the order of Kind.
@@ -170,13 +187,89 @@ constexpr Piece catalog[KindCount] = {
     {"shower", 90, 90, 210, Solid | Cutaway, false, 0xfafaf8},
     {"counter_corner", 60, 60, 90, low, false, 0xa88a68},
     {"corner_upper", 60, 60, 215, high, false, 0xa88a68},
+    // ---- Buildings ----
+    {"workstation", 140, 70, 120, low, false, 0xd8d4cc, "Desk", 45, 38},
+    {"office_chair", 60, 60, 100, low, true, 0x2e3032},
+    {"meeting_table", 240, 120, 75, low, false, 0x8a5c3a},
+    {"whiteboard", 180, 10, 200, 0, false, 0xf4f4f2}, // Hangs on the wall: nothing to bump into.
+    {"copier", 70, 60, 110, low, false, 0xd8dadc, "Copier", 20, 40},
+    {"file_cabinet", 50, 60, 130, low, false, 0x8c908e, "File cabinet", 90, 45},
+    {"water_cooler", 40, 40, 130, low, false, 0xe8eaea, "Water cooler", 20, 40},
+    {"vending", 100, 80, 190, high, false, 0xa83a32, "Vending machine", 200, 32},
+    {"reception_desk", 240, 80, 110, low, false, 0x6b4a33, "Reception desk", 120, 60},
+    {"turnstile", 30, 120, 100, low, false, 0xb4b8ba},
+    {"waiting_seats", 200, 60, 85, low, false, 0x3e4c62},
+    {"server_rack", 60, 100, 210, high, false, 0x1e2022},
+    {"divider", 100, 10, 130, low, false, 0x7a8894},
+    {"lectern", 60, 50, 115, low, false, 0x6b4a33},
+    {"teller", 160, 80, 190, low, false, 0xb0a48c, "Service counter", 60, 45},
+    {"metal_detector", 90, 60, 220, Cutaway, false, 0xc8ccce}, // Walked through.
+    {"flag", 40, 40, 240, low, false, 0x2e5a3a},
+    {"archive_shelf", 120, 40, 220, high, false, 0x6a7072, "Archive", 300, 45},
+    {"dais", 300, 80, 120, low, false, 0x6b4a33, "Bench drawers", 80, 60},
+    {"stall_panel", 10, 150, 190, high, false, 0x8c908e},
+    {"urinal", 40, 40, 120, low, false, 0xf4f4f2},
+    {"mailboxes", 160, 40, 170, high, false, 0xb4b8ba, "Mailboxes", 60, 32},
+    {"treadmill", 80, 180, 140, low, false, 0x2e3032},
+    {"weight_bench", 130, 170, 110, low, false, 0x2e3032},
+    {"pool_table", 260, 140, 85, low, false, 0x2e6a4a},
+    {"bike_rack", 180, 70, 100, low, false, 0xb4b8ba},
+    {"lounger", 70, 190, 60, low, false, 0xe8e4dc},
+    {"grill", 110, 60, 110, low, false, 0x2e3032},
+    {"car", 180, 440, 150, low, false, 0x8a8f8c, "Car trunk", 350, 115},
+    {"motorcycle", 80, 210, 110, low, false, 0xa83a32},
+    {"boom_barrier", 320, 30, 110, low, false, 0xe8b030},
+    {"cone", 40, 40, 70, low, true, 0xe0702a},
+    {"bollard", 20, 20, 90, low, false, 0xe8b030},
+    {"shutter", 400, 20, ceilingCm, high, false, 0x9a9ea0},
+    {"stripe", 10, 100, 1, 0, false, 0xe8e6e0}, // Painted on the floor.
+    {"transformer", 220, 160, 220, high, false, 0x6a7a70},
+    {"switchgear", 80, 70, 210, high, false, 0xb8bab6, "Electrical panel", 30, 40},
+    {"generator", 320, 130, 180, high, false, 0xc8a030},
+    {"pump", 100, 60, 90, low, false, 0x2e5a7a},
+    {"water_tank", 200, 200, 240, high, false, 0x3a6a8a},
+    {"pipes", 200, 20, 230, Solid | Cutaway, false, 0x8a8f8c},
+    {"extinguisher", 20, 20, 100, low, false, 0xb02a22},
+    {"fire_hose", 70, 20, 160, low, false, 0xb02a22},
+    {"air_unit", 200, 120, 160, low, false, 0xc8ccca},
+    {"lockers", 120, 50, 190, high, false, 0x5a7896, "Lockers", 200, 90},
+    {"cleaning_cart", 60, 100, 110, low, false, 0xd8b030, "Cleaning cart", 60, 90},
+    {"scaffold", 200, 100, 250, Solid | Cutaway, false, 0xb4b8ba},
+    {"brick_pallet", 120, 100, 100, low, false, 0xa86d52},
+    {"cement_bags", 100, 80, 70, low, false, 0xb8b2a4},
+    {"rebar", 400, 40, 30, low, false, 0x7a5a48},
+    {"cement_mixer", 100, 130, 140, low, false, 0xe0902a},
+    {"wheelbarrow", 70, 140, 70, low, true, 0x3a7a4a},
+    {"sand", 200, 200, 80, low, false, 0xc8ac78},
+    {"plywood", 240, 120, 60, low, false, 0xb8905a},
+    {"safety_rail", 200, 10, 110, low, false, 0xe0702a},
+    {"portable_toilet", 110, 110, 230, high, false, 0x2e6a8a},
+    {"steel_prop", 20, 20, 270, low, false, 0xb0503a},
+    {"drum", 60, 60, 90, low, false, 0x2e5a7a, "Drum", 60, 40},
+    {"pipe_stack", 300, 80, 60, low, false, 0xb8bcbc},
+    {"mast", 160, 160, 270, Solid | Cutaway, false, 0xe0b030},
+    {"rebar_column", 60, 60, 200, low, false, 0x9a9c98},
+    {"parapet", 100, 20, 110, low, false, 0xa8a8a2},
+    {"solar_panel", 200, 110, 110, low, false, 0x1e2a44},
+    {"pool", 500, 300, 30, low, false, 0x4aa0b8},
+    {"satellite_dish", 120, 120, 170, low, false, 0xd8dadc},
+    {"storey_sign", 60, 10, 190, 0, false, 0x24405e}, // On the wall. Its style is the storey, from B3 at 0 and L at 3.
+    {"helipad", 600, 600, 1, 0, false, 0xe8e6e0},     // Painted on the roof.
     {"railing", 10, 100, 100, low, false, 0x5a4636},
     // The lintel over a doorway without a leaf (addDoorway). The body walks under it, so it is not solid.
     {"archway", 100, grid::innerCm, ceilingCm, Cutaway, false, 0xe8e2d6},
+    // One turn of a stairwell, see wellAt. Walked on, like a flight: only its railings are solid.
+    {"stairwell", 280, 350, grid::storeyCm / 2, Cutaway, false, 0x9a9c98},
+    {"lift_door", 110, grid::outerCm, grid::doorCm, high, false, 0xb4b8ba},
+    {"cabin", 170, 170, 0, 0, false, 0xb4b8ba},
 };
 // Optional alignment for editors: nearest multiple of step, also for negative values.
 inline int snap(int cm, int step) {
     return int(std::floor(float(cm) / step + .5f)) * step;
+}
+// Walls and what is cut into them: they separate rooms.
+inline bool isMasonry(int piece) {
+    return (piece >= Wall + 1 && piece <= Pane + 1) || piece == Arch + 1 || piece == LiftDoor + 1;
 }
 inline bool isWall(int piece) { return piece == Wall + 1 || piece == Facade + 1; }
 // x and z are the minimum corner. Odd turns swap width and depth. A positive width or
@@ -192,12 +285,15 @@ inline Fixture makePiece(Kind kind, int x, int z, int turn = 0, int width = 0, i
     return item;
 }
 inline bool isStairs(int piece) { return piece == Stairs + 1 || piece == Steps + 1; }
+// Fixture::visual of a flight that is a ramp for cars (bit 0 marks stacked flights, see stackFlights).
+constexpr uint16_t rampFlight = 2, rampRail = 2; // rampRail: high byte of the visual of its railings.
+inline bool isWalkedOn(int piece) { return isStairs(piece) || piece == Well + 1; }
 inline bool isFree(const World &world, const Fixture &item) {
     // Touching sides are allowed, overlapping ones are not. Stairs are walked on, but nothing stands on them.
     constexpr float gap = .001f;
     bool free = true;
     world.visit(item.box, [&](ObjectId, const Fixture &o) {
-        free = free && !((o.flags & Solid || isStairs(o.piece) || o.piece == Arch + 1) && overlap(item, o, gap));
+        free = free && !((o.flags & Solid || isWalkedOn(o.piece) || o.piece == Cabin + 1 || o.piece == Arch + 1) && overlap(item, o, gap));
     });
     return free;
 }
@@ -295,10 +391,56 @@ inline Ground landing(const Fixture &stairs) {
         p.x = stairs.box.right + .67f;
     return p;
 }
+// Stairwell of a tall building: two half flights side by side and a landing between them, the same footprint on
+// every storey. The entry is the front (local +Z). Seen from any storey, the first lane (u below one half) goes up
+// from it to the landing, half a storey higher, and the second one goes down to the landing, half a storey lower.
+// So the landing belongs to both: crossing it from the first lane to the second is reaching the storey above,
+// and from the second to the first, the one below (Simulation::climb).
+enum : uint16_t { WellUp = 1, WellDown = 2 }; // Fixture::visual: the lanes that lead somewhere.
+constexpr float wellLanding = 126.f / 350, wellRailCm = 20;
+// Height of the feet above the floor of the storey, for a point of the well in the fractions of stairLocal.
+inline float wellLift(Ground at) {
+    float up = flightRise / 2 * std::clamp((1 - at.z) / (1 - wellLanding), 0.f, 1.f);
+    return at.x < .5f ? up : -up;
+}
+// The well of a storey under a point, by its number, or -1.
+inline int wellAt(const World &world, float x, float z) {
+    const auto &wells = world.wells[world.level];
+    for (size_t k = 0; k < wells.size(); ++k) {
+        Ground l = stairLocal(world.get(wells[k]), x, z);
+        if (l.x >= 0 && l.x <= 1 && l.z >= 0 && l.z <= 1)
+            return int(k);
+    }
+    return -1;
+}
+inline ObjectId addWell(World &world, int x, int z, int turn, unsigned lanes) {
+    Fixture item = makePiece(Well, x, z, turn);
+    if (!isFree(world, item))
+        return 0;
+    item.visual = uint16_t(lanes);
+    const ObjectId id = world.add(item);
+    const float half = wellRailCm / 2 / catalog[Well].width;
+    // The railing between the lanes. A lane that leads nowhere, at both ends of the building, is closed.
+    Box parts[3] = {stairPart(item, .5f - half, wellLanding, .5f + half, 1)};
+    int count = 1;
+    if (!(lanes & WellUp))
+        parts[count++] = stairPart(item, 0, wellLanding, .5f - half, 1);
+    if (!(lanes & WellDown))
+        parts[count++] = stairPart(item, .5f + half, wellLanding, 1, 1);
+    for (int i = 0; i < count; ++i) {
+        Fixture rail{parts[i], catalog[Rail].height * .01f, catalog[Rail].flags};
+        rail.piece = Rail + 1;
+        rail.turn = item.turn;
+        rail.visual = uint16_t((Well + 1) | (i ? 1 : 0) << 8 | lanes << 9); // High byte: closes a lane, and the lanes.
+        world.add(rail);
+    }
+    world.wells[world.level].push_back(id);
+    return id;
+}
 // Furniture and columns. Returns zero when another solid object occupies the space.
 inline ObjectId place(World &world, Kind kind, int x, int z, int turn = 0, int width = 0,
                       int depth = 0) {
-    if (kind == Door || kind == Pane || kind == Jamb || kind == Rail || kind == Arch)
+    if (kind == Door || kind == Pane || kind == Jamb || kind >= Rail)
         return 0; // Openings are cut into walls, see addDoor and addWindow. Railings come with stairs.
     auto item = makePiece(kind, x, z, turn, width, depth);
     const ObjectId partner = kind == Stairs || kind == Steps ? stackPartner(world, item) : 0;
@@ -337,7 +479,7 @@ inline ObjectId addWall(World &world, Kind kind, int x0, int z0, int x1, int z1,
     item.turn = x0 == x1;
     bool free = true;
     world.visit(item.box, [&](ObjectId, const Fixture &o) {
-        free = free && (isWall(o.piece) || (!(o.flags & Solid) && !isStairs(o.piece) && o.piece != Arch + 1) || !overlap(item, o, .001f));
+        free = free && (isWall(o.piece) || (!(o.flags & Solid) && !isWalkedOn(o.piece) && o.piece != Arch + 1) || !overlap(item, o, .001f));
     });
     return free ? world.add(item) : 0;
 }
@@ -373,6 +515,14 @@ inline Box cutWall(World &world, int x, int z, int width, Kind &kind, bool &turn
         }
     return gap;
 }
+// Bits of the visual of an opening above the wall kind. Glazing: a pane from the floor to the ceiling, for offices
+// and glass partitions. Glass door: seen through also when closed.
+// Bare: a window without curtains, for machine rooms and works. Barred: bare, with bars, for cells.
+constexpr uint16_t sashWindow = 4, glazedPane = 8, glassDoor = 16, bareWindow = 32, barredWindow = 64;
+// What a door is while closed.
+inline unsigned doorFlags(const Fixture &door) {
+    return door.visual & glassDoor ? unsigned(Solid | Glass | StopsShot | Cutaway) : catalog[Door].flags;
+}
 // visual keeps the kind of the wall around the opening, for its lintel and sill.
 inline Fixture openingPiece(Kind kind, Box b, bool turned, Kind wall) {
     Fixture item{b, catalog[kind].height * .01f, catalog[kind].flags};
@@ -383,7 +533,7 @@ inline Fixture openingPiece(Kind kind, Box b, bool turned, Kind wall) {
 }
 // A door centred on (x, z) inside a wall: a 100 cm opening with two fixed 10 cm jambs and the
 // 80 x 210 cm leaf, all as thick as the wall. Only the leaf opens. Returns the leaf.
-inline ObjectId addDoor(World &world, int x, int z) {
+inline ObjectId addDoor(World &world, int x, int z, bool glass = false) {
     Kind kind;
     bool turned;
     Box g = cutWall(world, x, z, grid::doorWidthCm, kind, turned);
@@ -400,7 +550,12 @@ inline ObjectId addDoor(World &world, int x, int z) {
     }
     world.add(openingPiece(Jamb, a, turned, kind));
     world.add(openingPiece(Jamb, b, turned, kind));
-    return world.add(openingPiece(Door, leaf, turned, kind));
+    auto door = openingPiece(Door, leaf, turned, kind);
+    if (glass) {
+        door.visual |= glassDoor;
+        door.flags = doorFlags(door);
+    }
+    return world.add(door);
 }
 // An opening without a leaf, width centimetres centred on (x, z): a 10 cm jamb on each side and a lintel at
 // the height of the doors, for open plans between rooms. Returns false when no single wall spans it.
@@ -425,18 +580,36 @@ inline bool addDoorway(World &world, int x, int z, int width) {
     world.passages.push_back(g);
     return true;
 }
-constexpr uint16_t sashWindow = 4; // Pane visual bit above the wall kind.
-// A fixed window starts with open curtains. Closing them adds Opaque without changing collision.
-inline ObjectId addWindow(World &world, int x, int z, int width = 0, bool sash = false) {
+// A fixed window starts with open curtains. Closing them adds Opaque without changing collision. look: the bits above.
+inline ObjectId addWindow(World &world, int x, int z, int width = 0, unsigned look = 0) {
     Kind kind;
     bool turned;
     Box g = cutWall(world, x, z, width > 0 ? width : catalog[Pane].width, kind, turned);
     if (g.right <= g.x)
         return 0;
     auto pane = openingPiece(Pane, g, turned, kind);
-    if (sash)
-        pane.visual |= sashWindow;
+    pane.visual |= uint16_t(look);
     return world.add(pane);
+}
+// A lift door centred on (x, z) inside a wall, with the cabin behind it, on the side given by a step of -1, 0 or 1
+// along each axis. Every storey where the lift stops has both. Returns the door.
+constexpr float slideSteps = 63; // Of the leaves, in the high bits of the visual: see slideOf.
+inline float slideOf(const Fixture &door) { return (door.visual >> 10) / slideSteps; }
+inline ObjectId addLift(World &world, int x, int z, int sideX, int sideZ) {
+    Kind kind;
+    bool turned;
+    Box g = cutWall(world, x, z, catalog[LiftDoor].width, kind, turned);
+    if (g.right <= g.x || turned != (sideX != 0) || (sideX != 0) == (sideZ != 0))
+        return 0;
+    const int half = catalog[Cabin].width / 2, away = half + 15; // Behind the face of the wall.
+    Fixture cabin = makePiece(Cabin, x + sideX * away - half, z + sideZ * away - half);
+    cabin.turn = uint8_t(sideZ < 0 ? 0 : sideX > 0 ? 1 : sideZ > 0 ? 2 : 3); // Its front, at the door.
+    if (!isFree(world, cabin))
+        return 0;
+    const ObjectId inside = world.add(cabin);
+    const ObjectId door = world.add(openingPiece(LiftDoor, g, turned, kind));
+    world.stops[world.level].push_back({inside, door});
+    return door;
 }
 
 // The generator tests curtain access with the same selection rule used by the interaction prompt.
@@ -445,7 +618,8 @@ inline ObjectId nearbyOpening(const World &world, float x, float z, bool indoors
     float best = 1.8f;
     ObjectId found = 0;
     world.visit({x - best, z - best, x + best, z + best}, [&](ObjectId id, const Fixture &o) {
-        if (o.piece != Door + 1 && !(indoors && o.piece == Pane + 1))
+        const bool door = o.piece == Door + 1 || o.piece == LiftDoor + 1;
+        if (!door && !(indoors && o.piece == Pane + 1 && !(o.visual & (bareWindow | barredWindow))))
             return;
         auto p = o.nearest(x, z);
         if (o.piece == Pane + 1) {
@@ -456,7 +630,7 @@ inline ObjectId nearbyOpening(const World &world, float x, float z, bool indoors
                 p.x += (o.center().x - p.x) * .1f;
         }
         float distance = hypotf(p.x - x, p.z - z);
-        if (o.piece == Door + 1 && distance >= 1.25f)
+        if (door && distance >= 1.25f)
             return;
         if (distance < best && world.clearReach(x, z, p.x, p.z, id))
             found = id, best = distance;

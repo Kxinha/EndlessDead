@@ -446,7 +446,8 @@ void Room::frame(float elapsed, const Options &options) {
         // a piece stays down for cutDelay after the last yes, so nothing flickers in between.
         if (!thinking)
             return false;
-        float reach = masonry ? vision.look.cutSee : vision.look.cutFurniture;
+        // Outside, the eyes look across a whole house: walls deep inside it may hide what they see.
+        float reach = masonry ? vision.look.cutSee * (currentRoom ? 1 : 1.6f) : vision.look.cutFurniture;
         if (hypotf(c.x - eyes.x, c.z - eyes.z) > reach)
             return false;
         float span = std::min(o.rise, ceilingCm * .01f) / tanPitch;
@@ -466,6 +467,8 @@ void Room::frame(float elapsed, const Options &options) {
         int r = floorRooms.behind(o);
         if (!r) // Outdoors: only the slices that hide ground the eyes see.
             return hides(o);
+        if (!currentRoom && !floorRooms.ahead(o))
+            return false; // From outside the face of a house towards the camera stays whole, doors and windows too.
         if (marks.has(r, cuts.now)) // The whole camera face of a room in view, as in Project Zomboid.
             return true;
         if (hides(o)) { // Seeing the floor one of its walls hides opens the whole face of that room.
@@ -488,7 +491,11 @@ void Room::frame(float elapsed, const Options &options) {
     auto submit = [&](Fixture part) {
         // Furniture, doors and windows never drop to a stub: like in Project Zomboid, they stay in place,
         // see-through, so the room still reads. Only walls follow the Wall cutaway option.
-        bool fade = part.open > 0 && (options.wallMode || !solidWall(part.piece)) && !isStairs(part.piece) &&
+        // From outside, a door or window in a far face of the house (seen from inside, away from the camera)
+        // drops with its wall: it would only stand alone over the yard.
+        bool masonry = solidWall(part.piece) || (!currentRoom && (part.piece == Door + 1 || part.piece == Pane + 1) &&
+                                                 !floorRooms.behind(part));
+        bool fade = part.open > 0 && (options.wallMode || !masonry) && !isStairs(part.piece) &&
                     !(part.piece == Rail + 1 && part.visual == Steps + 1);
         if (fade)
             part.open = 0;

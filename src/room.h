@@ -17,7 +17,9 @@ struct Room : Simulation {
         float alpha;
         bool bare; // Door or window without its wall.
     };
-    float seeThrough = .3f; // Opacity of furniture, doors and windows in the cutaway.
+    int peek = 0;          // Room seen from outside through a door or window close by (Room::frame).
+    double peekUntil = 0;
+    float seeThrough = .5f; // Opacity of furniture, doors and windows in the cutaway.
     std::vector<Layer> layers;
     Cast cast;
     Avatar avatar;

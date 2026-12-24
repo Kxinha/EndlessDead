@@ -94,6 +94,7 @@ void Room::start(float x, float z, float aim) {
     cameraZ = previousZ = player.z;
     eyeReach = .1f;
     freshView = true;
+    peekUntil = 0;
     cameraY = previousY = player.lift;
     acc = 0;
 }
@@ -316,6 +317,7 @@ void Room::frame(float elapsed, const Options &options) {
             cameraZ += moved.z;
             cameraY += movedUp;
             freshView = true;
+            peekUntil = 0;
             outlined[0] = outlined[1] = 0;
             aroundCount = 0;
         }
@@ -421,6 +423,20 @@ void Room::frame(float elapsed, const Options &options) {
     // The traces below are the dearest part of the cutaway. Thinking every third frame is enough:
     // a piece stays down for cutDelay after the last yes, so nothing flickers in between.
     const bool thinking = freshView || cuts.frame % 3 == 0;
+    // Peeking from outside, as in Project Zomboid: a room the gaze reaches through a door or window close by
+    // opens its whole camera face for a moment.
+    if (!currentRoom && thinking)
+        for (float d = .5f; d <= vision.look.cutPeek + .01f; d += .25f) {
+            float x = eyes.x + fx * d, z = eyes.z + fz * d;
+            if (world.trace(eyes.x, eyes.z, x, z, Opaque).id)
+                break;
+            if (int r = floorRooms.at(x, z)) {
+                peek = r;
+                peekUntil = cuts.now + vision.look.cutDelay * 2;
+                break;
+            }
+        }
+    const int peeked = !currentRoom && cuts.now < peekUntil ? peek : 0;
     auto hides = [&](const Fixture &o, bool yardOnly) {
         if (!thinking || !(o.flags & Cutaway) || o.rise < vision.look.cutLow)
             return false;
@@ -451,12 +467,15 @@ void Room::frame(float elapsed, const Options &options) {
         return false;
     };
     auto opens = [&](const Fixture &o) {
-        if (isWall(o.piece) ? WallCuts::covers(cut, o) : cut.covers(o))
+        bool flat = isWall(o.piece) || o.piece == Pane + 1 || o.piece == Door + 1 || o.piece == Jamb + 1;
+        if (flat ? WallCuts::covers(cut, o) : cut.covers(o))
             return true;
         if (!(solidWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1))
             return false;
         int r = floorRooms.behind(o);
         auto c = o.center();
+        if (r && r == peeked)
+            return true;
         if (r && r == currentRoom) // The whole camera face of the room underfoot, as in Project Zomboid.
             return true;
         // From outside, the face of a house towards the camera stays whole, doors and windows too, unless it
@@ -477,8 +496,7 @@ void Room::frame(float elapsed, const Options &options) {
     auto submit = [&](Fixture part) {
         // Furniture, doors and windows never drop to a stub: like in Project Zomboid, they stay in place,
         // see-through, so the room still reads. Only walls follow the Wall cutaway option.
-        // From outside, an open door or window drops with its wall: it would only stand alone over the yard.
-        bool masonry = solidWall(part.piece) || (!currentRoom && (part.piece == Door + 1 || part.piece == Pane + 1));
+        bool masonry = solidWall(part.piece);
         bool fade = part.open > 0 && (options.wallMode || !masonry) && !isStairs(part.piece) &&
                     !(part.piece == Rail + 1 && part.visual == Steps + 1);
         if (fade)

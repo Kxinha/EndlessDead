@@ -421,29 +421,36 @@ void Room::frame(float elapsed, const Options &options) {
     // Tall furniture in front of the gaze also clears, like the body.
     Ground focus{eyes.x + fx * vision.look.cutAhead, eyes.z + fz * vision.look.cutAhead};
     Bubble look(focus.x, focus.z, .45f * vision.bubbleScale, vision.look);
+    // A tall piece hides the ground behind it along the camera axis, about height / tan(pitch) metres.
+    // It opens when the eyes see some of that ground: then the view would show it, were the piece not there.
+    // This catches a yard behind a house, a room seen through a window and the floor past a doorway.
+    const float tanPitch = tanf(Vision::pitch);
+    auto hides = [&](const Fixture &o) {
+        if (!(o.flags & Cutaway) || o.rise < vision.look.cutLow)
+            return false;
+        auto c = o.center();
+        float span = std::min(o.rise, ceilingCm * .01f) / tanPitch;
+        for (float d = .35f; d <= span; d += .6f) {
+            float x = c.x - .7071f * d, z = c.z - .7071f * d;
+            if (hypotf(x - eyes.x, z - eyes.z) < cut.reach && seen.contains(x, z) &&
+                !world.trace(eyes.x, eyes.z, x, z, Opaque).id)
+                return true;
+        }
+        return false;
+    };
     auto opens = [&](const Fixture &o) {
         if (isWall(o.piece) ? WallCuts::covers(cut, o) : cut.covers(o))
             return true;
         if (!(isWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1))
             return false;
         int r = floorRooms.behind(o);
-        bool marked = marks.has(r, cuts.now);
-        if (!r)
-            return false;
-        if (marked) // The whole camera face of a room in view, as in Project Zomboid.
+        if (!r) // Outdoors: only the slices that hide ground the eyes see.
+            return hides(o);
+        if (marks.has(r, cuts.now)) // The whole camera face of a room in view, as in Project Zomboid.
             return true;
-        // Another room when the eyes see the floor it hides, up to 2 m behind it (a doorway into a bathroom
-        // shows its floor while the side wall would still cover it). Seeing it marks the whole room.
-        auto c = o.center();
-        for (float back = .26f; back < 2.1f; back += .6f) {
-            float x = c.x - (o.turn ? back : 0), z = c.z - (o.turn ? 0 : back);
-            if (floorRooms.at(x, z) != r)
-                break;
-            if (hypotf(x - eyes.x, z - eyes.z) < cut.reach && seen.contains(x, z) &&
-                !world.trace(eyes.x, eyes.z, x, z, Opaque).id) {
-                marks.add(r, cuts.now, vision.look.cutHold);
-                return true;
-            }
+        if (hides(o)) { // Seeing the floor one of its walls hides opens the whole face of that room.
+            marks.add(r, cuts.now, vision.look.cutHold);
+            return true;
         }
         return false;
     };
@@ -488,7 +495,7 @@ void Room::frame(float elapsed, const Options &options) {
         if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1))
             layers.push_back({part, height, depth, true, .32f, false});
     };
-    auto covered = [&](const Fixture &o) { return opens(o) || look.covers(o); };
+    auto covered = [&](const Fixture &o) { return opens(o) || look.covers(o) || hides(o); };
     const int nearSwitch = nearbySwitch();
     vision.beginSolids();
     for (auto id : visible) {

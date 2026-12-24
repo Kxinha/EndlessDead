@@ -25,7 +25,7 @@ Coop para até 32 jogadores com servidor autoritativo, mundo infinito em chunks,
 ## 2. Compilar, testar e jogar
 
 ```sh
-bash scripts/testar.sh     # compila em build/ e roda os testes. Use após cada mudança.
+bash scripts/testar.sh     # compila em build/ e roda os testes. Mostra só erros e uma linha final (VERBOSE=1 mostra tudo).
 scripts/pronto.sh quick   # o mesmo no container, com o teste de imagem. Não muda bin/.
 scripts/pronto.sh          # antes de publicar: 3 sistemas, todos os testes e bin/ atualizada.
 ./build/EndlessDead        # joga a versão recém-compilada
@@ -109,11 +109,12 @@ Escreve posição, velocidade e apoio dos pés a cada meio segundo e para com er
 Ao mudar algo descrito num desses arquivos, atualize-o no mesmo commit. Arquivo novo em `src/` ganha uma linha em `docs/mapa.md` (o `check_simulation` confere).
 
 ### Gastar menos tokens
-- Procure com `grep` em `docs/` e `src/` em vez de ler arquivos inteiros. `housegen.cpp` e `inventory.cpp` são grandes: leia só o trecho.
+- Procure com `grep` em `docs/` e `src/` em vez de ler arquivos inteiros. Em arquivo grande (`inventory.cpp`, `house_rooms.cpp`), leia só o trecho. Para as casas geradas, `src/house.h` lista todas as funções.
 - Para conferir uma planta, use texto, não foto: `./build/EndlessDead --plan --scene random:42` (ou `house`, ou um arquivo) desenha cada andar com um caractere por 50 cm e uma legenda dos móveis. Junte `--pos X,Z` para marcar outro ponto com `@`.
 - Para conferir as regras de uma casa gerada: `./build/check_simulation houses 42 42` (uma semente) ou `houses 1 200`. Em caso de falha ele diz a regra, o cômodo e a posição.
 - Rode só o teste que importa enquanto trabalha (`cmake --build build --target check_simulation && ./build/check_simulation plans`) e o `scripts/testar.sh` completo no fim.
-- Foto só para o que é visual de fato, e prefira `fotos.sh`, que diz quais mudaram.
+- Foto só para o que é visual de fato, e prefira `fotos.sh`, que diz quais mudaram. Para só conferir se algo aparece, use `--size 640x360`: a imagem custa cerca de um quarto dos tokens.
+- Com o `ccache` instalado, a compilação reaproveita o que não mudou (o CMake o usa sozinho).
 
 ## 4. Regras de código
 

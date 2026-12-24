@@ -24,7 +24,7 @@
 
 **Eletrodomésticos e lixeiras.** Mantenha o grupo de `applianceFinish` em `src/build.h` compartilhado entre a escolha de estilo em `scene.cpp` e a renderização em `props.cpp`. Os cinco tons vêm de `applianceColors` em `paints.h`. Os dois formatos de lixeira têm a mesma área e capacidade. O acabamento `Enamel` suaviza o metal desse grupo no shader sem mudar o metal dos demais móveis. A lavadora `washer` guarda 55 litros e usa a tabela de itens da lavanderia.
 
-**Banheiro e saque.** O Showroom inclui `double_basin` e `bath_counter` com armazenamento, `pedestal_sink` sem armário e a lavadora `washer`. As lixeiras `bin` e `square_bin` e os fornos `stove` e `stove6` usam as capacidades de `catalog` e as tabelas de `fill` em `housegen.cpp`. Confira as transferências em `tests/items.cpp`.
+**Banheiro e saque.** O Showroom inclui `double_basin` e `bath_counter` com armazenamento, `pedestal_sink` sem armário e a lavadora `washer`. As lixeiras `bin` e `square_bin` e os fornos `stove` e `stove6` usam as capacidades de `catalog` e as tabelas de `fill` em `house_place.cpp`. Confira as transferências em `tests/items.cpp`.
 
 **Showroom** (`--scene showroom`). Mantenha `assets/showroom.txt` em dia ao incluir móveis, pisos ou madeiras. `showroom X Z` coloca a escala de cinza de 8 × 8 m, mostra o cenário inteiro e habilita a legenda. Só nessa cena, `wood N` após um móvel escolhe a amostra de madeira de 1 a 8 no byte alto de `visual`. As casas usam uma paleta por cena. Confira `showroom()` em `tests/simulation.cpp` e as fotos `showroom-*`.
 

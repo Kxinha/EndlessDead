@@ -26,7 +26,10 @@
 | Pisos por andar, lado de fora das paredes, luzes e aviso de interação | `src/furniture.cpp` e `src/decor.cpp` |
 | Portas e escada | `Simulation::interaction`, `interact` e `climb` em `src/simulation.h` |
 | Plantas das casas geradas (desenhos em texto) | `src/plans.h` |
-| Paredes, portas, janelas, móveis e itens das casas geradas | `src/housegen.cpp` |
+| Casas geradas: planta, paredes, escadas, portas, janelas, cores, quintal e texto da cena | `src/housegen.cpp` |
+| Casas geradas: estrutura `House` e tipos comuns (leia primeiro, é o índice das funções) | `src/house.h` |
+| Casas geradas: encaixar um móvel, desfazer, alcance e o lugar livre mais barato | `src/house_place.cpp` |
+| Casas geradas: o que cada cômodo recebe (quarto, banheiro, cozinha, sala...) | `src/house_rooms.cpp` |
 | Texturas e acabamento | `scripts/texturas.py`, `src/decor.cpp`, `src/paints.h` e `src/furniture.cpp` |
 | Mundo e personagem sem janela, regras conferidas | `src/simulation.h` |
 | Opções de teste e trajetos | `src/launch.cpp`, `src/route.cpp` |

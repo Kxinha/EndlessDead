@@ -5,7 +5,7 @@
 // Procedural houses: the same seed always gives the same house, as a scene text in the format of
 // assets/debug.txt, which readScene loads like the handmade ones. Plan, rooms, doors, windows, floors, paint,
 // furniture with clearances taken from real layouts, items, the yard and, sometimes, an upper floor and a
-// basement. The plans are in src/plans.h and the rules are described at the top of src/housegen.cpp.
+// basement. The plans are in src/plans.h and the rules are described at the top of src/house.h.
 struct HouseInfo { // What was built, for the tests.
     struct Room {
         char letter;    // Of src/plans.h, as a capital.

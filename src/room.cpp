@@ -403,10 +403,10 @@ void Room::frame(float elapsed, const Options &options) {
     GroundView seen{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
     Bubble cut(p.x, p.z, vision.bubbleScale, vision.look);
     // The gaze opens walls too, as in Project Zomboid: a smaller bubble where the character looks, up to the
-    // aim distance (3 m from the keyboard) and stopped short of the first wall in the way, so the room
-    // ahead shows. Walls beyond it stay, since the view could not see past them anyway.
+    // aim distance (3 m from the keyboard). It passes through walls, so looking at a house from outside
+    // opens the face of the room behind them.
     float lookReach = std::clamp(heldReach > .08f ? heldReach : 3.f, 1.f, vision.look.cutGaze);
-    Ground focus = sightOrigin(world, eyes.x, eyes.z, fx, fz, lookReach);
+    Ground focus{eyes.x + fx * lookReach, eyes.z + fz * lookReach};
     Bubble look(focus.x, focus.z, .45f * vision.bubbleScale, vision.look);
     look.margin = cut.margin * 1.5f;
     int lookRoom = rooms[world.level].at(focus.x, focus.z);

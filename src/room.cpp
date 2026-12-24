@@ -7,6 +7,10 @@
 
 #include <cmath>
 namespace {
+// Plain masonry that drops to a stub in the cutaway: walls, the posts beside a door and columns.
+bool solidWall(int piece) { return isWall(piece) || piece == Jamb + 1 || piece == Column + 1; }
+}
+namespace {
 // The camera looks down 30 degrees from the corner at +X +Z, like the classic dimetric view. W moves
 // up the screen, towards -X -Z. Orthographic: size on screen does not change with distance.
 constexpr float pitch = Vision::pitch, middle = .9f; // Looks at the middle of the body.
@@ -441,7 +445,7 @@ void Room::frame(float elapsed, const Options &options) {
     auto opens = [&](const Fixture &o) {
         if (isWall(o.piece) ? WallCuts::covers(cut, o) : cut.covers(o))
             return true;
-        if (!(isWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1))
+        if (!(solidWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1))
             return false;
         int r = floorRooms.behind(o);
         if (!r) // Outdoors: only the slices that hide ground the eyes see.
@@ -468,7 +472,7 @@ void Room::frame(float elapsed, const Options &options) {
     auto submit = [&](Fixture part) {
         // Furniture, doors and windows never drop to a stub: like in Project Zomboid, they stay in place,
         // see-through, so the room still reads. Only walls follow the Wall cutaway option.
-        bool fade = part.open > 0 && (options.wallMode || !isWall(part.piece)) && !isStairs(part.piece) &&
+        bool fade = part.open > 0 && (options.wallMode || !solidWall(part.piece)) && !isStairs(part.piece) &&
                     !(part.piece == Rail + 1 && part.visual == Steps + 1);
         if (fade)
             part.open = 0;
@@ -486,7 +490,7 @@ void Room::frame(float elapsed, const Options &options) {
             }
         }
         if (fade)
-            layers.push_back({part, height, depth, false, isWall(part.piece) ? .32f : seeThrough,
+            layers.push_back({part, height, depth, false, solidWall(part.piece) ? .32f : seeThrough,
                               opening && !options.wallMode});
         else
             drawFixture(part, height, false, pass);
@@ -537,7 +541,7 @@ void Room::frame(float elapsed, const Options &options) {
     auto blended = layers.begin();
     if (options.wallMode == 1) { // Dots only for walls: furniture, doors and windows stay see-through.
         blended = std::partition(layers.begin(), layers.end(),
-                                 [](const Layer &l) { return !l.glass && isWall(l.piece.piece); });
+                                 [](const Layer &l) { return !l.glass && solidWall(l.piece.piece); });
         if (blended != layers.begin()) {
             vision.beginSolids(-1.f);
             for (auto it = layers.begin(); it != blended; ++it)

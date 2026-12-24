@@ -95,9 +95,15 @@ struct WallCuts {
             first = i;
             open = value;
         };
+        // A lone slice standing between two open ones opens too: sampled sight can miss it by a hair.
+        bool prev = false, cur = span.count > 0 && opens(slice(wall, 0, 1));
         for (int i = 0; i < span.count; ++i) {
             Fixture part = slice(wall, i, i + 1);
-            float value = update(states[span.first + i], opens(part), ease, reset);
+            bool next = i + 1 < span.count && opens(slice(wall, i + 1, i + 2));
+            bool down = cur || (prev && next);
+            prev = cur;
+            cur = next;
+            float value = update(states[span.first + i], down, ease, reset);
             if (value != open)
                 flush(i, value);
         }

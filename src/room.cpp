@@ -426,6 +426,7 @@ void Room::frame(float elapsed, const Options &options) {
     // It opens when the eyes see some of that ground: then the view would show it, were the piece not there.
     // This catches a yard behind a house, a room seen through a window and the floor past a doorway.
     const float tanPitch = tanf(Vision::pitch);
+    const bool thinking = freshView || cuts.frame % 3 == 0;
     auto hides = [&](const Fixture &o) {
         if (!(o.flags & Cutaway) || o.rise < vision.look.cutLow)
             return false;
@@ -434,7 +435,15 @@ void Room::frame(float elapsed, const Options &options) {
         // seen past a window stays. Furniture clears only near the character, walls a little farther.
         if (currentRoom && c.x + c.z < eyes.x + eyes.z)
             return false;
+        // Outside, a house keeps its walls, as in Project Zomboid: it opens only when the gaze reaches a room
+        // through a door or window close by (marks). Yard walls and fences still clear.
         bool masonry = solidWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1;
+        if (!currentRoom && masonry && floorRooms.behind(o))
+            return false;
+        // The traces below are the dearest part of the cutaway. Thinking every third frame is enough:
+        // a piece stays down for cutDelay after the last yes, so nothing flickers in between.
+        if (!thinking)
+            return false;
         float reach = masonry ? vision.look.cutSee : vision.look.cutFurniture;
         if (hypotf(c.x - eyes.x, c.z - eyes.z) > reach)
             return false;

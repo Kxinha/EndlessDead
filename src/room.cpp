@@ -7,8 +7,9 @@
 
 #include <cmath>
 namespace {
-// Plain masonry that drops to a stub in the cutaway: walls, the posts beside a door and columns.
-bool solidWall(int piece) { return isWall(piece) || piece == Jamb + 1 || piece == Column + 1; }
+// Plain masonry that drops to a stub in the cutaway: walls, the posts beside a door, columns and the lintel
+// of an archway.
+bool solidWall(int piece) { return isWall(piece) || piece == Jamb + 1 || piece == Column + 1 || piece == Arch + 1; }
 }
 namespace {
 // The camera looks down 30 degrees from the corner at +X +Z, like the classic dimetric view. W moves
@@ -93,7 +94,6 @@ void Room::start(float x, float z, float aim) {
     cameraZ = previousZ = player.z;
     eyeReach = .1f;
     freshView = true;
-    marks = {};
     cameraY = previousY = player.lift;
     acc = 0;
 }
@@ -316,7 +316,6 @@ void Room::frame(float elapsed, const Options &options) {
             cameraZ += moved.z;
             cameraY += movedUp;
             freshView = true;
-            marks = {};
             outlined[0] = outlined[1] = 0;
             aroundCount = 0;
         }
@@ -409,51 +408,40 @@ void Room::frame(float elapsed, const Options &options) {
     // Walls and furniture. The depth buffer sorts them and the body.
     GroundView seen{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
     Bubble cut(p.x, p.z, vision.bubbleScale, vision.look);
-    // Project Zomboid style: the room underfoot and the rooms just ahead of the gaze (seen from the eyes,
-    // even through a doorway or window from outside) are marked for a moment. Every wall, door and window
-    // whose far side lies in a marked room goes down, the whole face at once, which keeps long corridors open.
+    // What hides what the character looks at goes down; nothing else. Pieces near the body (the bubble)
+    // and the camera side of the room underfoot close to it always open, as in Project Zomboid.
     const auto &floorRooms = rooms[world.level];
     int currentRoom = floorRooms.at(p.x, p.z);
     cuts.step(elapsed, vision.look.cutDelay);
-    marks.add(currentRoom, cuts.now, vision.look.cutHold);
-    for (float d = .5f; d <= vision.look.cutAhead + .01f; d += .5f) {
-        float x = eyes.x + fx * d, z = eyes.z + fz * d;
-        if (world.trace(eyes.x, eyes.z, x, z, Opaque).id)
-            break;
-        marks.add(floorRooms.at(x, z), cuts.now, vision.look.cutHold);
-    }
     // A tall piece hides the ground behind it along the camera axis, about height / tan(pitch) metres.
-    // It opens when the eyes see some of that ground: then the view would show it, were the piece not there.
-    // This catches a yard behind a house, a room seen through a window and the floor past a doorway.
+    // It opens when the eyes see some of that ground inside the central part of the view: then the view would
+    // show it, were the piece not there. A corridor ahead, a yard behind a house, a room through a window.
     const float tanPitch = tanf(Vision::pitch);
+    const GroundView focus{eyes.x, eyes.z, fx, fz, cosf(vision.look.cutCone / 2 * DEG2RAD)};
+    // The traces below are the dearest part of the cutaway. Thinking every third frame is enough:
+    // a piece stays down for cutDelay after the last yes, so nothing flickers in between.
     const bool thinking = freshView || cuts.frame % 3 == 0;
-    auto hides = [&](const Fixture &o) {
-        if (!(o.flags & Cutaway) || o.rise < vision.look.cutLow)
+    auto hides = [&](const Fixture &o, bool yardOnly) {
+        if (!thinking || !(o.flags & Cutaway) || o.rise < vision.look.cutLow)
             return false;
         auto c = o.center();
-        // Indoors, as in Project Zomboid, only what stands between the character and the camera: a far wall
-        // seen past a window stays. Furniture clears only near the character, walls a little farther.
-        if (currentRoom && c.x + c.z < eyes.x + eyes.z)
-            return false;
-        // Outside, a house keeps its walls, as in Project Zomboid: it opens only when the gaze reaches a room
-        // through a door or window close by (marks). Yard walls and fences still clear.
+        // Indoors only what stands between the character and the camera: a far wall seen past a window stays.
         bool masonry = solidWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1;
-        if (!currentRoom && masonry && floorRooms.behind(o) && !floorRooms.ahead(o))
-            return false; // The outer face only: inner walls still open over a corridor seen from outside.
-        // A sliver of wall where two others meet must see more ground, or it opens alone and slits the corner.
-        int needed = masonry && std::max(o.box.right - o.box.x, o.box.front - o.box.z) < .3f ? 2 : 1;
-        // The traces below are the dearest part of the cutaway. Thinking every third frame is enough:
-        // a piece stays down for cutDelay after the last yes, so nothing flickers in between.
-        if (!thinking)
+        if (currentRoom && (masonry ? (o.turn ? o.box.right <= eyes.x : o.box.front <= eyes.z)
+                                    : c.x + c.z < eyes.x + eyes.z))
             return false;
         // Outside, the eyes look across a whole house: walls deep inside it may hide what they see.
-        float reach = masonry ? vision.look.cutSee * (currentRoom ? 1 : 1.6f) : vision.look.cutFurniture;
+        float reach = (masonry ? vision.look.cutSee : vision.look.cutFurniture) * (currentRoom ? 1 : 1.6f);
         if (hypotf(c.x - eyes.x, c.z - eyes.z) > reach)
             return false;
+        // A sliver of wall where two others meet must see more ground, or it opens alone and slits the corner.
+        int needed = masonry && std::max(o.box.right - o.box.x, o.box.front - o.box.z) < .3f ? 2 : 1;
         float span = std::min(o.rise, ceilingCm * .01f) / tanPitch;
         for (float d = .35f; d <= span; d += .6f) {
             float x = c.x - .7071f * d, z = c.z - .7071f * d;
-            if (hypotf(x - eyes.x, z - eyes.z) < reach + 2 && seen.contains(x, z) &&
+            if (yardOnly && floorRooms.at(x, z))
+                continue;
+            if (hypotf(x - eyes.x, z - eyes.z) < reach + 2 && focus.contains(x, z) &&
                 !world.trace(eyes.x, eyes.z, x, z, Opaque).id && --needed == 0)
                 return true;
         }
@@ -465,17 +453,12 @@ void Room::frame(float elapsed, const Options &options) {
         if (!(solidWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1))
             return false;
         int r = floorRooms.behind(o);
-        if (!r) // Outdoors: only the slices that hide ground the eyes see.
-            return hides(o);
-        if (!currentRoom && !floorRooms.ahead(o))
-            return false; // From outside the face of a house towards the camera stays whole, doors and windows too.
-        if (marks.has(r, cuts.now)) // The whole camera face of a room in view, as in Project Zomboid.
+        auto c = o.center();
+        if (r && r == currentRoom && hypotf(c.x - p.x, c.z - p.z) < cut.roomRadius)
             return true;
-        if (hides(o)) { // Seeing the floor one of its walls hides opens the whole face of that room.
-            marks.add(r, cuts.now, vision.look.cutHold);
-            return true;
-        }
-        return false;
+        // From outside, the face of a house towards the camera stays whole, doors and windows too, unless it
+        // hides the yard the character looks at: a room seen through its windows does not count.
+        return hides(o, !currentRoom && r && !floorRooms.ahead(o));
     };
     float ease = slide && !options.wallMode && !freshView ? 1 - expf(-vision.look.cutRate * elapsed) : 1; // Off: straight to the stub.
     bool reset = freshView;
@@ -522,7 +505,7 @@ void Room::frame(float elapsed, const Options &options) {
         if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1))
             layers.push_back({part, height, depth, true, .32f, false});
     };
-    auto covered = [&](const Fixture &o) { return opens(o) || hides(o); };
+    auto covered = [&](const Fixture &o) { return opens(o) || hides(o, false); };
     const int nearSwitch = nearbySwitch();
     vision.beginSolids();
     for (auto id : visible) {

@@ -17,32 +17,6 @@ struct Room : Simulation {
         float alpha;
         bool bare; // Door or window without its wall.
     };
-    // Rooms whose camera-side walls are down, each until a moment after it was last marked.
-    struct Marks {
-        int room[6] = {};
-        double until[6] = {};
-        void add(int r, double now, float hold) {
-            if (!r)
-                return;
-            int slot = 0;
-            for (int i = 0; i < 6; ++i) {
-                if (room[i] == r) {
-                    slot = i;
-                    break;
-                }
-                if (until[i] < until[slot])
-                    slot = i;
-            }
-            room[slot] = r;
-            until[slot] = now + hold;
-        }
-        bool has(int r, double now) const {
-            for (int i = 0; i < 6; ++i)
-                if (r && room[i] == r && until[i] >= now)
-                    return true;
-            return false;
-        }
-    } marks;
     float seeThrough = .3f; // Opacity of furniture, doors and windows in the cutaway.
     std::vector<Layer> layers;
     Cast cast;

@@ -95,15 +95,23 @@ struct WallCuts {
             first = i;
             open = value;
         };
-        // A lone slice standing between two open ones opens too: sampled sight can miss it by a hair.
-        bool prev = false, cur = span.count > 0 && opens(slice(wall, 0, 1));
+        // Sampled sight can miss a slice by a hair. Gaps of up to two standing slices between open ones open
+        // too, and a lone open slice between standing ones stays up, unless the wall is that short.
+        constexpr int most = 96; // 48 m: longer walls skip the smoothing past this.
+        bool raw[most];
+        int known = std::min(span.count, most);
+        for (int i = 0; i < known; ++i)
+            raw[i] = opens(slice(wall, i, i + 1));
+        auto at = [&](int i) { return i >= 0 && i < known && raw[i]; };
         for (int i = 0; i < span.count; ++i) {
             Fixture part = slice(wall, i, i + 1);
-            bool next = i + 1 < span.count && opens(slice(wall, i + 1, i + 2));
-            // And a lone open slice between two standing ones stays up, unless the wall is that short.
-            bool down = (cur && (prev || next || span.count < 3)) || (prev && next);
-            prev = cur;
-            cur = next;
+            bool down;
+            if (i >= known)
+                down = opens(part);
+            else if (raw[i])
+                down = at(i - 1) || at(i + 1) || span.count < 3;
+            else
+                down = (at(i - 1) || at(i - 2)) && (at(i + 1) || at(i + 2)) && (at(i - 1) || at(i + 1));
             float value = update(states[span.first + i], down, ease, reset);
             if (value != open)
                 flush(i, value);

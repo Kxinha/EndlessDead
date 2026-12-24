@@ -18,6 +18,7 @@ constexpr Field fields[] = {
     {"bubble", &Options::bubble, 90, 180, General},
     {"explored", &Options::explored, 20, 90, General},
     {"wall_mode", &Options::wallMode, 0, 2, General},
+    {"see_through", &Options::seeThrough, 0, 100, General},
     {"wall_slide", &Options::wallSlide, 0, 1, General},
     {"pause_away", &Options::pauseAway, 0, 1, General},
     {"menu_scale", &Options::menuScale, 70, 110, General},

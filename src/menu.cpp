@@ -217,10 +217,11 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.percent("Settings menu size", a, y + 22, row, o.menuScale, 70, 110);
             c.group("Game", right, y, col, 92);
             c.check("Pause when the window loses focus", b, y + 36, o.pauseAway);
-            c.group("Wall cutaway", right, y + 122, col, 76);
-            c.radio("Lower", b, y + 152, o.wallMode, 0);
-            c.radio("Dots", b + 156, y + 152, o.wallMode, 1);
-            c.radio("Transparent", b + 312, y + 152, o.wallMode, 2);
+            c.group("Wall cutaway", right, y + 122, col, 114);
+            c.radio("Lower", b, y + 146, o.wallMode, 0);
+            c.radio("Dots", b + 156, y + 146, o.wallMode, 1);
+            c.radio("Transparent", b + 312, y + 146, o.wallMode, 2);
+            c.percent("See-through furniture, doors and windows", b, y + 166, row, o.seeThrough, 0, 100);
             c.group("Updates", left, y + 122, col, 76);
             c.check("Check GitHub for updates at startup", a, y + 152, o.checkUpdates);
         } else if (tab == Interface) {

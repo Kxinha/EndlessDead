@@ -46,7 +46,7 @@ int main() {
                   [](const Fixture &o) { assert(o.open == 0); });
         check(0, 0, true);
         check(.2f, 0, true);
-        check(.1f, 20, false);
+        check(.4f, 20, false); // After the wait to close.
         cuts.step(.2f);
         WallCuts::State state;
         assert(cuts.update(state, true, 1, true) == 1);

@@ -25,6 +25,11 @@ struct Rooms {
         int i = int(floorf(x * 2)) - x0, j = int(floorf(z * 2)) - z0;
         return i >= 0 && i < width && j >= 0 && j < depth ? labels[j * width + i] : 0;
     }
+    // Room on the far side of a wall, door or window, away from the camera (-X or -Z).
+    int behind(const Fixture &o) const {
+        auto c = o.center();
+        return at(c.x - (o.turn ? .26f : 0), c.z - (o.turn ? 0 : .26f));
+    }
     // Walls, doors and windows on the camera side (+X or +Z) of a room.
     bool front(const Fixture &o, int room) const {
         if (!room || !(isWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1))

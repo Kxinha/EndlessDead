@@ -89,6 +89,7 @@ void Room::start(float x, float z, float aim) {
     cameraZ = previousZ = player.z;
     eyeReach = .1f;
     freshView = true;
+    marks = {};
     cameraY = previousY = player.lift;
     acc = 0;
 }
@@ -111,6 +112,7 @@ void Room::apply(const Options &o) {
     else
         loadLights();
     slide = o.wallSlide;
+    seeThrough = 1 - o.seeThrough * .01f;
 }
 // A simple shape per category until the items have their own pictures. Drawn on the ground plane.
 void Room::drawItems(const Box &area, Color accent) const {
@@ -310,6 +312,7 @@ void Room::frame(float elapsed, const Options &options) {
             cameraZ += moved.z;
             cameraY += movedUp;
             freshView = true;
+            marks = {};
             outlined[0] = outlined[1] = 0;
             aroundCount = 0;
         }
@@ -402,19 +405,39 @@ void Room::frame(float elapsed, const Options &options) {
     // Walls and furniture. The depth buffer sorts them and the body.
     GroundView seen{eyes.x, eyes.z, sinf(gaze), cosf(gaze), cosf(vision.look.sight / 2 * DEG2RAD)};
     Bubble cut(p.x, p.z, vision.bubbleScale, vision.look);
-    // The gaze opens walls too, as in Project Zomboid: a smaller bubble where the character looks, up to the
-    // aim distance (3 m from the keyboard). It passes through walls, so looking at a house from outside
-    // opens the face of the room behind them.
-    float lookReach = std::clamp(heldReach > .08f ? heldReach : 3.f, 1.f, vision.look.cutGaze);
-    Ground focus{eyes.x + fx * lookReach, eyes.z + fz * lookReach};
+    // Project Zomboid style: the room underfoot and the rooms just ahead of the gaze (seen from the eyes,
+    // even through a doorway or window from outside) are marked for a moment. Every wall, door and window
+    // whose far side lies in a marked room goes down, the whole face at once, which keeps long corridors open.
+    const auto &floorRooms = rooms[world.level];
+    int currentRoom = floorRooms.at(p.x, p.z);
+    cuts.step(elapsed, vision.look.cutDelay);
+    marks.add(currentRoom, cuts.now, vision.look.cutHold);
+    for (float d = .5f; d <= vision.look.cutAhead + .01f; d += .5f) {
+        float x = eyes.x + fx * d, z = eyes.z + fz * d;
+        if (world.trace(eyes.x, eyes.z, x, z, Opaque).id)
+            break;
+        marks.add(floorRooms.at(x, z), cuts.now, vision.look.cutHold);
+    }
+    // Tall furniture in front of the gaze also clears, like the body.
+    Ground focus{eyes.x + fx * vision.look.cutAhead, eyes.z + fz * vision.look.cutAhead};
     Bubble look(focus.x, focus.z, .45f * vision.bubbleScale, vision.look);
-    look.margin = cut.margin * 1.5f;
-    int lookRoom = rooms[world.level].at(focus.x, focus.z);
+    auto opens = [&](const Fixture &o) {
+        if (isWall(o.piece) ? WallCuts::covers(cut, o) : cut.covers(o))
+            return true;
+        if (!(isWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1))
+            return false;
+        int r = floorRooms.behind(o);
+        if (!marks.has(r, cuts.now))
+            return false;
+        if (r == currentRoom)
+            return true;
+        // Another room only when the eyes reach its side of the piece.
+        auto c = o.center();
+        return !world.trace(eyes.x, eyes.z, c.x - (o.turn ? .26f : 0), c.z - (o.turn ? 0 : .26f), Opaque).id;
+    };
     float ease = slide && !options.wallMode && !freshView ? 1 - expf(-vision.look.cutRate * elapsed) : 1; // Off: straight to the stub.
     bool reset = freshView;
-    cuts.step(elapsed, vision.look.cutDelay);
     freshView = false;
-    int currentRoom = rooms[world.level].at(p.x, p.z);
     visible.clear();
     layers.clear();
     world.visit(sight, [&](ObjectId id, const Fixture &o) {
@@ -434,23 +457,15 @@ void Room::frame(float elapsed, const Options &options) {
         auto c = part.center();
         float depth = c.x + c.z + height * .5f / lean;
         if (fade)
-            layers.push_back({part, height, depth, false});
+            layers.push_back({part, height, depth, false, isWall(part.piece) ? .32f : seeThrough});
         else
             drawFixture(part, height, false, pass);
         if (!fade && !part.open && !part.turned() && part.piece > Steps + 1 && part.piece < Rail + 1)
             drawWallBehind(world, part, pass);
         if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1))
-            layers.push_back({part, height, depth, true});
+            layers.push_back({part, height, depth, true, .32f});
     };
-    // Doors and windows in the open face of the current room, or of the one looked into, fade with it.
-    const auto &floorRooms = rooms[world.level];
-    auto covered = [&](const Fixture &o) {
-        if (cut.covers(o) || look.covers(o))
-            return true;
-        auto c = o.center();
-        return (floorRooms.front(o, currentRoom) && hypotf(c.x - cut.x, c.z - cut.z) < cut.roomRadius) ||
-               (floorRooms.front(o, lookRoom) && hypotf(c.x - look.x, c.z - look.z) < look.roomRadius);
-    };
+    auto covered = [&](const Fixture &o) { return opens(o) || look.covers(o); };
     const int nearSwitch = nearbySwitch();
     vision.beginSolids();
     for (auto id : visible) {
@@ -479,7 +494,7 @@ void Room::frame(float elapsed, const Options &options) {
         if (!o.seen)
             continue;
         if (isWall(o.piece)) {
-            cuts.draw(id, o, rooms[world.level], currentRoom, cut, &look, lookRoom, ease, reset, submit);
+            cuts.draw(id, o, ease, reset, opens, submit);
             continue;
         }
         if (o.piece == Rail + 1 && o.visual == Steps + 1)
@@ -490,8 +505,9 @@ void Room::frame(float elapsed, const Options &options) {
     }
     vision.endSolids();
     auto blended = layers.begin();
-    if (options.wallMode == 1) {
-        blended = std::partition(layers.begin(), layers.end(), [](const Layer &l) { return !l.glass; });
+    if (options.wallMode == 1) { // Dots only for walls: furniture, doors and windows stay see-through.
+        blended = std::partition(layers.begin(), layers.end(),
+                                 [](const Layer &l) { return !l.glass && isWall(l.piece.piece); });
         if (blended != layers.begin()) {
             vision.beginSolids(-1.f);
             for (auto it = layers.begin(); it != blended; ++it)
@@ -506,9 +522,15 @@ void Room::frame(float elapsed, const Options &options) {
         // Increasing projection onto the camera axis, including the glass of intact windows.
         std::sort(blended, layers.end(), [](const Layer &a, const Layer &b) { return a.depth < b.depth; });
         rlDisableDepthMask();
-        vision.beginSolids(.32f);
-        for (auto it = blended; it != layers.end(); ++it)
+        float alpha = blended->alpha;
+        vision.beginSolids(alpha);
+        for (auto it = blended; it != layers.end(); ++it) {
+            if (it->alpha != alpha) {
+                vision.endSolids();
+                vision.beginSolids(alpha = it->alpha);
+            }
             drawFixture(it->piece, it->height, it->glass, pass);
+        }
         vision.endSolids();
         rlEnableDepthMask();
     }

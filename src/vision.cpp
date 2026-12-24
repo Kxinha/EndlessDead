@@ -1,4 +1,5 @@
 #include "vision.h"
+#include "build.h"
 #include "motion.h"
 #include "rlgl.h"
 #include "route.h"
@@ -131,9 +132,10 @@ void Vision::prepare() {
 static void castShadows(const World &world, RenderTexture2D target, Box area, float x, float z,
                         float softness) {
     const float reach = area.right - area.x + area.front - area.z;
+    bool wall = false; // Green keeps only the shadows of walls: furniture does not shade them.
     auto vertex = [&](Vector2 p, bool lit) {
         unsigned char c = lit ? 255 : 0;
-        rlColor4ub(c, c, c, 255);
+        rlColor4ub(c, wall ? c : 255, c, 255);
         rlVertex2f((p.x - area.x) * density, (area.front - p.y) * density);
     };
     auto triangle = [&](Vector2 a, Vector2 b, Vector2 c, bool la, bool lb, bool lc) {
@@ -158,6 +160,7 @@ static void castShadows(const World &world, RenderTexture2D target, Box area, fl
     world.visit(area, [&](ObjectId, const Fixture &o) {
         if (!(o.flags & Opaque))
             return;
+        wall = o.piece <= Pane + 1; // Columns, walls, jambs, doors and closed curtains.
         auto b = o.box;
         auto near = o.nearest(x, z);
         if (near.x == x && near.z == z) {

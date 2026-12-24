@@ -522,8 +522,6 @@ void Room::frame(float elapsed, const Options &options) {
             layers.push_back({part, height, depth, false, near, opening && !options.wallMode});
         else
             drawFixture(part, height, false, pass);
-        if (!fade && !part.open && !part.turned() && part.piece > Steps + 1 && part.piece < Rail + 1)
-            drawWallBehind(world, part, pass);
         if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1))
             layers.push_back({part, height, depth, true, near, false});
     };

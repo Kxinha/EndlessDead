@@ -29,6 +29,5 @@ float modelHeightOf(const Fixture &o, float height);
 // cut: highest point drawn in metres. glass: only the glass parts, otherwise only the rest.
 void drawFixture(const Fixture &o, float cut, bool glass, Pass pass);
 void drawSwitch(Ground center, bool turned, bool on, Pass pass);
-void drawWallBehind(const World &world, const Fixture &o, Pass pass);
 // Plain box for tests, lit by the same rules.
 void drawBlock(Box b, float y0, float y1, unsigned color, Pass pass, bool solid = true);

@@ -66,7 +66,7 @@
 | Se um objeto está à vista | `src/cutaway.h` |
 | Abertura em volta do personagem | `src/bubble.h` |
 | Cômodos de cada andar (preenchimento ao abrir a cena), interruptores | `src/rooms.h` |
-| Trechos de parede encostados em outra parede ou móvel, que pegam a luz do lado para não ficarem pretos | `src/joints.h`, `src/joints.cpp` |
+| Trechos de parede encostados em outra parede, que pegam a luz do lado para não ficarem pretos | `src/joints.h`, `src/joints.cpp` |
 | Trechos de parede abertos pelo recorte (em volta do personagem e do ponto olhado) e a espera para fechar | `src/wallcuts.h` |
 | Quem vê quem (olhos, cone, vidro), igual para jogador e inimigos | `src/actor_sight.h` |
 | Boneco parado para testar visão e contorno (`--dummy`) | `src/dummy.h` |

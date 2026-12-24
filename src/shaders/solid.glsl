@@ -25,8 +25,12 @@ void main() {
     vec2 uv = clamp((spot - bounds.xy) / bounds.zw, .001, .999);
     // A piece is drawn once part of it was seen. Its faces never seen stay dim, not black:
     // next to lit ones, black stripes and squares read as defects.
+    // Walls carry 128 more: furniture never shades them, or its outline would be drawn on the wall behind.
     float id = floor(fragColor.a * 255. + .5);
-    float light = max(max(visibility(spot), texture2D(texture0, uv).r * remembered), .5 * remembered);
+    bool wall = id > 127.;
+    if (wall) id -= 128.;
+    vec2 open = shadowsAt(spot).rg, known = texture2D(texture0, uv).rg;
+    float light = max(max(visibility(spot, wall ? open.g : open.r), (wall ? known.g : known.r) * remembered), .5 * remembered);
     if (id == 15.) light = .35 + .6 * remembered; // Tops of walls: one tone, whoever looks.
     vec3 n = normalize(fragNormal);
     float shade = n.y > .5 ? 1. : .7 + .1 * n.x - .1 * n.z;

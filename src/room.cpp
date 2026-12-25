@@ -462,7 +462,10 @@ void Room::frame(float elapsed, const Options &options) {
         // Outside, the eyes look across a whole house: walls deep inside it may hide what they see.
         float reach = masonry ? vision.look.cutSee * (currentRoom ? 1 : 2.4f)
                               : vision.look.cutFurniture * (currentRoom ? 1 : 2.4f);
-        if (hypotf(c.x - eyes.x, c.z - eyes.z) > reach)
+        // The room underfoot shows farther: a long corridor stays clear to its end.
+        const float along = roomsOnly ? std::max(reach, vision.look.cutAlong) : reach;
+        const float away = hypotf(c.x - eyes.x, c.z - eyes.z);
+        if (away > along)
             return false;
         // A sliver of wall where two others meet must see more ground, or it opens alone and slits the corner.
         int needed = masonry && std::max(o.box.right - o.box.x, o.box.front - o.box.z) < .3f ? 2 : 1;
@@ -472,10 +475,31 @@ void Room::frame(float elapsed, const Options &options) {
             int under = floorRooms.at(x, z);
             if ((yardOnly && under) || (roomsOnly && !under))
                 continue;
-            if (hypotf(x - eyes.x, z - eyes.z) < reach + 2 && focus.contains(x, z) &&
+            const bool here = roomsOnly && under == currentRoom;
+            if ((here || away <= reach) && hypotf(x - eyes.x, z - eyes.z) < (here ? along : reach) + 2 && focus.contains(x, z) &&
                 !world.trace(eyes.x, eyes.z, x, z, Opaque).id && --needed == 0)
                 return true;
         }
+        return false;
+    };
+    // A flight in another room, seen over the lowered walls around it: its high end hides the ground behind.
+    auto flightHides = [&](const Fixture &o) {
+        if (!thinking || !currentRoom || !(o.piece == Well + 1 || o.piece == Steps + 1))
+            return false;
+        const bool half = o.piece == Well + 1;
+        const Box high = stairPart(o, 0, 0, 1, half ? wellLanding : .5f);
+        auto c = o.center();
+        if (hypotf(c.x - eyes.x, c.z - eyes.z) > vision.look.cutAlong || floorRooms.at(c.x, c.z) == currentRoom)
+            return false;
+        const float span = (half ? flightRise / 2 : ceilingCm * .01f) / tanPitch;
+        for (Ground from : {Ground{high.x, high.z}, Ground{high.right, high.z}, Ground{high.x, high.front},
+                            Ground{(high.x + high.right) / 2, (high.z + high.front) / 2}})
+            for (float d = .35f; d <= span; d += .6f) {
+                float x = from.x - .7071f * d, z = from.z - .7071f * d;
+                if (floorRooms.at(x, z) == currentRoom && focus.contains(x, z) &&
+                    !world.trace(eyes.x, eyes.z, x, z, Opaque).id)
+                    return true;
+            }
         return false;
     };
     auto opens = [&](const Fixture &o) {
@@ -538,7 +562,7 @@ void Room::frame(float elapsed, const Options &options) {
         if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1 || (part.piece == Door + 1 && part.visual & glassDoor)))
             layers.push_back({id, part, height, depth, true, near, false});
     };
-    auto covered = [&](const Fixture &o) { return opens(o) || hides(o, false); };
+    auto covered = [&](const Fixture &o) { return opens(o) || hides(o, false) || flightHides(o); };
     const int nearSwitch = nearbySwitch();
     // Rays from the eyes to what was never seen, shared by every core. Only the marks are written.
     noticed.assign(visible.size(), 0);
@@ -587,6 +611,11 @@ void Room::frame(float elapsed, const Options &options) {
         }
         if (o.piece == Rail + 1 && (o.visual & 255) == Steps + 1)
             world.setOpen(id, world.get(world.up[world.level]).open); // Lowered with its flight.
+        else if (o.piece == Rail + 1 && (o.visual & 255) == Well + 1) {
+            for (ObjectId turn : world.wells[world.level])
+                if (world.get(turn).box.overlaps(o.box))
+                    world.setOpen(id, world.get(turn).open);
+        }
         else
             world.setOpen(id, cuts.update(cuts.states[cuts.spans[id].first], covered(o), ease, reset));
         submit(id, o);

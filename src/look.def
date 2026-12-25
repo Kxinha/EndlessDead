@@ -3,6 +3,7 @@
 // Cutaway: tall pieces between the character and the camera are lowered, as in Project Zomboid.
 LOOK(cutReach, 7.f, 1.f, 30.f)      // Metres from the character, before the "Cutaway radius" option.
 LOOK(cutSee, 5.f, 1.f, 15.f)        // Metres within which a wall that hides ground the eyes see goes down.
+LOOK(cutAlong, 24.f, 1.f, 60.f)    // The same for ground of the room underfoot: a long corridor opens to its end.
 LOOK(cutFurniture, 2.5f, 0.f, 10.f) // The same for tall furniture, which turns see-through instead.
 LOOK(cutPeek, 0.f, 0.f, 5.f)        // Metres from the eyes within which looking through an opening opens a room.
 LOOK(cutCone, 80.f, 20.f, 180.f)    // Degrees of the central view whose hidden ground opens walls.

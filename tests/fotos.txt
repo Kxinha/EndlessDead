@@ -263,5 +263,7 @@ predio-garagem --scene building:residential:2 --storey -1 --reveal --zoom 20 --s
 predio-tecnico --scene building:commercial:1 --storey -3 --reveal --zoom 22 --size 1600x900
 predio-escada --scene building:commercial:1 --storey 5 --zoom 80 --size 480x400 --route "2.9s a 270; 0.7s w 180; 0.2s - 180; 0.1s - 180 pickup; 0.4s - 180; 1.0s w 180; 0.4s a 270; 2.4s w 180; 1.1s d 90; 2.6s s 0" --photos 16
 predio-elevador --scene building:commercial:1 --storey 5 --zoom 80 --size 480x400 --route "0.6s a 270; 0.4s w 180; 0.1s - 180 pickup; 3.6s - 180; 1s w 180; 0.1s - 0 lift 12; 5.5s - 0; 1.6s s 0" --photos 16
+predio-corredor --scene building:commercial:1 --storey 0 --option bubble=180 --zoom 60 --size 1100x750 --route "start 24.5 14.8 180; .4s - 180; .1s - 180 pickup; .5s - 180; .5s - 200; 1.2s d 90; 3.6s w 180; .6s - 270"
+predio-quina --scene building:commercial:1 --storey 1 --option bubble=180 --zoom 170 --route "start 83.3 14.1 0; .4s - 90; .5s - 180; 1s - 180"
 predio-painel --scene building:commercial:1 --storey 5 --zoom 80 --screen panels --route "0.6s a 270; 0.4s w 180; 0.1s - 180 pickup; 3.6s - 180; 1s w 180; 0.1s - 0 lift 12; 2s - 0"
 mostruario-predios --scene showroom_buildings --reveal --zoom 24 --size 1600x900

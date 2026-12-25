@@ -265,5 +265,7 @@ predio-escada --scene building:commercial:1 --storey 5 --zoom 80 --size 480x400 
 predio-elevador --scene building:commercial:1 --storey 5 --zoom 80 --size 480x400 --route "0.6s a 270; 0.4s w 180; 0.1s - 180 pickup; 3.6s - 180; 1s w 180; 0.1s - 0 lift 12; 5.5s - 0; 1.6s s 0" --photos 16
 predio-corredor --scene building:commercial:1 --storey 0 --option bubble=180 --zoom 60 --size 1100x750 --route "start 24.5 14.8 180; .4s - 180; .1s - 180 pickup; .5s - 180; .5s - 200; 1.2s d 90; 3.6s w 180; .6s - 270"
 predio-quina --scene building:commercial:1 --storey 1 --option bubble=180 --zoom 170 --route "start 83.3 14.1 0; .4s - 90; .5s - 180; 1s - 180"
+predio-escadaria --scene building:commercial:1 --storey 0 --option bubble=180 --zoom 85 --size 1100x750 --route "start 13 14.9 270; 1.7s a 270; 1.2s w 180; .3s - 90; 1.2s s 0; 1.7s d 90; .4s - 180; .1s - 180 pickup; .6s - 180"
+predio-fachada --scene building:commercial:1 --storey 0 --option bubble=180 --zoom 80 --size 1100x750 --route "start 16.5 25 180; .3s - 200; .5s - 160"
 predio-painel --scene building:commercial:1 --storey 5 --zoom 80 --screen panels --route "0.6s a 270; 0.4s w 180; 0.1s - 180 pickup; 3.6s - 180; 1s w 180; 0.1s - 0 lift 12; 2s - 0"
 mostruario-predios --scene showroom_buildings --reveal --zoom 24 --size 1600x900

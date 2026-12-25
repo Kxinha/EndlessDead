@@ -761,9 +761,10 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         float wide = o.turn ? o.box.front - o.box.z : o.box.right - o.box.x;
         float deep = o.turn ? o.box.right - o.box.x : o.box.front - o.box.z;
         const Face wood{pass.timber.body, Grain}, knob{brass, Metal};
-        block(o, 0, -.12f, 1, 1.12f, grid::doorCm * .01f, grid::doorCm * .01f + .1f, trim, trim, false);
-        if (!pass.bare)
+        if (!pass.bare) { // See-through, only the leaf: the trim would float without its wall.
+            block(o, 0, -.12f, 1, 1.12f, grid::doorCm * .01f, grid::doorCm * .01f + .1f, trim, trim, false);
             block(o, 0, 0, 1, 1, grid::doorCm * .01f, wallTop, plaster, {cap, Section});
+        }
         const float h = std::min(grid::doorCm * .01f, cut);
         if (o.flags & Solid) {
             if (h < .05f) {
@@ -866,11 +867,10 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     }
     if (kind == Arch) { // The lintel of an opening without a leaf, trimmed like the one of a door.
         const float head = grid::doorCm * .01f;
-        if (cut <= head)
+        if (cut <= head || pass.bare)
             return;
         block(o, 0, -.12f, 1, 1.12f, head, head + .1f, trim, trim, false);
-        if (!pass.bare)
-            block(o, 0, 0, 1, 1, head + .1f, wallTop, plaster, {cap, Section});
+        block(o, 0, 0, 1, 1, head + .1f, wallTop, plaster, {cap, Section});
         return;
     }
     if (kind == Jamb) {

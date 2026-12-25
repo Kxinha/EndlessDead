@@ -167,9 +167,10 @@ void glassLeaf(const Fixture &o, bool glass, const Masonry &m) {
             part(.08f, .92f, .12f, door - .08f, .012f, glassy);
         return;
     }
-    if (!m.light.pass.bare)
+    if (!m.light.pass.bare) {
         m.block(o, 0, 0, 1, 1, door, wallTop, {catalog[Wall].color, Wallpaint}, {cap, Section});
-    m.block(o, 0, -.05f, 1, 1.05f, door, door + .08f, darkMetal, darkMetal, false);
+        m.block(o, 0, -.05f, 1, 1.05f, door, door + .08f, darkMetal, darkMetal, false);
+    }
     if (h < .05f) {
         if (closed)
             m.block(straight, 0, .3f, 1, .7f, 0, .02f, darkMetal, darkMetal, false);

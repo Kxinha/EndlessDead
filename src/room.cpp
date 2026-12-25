@@ -434,7 +434,8 @@ void Room::frame(float elapsed, const Options &options) {
     const GroundView focus{eyes.x, eyes.z, fx, fz, cosf(vision.look.cutCone / 2 * DEG2RAD)};
     // The traces below are the dearest part of the cutaway. Thinking every third frame is enough:
     // a piece stays down for cutDelay after the last yes, so nothing flickers in between.
-    const bool thinking = freshView || cuts.frame % 3 == 0;
+    // Slow frames all think, or the wait would run out between two answers.
+    const bool thinking = freshView || cuts.frame % 3 == 0 || elapsed * 3 > vision.look.cutDelay * .8f;
     // Peeking from outside, as in Project Zomboid: a room the gaze reaches through a door or window close by
     // opens its whole camera face for a moment.
     if (!currentRoom && thinking)
@@ -502,6 +503,35 @@ void Room::frame(float elapsed, const Options &options) {
             }
         return false;
     };
+    // The camera face of the room underfoot goes down where some floor behind it is in line with the eyes,
+    // whichever way they look: turning around moves nothing. A corridor that goes around a stairwell keeps the
+    // walls that only hide its far side. Furniture does not count, or its shadow would leave pieces of wall up.
+    // On a flight the eyes are inside the hole of the stairs and see little: there the whole face stays down.
+    auto hidesHere = [&](const Fixture &o) {
+        if (flight || well >= 0)
+            return true;
+        if (!thinking)
+            return false;
+        auto c = o.center();
+        auto inLine = [&](float x, float z) {
+            return floorRooms.at(x, z) == currentRoom &&
+                   !world.traceFiltered(eyes.x, eyes.z, x, z, Opaque, 0, [](const Fixture &wall, float, float) {
+                             return solidWall(wall.piece) || wall.piece == Door + 1 || wall.piece == Pane + 1;
+                         }).id;
+        };
+        // Right behind it, also a little to each side: beside a corner the middle falls inside the other wall.
+        // The post at the end of a wall looks farther, to go down with it.
+        const bool post = std::max(o.box.right - o.box.x, o.box.front - o.box.z) < .3f;
+        for (float side : {0.f, .4f, -.4f, .8f, -.8f, 1.2f, -1.2f, 1.6f, -1.6f})
+            if ((fabsf(side) < .5f || post) &&
+                inLine(c.x - (o.turn ? .35f : side), c.z - (o.turn ? side : .35f)))
+                return true;
+        const float span = ceilingCm * .01f / tanPitch;
+        for (float d = .5f; d <= span; d += .6f)
+            if (inLine(c.x - .7071f * d, c.z - .7071f * d))
+                return true;
+        return false;
+    };
     auto opens = [&](const Fixture &o) {
         bool flat = isWall(o.piece) || o.piece == Pane + 1 || o.piece == Door + 1 || o.piece == LiftDoor + 1 || o.piece == Jamb + 1;
         if (flat ? WallCuts::covers(cut, o) : cut.covers(o))
@@ -512,7 +542,7 @@ void Room::frame(float elapsed, const Options &options) {
         auto c = o.center();
         if (r && r == peeked)
             return true;
-        if (r && r == currentRoom) // The whole camera face of the room underfoot, as in Project Zomboid.
+        if (r && r == currentRoom && hidesHere(o))
             return true;
         // From outside, the face of a house towards the camera stays whole, doors and windows too, unless it
         // hides the yard the character looks at: a room seen through its windows does not count.
@@ -562,7 +592,13 @@ void Room::frame(float elapsed, const Options &options) {
         if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1 || (part.piece == Door + 1 && part.visual & glassDoor)))
             layers.push_back({id, part, height, depth, true, near, false});
     };
-    auto covered = [&](const Fixture &o) { return opens(o) || hides(o, false) || flightHides(o); };
+    auto covered = [&](const Fixture &o) {
+        if (opens(o))
+            return true;
+        // Doors and windows follow the wall they are in: opens() already gave their whole answer.
+        const bool shell = solidWall(o.piece) || o.piece == Door + 1 || o.piece == LiftDoor + 1 || o.piece == Pane + 1 || o.piece == Arch + 1;
+        return !shell && (hides(o, false) || flightHides(o));
+    };
     const int nearSwitch = nearbySwitch();
     // Rays from the eyes to what was never seen, shared by every core. Only the marks are written.
     noticed.assign(visible.size(), 0);

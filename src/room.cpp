@@ -450,6 +450,14 @@ void Room::frame(float elapsed, const Options &options) {
             }
         }
     const int peeked = !currentRoom && cuts.now < peekUntil ? peek : 0;
+    // Floor of the room underfoot in line with the eyes, whichever way they look. Furniture does not count, or its
+    // shadow would leave pieces of wall up.
+    auto inLine = [&](float x, float z) {
+        return floorRooms.at(x, z) == currentRoom &&
+               !world.traceFiltered(eyes.x, eyes.z, x, z, Opaque, 0, [](const Fixture &wall, float, float) {
+                         return solidWall(wall.piece) || wall.piece == Door + 1 || wall.piece == Pane + 1;
+                     }).id;
+    };
     auto hides = [&](const Fixture &o, bool yardOnly) {
         if (!thinking || !(o.flags & Cutaway) || o.rise < vision.look.cutLow)
             return false;
@@ -471,14 +479,21 @@ void Room::frame(float elapsed, const Options &options) {
         // A sliver of wall where two others meet must see more ground, or it opens alone and slits the corner.
         int needed = masonry && std::max(o.box.right - o.box.x, o.box.front - o.box.z) < .3f ? 2 : 1;
         float span = std::min(o.rise, ceilingCm * .01f) / tanPitch;
-        for (float d = .35f; d <= span; d += .6f) {
+        // Half steps only for the room underfoot: the end of a corridor may be a narrow strip behind the wall.
+        bool half = false;
+        for (float d = .35f; d <= span; d += .3f, half = !half) {
             float x = c.x - .7071f * d, z = c.z - .7071f * d;
             int under = floorRooms.at(x, z);
+            if (half && !(roomsOnly && under == currentRoom))
+                continue;
             if ((yardOnly && under) || (roomsOnly && !under))
                 continue;
+            // The far end of a corridor is seen out of the corner of the eye too: no cone for the room underfoot.
             const bool here = roomsOnly && under == currentRoom;
-            if ((here || away <= reach) && hypotf(x - eyes.x, z - eyes.z) < (here ? along : reach) + 2 && focus.contains(x, z) &&
-                !world.trace(eyes.x, eyes.z, x, z, Opaque).id && --needed == 0)
+            const bool shown = here ? inLine(x, z)
+                                    : away <= reach && hypotf(x - eyes.x, z - eyes.z) < reach + 2 && focus.contains(x, z) &&
+                                          !world.trace(eyes.x, eyes.z, x, z, Opaque).id;
+            if (shown && --needed == 0)
                 return true;
         }
         return false;
@@ -505,7 +520,7 @@ void Room::frame(float elapsed, const Options &options) {
     };
     // The camera face of the room underfoot goes down where some floor behind it is in line with the eyes,
     // whichever way they look: turning around moves nothing. A corridor that goes around a stairwell keeps the
-    // walls that only hide its far side. Furniture does not count, or its shadow would leave pieces of wall up.
+    // walls that only hide its far side.
     // On a flight the eyes are inside the hole of the stairs and see little: there the whole face stays down.
     auto hidesHere = [&](const Fixture &o) {
         if (flight || well >= 0)
@@ -513,12 +528,6 @@ void Room::frame(float elapsed, const Options &options) {
         if (!thinking)
             return false;
         auto c = o.center();
-        auto inLine = [&](float x, float z) {
-            return floorRooms.at(x, z) == currentRoom &&
-                   !world.traceFiltered(eyes.x, eyes.z, x, z, Opaque, 0, [](const Fixture &wall, float, float) {
-                             return solidWall(wall.piece) || wall.piece == Door + 1 || wall.piece == Pane + 1;
-                         }).id;
-        };
         // What it hides from the camera lies along the diagonal. Seeing a sliver of floor just past its end is not enough.
         const float span = ceilingCm * .01f / tanPitch;
         bool inside = false;

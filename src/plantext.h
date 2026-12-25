@@ -3,13 +3,13 @@
 #include <string>
 
 // Top view of every storey as text, one character per 50 cm tile, for AIs and people that check a layout
-// without a screenshot. Walls #, doors D, windows W, arches A, stairs =, start @, indoor floor ., outdoor
+// without a screenshot, or of the only one asked for. Walls #, doors D, windows W, arches A, stairs =, start @, indoor floor ., outdoor
 // floor , and furniture as letters listed below each storey. Rows grow towards +Z, columns towards +X.
-inline std::string planText(World world, float startX, float startZ) {
+inline std::string planText(World world, float startX, float startZ, bool all = true) {
     std::string out;
     const int first = world.level;
-    for (int n = 0; n < storeys; ++n) {
-        if (!world.has(n))
+    for (int n = 0; n < world.storeys(); ++n) {
+        if (!world.has(n) || (!all && n != first))
             continue;
         world.selectLevel(n);
         const Box b = world.limits;
@@ -37,7 +37,7 @@ inline std::string planText(World world, float startX, float startZ) {
             world.visit(b, [&](ObjectId, const Fixture &o) {
                 const int k = o.piece - 1;
                 const bool building = k == Wall || k == Facade || k == Jamb || k == Door || k == Pane ||
-                                      k == Arch || isStairs(o.piece) || k == Rail || k < 0;
+                                      k == Arch || isStairs(o.piece) || k >= Rail || k < 0;
                 if (building != (pass == 1))
                     return;
                 if (!building) {
@@ -49,7 +49,7 @@ inline std::string planText(World world, float startX, float startZ) {
                     }
                     return mark(o.box, letters[k], false);
                 }
-                char c = k == Door ? 'D' : k == Arch ? 'A' : isStairs(o.piece) ? '=' : o.flags & Glass ? 'W' : '#';
+                char c = k == Door ? 'D' : k == LiftDoor ? 'E' : k == Cabin ? 'e' : k == Well ? '=' : k == Arch ? 'A' : isStairs(o.piece) ? '=' : o.flags & Glass ? 'W' : '#';
                 if (k == Arch && (o.flags & Solid))
                     c = '#';
                 mark(o.box, c, c != '#' || k != Jamb);
@@ -60,8 +60,8 @@ inline std::string planText(World world, float startX, float startZ) {
                 grid[size_t(j * w + i)] = '@';
         }
         char head[160];
-        snprintf(head, sizeof head, "storey %d  x %.1f..%.1f m  z %.1f..%.1f m  (1 char = 50 cm, +x right, +z down)\n",
-                 storeyHeight(n), x0 * t, (x0 + w) * t, z0 * t, (z0 + d) * t);
+        snprintf(head, sizeof head, "storey %d %s  x %.1f..%.1f m  z %.1f..%.1f m  (1 char = 50 cm, +x right, +z down)\n",
+                 world.heights[n], world.titles[n].c_str(), x0 * t, (x0 + w) * t, z0 * t, (z0 + d) * t);
         out += head;
         for (int j = 0; j < d; ++j) {
             std::string row = grid.substr(size_t(j * w), size_t(w));

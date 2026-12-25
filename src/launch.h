@@ -17,8 +17,11 @@ struct Launch {
     float x = 0, z = 0, aim = 90, zoom = 100;
     bool dummy = false;
     float dummyX = 0, dummyZ = 0;
+    bool reveal = false;
     bool headless = false, planOnly = false, seeded = false;
     unsigned seed = 0;
+    int storey = 0; // Of a building, to start on.
+    bool oneStorey = false; // It was asked for: --plan prints only that one.
     float seconds = 60;
     float scroll = 0; // Of a settings tab taller than the window.
     int width = 1280, height = 720, photos = 1;

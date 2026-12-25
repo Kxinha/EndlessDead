@@ -2,6 +2,8 @@
 #include "carrier.h"
 #include "condition.h"
 #include "health.h"
+#include "jobs.h"
+#include "lifts.h"
 #include "motion.h"
 #include "route.h"
 #include "rooms.h"
@@ -27,7 +29,7 @@ inline Player standing(const Stats &stats, float x, float z, float aim) {
 // World and character without window, keyboard or drawing. The game and the tests use the same code.
 struct Simulation {
     World world;
-    Rooms rooms[storeys];
+    std::vector<Rooms> rooms = std::vector<Rooms>(houseStoreys);
     bool switching = false;
     int nearbySwitch() const { return rooms[world.level].nearby(world, player.x, player.z); }
     Player player;
@@ -39,11 +41,16 @@ struct Simulation {
     int practice = 0; // Steps until the next XP.
     float before = 0; // Speed before the last step.
     ObjectId flight = 0; // The flight the body is on, see climb.
+    int well = -1;       // The stairwell it is in, by number, and whether it is on the lane that goes down.
+    bool sinking = false;
+    Lifts lifts;
 
     bool pressing = false, usingFixture = false;
     Ground moved{}; // How far the last floor change moved the character, for the camera.
     float movedUp = 0; // And how much higher its floor lies now than the one it left.
     ObjectId interaction() const {
+        if (lifts.inside >= 0)
+            return 0; // There the use key is for the buttons.
         const float x = player.x, z = player.z;
         int floor = world.tileAt(int(floorf(x / World::tile)), int(floorf(z / World::tile)));
         return nearbyOpening(world, x, z, floor && !outdoors(floor) && floor != Mat);
@@ -57,18 +64,57 @@ struct Simulation {
         if (o.piece == Door + 1) {
             if (!(o.flags & Solid) && inDoor(o))
                 return;
-            o.flags = o.flags & Solid ? unsigned(Cutaway) : catalog[Door].flags;
+            o.flags = o.flags & Solid ? unsigned(Cutaway) : doorFlags(o);
+        } else if (o.piece == LiftDoor + 1) {
+            lifts.call(world, id);
+            return;
         } else if (o.piece == Pane + 1) {
             o.flags ^= Opaque; // Curtains change sight only. The fixed pane still blocks passage and reach.
         } else
             return;
         world.replace(id, o); // Invalidates the shadow mask, keeping the same ID.
     }
+    // The character passes to the same spot of another storey, seen from one of its pieces.
+    void enter(int to, Ground from, Ground there, float up) {
+        moved = {there.x - from.x, there.z - from.z};
+        movedUp = up;
+        player.shift(moved.x, moved.z);
+        carrier.x = player.x;
+        carrier.z = player.z;
+        world.selectLevel(to);
+    }
+    // Stairwells of tall buildings (wellLift in build.h). On the landing, crossing from the lane that goes up to the
+    // one that goes down is being on the storey above, and the other way round.
+    void climbWell(int k) {
+        Fixture here = world.get(world.wells[world.level][k]);
+        Ground at = stairLocal(here, player.x, player.z);
+        // A small dead band, as in the flights.
+        const bool down = at.x >= (k == well ? sinking ? .4995f : .5005f : .5f);
+        if (k == well && down != sinking && at.z < wellLanding + .1f) {
+            const int to = down ? world.above(world.level) : world.below(world.level);
+            if (to >= 0 && k < int(world.wells[to].size())) {
+                enter(to, here.center(), world.get(world.wells[to][k]).center(), down ? -flightRise : flightRise);
+                here = world.get(world.wells[to][k]);
+                at = stairLocal(here, player.x, player.z);
+            }
+        }
+        well = k;
+        sinking = down;
+        at.x = down ? 1.f : 0.f; // The lane chosen above decides, also inside the dead band.
+        player.lift = wellLift(at);
+    }
     // Stairs: the body goes down or up with the flight. Past its middle the character is moved to the same
     // point of the flight on the other floor (see flightDepth in build.h), still walking. Where two flights are
     // stacked (stackFlights) the body stays on the one it came in by: going down when it entered from behind.
     void climb() {
         player.lift = 0;
+        const int k = wellAt(world, player.x, player.z);
+        if (k >= 0) {
+            flight = 0;
+            climbWell(k);
+            return;
+        }
+        well = -1;
         const ObjectId down = world.down[world.level], up = world.up[world.level];
         const float lower = down ? flightDepth(world.get(down), player.x, player.z) : -1;
         const float upper = up ? flightDepth(world.get(up), player.x, player.z) : -1;
@@ -83,32 +129,36 @@ struct Simulation {
         float depth = going ? lower : upper;
         // A small dead band prevents roundoff from switching floors while standing on the midpoint.
         if (going ? depth > .5001f : depth < .4999f) {
-            int to = going ? storeyBelow(world.level) : storeyAbove(world.level);
+            int to = going ? world.below(world.level) : world.above(world.level);
             flight = going ? world.up[to] : world.down[to];
-            Ground a = here.center(), b = world.get(flight).center();
-            moved = {b.x - a.x, b.z - a.z};
-            movedUp = going ? flightRise : -flightRise;
-            player.shift(moved.x, moved.z);
-            carrier.x = player.x;
-            carrier.z = player.z;
-            world.selectLevel(to);
+            enter(to, here.center(), world.get(flight).center(), going ? flightRise : -flightRise);
             going = !going;
         }
         player.lift = flightRise * (going ? -depth : 1 - depth);
     }
+    void findRooms() {
+        rooms.assign(world.storeys(), {});
+        Jobs::shared().each(world.storeys(), 1, [&](int i) {
+            if (world.has(i))
+                rooms[i].build(world, world.levels[i]);
+        });
+    }
     // Standing player, in metres, looking at an angle in degrees. Keeps the stats.
     void start(float x, float z, float aim) {
         if (rooms[0].labels.empty() && world.house)
-            for (int i = 0; i < storeys; ++i)
-                rooms[i].build(world, world.levels[i]);
-        for (int i = 0; i < storeys; ++i)
-            if (world.has(i) && x >= world.levels[i].x && x <= world.levels[i].right)
+            findRooms();
+        for (int i = 0; i < world.storeys(); ++i)
+            if (world.has(i) && x >= world.levels[i].x && x <= world.levels[i].right &&
+                z >= world.levels[i].z && z <= world.levels[i].front)
                 world.selectLevel(i);
         player = standing(Stats(player.stats), x, z, aim);
         carrier.x = x;
         carrier.z = z;
         carrier.angle = player.angle;
         flight = 0;
+        well = -1;
+        if (lifts.all.empty() && world.tower())
+            lifts.find(world);
         climb();
     }
     void step(const Command &c) {
@@ -123,7 +173,7 @@ struct Simulation {
         switching = c.light;
         if (c.action == PickUp && !pressing) {
             ObjectId target = interaction();
-            usingFixture = target != 0;
+            usingFixture = target != 0 || lifts.inside >= 0;
             if (target)
                 interact(target);
         }
@@ -132,6 +182,14 @@ struct Simulation {
         player.step(c.x, c.z, c.aim * pi / 180, c.run, &world,
                     {c.stance, pressing && usingFixture ? NoAction : c.action, c.reach, c.ready});
         climb();
+        if (!lifts.all.empty()) {
+            if (c.lift != Lifts::nowhere && lifts.inside >= 0)
+                lifts.send(world, lifts.inside, c.lift);
+            const int from = world.level, k = lifts.inside;
+            const int to = lifts.step(world, player.x, player.z, player.stance(&StanceInfo::radius), dt);
+            if (to >= 0 && k >= 0)
+                enter(to, world.get(world.stops[from][k].cabin).center(), world.get(world.stops[to][k].cabin).center(), 0);
+        }
         carrier.step(items, world, player.x, player.z, player.angle);
         if (++practice >= 120) {
             practice = 0;

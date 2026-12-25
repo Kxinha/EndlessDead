@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 jobs=$(nproc 2>/dev/null || echo 2)
 if [ -n "${VERBOSE:-}" ]; then
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j"$jobs"
-    ctest --test-dir build --output-on-failure
+    ctest --test-dir build -j"$jobs" --output-on-failure
 else
     mkdir -p build
     if ! { cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j"$jobs"; } >build/build.log 2>&1; then
@@ -14,7 +14,7 @@ else
         echo "BUILD FAILED (build/build.log)"
         exit 1
     fi
-    if ! ctest --test-dir build --output-on-failure >build/test.log 2>&1; then
+    if ! ctest --test-dir build -j"$jobs" --output-on-failure >build/test.log 2>&1; then
         grep -E -B2 -A12 'Failed|\*\*\*|Assertion' build/test.log | head -60
         echo "TESTS FAILED (build/test.log)"
         exit 1

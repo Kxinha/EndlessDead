@@ -50,4 +50,11 @@ inline constexpr Paint paints[] = {
     {"concrete", 0x9a9c98, Cement}, {"tiles", 0xe8ecea, Glaze}, {"blue_tiles", 0xb4cad4, Glaze},
     {"green_tiles", 0xa8c4b0, Glaze}, {"brick", 0xa86d52, Brick},
 };
+// Outside of the facades, by name in scene files ("cladding NAME"). Houses are brick.
+inline constexpr Paint claddings[] = {
+    {"brick", 0xa86d52, Brick}, {"limestone", 0xc8bda4, Stone}, {"concrete", 0x9a9c98, Cement},
+    {"steel", 0x5e6a74, Metal}, {"white_panel", 0xd8dad6, Metal}, {"dark_glass", 0x2a3a48, Glaze},
+    {"granite", 0x6a6a6e, Stone}, {"raw_block", 0x8e8a82, Cement},
+};
+inline constexpr int claddingCount = sizeof(claddings) / sizeof(claddings[0]);
 inline constexpr int paintCount = sizeof(paints) / sizeof(paints[0]);

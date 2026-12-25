@@ -252,3 +252,16 @@ encontro-paredes --scene random:2 --pos 0.30,1.88 --aim 180 --zoom 200 --size 64
 encontro-paredes-luz --scene random:11 --pos 0.80,1.88 --aim 180 --zoom 200 --size 640x480 --option lighting=1
 parede-armario --scene random:1252718015 --route "start -2 -1.8 0; 0.4s - 90; 0.4s - 180; 0.4s - 270; 0.5s - 300" --zoom 190 --size 800x600
 parede-armario-fora --scene random:1252718015 --route "start -1.8 -1.8 270;0.6s - 270;0.4s - 200;0.5s s 0;0.2s - 0 pickup;0.8s - 0;2.6s s 0;1.2s a 270;0.2s - 0 pickup;0.8s - 0;1.6s s 0;1.6s a 270; 1.5s w 180; 0.5s - 160" --zoom 60 --size 800x600
+predios-menu --screen buildings
+predio-recepcao --scene building:commercial:1 --aim 200 --zoom 40
+predio-escritorios --scene building:commercial:1 --storey 5 --reveal --zoom 22 --size 1600x900
+predio-apartamentos --scene building:residential:1 --storey 8 --reveal --zoom 22 --size 1600x900
+predio-governo --scene building:government:1 --storey 3 --reveal --zoom 22 --size 1600x900
+predio-obra --scene building:construction:1 --storey 20 --reveal --zoom 22 --size 1600x900
+predio-obra-alto --scene building:construction:1 --storey 29 --reveal --zoom 22 --size 1600x900
+predio-garagem --scene building:residential:2 --storey -1 --reveal --zoom 20 --size 1600x900
+predio-tecnico --scene building:commercial:1 --storey -3 --reveal --zoom 22 --size 1600x900
+predio-escada --scene building:commercial:1 --storey 5 --zoom 80 --size 480x400 --route "2.9s a 270; 0.7s w 180; 0.2s - 180; 0.1s - 180 pickup; 0.4s - 180; 1.0s w 180; 0.4s a 270; 2.4s w 180; 1.1s d 90; 2.6s s 0" --photos 16
+predio-elevador --scene building:commercial:1 --storey 5 --zoom 80 --size 480x400 --route "0.6s a 270; 0.4s w 180; 0.1s - 180 pickup; 3.6s - 180; 1s w 180; 0.1s - 0 lift 12; 5.5s - 0; 1.6s s 0" --photos 16
+predio-painel --scene building:commercial:1 --storey 5 --zoom 80 --screen panels --route "0.6s a 270; 0.4s w 180; 0.1s - 180 pickup; 3.6s - 180; 1s w 180; 0.1s - 0 lift 12; 2s - 0"
+mostruario-predios --scene showroom_buildings --reveal --zoom 24 --size 1600x900

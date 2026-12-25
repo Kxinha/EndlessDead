@@ -1,0 +1,156 @@
+# Every piece, floor, window and way made for the tall buildings (src/tower.h). Same idea as showroom.txt.
+room -1900 -2400 1900 1500 Showroom
+start 0 570 180
+showroom -1800 -2350
+floor -1900 -2400 3800 3900 concrete
+floor -1900 -1550 3800 250 office_carpet
+floor -1900 -1300 3800 250 marble
+floor -1900 -1050 3800 350 terrazzo
+floor -1900 -700 3800 350 epoxy
+floor -1900 -350 3800 600 asphalt
+floor -1900 250 3800 350 dirt
+floor -1900 600 3800 700 roofing
+floor -1900 1300 3800 200 steel_plate
+wall -1900 -2400 1900 -2400
+wall -1900 -2400 -1900 1500
+cladding dark_glass
+facade 1900 -2400 1900 1500
+facade -1900 1500 1900 1500
+# Windows: glass walls, bare ones for works and machine rooms, and with bars. A door of glass.
+wall -700 -2400 -700 -1600
+glass_door -700 -2300
+glazing -700 -2050 240
+bare_glazing -700 -1790 200
+furniture whiteboard -1650 -2390
+glazing 1900 -1000 300
+glazing 1900 -600 300
+bare_window 1900 -100 120
+barred_window 1900 200 120
+barred_window -1900 200 90
+bare_window -1900 -200 150
+wall 500 -2400 500 -1900
+wall 800 -2400 800 -1900
+wall 1000 -2400 1000 -1900
+wall 500 -1900 1000 -1900
+door 650 -1900
+well 510 -2390 up
+lift 900 -1900 n
+# Offices
+furniture workstation -1820 -1500
+furniture workstation -1550 -1500
+style 1
+furniture office_chair -1280 -1500
+furniture office_chair -1090 -1500
+style 2
+furniture meeting_table -900 -1500
+furniture copier -530 -1500
+furniture file_cabinet -330 -1500
+furniture file_cabinet -150 -1500
+style 1
+furniture water_cooler 30 -1500
+furniture vending 200 -1500
+furniture vending 430 -1500
+style 1
+furniture server_rack 660 -1500
+furniture divider 850 -1500
+furniture archive_shelf 1080 -1500
+furniture waiting_seats 1330 -1500
+furniture lectern 1660 -1500
+# Lobbies and public rooms
+furniture reception_desk -1820 -1250
+furniture reception_desk -1450 -1250
+style 1
+furniture turnstile -1080 -1250
+furniture turnstile -920 -1250
+furniture metal_detector -760 -1250
+furniture teller -540 -1250
+furniture teller -250 -1250
+style 1
+furniture flag 40 -1250
+furniture flag 210 -1250
+style 1
+furniture dais 380 -1250
+furniture mailboxes 810 -1250
+furniture mailboxes 1100 -1250
+style 1
+furniture lockers 1390 -1250
+furniture storey_sign 1640 -1250
+style 15
+# Washrooms, gym and club
+furniture stall_panel -1820 -1000
+furniture urinal -1640 -1000
+furniture treadmill -1430 -1000
+furniture weight_bench -1180 -1000
+furniture pool_table -880 -1000
+furniture pool_table -450 -1000
+style 1
+furniture lounger -20 -1000
+furniture lounger 220 -1000
+style 1
+furniture grill 460 -1000
+furniture bike_rack 740 -1000
+furniture cleaning_cart 1090 -1000
+furniture solar_panel 1320 -1000
+furniture satellite_dish 1690 -1000
+# Technical rooms
+furniture transformer -1820 -650
+furniture switchgear -1470 -650
+furniture generator -1260 -650
+furniture generator -810 -650
+style 1
+furniture pump -360 -650
+furniture water_tank -130 -650
+furniture pipes 200 -650
+furniture extinguisher 530 -650
+furniture fire_hose 680 -650
+furniture air_unit 880 -650
+furniture drum 1210 -650
+furniture drum 1400 -650
+style 1
+furniture mast 1590 -650
+# Garage and street
+furniture car -1820 -300
+style 0
+furniture car -1450 -300
+style 1
+furniture car -1080 -300
+style 2
+furniture car -710 -300
+style 3
+furniture motorcycle -340 -300
+furniture motorcycle -70 -300
+style 1
+furniture boom_barrier 200 -300
+furniture cone 710 -300
+furniture bollard 940 -300
+furniture stripe 1150 -300
+furniture shutter 1350 -300
+# Building site
+furniture scaffold -1820 300
+furniture brick_pallet -1520 300
+furniture cement_bags -1300 300
+furniture rebar -1100 300
+furniture cement_mixer -600 300
+furniture wheelbarrow -400 300
+furniture sand -230 300
+furniture plywood 70 300
+furniture safety_rail 410 300
+furniture portable_toilet 710 300
+furniture steel_prop 920 300
+furniture pipe_stack 1040 300
+furniture rebar_column 1440 300
+furniture parapet 1600 300
+# The roof: pool and helipad, and the ways of a building
+furniture pool -1700 700
+furniture helipad -1000 670
+storey 1 3400 -2500 4100 -1500 Upper storey
+floor 3400 -2500 700 1000 roofing
+floor 3500 -2400 500 500 concrete
+facade 3500 -2400 4000 -2400
+wall 3500 -2400 3500 -1900
+wall 3800 -2400 3800 -1900
+wall 4000 -2400 4000 -1900
+wall 3500 -1900 4000 -1900
+door 3650 -1900
+well 3510 -2390 down
+lift 3900 -1900 n

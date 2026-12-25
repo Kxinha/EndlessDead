@@ -23,7 +23,7 @@ void Joints::build(const World &world) {
             continue;
         world.visit(bounds, [&](ObjectId id, const Fixture &o) {
             int k = o.piece - 1;
-            if (!isWall(o.piece) && k != Pane && k != Door && k != Arch && k != Jamb)
+            if (!isWall(o.piece) && k != Pane && k != Door && k != Arch && k != Jamb && k != LiftDoor)
                 return;
             const bool z = o.turn; // The wall runs along Z.
             const float from = z ? o.box.z : o.box.x, to = z ? o.box.front : o.box.right;

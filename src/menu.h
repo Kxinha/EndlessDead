@@ -2,14 +2,15 @@
 #include "options.h"
 #include "raylib.h"
 #include "updater.h"
-enum Screen { Home, Maps, Settings, Debug };
+enum Screen { Home, Maps, Buildings, Loading, Settings, Debug };
 struct Menu {
     Font title, ui;
-    int map = 0;             // Empty Tiles, House, Random House, Showroom.
-    unsigned houseSeed = 0;  // Of the random house, new each time it is chosen.
-    bool canResume = false;
-    unsigned currentSeed = 0;
+    // What the player chose: a file of assets ("house.txt") or a generated map (src/maps.h). Empty means to go on
+    // with the one that is open.
+    std::string wanted;
+    std::string resume; // The generated map that is open, to go back to it.
     std::string mapError;
+    int done = 0, total = 0; // Storeys, while a building is being made.
     Options draft;
     bool quit = false, restart = false; // restart: quit and open the updated game
     Updater *updater = nullptr;

@@ -65,10 +65,10 @@ std::string Room::open(const std::string &scene) {
     if (!error.empty())
         return error;
     world = std::move(fresh);
-    for (int level = 0; level < storeys; ++level)
-        rooms[level].build(world, world.levels[level]);
+    findRooms();
     cuts.prepare(world);
     joints.build(world);
+    solids.forget();
     layers.reserve(cuts.states.size() + world.countObjects());
     visible.reserve(world.countObjects());
     items = std::move(things);
@@ -115,8 +115,6 @@ void Room::apply(const Options &o) {
     vision.setRich(o.lighting);
     if (!o.lighting)
         closeImage();
-    else
-        loadLights();
     slide = o.wallSlide;
     seeThrough = 1 - o.seeThrough * .01f;
 }
@@ -125,7 +123,7 @@ void Room::drawItems(const Box &area, Color accent) const {
     static constexpr Color tones[Categories] = {{196, 92, 70, 255}, {214, 222, 222, 255}, {222, 160, 60, 255},
                                                 {120, 132, 146, 255}, {170, 60, 56, 255}, {164, 122, 80, 255},
                                                 {86, 112, 150, 255}, {92, 116, 78, 255}};
-    items.each([&](ItemId id, const Item &item) {
+    items.eachIn(Place::Floor, 0, [&](ItemId id, const Item &item) {
         const Place &p = item.place;
         if (p.kind != Place::Floor || p.x < area.x || p.x > area.right || p.z < area.z || p.z > area.front)
             return;
@@ -151,7 +149,17 @@ void Room::drawItems(const Box &area, Color accent) const {
 }
 // Lowered height of a piece in the cutaway, or its full height.
 float Room::cutHeight(const Fixture &o) const {
-    if (o.piece == Steps + 1 || (o.piece == Rail + 1 && o.visual == Steps + 1)) {
+    if (o.piece == Well + 1 || (o.piece == Rail + 1 && (o.visual & 255) == Well + 1)) {
+        // The way up hides the body that is going down beside it.
+        const bool here = well >= 0 && o.box.overlaps(world.get(world.wells[world.level][well]).box);
+        if (here && sinking)
+            return o.piece == Well + 1 ? 0 : 1;
+        const float full = flightRise / 2 + 1.1f;
+        return here ? full : full + (vision.look.cutStub - full) * o.open;
+    }
+    if (o.piece == Cabin + 1)
+        return 2.3f + (vision.look.cutStub - 2.3f) * o.open;
+    if (o.piece == Steps + 1 || (o.piece == Rail + 1 && (o.visual & 255) == Steps + 1)) {
         // A flight going up and its railings rise above their own height. While the character climbs one
         // that goes up towards the camera, the treads ahead would hide the body: they stop a little above it.
         if (flight && flight == world.down[world.level] && stacked(world.get(flight)))
@@ -163,7 +171,7 @@ float Room::cutHeight(const Fixture &o) const {
         float full = world.level == Cellar ? flightRise + 1 : ceilingCm * .01f;
         return full + (vision.look.cutStub - full) * o.open;
     }
-    float full = o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1 ? ceilingCm * .01f : o.rise;
+    float full = o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1 || o.piece == LiftDoor + 1 ? ceilingCm * .01f : o.rise;
     full = modelHeightOf(o, full);
     // Walls keep a low stub that outlines the room. A door leaf would read as a plank on the floor.
     float stub = o.piece == Door + 1 || o.piece == Arch + 1 ? 0 : std::min(full, vision.look.cutStub);
@@ -246,7 +254,7 @@ void Room::frame(float elapsed, const Options &options) {
     if (w < 1 || h < 1)
         return;
     float wheel = (covered ? 0 : GetMouseWheelMove()) * (options.zoomInvert ? -.0016f : .0016f) * options.zoomSpeed;
-    target = std::clamp(target + wheel, .55f, 3.15f);
+    target = std::clamp(target + wheel, std::min(target, .55f), 3.15f);
     auto held = [&](int key) { return !typing && IsKeyDown(key); };
     auto hit = [&](int key) { return !typing && IsKeyPressed(key); };
     int keysX = held(KEY_D) - held(KEY_A), keysZ = held(KEY_S) - held(KEY_W);
@@ -298,6 +306,8 @@ void Room::frame(float elapsed, const Options &options) {
             heldReach = hypotf(dx, dz);
         }
         Command c{inputX, inputZ, heldAim, sprint, crouching ? Crouching : Standing, action, heldReach, ready, lightPressed};
+        c.lift = liftOrder;
+        liftOrder = Lifts::nowhere;
         lightPressed = false;
         if (replay && !replay->next(c))
             replay = nullptr;
@@ -360,9 +370,10 @@ void Room::frame(float elapsed, const Options &options) {
               std::min(room.front, sight.front)};
     // Rich lighting: the view goes to a texture first, then through shaders/post.glsl to the screen.
     bool rich = options.lighting && vision.post.id;
+    stream();
     if (rooms[world.level].dirty)
         updateLights(world.level);
-    vision.basicLight = vision.light = lighting[world.level];
+    vision.basicLight = vision.light = decor[world.level].light;
     if (rich) {
         int iw = int(w), ih = int(h);
         if (image.texture.width != iw || image.texture.height != ih) {
@@ -386,7 +397,7 @@ void Room::frame(float elapsed, const Options &options) {
     // rlgl gives 2D vertices a depth near -1 (rlVertex2f), which this rotation turns into a height
     // near +1 m: floor and fog would float above the walls' base. Shift it back to the ground.
     rlTranslatef(0, 0, 1);
-    auto tile = flooring[world.level];
+    auto tile = decor[world.level].floor;
     if (tile.id) {
         // The floor alone writes depth: what lies below it (the stairwell, a body going down) only shows
         // through the hole of the stairs, where the texture is transparent.
@@ -442,7 +453,7 @@ void Room::frame(float elapsed, const Options &options) {
         if (!thinking || !(o.flags & Cutaway) || o.rise < vision.look.cutLow)
             return false;
         auto c = o.center();
-        bool masonry = solidWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1;
+        bool masonry = solidWall(o.piece) || o.piece == Door + 1 || o.piece == LiftDoor + 1 || o.piece == Pane + 1 || o.piece == Arch + 1;
         // Indoors, furniture only between the character and the camera. A wall counts only for indoor ground:
         // the floor of a room seen through a side door, not the yard seen past a far window.
         if (currentRoom && !masonry && c.x + c.z < eyes.x + eyes.z)
@@ -468,10 +479,10 @@ void Room::frame(float elapsed, const Options &options) {
         return false;
     };
     auto opens = [&](const Fixture &o) {
-        bool flat = isWall(o.piece) || o.piece == Pane + 1 || o.piece == Door + 1 || o.piece == Jamb + 1;
+        bool flat = isWall(o.piece) || o.piece == Pane + 1 || o.piece == Door + 1 || o.piece == LiftDoor + 1 || o.piece == Jamb + 1;
         if (flat ? WallCuts::covers(cut, o) : cut.covers(o))
             return true;
-        if (!(solidWall(o.piece) || o.piece == Door + 1 || o.piece == Pane + 1 || o.piece == Arch + 1))
+        if (!(solidWall(o.piece) || o.piece == Door + 1 || o.piece == LiftDoor + 1 || o.piece == Pane + 1 || o.piece == Arch + 1))
             return false;
         int r = floorRooms.behind(o);
         auto c = o.center();
@@ -492,51 +503,63 @@ void Room::frame(float elapsed, const Options &options) {
         if (o.box.overlaps(room)) // Only the floor on show: the other one lies elsewhere on the grid.
             visible.push_back(id);
     });
-    Pass pass{vision.memory.texture.id, eyes.x, eyes.z, houseTimber(world.style), curtainColor(world.style), sillStone(world.style)};
-    vision.paint = painting[world.level];
+    Pass pass{nullptr, eyes.x, eyes.z, houseTimber(world.style), curtainColor(world.style), sillStone(world.style)};
+    pass.cladding = world.cladding;
+    pass.joints = joints.all.data(); // Each part picks its own (Solids::Part).
+    vision.paint = decor[world.level].paint;
     Joints::Span near{};
-    auto lend = [&](Pass &to, Joints::Span s) { to.joints = joints.all.data() + s.first, to.jointCount = s.count; };
-    auto submit = [&](Fixture part) {
-        lend(pass, near);
+    auto submit = [&](ObjectId id, Fixture part) {
         // Furniture, doors and windows never drop to a stub: like in Project Zomboid, they stay in place,
-        // see-through, so the room still reads. Only walls follow the Wall cutaway option.
+        // see-through, so the room still reads. Only walls follow the Wall cutaway option. Stairs, their
+        // railings and the cabin of a lift lower by their own rules (cutHeight).
         bool masonry = solidWall(part.piece);
-        bool fade = part.open > 0 && (options.wallMode || !masonry) && !isStairs(part.piece) &&
-                    !(part.piece == Rail + 1 && part.visual == Steps + 1);
+        bool structure = isWalkedOn(part.piece) || part.piece == Cabin + 1 ||
+                         (part.piece == Rail + 1 && ((part.visual & 255) == Steps + 1 || (part.visual & 255) == Well + 1));
+        bool fade = part.open > 0 && (options.wallMode || !masonry) && !structure;
         if (fade)
             part.open = 0;
         float height = cutHeight(part);
         auto c = part.center();
         float depth = c.x + c.z + height * .5f / lean;
-        bool opening = part.piece == Door + 1 || part.piece == Pane + 1 || part.piece == Arch + 1;
+        bool opening = part.piece == Door + 1 || part.piece == LiftDoor + 1 || part.piece == Pane + 1 || part.piece == Arch + 1;
         if (fade && opening && !options.wallMode) {
             // Only the leaf, frame and glass stay see-through. The wall around them drops like its neighbours.
             if (part.piece == Pane + 1) {
                 Fixture wall = part;
                 wall.piece = Wall + 1;
                 wall.open = 1;
-                drawFixture(wall, std::min(part.rise, vision.look.cutStub), false, pass);
+                solids.add({id, wall, std::min(part.rise, vision.look.cutStub), false, false, near});
             }
         }
         if (fade)
-            layers.push_back({part, height, depth, false, near, opening && !options.wallMode});
+            layers.push_back({id, part, height, depth, false, near, opening && !options.wallMode});
         else
-            drawFixture(part, height, false, pass);
-        if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1))
-            layers.push_back({part, height, depth, true, near, false});
+            solids.add({id, part, height, false, false, near});
+        if (!fade && (part.piece == Pane + 1 || part.piece == Shower + 1 || (part.piece == Door + 1 && part.visual & glassDoor)))
+            layers.push_back({id, part, height, depth, true, near, false});
     };
     auto covered = [&](const Fixture &o) { return opens(o) || hides(o, false); };
     const int nearSwitch = nearbySwitch();
-    vision.beginSolids();
+    // Rays from the eyes to what was never seen, shared by every core. Only the marks are written.
+    noticed.assign(visible.size(), 0);
+    Jobs::shared().each(int(visible.size()), 32, [&](int i) {
+        const auto &o = world.get(visible[i]);
+        if (o.seen)
+            return;
+        bool now = world.showroom || seen.sees(world, visible[i]);
+        if (!now && (o.piece == UpperCorner + 1 || o.piece == CounterCorner + 1)) {
+            Ground aisle = cornerAisle(o);
+            now = seen.contains(aisle.x, aisle.z) && world.clearSight(eyes.x, eyes.z, aisle.x, aisle.z);
+        }
+        noticed[i] = now;
+    });
+    for (size_t i = 0; i < visible.size(); ++i)
+        if (noticed[i])
+            world.remember(visible[i]);
+    solids.begin(pass);
+    Faces plate;
     for (auto id : visible) {
         const auto &o = world.get(id);
-        if (!o.seen && (o.piece == UpperCorner + 1 || o.piece == CounterCorner + 1)) {
-            Ground aisle = cornerAisle(o);
-            if (seen.contains(aisle.x, aisle.z) && world.clearSight(eyes.x, eyes.z, aisle.x, aisle.z))
-                world.remember(id);
-        }
-        if (!o.seen && (world.showroom || seen.sees(world, id)))
-            world.remember(id);
         if (o.piece == Jamb + 1 && (o.seen || (nearSwitch && rooms[world.level].lamps[nearSwitch].jamb == id))) {
             Ground c = o.center();
             const auto &floor = rooms[world.level];
@@ -548,67 +571,69 @@ void Room::frame(float elapsed, const Options &options) {
                 const auto &lamp = floor.lamps[r];
                 if ((!o.seen && r != nearSwitch) || (currentRoom && currentRoom != r && side < 0))
                     continue;
-                drawSwitch(lamp.plate, lamp.turned, lamp.on, pass);
+                plate.clear();
+                Pass own = pass;
+                own.out = &plate;
+                drawSwitch(lamp.plate, lamp.turned, lamp.on, own);
+                solids.loose(plate);
             }
         }
         if (!o.seen)
             continue;
         near = joints.of(id);
         if (isWall(o.piece)) {
-            cuts.draw(id, o, ease, reset, opens, submit);
+            cuts.draw(id, o, ease, reset, opens, [&](const Fixture &part) { submit(id, part); });
             continue;
         }
-        if (o.piece == Rail + 1 && o.visual == Steps + 1)
+        if (o.piece == Rail + 1 && (o.visual & 255) == Steps + 1)
             world.setOpen(id, world.get(world.up[world.level]).open); // Lowered with its flight.
         else
             world.setOpen(id, cuts.update(cuts.states[cuts.spans[id].first], covered(o), ease, reset));
-        submit(o);
+        submit(id, o);
     }
-    vision.endSolids();
+    solids.draw(vision, 1);
     auto blended = layers.begin();
     if (options.wallMode == 1) { // Dots only for walls: furniture, doors and windows stay see-through.
         blended = std::partition(layers.begin(), layers.end(),
                                  [](const Layer &l) { return !l.glass && solidWall(l.piece.piece); });
         if (blended != layers.begin()) {
-            vision.beginSolids(-1.f);
-            for (auto it = layers.begin(); it != blended; ++it) {
-                lend(pass, it->joints);
-                drawFixture(it->piece, it->height, false, pass);
-            }
-            vision.endSolids();
+            solids.begin(pass, false);
+            for (auto it = layers.begin(); it != blended; ++it)
+                solids.add({it->id, it->piece, it->height, false, false, it->joints});
+            solids.draw(vision, -1);
         }
     }
-    avatar.draw(p);
+    if (well >= 0 && sinking) { // Up to a metre and a half below this floor, behind its edge and the foot of the walls.
+        if (!sunken.id)
+            sunken = LoadShaderFromMemory(nullptr, "#version 120\nvoid main() { gl_FragColor = vec4(0.21, 0.22, 0.24, 1.0); }");
+        avatar.drawVisible(p, sunken);
+    } else
+        avatar.draw(p);
     if (targetVisible)
         dummy.avatar.drawVisible(dummy.player, dummy.silhouette);
     // Furniture, doors and windows: their depth first, then only the nearest face of each pixel is blended, once.
     // Otherwise the doors, sides, back and shelves of a wardrobe add up and it turns almost black.
     auto rest = std::partition(blended, layers.end(),
                                [](const Layer &l) { return !l.glass && !solidWall(l.piece.piece); });
-    if (blended != rest && seeThrough > 0)
-        for (bool depthOnly : {true, false}) {
-            rlDrawRenderBatchActive();
-            rlColorMask(!depthOnly, !depthOnly, !depthOnly, !depthOnly);
-            vision.beginSolids(depthOnly ? 0 : seeThrough);
-            for (auto it = blended; it != rest; ++it) {
-                Pass bare = pass;
-                lend(bare, it->joints);
-                bare.bare = it->bare;
-                drawFixture(it->piece, it->height, false, bare);
-            }
-            vision.endSolids();
-        }
+    if (blended != rest && seeThrough > 0) {
+        solids.begin(pass, false);
+        for (auto it = blended; it != rest; ++it)
+            solids.add({it->id, it->piece, it->height, false, it->bare, it->joints});
+        rlDrawRenderBatchActive();
+        rlColorMask(false, false, false, false);
+        solids.draw(vision, 0);
+        rlColorMask(true, true, true, true);
+        solids.again(vision, seeThrough);
+    }
     if (rest != layers.end()) {
         // Increasing projection onto the camera axis, including the glass of intact windows.
         std::sort(rest, layers.end(), [](const Layer &a, const Layer &b) { return a.depth < b.depth; });
         rlDrawRenderBatchActive();
         rlDisableDepthMask();
-        vision.beginSolids(.32f);
-        for (auto it = rest; it != layers.end(); ++it) {
-            lend(pass, it->joints);
-            drawFixture(it->piece, it->height, it->glass, pass);
-        }
-        vision.endSolids();
+        solids.begin(pass, false);
+        for (auto it = rest; it != layers.end(); ++it)
+            solids.add({it->id, it->piece, it->height, it->glass, false, it->joints});
+        solids.draw(vision, .32f);
         rlEnableDepthMask();
     }
     rlDrawRenderBatchActive();
@@ -628,6 +653,19 @@ void Room::frame(float elapsed, const Options &options) {
             float shade = .15f + .55f * std::min(1.f, p.speed);
             DrawRectangle(0, 0, int(w), int(h), Fade(BLACK, shade * (1 - t * t * (3 - 2 * t))));
         }
+    }
+    if (well >= 0 && p.speed > .05f) { // The same on the landing of a stairwell, crossing to the other lane.
+        const Ground at = stairLocal(world.get(world.wells[world.level][well]), p.x, p.z);
+        const float t = std::clamp(fabsf(at.x - .5f) / .3f, 0.f, 1.f);
+        if (at.z < wellLanding + .1f)
+            DrawRectangle(0, 0, int(w), int(h), Fade(BLACK, .6f * std::min(1.f, p.speed) * (1 - t * t * (3 - 2 * t))));
+    }
+    if (lifts.inside >= 0) { // And in a lift, while the doors of one storey become those of another.
+        const auto &l = lifts.all[lifts.inside];
+        const float t = l.state == Lifts::Moving && l.total > 0 ? l.clock / l.total : l.state == Lifts::Opening ? 1 : 0;
+        const float shade = std::clamp(std::min(t, 1 - t) * 5, 0.f, 1.f);
+        if (shade > 0)
+            DrawRectangle(0, 0, int(w), int(h), Fade(BLACK, .78f * shade));
     }
     if (rich) {
         EndTextureMode();

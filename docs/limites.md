@@ -1,6 +1,9 @@
 # Limitações e próximos passos possíveis
 
-- Cada cena aceita um térreo, um porão e um andar de cima, cada um com até 100 m por lado. Há uma escada entre cada par de andares, com altura interpolada. Do lado de fora a casa aparece só com o térreo, sem telhado. Janelas são fixas.
+- Uma casa tem até três andares (térreo, porão e andar de cima) e um prédio tem quantos precisar (`storey`), cada um com até 100 m por lado. Do lado de fora aparece só o térreo, sem telhado nem os andares acima. Janelas são fixas.
+- Nos prédios, o personagem não vê a cidade pelas janelas e a rua é só a calçada e a pista em volta. Ainda não há vários prédios no mesmo mapa.
+- Todos os andares de um prédio ficam na memória com seus itens (perto de 7 MB por prédio). Para uma cidade, falta gravar e soltar os andares distantes.
+- A luz não falta nos prédios: gerador, subestação e bombas são cenário, ainda sem regras. Carros não andam.
 - A textura da visão cobre uma região local (`Vision::init`). Num mundo grande ela precisa acompanhar a câmera, e a exploração deve ser salva por chunk.
 - `Items` é uma lista única e cada consulta percorre todos. Serve para uma sala. Num mundo grande, separe por chunk, como os objetos.
 - `World::unload` existe, mas não há carregamento automático nem gravação de chunks.

@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -14,12 +15,9 @@ struct Box {
 struct Ground {
     float x, z;
 };
-// Storeys of a building. The ground floor comes first: scenes start there and may have nothing else.
-enum Storey { Street, Cellar, Upstairs, storeys };
-constexpr int storeyBelow(int n) { return n == Upstairs ? Street : Cellar; }
-constexpr int storeyAbove(int n) { return n == Cellar ? Street : Upstairs; }
-// Height of a storey's floor, in storeys above the ground.
-constexpr int storeyHeight(int n) { return n == Cellar ? -1 : n == Upstairs ? 1 : 0; }
+// Storeys of a house. The ground floor comes first: scenes start there and may have nothing else. A tower adds
+// as many as it needs after these (World::addLevel). Ask the world which one is above or below another.
+enum Storey { Street, Cellar, Upstairs, houseStoreys };
 enum Property : unsigned { Solid = 1, Opaque = 2, StopsShot = 4, Cutaway = 8, Glass = 16 };
 using ObjectId = unsigned;
 struct Fixture {
@@ -191,14 +189,45 @@ template <int Tiles = grid::chunkTiles> class Grid {
     // Disjoint regions share the object and item IDs, one per storey (Storey). Only the active one is
     // simulated and drawn. A flight of stairs is a pair of pieces: down[n] is the one that leaves storey n
     // downwards (Stairs in src/build.h) and up[n] the one that leaves it upwards (Steps).
-    Box levels[storeys]{};
-    ObjectId down[storeys]{}, up[storeys]{};
+    std::vector<Box> levels = std::vector<Box>(houseStoreys);
+    std::vector<ObjectId> down = std::vector<ObjectId>(houseStoreys), up = std::vector<ObjectId>(houseStoreys);
+    std::vector<int> heights{0, -1, 1};    // Of the floor of each storey, in storeys above the ground.
+    std::vector<std::string> titles = std::vector<std::string>(houseStoreys); // Shown by the lift. Houses have none.
+    // Stairwells and lifts of each storey, always in the same order: number k is the same shaft everywhere.
+    struct Stop {
+        ObjectId cabin = 0, door = 0;
+    };
+    std::vector<std::vector<ObjectId>> wells = std::vector<std::vector<ObjectId>>(houseStoreys);
+    std::vector<std::vector<Stop>> stops = std::vector<std::vector<Stop>>(houseStoreys);
     int level = 0;
-    bool has(int n) const { return levels[n].right > levels[n].x; }
+    int storeys() const { return int(levels.size()); }
+    bool has(int n) const { return n >= 0 && n < storeys() && levels[n].right > levels[n].x; }
+    int addLevel(int height) {
+        levels.push_back({});
+        down.push_back(0);
+        up.push_back(0);
+        heights.push_back(height);
+        titles.emplace_back();
+        wells.emplace_back();
+        stops.emplace_back();
+        return storeys() - 1;
+    }
+    // The storey at a height, or -1. Below and above another: it may not exist.
+    int at(int height) const {
+        for (int n = 0; n < storeys(); ++n)
+            if (heights[n] == height && has(n))
+                return n;
+        return -1;
+    }
+    int below(int n) const { return at(heights[n] - 1); }
+    int above(int n) const { return at(heights[n] + 1); }
+    // More than a house: its storeys are prepared as the player gets near them (Room::stream).
+    bool tower() const { return storeys() > houseStoreys; }
     bool house = false, showroom = false;
     // Only for the drawing: a number that tells scenes apart (it picks the colours of furniture sets) and the
     // paint of the walls of each area (an index of paints in src/paints.h).
     unsigned style = 0;
+    uint8_t cladding = 0; // Of the outside of the walls, in src/paints.h.
     struct PaintArea {
         Box area;
         uint8_t paint;
@@ -224,6 +253,49 @@ template <int Tiles = grid::chunkTiles> class Grid {
         return true;
     }
     const Fixture &get(ObjectId id) const { return objects[id]; }
+    // Everything of one storey and nothing else, for a job to read while the game changes this one.
+    Grid copy(int n) const {
+        Grid g;
+        g.levels = levels;
+        g.heights = heights;
+        g.style = style;
+        g.cladding = cladding;
+        g.house = house;
+        g.showroom = showroom;
+        g.selectLevel(n);
+        const Box b = levels[n];
+        for (const PaintArea &a : paintAreas)
+            if (a.area.overlaps(b))
+                g.paintAreas.push_back(a);
+        for (int j = int(std::floor(b.z / tile)); j * tile < b.front; ++j)
+            for (int i = int(std::floor(b.x / tile)); i * tile < b.right; ++i)
+                if (int tone = tileAt(i, j))
+                    g.setTile(i, j, uint16_t(tone));
+        visit(b, [&](ObjectId, const Fixture &o) { g.add(o); });
+        return g;
+    }
+    // Takes everything of another world, whose regions touch none of these. Returns what to add to its ids.
+    ObjectId absorb(const Grid &o) {
+        const ObjectId first = ObjectId(objects.size()) - 1;
+        objects.insert(objects.end(), o.objects.begin() + 1, o.objects.end());
+        for (ObjectId id : o.freeIds)
+            freeIds.push_back(id + first);
+        for (const auto &[place, from] : o.chunks) {
+            Chunk &to = chunks[place];
+            for (size_t i = 0; i < to.floor.size(); ++i)
+                if (from.floor[i])
+                    to.floor[i] = from.floor[i];
+            for (size_t i = 0; i < to.objects.size(); ++i)
+                for (ObjectId id : from.objects[i])
+                    to.objects[i].push_back(id + first);
+        }
+        paintAreas.insert(paintAreas.end(), o.paintAreas.begin(), o.paintAreas.end());
+        passages.insert(passages.end(), o.passages.begin(), o.passages.end());
+        tallest = std::max(tallest, o.tallest);
+        house = house || o.house;
+        ++revision;
+        return first;
+    }
     void remember(ObjectId id) { objects[id].seen = true; }
     void setVisual(ObjectId id, uint16_t visual) { objects[id].visual = visual; }
     void setOpen(ObjectId id, float open) { objects[id].open = open; }

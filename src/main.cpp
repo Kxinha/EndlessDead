@@ -1,8 +1,9 @@
 #include "diagnostics.h"
-#include "housegen.h"
 #include "inventory.h"
 #include "launch.h"
+#include "liftpanel.h"
 #include "live.h"
+#include "maps.h"
 #include "menu.h"
 #include "minihealth.h"
 #include "panels.h"
@@ -30,9 +31,12 @@ struct Hud {
     StatusHud status;
     Panels panels;
     Inventory inventory;
+    LiftPanel lift;
+    StoreyNote storey;
 
     // Returns true when the layout must be saved.
     bool input(Room &room, Options &opts, const Pointer &mouse, float elapsed, bool keyboard) {
+        storey.pass(elapsed);
         bool save = inventory.input(room, opts, mouse, elapsed, keyboard && !panels.writing());
         // In the combat stance the small windows ignore the mouse: passing over them must not drop it.
         const bool free = !inventory.covers() && !panels.covers() && !room.aiming;
@@ -44,7 +48,8 @@ struct Hud {
         save |= status.input(room, opts, mini.covers() ? Pointer{} : mouse, free, window);
         if (mini.clicked() || status.clicked())
             inventory.toggle(Inventory::BodyPage);
-        const bool small = mini.covers() || status.covers();
+        lift.input(room, opts, mouse, free && !mini.covers() && !status.covers());
+        const bool small = mini.covers() || status.covers() || lift.covers();
         save |= panels.input(room, opts, small ? Pointer{} : mouse, elapsed, !inventory.open, keyboard);
         room.covered = inventory.covers() || panels.covers() || small;
         room.typing = inventory.writing() || panels.writing();
@@ -65,6 +70,8 @@ struct Hud {
         mini.draw(room, opts);
         status.draw(room, opts, font);
         panels.draw(room, opts, font);
+        if (!inventory.open)
+            lift.draw(room, opts, font), storey.draw(room, opts, font);
         inventory.draw(room, room.avatar, mini.anatomy, opts, font, panels.draggingItem());
     }
     void close() {
@@ -85,7 +92,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         hud.inventory.toggle(launch.screen == "health" ? Inventory::BodyPage : launch.screen == "inventory" ? Inventory::ItemsPage : Inventory::SkillsPage);
     const bool holding = hud.inventory.open || launch.screen == "panels";
     Screen screen = launch.screen == "game" || holding ? Debug : launch.screen == "start" ? Home :
-                    launch.screen == "maps" ? Maps : Settings;
+                    launch.screen == "maps" ? Maps : launch.screen == "buildings" ? Buildings : Settings;
     for (int i = 0; i < TabCount; i++)
         if (launch.screen == tabs[i])
             menu.open(Tab(i), opts);
@@ -189,6 +196,7 @@ int main(int count, char **args) {
     Room room;
     room.player.stats = launch.character.stats;
     room.open(launch.scene);
+    room.world.showroom |= launch.reveal;
     room.health = launch.health;
     room.condition = launch.condition;
     room.skills = launch.skills;
@@ -217,7 +225,7 @@ int main(int count, char **args) {
     else if (launch.aimed)
         room.start(room.player.x, room.player.z, launch.aim);
     if (launch.zoomed)
-        room.target = room.zoom = std::clamp(launch.zoom * .01f, .55f, 3.15f);
+        room.target = room.zoom = std::clamp(launch.zoom * .01f, launch.reveal ? .1f : .55f, 3.15f);
     Route recording;
     if (!launch.record.empty()) {
         recording.placed = true;
@@ -234,7 +242,20 @@ int main(int count, char **args) {
         menu.quit = true;
     }
     std::string current = launch.sceneFile;
-    menu.canResume = randomScene(current, menu.currentSeed);
+    menu.resume = MapMaker::named(current);
+    MapMaker maker;
+    bool opening = false; // The new map is open and its floor is still being made.
+    auto arrive = [&](const std::string &path) {
+        current = live.scene = path;
+        menu.resume = MapMaker::named(path);
+        hud.close();
+        hud = Hud{};
+        room.health = {};
+        room.condition = {};
+        room.skills = {};
+        room.practice = 0;
+        room.crouching = room.sprinting = false;
+    };
     while (!menu.quit && !WindowShouldClose()) {
         if (focused != IsWindowFocused()) {
             focused = !focused;
@@ -276,28 +297,32 @@ int main(int count, char **args) {
         } else {
             changed = menu.draw(screen, opts);
             if (screen == Debug) {
-                const char *file = menu.map == 3 ? "/showroom.txt" : menu.map == 1 ? "/house.txt" : "/debug.txt";
-                std::string path = menu.map == 2 ? "random:" + std::to_string(menu.houseSeed) : launch.assets + file;
-                if (path != current) {
+                // The menu closed on a map: the one that is open, a file, or one to be made now.
+                const std::string made = MapMaker::named(menu.wanted);
+                const std::string path = made.empty() ? launch.assets + "/" + menu.wanted : made;
+                if (path != current && !made.empty()) {
+                    menu.wanted = made;
+                    maker.start(made);
+                    screen = Loading;
+                } else if (path != current) {
                     std::string text;
-                    if (menu.map == 2)
-                        text = generateHouse(menu.houseSeed);
-                    menu.mapError = menu.map == 2 || readText(path, text) ? room.open(text) : "Could not open " + path;
-                    if (menu.mapError.empty()) {
-                        current = live.scene = path;
-                        menu.canResume = menu.map == 2;
-                        menu.currentSeed = menu.houseSeed;
-                        hud.close();
-                        hud = Hud{};
-                        room.health = {};
-                        room.condition = {};
-                        room.skills = {};
-                        room.practice = 0;
-                        room.crouching = room.sprinting = false;
-                    } else
-                        screen = Maps;
+                    menu.mapError = readText(path, text) ? room.open(text) : "Could not open " + path;
+                    menu.mapError.empty() ? arrive(path) : void(screen = Maps);
                 }
-            }
+            } else if (screen == Loading && maker.busy()) {
+                menu.done = maker.done(), menu.total = maker.total();
+                if (maker.ready() && !opening) {
+                    menu.mapError = room.open(maker.take());
+                    if (menu.mapError.empty())
+                        arrive(menu.wanted), opening = true;
+                    else
+                        screen = menu.wanted.rfind("building:", 0) == 0 ? Buildings : Maps;
+                }
+            } else if (screen != Loading && maker.busy())
+                maker.cancel();
+            opening = opening && screen == Loading; // Leaving with Esc keeps the new map, to resume it.
+            if (opening && room.settled()) // The floor of the first storey is ready: no wait on the first frame.
+                opening = false, screen = Debug;
         }
         // Brightness previews while its slider moves.
         drawBrightness(screen == Settings ? menu.draft.brightness : opts.brightness);
@@ -321,8 +346,11 @@ int main(int count, char **args) {
     hud.close();
     room.closeDecor();
     room.closeImage();
+    room.solids.close();
     if (room.cutout.id)
         UnloadShader(room.cutout);
+    if (room.sunken.id)
+        UnloadShader(room.sunken);
     room.vision.close();
     room.dummy.close();
     room.avatar.close();

@@ -12,7 +12,7 @@ bool House::holds(int room, const Rect &r, bool body) const {
     if (body)
         for (int j = tile(r.z0 - f.z0); j <= tile(r.z1 - 1 - f.z0); ++j)
             for (int i = tile(r.x0 - f.x0); i <= tile(r.x1 - 1 - f.x0); ++i)
-                if (f.wayAt(i, j) == Through)
+                if (f.wayAt(i, j) == Through && !(working && f.spaces[room].use == Passage))
                     return false;
     return true;
 }
@@ -65,7 +65,7 @@ ObjectId House::putAt(Kind kind, const Space &room, int x, int z, int turn, int 
     if (window && (p.height > 150 || kind == Basin || kind == DoubleBasin)) // Mirrors rise above the base.
         return 0;
     Rect sides = r;
-    int margin = kind == Toilet ? 30 : (kind == Couch || kind == Couch2 || kind == Couch4) ? 60 : 0;
+    int margin = kind == Toilet ? (tight ? 0 : 30) : (kind == Couch || kind == Couch2 || kind == Couch4) ? 60 : 0;
     if (margin) {
         int dx = turn & 1 ? 0 : margin, dz = turn & 1 ? margin : 0;
         sides = {r.x0 - dx, r.z0 - dz, r.x1 + dx, r.z1 + dz};
@@ -91,6 +91,8 @@ ObjectId House::putAt(Kind kind, const Space &room, int x, int z, int turn, int 
     if (width || depth)
         text += " " + num(w) + " " + num(d);
     line(text);
+    if (tones[kind] >= 0)
+        line("style " + num(tones[kind]));
     placed.push_back({id, world.level, lines, body, zones, p.litres > 0});
     if (p.litres > 0)
         fill(kind, room.use);
@@ -103,8 +105,13 @@ void House::undo() {
     here().text.resize(p.line);
     here().bodies.resize(p.body);
     here().clear.resize(p.zones);
+    if (placed.size() < last.count)
+        last.level = -1; // What it knew is no longer there.
 }
 void House::fill(Kind kind, Use use) {
+    stock(rng, kind, use, [this](const std::string &item) { line(item); });
+}
+void stock(Rng &rng, Kind kind, Use use, const std::function<void(const std::string &)> &line) {
     static const Loot oven[] = {{"beans", 2, 45}, {"bar", 1, 15}};
     static const Loot trash[] = {{"battery", 2, 25}, {"tape", 1, 15}};
     static const Loot fridge[] = {{"water", 4, 90}, {"bar", 3, 60}, {"beans", 2, 30}};
@@ -127,6 +134,19 @@ void House::fill(Kind kind, Use use) {
                                  {"flashlight", 1, 25}, {"battery", 8, 30}};
     static const Loot laundry[] = {{"towel", 2, 70}, {"blanket", 1, 20}};
     static const Loot dishes[] = {{"knife", 1, 40}, {"towel", 1, 30}};
+    // Buildings.
+    static const Loot papers[] = {{"tape", 1, 30}, {"battery", 2, 15}, {"bar", 1, 12}};
+    static const Loot snacks[] = {{"bar", 8, 80}, {"water", 5, 70}};
+    static const Loot jugs[] = {{"water", 3, 60}};
+    static const Loot front[] = {{"flashlight", 1, 40}, {"battery", 4, 40}, {"tape", 1, 40}, {"bandage", 1, 20}};
+    static const Loot locker[] = {{"towel", 1, 45}, {"tshirt", 1, 45}, {"school_backpack", 1, 25}, {"water", 1, 35}, {"boots", 1, 15}, {"cap", 1, 25}};
+    static const Loot trunk[] = {{"gas_can", 1, 18}, {"crowbar", 1, 14}, {"rope", 1, 20}, {"blanket", 1, 25}, {"backpack", 1, 14}, {"water", 2, 30}, {"screwdriver", 1, 25}};
+    static const Loot panel[] = {{"tape", 1, 45}, {"screwdriver", 1, 35}, {"battery", 2, 30}};
+    static const Loot cart[] = {{"towel", 3, 70}, {"antiseptic", 1, 50}, {"gloves", 1, 40}};
+    static const Loot drum[] = {{"gas_can", 1, 20}, {"rope", 1, 20}};
+    static const Loot clinic[] = {{"bandage", 6, 90}, {"gauze", 8, 80}, {"antiseptic", 1, 70}, {"tourniquet", 1, 50}, {"splint", 1, 50},
+                                  {"painkiller", 3, 70}, {"antibiotic", 1, 40}, {"sedative", 1, 30}};
+    static const Loot post[] = {{"tape", 1, 20}, {"bar", 1, 15}};
     const Loot *table = nullptr;
     int count = 0;
     auto take = [&](const Loot *t, int n) { table = t, count = n; };
@@ -142,8 +162,8 @@ void House::fill(Kind kind, Use use) {
     case Dresser: take(drawers, 4); break;
     case Washer: case Laundry: take(laundry, 2); break;
     case Shelf: case Shelves:
-        use == Living ? take(living, 4) : use == Storage || use == Kitchen ? take(store, 6)
-        : use == Closet ? take(drawers, 4) : take(desk, 3);
+        use == Living ? take(living, 4) : use == Storage || use == Kitchen || use == Shop ? take(store, 6)
+        : use == Closet ? take(drawers, 4) : use == FirstAid ? take(clinic, 8) : take(desk, 3);
         break;
     case Cabinet:
         if (use == Bedroom || use == Master) {
@@ -155,8 +175,19 @@ void House::fill(Kind kind, Use use) {
     case Desk: take(desk, 3); break;
     case Bench: case ToolChest: take(bench, 5); break;
     case Crate: take(crate, 5); break;
-    case Rack: use == Closet ? take(drawers, 4) : take(store, 6); break;
+    case Rack: use == Closet || use == Washers ? take(drawers, 4) : use == Janitor ? take(cart, 3) : take(store, 6); break;
     case Dishwasher: take(dishes, 2); break;
+    case Workstation: case Dais: take(desk, 3); break;
+    case FileCabinet: case Archive: case Copier: use == FirstAid ? take(clinic, 8) : take(papers, 3); break;
+    case Vending: take(snacks, 2); break;
+    case WaterCooler: take(jugs, 1); break;
+    case Reception: case Teller: take(front, 4); break;
+    case Lockers: use == FirstAid ? take(clinic, 8) : take(locker, 6); break;
+    case Car: take(trunk, 7); break;
+    case Switchgear: take(panel, 3); break;
+    case CleaningCart: take(cart, 3); break;
+    case Drum: take(drum, 2); break;
+    case Mailboxes: take(post, 2); break;
     default: return;
     }
     float left = catalog[kind].litres;
@@ -170,27 +201,29 @@ void House::fill(Kind kind, Use use) {
         int units = item.stacks() ? 1 + rng.below(table[i].most) : 1;
         if (item.litres * units > left)
             continue;
-        line("inside " + std::string(item.id) + " " + num(units));
+        line("inside " + std::string(item.id) + " " + std::to_string(units));
         left -= item.litres * units;
         if (item.capacity)
             break; // The next "inside" would put loot in the bag.
     }
 }
-bool House::reachable() const {
+// Asked for every piece, so it starts from what it learnt the last time (Reach): the grid only changes around the
+// new pieces, and a flood only runs again when they may have cut a way. The answer is the same as from nothing.
+bool House::reachable() {
     const Floor &f = here();
     const float body = stanceTable[Standing].radius + .02f, lane = .38f;
     const int x0 = f.x0, z0 = f.z0, cols = f.w * 5 + 1, rows = f.d * 5 + 1;
-    std::vector<char> free(cols * rows, 2); // 0 blocked, 1 room for the body, 2 for the lane.
-    for (int j = 0; j < rows; ++j)
-        for (int i = 0; i < cols; ++i)
-            if (f.at(std::min(i / 5, f.w - 1), std::min(j / 5, f.d - 1)) < 0)
-                free[j * cols + i] = 0;
-    world.visit({x0 * .01f, z0 * .01f, (x0 + f.w * 50) * .01f, (z0 + f.d * 50) * .01f}, [&](ObjectId, const Fixture &o) {
-        // A stacked flight is not a way through: the body would climb or go down instead.
-        if ((!(o.flags & Solid) && !stacked(o)) || o.piece == Door + 1)
-            return;
+    const bool fresh = last.level != world.level || last.count > placed.size() || last.others != world.countObjects() - placed.size() ||
+                       last.free.size() != size_t(cols) * rows;
+    const size_t known = fresh ? 0 : last.count;
+    Reach now;
+    now.level = world.level, now.count = placed.size(), now.others = world.countObjects() - placed.size();
+    std::vector<char> &free = now.free; // 0 blocked, 1 room for the body, 2 for the lane.
+    int left = cols, right = -1, top = rows, low = -1; // The cells that changed.
+    auto block = [&](const Fixture &o) {
         int i0 = std::max(0, int(floorf(((o.box.x - lane) * 100 - x0) / 10))), i1 = std::min(cols - 1, int(ceilf(((o.box.right + lane) * 100 - x0) / 10)));
         int j0 = std::max(0, int(floorf(((o.box.z - lane) * 100 - z0) / 10))), j1 = std::min(rows - 1, int(ceilf(((o.box.front + lane) * 100 - z0) / 10)));
+        left = std::min(left, i0), right = std::max(right, i1), top = std::min(top, j0), low = std::max(low, j1);
         for (int j = j0; j <= j1; ++j)
             for (int i = i0; i <= i1; ++i) {
                 float x = (x0 + i * 10) * .01f, z = (z0 + j * 10) * .01f;
@@ -199,7 +232,28 @@ bool House::reachable() const {
                 char &c = free[j * cols + i];
                 c = std::min(c, char(gap < body ? 0 : gap < lane ? 1 : 2));
             }
-    });
+    };
+    bool hides = fresh; // Something new stands in the way of a hand.
+    if (fresh) {
+        free.assign(cols * rows, 2);
+        for (int j = 0; j < rows; ++j)
+            for (int i = 0; i < cols; ++i)
+                if (f.at(std::min(i / 5, f.w - 1), std::min(j / 5, f.d - 1)) < 0)
+                    free[j * cols + i] = 0;
+        world.visit({x0 * .01f, z0 * .01f, (x0 + f.w * 50) * .01f, (z0 + f.d * 50) * .01f}, [&](ObjectId, const Fixture &o) {
+            // A stacked flight is not a way through: the body would climb or go down instead.
+            if ((o.flags & Solid || stacked(o)) && o.piece != Door + 1)
+                block(o);
+        });
+    } else {
+        free = last.free;
+        for (size_t k = known; k < placed.size(); ++k) {
+            const Fixture &o = world.get(placed[k].id);
+            hides |= (o.flags & (Opaque | Glass)) != 0;
+            if (o.flags & Solid)
+                block(o);
+        }
+    }
     std::vector<int> goals;
     auto goal = [&](int x, int z) { goals.push_back((z - z0) / 10 * cols + (x - x0) / 10); };
     for (auto &s : f.spaces) {
@@ -213,32 +267,74 @@ bool House::reachable() const {
     }
     if (goals.empty())
         return true;
-    std::vector<char> seen(cols * rows);
-    std::vector<int> queue;
-    for (char need : {char(2), char(1)}) {
-        std::fill(seen.begin(), seen.end(), 0);
-        queue.assign(1, goals[0]);
-        if (free[goals[0]] < need)
-            return false;
-        seen[goals[0]] = 1;
+    // From the corridor of the building, or in a house from any passage.
+    std::vector<int> starts, queue;
+    for (auto &g : gates)
+        starts.push_back((g[1] - z0) / 10 * cols + (g[0] - x0) / 10);
+    if (starts.empty())
+        starts.push_back(goals[0]);
+    // Whether what was seen around the change still holds together without going away from it. Then every way that
+    // crossed it has another one, and nothing else is cut off.
+    auto mends = [&](std::vector<char> &seen, char need) {
+        for (int n : starts)
+            if (free[n] < need && last.free[n] >= need)
+                return false;
+        const int i0 = std::max(0, left - 1), i1 = std::min(cols - 1, right + 1), j0 = std::max(0, top - 1), j1 = std::min(rows - 1, low + 1);
+        int count = 0, first = -1;
+        for (int j = j0; j <= j1; ++j)
+            for (int i = i0; i <= i1; ++i) {
+                const int n = j * cols + i;
+                if (seen[n] && free[n] < need)
+                    seen[n] = 0;
+                if (seen[n])
+                    ++count, first = n, seen[n] = 2;
+            }
+        if (!count)
+            return true;
+        queue.assign(1, first);
+        seen[first] = 1;
         for (size_t k = 0; k < queue.size(); ++k) {
-            int n = queue[k], i = n % cols, j = n / cols;
+            const int n = queue[k], i = n % cols, j = n / cols;
             auto go = [&](bool inside, int to) {
-                if (inside && !seen[to] && free[to] >= need)
+                if (inside && seen[to] == 2)
                     seen[to] = 1, queue.push_back(to);
             };
-            go(i > 0, n - 1), go(i < cols - 1, n + 1), go(j > 0, n - cols), go(j < rows - 1, n + cols);
+            go(i > i0, n - 1), go(i < i1, n + 1), go(j > j0, n - cols), go(j < j1, n + cols);
+        }
+        return int(queue.size()) == count;
+    };
+    for (char need : {char(2), char(1)}) {
+        std::vector<char> &seen = need == 2 ? now.lane : now.body;
+        if (free[starts[0]] < need)
+            return false;
+        if (!fresh)
+            seen = need == 2 ? last.lane : last.body;
+        if (fresh || (right >= left && !mends(seen, need))) {
+            seen.assign(cols * rows, 0);
+            queue.clear();
+            for (int n : starts)
+                if (free[n] >= need && !seen[n])
+                    seen[n] = 1, queue.push_back(n);
+            for (size_t k = 0; k < queue.size(); ++k) {
+                int n = queue[k], i = n % cols, j = n / cols;
+                auto go = [&](bool inside, int to) {
+                    if (inside && !seen[to] && free[to] >= need)
+                        seen[to] = 1, queue.push_back(to);
+                };
+                go(i > 0, n - 1), go(i < cols - 1, n + 1), go(j > 0, n - cols), go(j < rows - 1, n + cols);
+            }
         }
         if (need == 2)
             for (int g : goals)
                 if (!seen[g])
                     return false;
     }
+    const std::vector<char> &seen = now.body;
     // Every marked passage tile must contain a reachable standing point, including
     // dead ends that are not on a route between two doors.
     for (int j = 0; j < f.d; ++j)
         for (int i = 0; i < f.w; ++i) {
-            if (f.wayAt(i, j) != Through)
+            if (f.wayAt(i, j) != Through || (working && f.spaces[f.at(i, j)].use == Passage))
                 continue;
             bool reached = false;
             for (int z = 1; z < 5 && !reached; ++z)
@@ -247,26 +343,40 @@ bool House::reachable() const {
             if (!reached)
                 return false;
         }
+    size_t window = 0;
     for (const auto &room : f.spaces)
         for (const auto &o : room.openings) {
-            if (o.passage)
+            if (o.passage || !o.pane)
                 continue;
-            Frame w{o.side, o.line, 0, 0};
-            int half = o.width / 2 + 40;
-            bool reached = false;
-            for (int n = 40; !reached && n <= 160; n += 10)
-                for (int t = o.at - half; t <= o.at + half && !reached; t += 10) {
-                    auto p = w.map(t, n, t, n);
-                    int i = tileOf(p.x0 - x0, 10), j = tileOf(p.z0 - z0, 10);
-                    const float x = p.x0 * .01f, z = p.z0 * .01f;
-                    reached = i >= 0 && j >= 0 && i < cols && j < rows && seen[j * cols + i] &&
-                              nearbyOpening(world, x, z, true) == o.pane && nearbyOpening(world, x + .01f, z - .01f, true) == o.pane &&
-                              nearbyOpening(world, x - .01f, z + .01f, true) == o.pane;
+            auto works = [&](const std::array<int, 2> &p) {
+                const int i = tileOf(p[0] - x0, 10), j = tileOf(p[1] - z0, 10);
+                const float x = p[0] * .01f, z = p[1] * .01f;
+                return i >= 0 && j >= 0 && i < cols && j < rows && seen[j * cols + i] && nearbyOpening(world, x, z, true) == o.pane && nearbyOpening(world, x + .01f, z - .01f, true) == o.pane &&
+                       nearbyOpening(world, x - .01f, z + .01f, true) == o.pane;
+            };
+            if (!fresh) {
+                const auto &p = last.windows[window++];
+                if (hides ? works(p) : seen[(p[1] - z0) / 10 * cols + (p[0] - x0) / 10] != 0) {
+                    now.windows.push_back(p);
+                    continue;
                 }
-            if (!reached)
+            }
+            Frame w{o.side, o.line, 0, 0};
+            // Units ask only at the points of the grid, where the body is known to fit.
+            const int half = gates.empty() ? o.width / 2 + 40 : (o.width / 2 + 40) / 10 * 10;
+            bool found = false;
+            for (int n = 40; !found && n <= 160; n += 10)
+                for (int t = o.at - half; t <= o.at + half && !found; t += 10) {
+                    auto p = w.map(t, n, t, n);
+                    if ((found = works({p.x0, p.z0})))
+                        now.windows.push_back({p.x0, p.z0});
+                }
+            if (!found)
                 return false;
         }
-    for (auto &p : placed) {
+    now.pieces.assign(placed.size(), -1);
+    for (size_t k = 0; k < placed.size(); ++k) {
+        const Placed &p = placed[k];
         if (p.storey != world.level)
             continue;
         const Fixture &o = world.get(p.id);
@@ -298,25 +408,33 @@ bool House::reachable() const {
         Ground m = o.center();
         if (m.x * 100 < x0 || m.x * 100 > x0 + f.w * 50 || m.z * 100 < z0 || m.z * 100 > z0 + f.d * 50)
             continue;
+        auto reaches = [&](int i, int j) {
+            float x = (x0 + i * 10) * .01f, z = (z0 + j * 10) * .01f;
+            // With a centimetre to spare on every side: a reach that only just clears a neighbour depends
+            // on how the position is rounded.
+            for (auto [dx, dz] : {std::pair<float, float>{0, 0}, {.01f, .01f}, {-.01f, .01f}, {.01f, -.01f}, {-.01f, -.01f}}) {
+                Ground q = o.nearest(x + dx, z + dz);
+                if (!(hypotf(q.x - x, q.z - z) < .85f && world.clearReach(x + dx, z + dz, q.x, q.z, p.id)))
+                    return false;
+            }
+            return true;
+        };
+        int &found = now.pieces[k];
+        const int before = k < known ? last.pieces[k] : -1;
+        if (before >= 0 && seen[before] && (!hides || reaches(before % cols, before / cols))) {
+            found = before;
+            continue;
+        }
         int i0 = std::max(0, int((o.box.x * 100 - x0) / 10) - 9), i1 = std::min(cols - 1, int((o.box.right * 100 - x0) / 10) + 9);
         int j0 = std::max(0, int((o.box.z * 100 - z0) / 10) - 9), j1 = std::min(rows - 1, int((o.box.front * 100 - z0) / 10) + 9);
-        bool reached = false;
-        for (int j = j0; j <= j1 && !reached; ++j)
-            for (int i = i0; i <= i1 && !reached; ++i) {
-                if (!seen[j * cols + i])
-                    continue;
-                float x = (x0 + i * 10) * .01f, z = (z0 + j * 10) * .01f;
-                // With a centimetre to spare on every side: a reach that only just clears a neighbour depends
-                // on how the position is rounded.
-                reached = true;
-                for (auto [dx, dz] : {std::pair<float, float>{0, 0}, {.01f, .01f}, {-.01f, .01f}, {.01f, -.01f}, {-.01f, -.01f}}) {
-                    Ground q = o.nearest(x + dx, z + dz);
-                    reached = reached && hypotf(q.x - x, q.z - z) < .85f && world.clearReach(x + dx, z + dz, q.x, q.z, p.id);
-                }
-            }
-        if (!reached)
+        for (int j = j0; j <= j1 && found < 0; ++j)
+            for (int i = i0; i <= i1 && found < 0; ++i)
+                if (seen[j * cols + i] && reaches(i, j))
+                    found = j * cols + i;
+        if (found < 0)
             return false;
     }
+    last = std::move(now);
     return true;
 }
 bool House::keep(size_t mark) {

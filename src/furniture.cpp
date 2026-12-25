@@ -1,17 +1,40 @@
 #include "props.h"
 #include "paints.h"
 #include "room.h"
+#include "rlgl.h"
 #include <vector>
+#if defined(_WIN32) && !defined(_WIN64)
+#define APIENTRY_ED __stdcall
+#else
+#define APIENTRY_ED
+#endif
 
 // Walls and furniture are 3D boxes now (src/props.cpp). Only the floors are baked, once per map.
+void Room::drop(Decor &d) {
+    if (d.job) {
+        Jobs::shared().finish(d.job);
+        for (Image *im : {&d.baked->floor, &d.baked->paint, &d.baked->light})
+            if (im->data)
+                UnloadImage(*im);
+    }
+    for (Texture2D *t : {&d.floor, &d.paint, &d.light})
+        if (t->id)
+            UnloadTexture(*t);
+    d = {};
+}
 void Room::closeDecor() {
-    for (auto *set : {flooring, painting, lighting})
-        for (int n = 0; n < storeys; ++n) {
-            if (set[n].id)
-                UnloadTexture(set[n]);
-            set[n] = {};
-        }
+    for (Decor &d : decor)
+        drop(d);
+    decor.clear();
     vision.paint = vision.basicLight = vision.light = {};
+}
+// Only the function pointer that raylib already loaded: its header has no setting for this one.
+extern "C" void(APIENTRY_ED *glad_glTexParameteri)(unsigned, unsigned, int);
+static void lastMipmap(const Texture2D &t, int last) {
+    constexpr unsigned texture2D = 0x0DE1, maxLevel = 0x813D;
+    rlEnableTexture(t.id);
+    glad_glTexParameteri(texture2D, maxLevel, last);
+    rlDisableTexture();
 }
 void Room::closeImage() {
     if (image.id)
@@ -32,98 +55,101 @@ void main() {
     gl_FragColor = vec4(c.rgb, 1.);
 }
 )";
-// Light of each spot of a floor, for the rich lighting option (shaders/common.glsl), as a colour up to 1.
-// Indoors a dim ambient, the daylight that comes through each window and falls off with distance and angle,
-// and the warm light of lamps (floor lamps and the lamps on nightstands); walls and tall furniture cast
-// their shadows (World::clearSight). Outdoors full daylight. Switched ceiling lighting is added separately.
-Image bakeLight(const World &world, int level) {
-    constexpr float cell = .2f;
-    const Box &r = world.levels[level];
-    int w = std::max(1, int(lroundf((r.right - r.x) / cell))), h = std::max(1, int(lroundf((r.front - r.z) / cell)));
-    Image map = GenImageColor(w, h, WHITE);
-    auto indoor = [&](float x, float z) {
-        int tone = world.tileAt(int(floorf(x / World::tile)), int(floorf(z / World::tile)));
-        return tone && !outdoors(tone) && x > r.x && x < r.right && z > r.z && z < r.front;
-    };
-    struct Source {
-        float x, z, nx, nz; // Where the light starts, and the way a window faces (zero for lamps).
-        float power, reach, falloff;
-        Vector3 colour;
-    };
-    const Vector3 day{1, .97, .9}, lamp{1, .74, .46};
-    std::vector<Source> sources;
-    world.visit(r, [&](ObjectId, const Fixture &o) {
-        Ground m = o.center();
-        if (o.piece == Pane + 1) {
-            float nx = o.turn ? 1.f : 0.f, nz = o.turn ? 0.f : 1.f;
-            if (!indoor(m.x + nx * .5f, m.z + nz * .5f))
-                nx = -nx, nz = -nz;
-            if (!indoor(m.x + nx * .5f, m.z + nz * .5f) || indoor(m.x - nx * .5f, m.z - nz * .5f))
-                return; // Only windows between outdoors and a room.
-            float width = o.turn ? o.box.front - o.box.z : o.box.right - o.box.x;
-            sources.push_back({m.x + nx * .15f, m.z + nz * .15f, nx, nz, .55f + .3f * width, 6.5f, 1.7f, day});
-        } else if (o.piece == FloorLamp + 1 || o.piece == Nightstand + 1)
-            sources.push_back({m.x, m.z, 0, 0, o.piece == FloorLamp + 1 ? .5f : .32f, 4, 1.1f, lamp});
-    });
-    const Vector3 ambient = level == Cellar ? Vector3{.34f, .34f, .37f} : Vector3{.46f, .48f, .53f};
-    auto *texels = static_cast<Color *>(map.data);
-    for (int j = 0; j < h; j++)
-        for (int i = 0; i < w; i++) {
-            float x = r.x + (i + .5f) * cell, z = r.z + (j + .5f) * cell;
-            if (!indoor(x, z)) {
-                texels[j * w + i] = {255, 250, 236, 255};
-                continue;
-            }
-            Vector3 sum = ambient;
-            for (const Source &s : sources) {
-                float dx = x - s.x, dz = z - s.z, d = hypotf(dx, dz);
-                if (d > s.reach)
-                    continue;
-                float facing = 1;
-                if (s.nx || s.nz) { // Brightest straight in front of the window.
-                    facing = (dx * s.nx + dz * s.nz) / std::max(d, .01f);
-                    if (facing <= 0)
-                        continue;
-                    facing = .3f + .7f * facing;
-                }
-                if (!world.clearSight(s.x, s.z, x, z))
-                    continue;
-                float k = s.power * facing / (1 + d * d / (s.falloff * s.falloff)) * (1 - d / s.reach);
-                sum = {sum.x + s.colour.x * k, sum.y + s.colour.y * k, sum.z + s.colour.z * k};
-            }
-            auto byte = [](float v) { return (unsigned char)lroundf(std::clamp(v, 0.f, 1.f) * 255); };
-            texels[j * w + i] = {byte(sum.x), byte(sum.y), byte(sum.z), 255};
-        }
-    return map;
-}
 } // namespace
-void Room::loadLights() {
-    if (!world.house || lighting[0].id)
+// Every card of the last twenty years reads the packed floors. Without them, the plain ones.
+static bool packs() {
+    static const bool yes = [] {
+        unsigned internal = 0, format = 0, type = 0;
+        rlGetGlTextureFormats(PIXELFORMAT_COMPRESSED_DXT1_RGBA, &internal, &format, &type);
+        return internal != 0;
+    }();
+    return yes;
+}
+void Room::prepare(int level) {
+    Decor &d = decor[level];
+    if (d.job || d.floor.id || !world.has(level))
         return;
-    for (int n = 0; n < storeys; ++n) {
-        if (!world.has(n))
-            continue;
-        Image map = bakeLight(world, n);
-        auto *base = static_cast<Color *>(map.data);
-        lightPixels[n].base.assign(base, base + map.width * map.height);
-        lightPixels[n].pixels.resize(map.width * map.height);
-        rooms[n].dirty = true;
-        lighting[n] = LoadTextureFromImage(map);
-        UnloadImage(map);
-        SetTextureFilter(lighting[n], TEXTURE_FILTER_BILINEAR);
-        SetTextureWrap(lighting[n], TEXTURE_WRAP_CLAMP);
+    // The job gets its own copy of the storey: doors and curtains keep moving in the game meanwhile.
+    d.baked = std::make_shared<Baked>();
+    auto own = std::make_shared<World>(world.copy(level));
+    d.job = Jobs::shared().later([out = d.baked, own, level, tall = world.tower() && packs()] {
+        *out = bakeStorey(*own, level, own->house, tall);
+    });
+}
+void Room::show(int level) {
+    Decor &d = decor[level];
+    prepare(level);
+    if (!d.job)
+        return;
+    Jobs::shared().finish(d.job);
+    Baked &b = *d.baked;
+    d.floor = LoadTextureFromImage(b.floor);
+    if (b.floor.mipmaps == 1)
+        GenTextureMipmaps(&d.floor);
+    else
+        lastMipmap(d.floor, b.floor.mipmaps - 1);
+    SetTextureFilter(d.floor, TEXTURE_FILTER_TRILINEAR);
+    d.paint = LoadTextureFromImage(b.paint);
+    SetTextureFilter(d.paint, TEXTURE_FILTER_POINT);
+    SetTextureWrap(d.paint, TEXTURE_WRAP_CLAMP);
+    if (b.light.data) {
+        auto *base = static_cast<Color *>(b.light.data);
+        d.base.assign(base, base + b.light.width * b.light.height);
+        d.pixels.resize(d.base.size());
+        rooms[level].dirty = true;
+        d.light = LoadTextureFromImage(b.light);
+        SetTextureFilter(d.light, TEXTURE_FILTER_BILINEAR);
+        SetTextureWrap(d.light, TEXTURE_WRAP_CLAMP);
+        UnloadImage(b.light);
     }
+    UnloadImage(b.floor);
+    UnloadImage(b.paint);
+    d.baked.reset();
+    d.job.reset();
+}
+bool Room::settled() {
+    prepare(world.level);
+    return Jobs::done(decor[world.level].job);
+}
+void Room::stream() {
+    if (!world.tower())
+        return;
+    // Where the player is, where the stairs lead and where the lift is going. The one on show cannot wait.
+    ++streamed;
+    const int around[] = {world.level, lifts.bound(world), world.above(world.level), world.below(world.level)};
+    show(world.level);
+    bool sent = false; // One storey per frame goes to the card, so none of them is felt.
+    for (int n : around) {
+        if (n < 0)
+            continue;
+        Decor &d = decor[n];
+        prepare(n);
+        d.used = streamed;
+        if (d.job && !sent && Jobs::done(d.job))
+            show(n), sent = true;
+    }
+    // Keep a few more: the player often goes back.
+    int loaded = 0;
+    Decor *oldest = nullptr;
+    for (Decor &d : decor)
+        if (d.floor.id) {
+            ++loaded;
+            if (d.used != streamed && (!oldest || d.used < oldest->used))
+                oldest = &d;
+        }
+    if (loaded > 6 && oldest)
+        drop(*oldest);
 }
 // Reuse the baked daylight and buffers. Only a switch or lighting setting change updates the texture.
 void Room::updateLights(int level) {
     auto &floor = rooms[level];
     floor.dirty = false;
-    auto map = lighting[level];
+    auto &data = decor[level];
+    auto map = data.light;
     if (!map.id)
         return;
     const Box &b = world.levels[level];
-    auto &data = lightPixels[level];
-    for (int j = 0; j < map.height; ++j)
+    Jobs::shared().each(map.height, 16, [&](int j) {
         for (int i = 0; i < map.width; ++i) {
             int index = j * map.width + i;
             float x = b.x + (i + .5f) * .2f, z = b.z + (j + .5f) * .2f;
@@ -144,44 +170,32 @@ void Room::updateLights(int level) {
             }
             data.pixels[index] = base;
         }
+    });
     UpdateTexture(map, data.pixels.data());
 }
-// Marks which faces of the masonry look outdoors: lawn, paving or no floor in front of them.
 void Room::loadDecor() {
     closeDecor();
-    loadLights();
     if (!cutout.id)
         cutout = LoadShaderFromMemory(nullptr, cutoutShader);
-    for (int n = 0; n < storeys; ++n) {
+    decor.resize(world.storeys());
+    if (!world.tower()) {
+        for (int n = 0; n < world.storeys(); ++n)
+            prepare(n);
+        for (int n = 0; n < world.storeys(); ++n)
+            show(n);
+    }
+    // Which faces of the masonry look outdoors: lawn, paving or no floor in front of them.
+    for (int n = 0; n < world.storeys(); ++n) {
+        const Box b = world.levels[n];
         if (!world.has(n))
             continue;
-        flooring[n] = makeFloor(world.levels[n]);
-        // The paint areas of the scene, one texel per 10 cm. Alpha: the finish, zero where unpainted.
-        const Box &r = world.levels[n];
-        int w = std::max(1, int(lroundf((r.right - r.x) * 10))), h = std::max(1, int(lroundf((r.front - r.z) * 10)));
-        Image map = GenImageColor(w, h, BLANK);
-        for (const auto &a : world.paintAreas) {
-            const Paint &p = paints[a.paint];
-            Color c{(unsigned char)(p.color >> 16), (unsigned char)(p.color >> 8), (unsigned char)p.color, p.material};
-            int i0 = std::max(0, int(lroundf((a.area.x - r.x) * 10))), i1 = std::min(w, int(lroundf((a.area.right - r.x) * 10)));
-            int j0 = std::max(0, int(lroundf((a.area.z - r.z) * 10))), j1 = std::min(h, int(lroundf((a.area.front - r.z) * 10)));
-            for (int j = j0; j < j1; j++)
-                for (int i = i0; i < i1; i++)
-                    static_cast<Color *>(map.data)[j * w + i] = c;
-        }
-        painting[n] = LoadTextureFromImage(map);
-        UnloadImage(map);
-        SetTextureFilter(painting[n], TEXTURE_FILTER_POINT);
-        SetTextureWrap(painting[n], TEXTURE_WRAP_CLAMP);
-        world.visit(world.levels[n], [&](ObjectId id, const Fixture &o) {
-            if (!isWall(o.piece) && o.piece != Jamb + 1 && o.piece != Door + 1 && o.piece != Pane + 1 &&
-                o.piece != Arch + 1)
+        auto outdoor = [&](float x, float z) {
+            int tone = world.tileAt(int(floorf(x / World::tile)), int(floorf(z / World::tile)));
+            return !tone || outdoors(tone) || !(x > b.x && x < b.right && z > b.z && z < b.front);
+        };
+        world.visit(b, [&](ObjectId id, const Fixture &o) {
+            if (!isMasonry(o.piece))
                 return;
-            auto outdoor = [&](float x, float z) {
-                int tone = world.tileAt(int(floorf(x / World::tile)), int(floorf(z / World::tile)));
-                return !tone || outdoors(tone) || !(x > world.levels[n].x && x < world.levels[n].right &&
-                                                                    z > world.levels[n].z && z < world.levels[n].front);
-            };
             auto m = o.center();
             // Two steps away, so a doormat in front of the door does not count as indoors.
             bool x = outdoor(o.box.right + .2f, m.z) || outdoor(o.box.right + .8f, m.z);

@@ -212,7 +212,8 @@ ObjectId Room::pick(Vector2 screen) const {
                     if (o.piece == Door + 1 && (!(o.flags & Solid) || h == 0))
                         return;
                     Ray local = ray;
-                    BoundingBox bounds{{o.box.x, 0, o.box.z}, {o.box.right, std::max(.05f, h), o.box.front}};
+                    const float low = catalog[o.piece - 1].above * .01f;
+                    BoundingBox bounds{{o.box.x, low, o.box.z}, {o.box.right, std::max(.05f, h), o.box.front}};
                     if (o.turned()) {
                         auto p = o.local(ray.position.x, ray.position.z);
                         local.position = {p.x, ray.position.y, p.z};
@@ -232,8 +233,9 @@ void Room::drawOutlines(Color accent) const {
         if (!id || (i < 0 && (id == outlined[0] || id == outlined[1])))
             continue;
         const Fixture &o = world.get(id);
-        float h = std::max(.05f, cutHeight(o)), w = o.box.right - o.box.x, d = o.box.front - o.box.z;
-        Vector3 centre = {(o.box.x + o.box.right) / 2, h / 2, (o.box.z + o.box.front) / 2};
+        const float low = o.piece ? catalog[o.piece - 1].above * .01f : 0;
+        float h = std::max(.05f, cutHeight(o) - low), w = o.box.right - o.box.x, d = o.box.front - o.box.z;
+        Vector3 centre = {(o.box.x + o.box.right) / 2, low + h / 2, (o.box.z + o.box.front) / 2};
         Color color = i == 0 ? WHITE : accent;
         if (o.turned()) {
             rlPushMatrix();
@@ -670,6 +672,8 @@ void Room::frame(float elapsed, const Options &options) {
                 if (world.get(turn).box.overlaps(o.box))
                     world.setOpen(id, world.get(turn).open);
         }
+        else if (hangsOnWall(o.piece))
+            world.setOpen(id, cuts.behind(world, o)); // Goes see-through with its wall.
         else
             world.setOpen(id, cuts.update(cuts.states[cuts.spans[id].first], covered(o), ease, reset));
         submit(id, o);

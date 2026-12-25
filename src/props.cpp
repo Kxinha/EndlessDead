@@ -612,7 +612,7 @@ void model(Builder &b, int kind) {
         b.fronts(0, W, D, 10, 94, 1, 5, Main, true, Metal);
         break;
     default: {
-        if (cityModel(b, kind))
+        if (cityModel(b, kind) || decorModel(b, kind))
             break;
         // Anything without a model: a block of its colour with a darker top.
         unsigned c = catalog[kind].color, top = ((c >> 1) & 0x7f7f7f) + ((c >> 2) & 0x3f3f3f) + 0x101010;
@@ -888,6 +888,8 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         colors = {applianceColors[(o.visual & 255) % 5], steel};
     else if (palette)
         colors = palette->variants[(o.visual & 255) % palette->count];
+    else if (kind > Helipad)
+        colors = decorColors(kind, o.visual & 255);
     else if (kind >= Workstation)
         colors = cityColors(kind, o.visual & 255);
     float realW = (o.turned() ? 2 * o.halfW : o.turn & 1 ? o.box.front - o.box.z : o.box.right - o.box.x) * 100;
@@ -897,6 +899,10 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     Ground aisle{};
     if (kind == UpperCorner || kind == CounterCorner) {
         aisle = cornerAisle(o);
+        b.light.fixed = &aisle;
+    }
+    if (hangsOnWall(o.piece) || p.above) { // Lit by the open floor in front, not by the strip against the wall.
+        aisle = toGround(o, .5f, 1 + (p.above == 90 ? 30.f : 15.f) / p.depth);
         b.light.fixed = &aisle;
     }
     b.seed = hash(unsigned(lroundf(o.box.x * 100)) * 73856093u ^ unsigned(lroundf(o.box.z * 100)) * 19349663u ^ kind);

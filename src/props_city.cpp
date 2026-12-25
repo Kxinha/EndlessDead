@@ -46,20 +46,6 @@ const Set *setOf(int kind) {
             return &s;
     return nullptr;
 }
-// A disc standing up, facing the front (z) or the side (x): wheels, fans, dials.
-void disc(Builder &b, float c, float y, float r, float from, float to, unsigned color, Finish m, bool side) {
-    constexpr float edge[] = {-1, -.924f, -.707f, -.383f, 0, .383f, .707f, .924f, 1};
-    for (int i = 0; i < 8; ++i) {
-        float a = c + r * edge[i], e = c + r * edge[i + 1];
-        float h = r * edge[8 - abs(4 - i)], k = r * edge[8 - abs(3 - i)];
-        Ground ring[] = {{a, from}, {e, from}, {e, to}, {a, to}};
-        float lo[] = {y - h, y - k, y - k, y - h}, hi[] = {y + h, y + k, y + k, y + h};
-        if (side)
-            for (Ground &g : ring)
-                std::swap(g.x, g.z);
-        b.shape(ring, 4, lo, hi, color, m);
-    }
-}
 // A monitor on its foot, seen from the front.
 void monitor(Builder &b, float x, float z, float y, float w = 54) {
     b.box(x - 10, z - 6, x + 10, z + 8, y, y + 1.5f, black, Metal);

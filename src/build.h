@@ -79,6 +79,19 @@ enum Kind : uint8_t {
     Transformer, Switchgear, Generator, Pump, Tank, Pipes, Extinguisher, FireHose, AirUnit, Lockers, CleaningCart,
     Scaffold, Bricks, CementBags, Rebar, Mixer, Barrow, SandPile, Plywood, SafetyRail, PortableToilet, Prop, Drum,
     PipeStack, Mast, RebarColumn, Parapet, SolarPanel, Pool, Dish, StoreySign, Helipad,
+    // ---- What gives a room its life (src/props_decor.cpp, placed by src/house_decor.cpp) ----
+    // Hung on a wall, over the low furniture.
+    WallShelf, KitchenShelf, WallClock, Painting, Photos, Poster, WallMirror, MedicineCabinet, TowelRack, CoatRack,
+    Noteboard, Calendar, WallPhone, WallLamp, DeerTrophy, Dartboard, Pegboard, Diploma, FirstAidBox, RangeHood,
+    NeonSign, MenuBoard,
+    // On a counter.
+    Microwave, CoffeeMaker, Radio,
+    // On the floor.
+    GrandfatherClock, Piano, Fireplace, WoodStove, Jukebox, Arcade, PopcornMachine, Dryer, ChestFreezer, Ottoman,
+    BarCounter, DisplayCase, ClothesRack, Mannequin, MagazineStand, Dumpster, DryingRack, Statue, Vanity, Safe, Ladder,
+    Speaker, Ficus, Gurney, HandTruck,
+    // In a yard.
+    PicnicTable, DogHouse, BirdBath, Gnome, SwingSet,
     // ---- Not furniture: made with walls, stairs and lifts ----
     Rail,
     Arch,
@@ -87,9 +100,10 @@ enum Kind : uint8_t {
     Cabin,
     KindCount
 };
+static_assert(KindCount < 255, "Fixture::piece is the kind plus one, in a byte");
 constexpr bool applianceFinish(int kind) {
     return kind == Fridge || kind == DoubleFridge || kind == Stove || kind == Stove6 ||
-           kind == Dishwasher || kind == Washer || kind == Boiler || kind == Bin || kind == SquareBin;
+           kind == Dishwasher || kind == Washer || kind == Dryer || kind == Boiler || kind == Bin || kind == SquareBin;
 }
 struct Piece {
     const char *name;              // Used by scene files.
@@ -101,6 +115,7 @@ struct Piece {
     const char *title = "";
     float litres = 0;
     uint16_t opening = 0; // Longest item in centimetres.
+    uint16_t above = 0; // Hung or standing on something: it starts at this height, over whatever is lower.
 };
 // Floor materials, in the order of their names in scene files (surfaceNames) and of their photos
 // (src/decor.cpp). Tones below Lawn are plain greys.
@@ -119,6 +134,7 @@ inline bool outdoors(int tone) {
 constexpr unsigned high = Solid | Opaque | StopsShot | Cutaway, low = Solid;
 // Units with a wall cabinet above: the counter is open to the eyes, so they cast no shadow on the walls beside.
 constexpr unsigned hung = high & ~Opaque;
+constexpr unsigned thin = Solid | Cutaway; // Tall, but the eyes pass around it.
 using grid::ceilingCm;
 // Real measures, rounded to the 10 cm grid. Add new furniture here, in the order of Kind.
 constexpr Piece catalog[KindCount] = {
@@ -257,6 +273,62 @@ constexpr Piece catalog[KindCount] = {
     {"satellite_dish", 120, 120, 170, low, false, 0xd8dadc},
     {"storey_sign", 60, 10, 190, 0, false, 0x24405e}, // On the wall. Its style is the storey, from B3 at 0 and L at 3.
     {"helipad", 600, 600, 1, 0, false, 0xe8e6e0},     // Painted on the roof.
+    // ---- What gives a room its life ----
+    {"wall_shelf", 100, 20, 180, 0, false, 0xa98058, "Wall shelf", 22, 40, 140},
+    {"kitchen_shelf", 80, 20, 190, 0, false, 0xa98058, "Kitchen shelf", 18, 32, 145},
+    {"wall_clock", 40, 10, 210, 0, false, 0xf2f1ec, "", 0, 0, 170},
+    {"painting", 80, 10, 190, 0, false, 0x6b4a33, "", 0, 0, 130},
+    {"photos", 100, 10, 190, 0, false, 0x2e2c2a, "", 0, 0, 130},
+    {"poster", 60, 10, 200, 0, false, 0xa83a32, "", 0, 0, 115},
+    {"wall_mirror", 50, 10, 190, 0, false, 0xb8964a, "", 0, 0, 100},
+    {"medicine_cabinet", 50, 20, 190, 0, false, 0xf2f1ec, "Medicine cabinet", 12, 25, 135},
+    {"towel_rack", 60, 10, 135, 0, false, 0xb4b8ba, "", 0, 0, 95},
+    {"coat_rack", 100, 20, 180, 0, false, 0xa98058, "", 0, 0, 90},
+    {"noteboard", 100, 10, 190, 0, false, 0xb0875a, "", 0, 0, 120},
+    {"calendar", 30, 10, 180, 0, false, 0xf2f1ec, "", 0, 0, 135},
+    {"wall_phone", 20, 10, 165, 0, false, 0xe4dcc4, "", 0, 0, 125},
+    {"wall_lamp", 20, 20, 200, 0, false, 0xb8964a, "", 0, 0, 165},
+    {"deer_trophy", 60, 40, 225, 0, false, 0x8a6446, "", 0, 0, 145},
+    {"dartboard", 50, 10, 195, 0, false, 0x2e2c2a, "", 0, 0, 145},
+    {"pegboard", 120, 10, 200, 0, false, 0xb89a70, "", 0, 0, 115},
+    {"diploma", 40, 10, 185, 0, false, 0x6b4a33, "", 0, 0, 140},
+    {"first_aid_box", 40, 20, 180, 0, false, 0xf2f1ec, "First aid box", 9, 25, 140},
+    {"range_hood", 60, 50, 220, 0, false, 0xb4b8ba, "", 0, 0, 150},
+    {"neon_sign", 100, 10, 215, 0, false, 0xe0508a, "", 0, 0, 165},
+    {"menu_board", 160, 10, 215, 0, false, 0x2a2e2c, "", 0, 0, 145},
+    {"microwave", 50, 40, 120, 0, false, 0xd8dadc, "Microwave", 14, 32, 90},
+    {"coffee_maker", 30, 30, 125, 0, false, 0x2e3032, "", 0, 0, 90},
+    {"radio", 40, 20, 115, 0, false, 0x6b4a33, "", 0, 0, 90},
+    {"grandfather_clock", 50, 30, 210, high, false, 0x6b4a33},
+    {"piano", 150, 60, 120, low, false, 0x3a302a},
+    {"fireplace", 120, 40, 120, low, false, 0xa86d52},
+    {"wood_stove", 70, 60, 90, low, false, 0x2e3032},
+    {"jukebox", 90, 60, 150, low, false, 0xa83a32},
+    {"arcade", 70, 80, 180, high, false, 0x2e4a7a},
+    {"popcorn_machine", 60, 60, 170, thin, false, 0xb02a22},
+    {"dryer", 60, 60, 90, low, false, 0xe8eaea, "Clothes dryer", 55, 35},
+    {"chest_freezer", 120, 70, 90, low, false, 0xf0f0ec, "Chest freezer", 220, 100},
+    {"ottoman", 50, 50, 45, low, false, 0x5d6f7c},
+    {"bar_counter", 150, 60, 110, low, false, 0x6b4a33, "Bar", 140, 60},
+    {"display_case", 120, 50, 110, low, false, 0x6b4a33, "Display case", 90, 60},
+    {"clothes_rack", 120, 50, 160, thin, false, 0xb4b8ba, "Clothes rack", 160, 120},
+    {"mannequin", 50, 50, 180, thin, false, 0xe4dcc8},
+    {"magazine_stand", 80, 40, 150, thin, false, 0x5a5e60},
+    {"dumpster", 180, 110, 130, low, false, 0x2e5a3a, "Dumpster", 600, 160},
+    {"drying_rack", 100, 60, 110, low, false, 0xe4e6e4},
+    {"statue", 50, 50, 190, thin, false, 0xd8d6d0},
+    {"vanity", 100, 50, 170, thin, false, 0xa98058, "Vanity", 60, 45},
+    {"safe", 60, 60, 90, low, false, 0x4a4e52, "Safe", 70, 45},
+    {"ladder", 50, 20, 220, thin, false, 0xc0c4c6},
+    {"speaker", 40, 40, 110, low, false, 0x2a2a2c},
+    {"ficus", 60, 60, 190, thin, false, 0x4f7a43},
+    {"gurney", 80, 200, 90, low, false, 0xe4e8ea},
+    {"hand_truck", 60, 50, 120, low, false, 0xb02a22},
+    {"picnic_table", 180, 160, 75, low, false, 0xa98058},
+    {"dog_house", 80, 100, 90, low, false, 0xa83a32},
+    {"bird_bath", 60, 60, 90, low, false, 0xb8b6b0},
+    {"garden_gnome", 30, 30, 60, low, false, 0xb02a22},
+    {"swing_set", 300, 160, 200, thin, false, 0xb02a22},
     {"railing", 10, 100, 100, low, false, 0x5a4636},
     // The lintel over a doorway without a leaf (addDoorway). The body walks under it, so it is not solid.
     {"archway", 100, grid::innerCm, ceilingCm, Cutaway, false, 0xe8e2d6},
@@ -292,12 +364,17 @@ inline bool isStairs(int piece) { return piece == Stairs + 1 || piece == Steps +
 // Fixture::visual of a flight that is a ramp for cars (bit 0 marks stacked flights, see stackFlights).
 constexpr uint16_t rampFlight = 2, rampRail = 2; // rampRail: high byte of the visual of its railings.
 inline bool isWalkedOn(int piece) { return isStairs(piece) || piece == Well + 1; }
+// Hung on the wall behind it: it goes see-through when that wall comes down (Room::frame).
+inline bool hangsOnWall(int piece) {
+    return (piece > WallShelf && piece <= MenuBoard + 1) || piece == Whiteboard + 1 || piece == StoreySign + 1;
+}
 inline bool isFree(const World &world, const Fixture &item) {
     // Touching sides are allowed, overlapping ones are not. Stairs are walked on, but nothing stands on them.
     constexpr float gap = .001f;
     bool free = true;
+    const float above = item.piece ? catalog[item.piece - 1].above * .01f : 0;
     world.visit(item.box, [&](ObjectId, const Fixture &o) {
-        free = free && !((o.flags & Solid || isWalkedOn(o.piece) || o.piece == Cabin + 1 || o.piece == Arch + 1) && overlap(item, o, gap));
+        free = free && !((!above || o.rise > above) && (o.flags & Solid || isWalkedOn(o.piece) || o.piece == Cabin + 1 || o.piece == Arch + 1) && overlap(item, o, gap));
     });
     return free;
 }

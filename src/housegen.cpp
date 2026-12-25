@@ -668,7 +668,11 @@ bool House::make() {
             return false;
     }
     furnish();
-    return missing().empty();
+    if (!missing().empty())
+        return false;
+    decorate();
+    yardThings();
+    return true;
 }
 // Every room needs its switch within reach (Rooms::nearby), also with the furniture in place.
 bool lit(const World &loaded) {

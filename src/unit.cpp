@@ -337,7 +337,7 @@ bool Unit::settle(unsigned seed) {
     // What a company buys, it buys the same for everybody.
     if (what.uses) {
         const int set = taste + what.plan.name[0];
-        for (int kind = Workstation; kind < Rail; ++kind)
+        for (int kind = Workstation; kind <= Helipad; ++kind)
             tones[kind] = int16_t((set + kind * 7) % 24);
         tones[Chair] = -1;
         for (Kind k : {Vending, Seats, Car, Motorcycle, Drum})
@@ -345,7 +345,10 @@ bool Unit::settle(unsigned seed) {
     }
     colours();
     furnish();
-    return complete();
+    if (!complete())
+        return false;
+    decorate();
+    return true;
 }
 Unit::Axes Unit::axes(const Space &room) {
     const Rect in = room.box.grow(-10);

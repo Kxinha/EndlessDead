@@ -365,6 +365,19 @@ struct House {
     void beside(const Space &room, size_t index);
     void hall(const Space &room);
     void furnish();
+    // ---- The life of a room, src/house_decor.cpp, after all the furniture so that it never moves any ----
+    // Hangs a piece on a free stretch of wall, over low furniture, if possible above one of the kinds.
+    bool mount(Kind kind, const Space &room, std::initializer_list<Kind> over = {});
+    // Stands something on a counter, at its right or left end.
+    bool onCounter(Kind kind, const Space &room, bool right);
+    void hood(const Space &room);
+    // One more piece on the floor against a wall, only where nothing else loses its way.
+    bool extra(Kind kind, const Space &room, int clearance, bool centred = false, std::initializer_list<Kind> by = {});
+    ObjectId attach(Kind kind, const Space &room, const Rect &r, int turn, int width = 0);
+    std::vector<ObjectId> inRoom(const Space &room) const;
+    void decorate();
+    void dress(const Space &room);
+    void yardThings();
     // What a room cannot be without. Returns the letter of the first room that misses something.
     std::string missing() const;
 

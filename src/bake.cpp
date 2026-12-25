@@ -394,7 +394,7 @@ Image bakeFloor(const World &world, Box b, bool packed) {
         if (k == Well && o.visual & WellDown)
             open(stairPart(o, 0, 0, 1, wellLanding)), open(stairPart(o, .5f, wellLanding, 1, 1));
         if (!o.piece || k == Door || k == Stairs || k == Rail || k == Arch || k == Well || k == LiftDoor || k == Cabin || k == Stripe ||
-            k == Detector || k == Whiteboard || k == StoreySign || k == Helipad || (k == Steps && o.visual & rampFlight))
+            k == Detector || k == Whiteboard || k == StoreySign || catalog[k].above || k == Helipad || (k == Steps && o.visual & rampFlight))
             return;
         bool lamp = k == Nightstand || k == FloorLamp;
         float pad = lamp ? 1.6f : .52f;

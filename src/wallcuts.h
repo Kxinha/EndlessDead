@@ -57,6 +57,27 @@ struct WallCuts {
             s.open = roundf(s.open);
         return s.open;
     }
+    // How far down the wall behind a hung piece is, at its middle and near its ends.
+    float behind(const World &world, const Fixture &o) const {
+        const Ground c = o.center();
+        const bool x = !(o.turn & 1);
+        const float line = o.turn == 0 ? o.box.z - .08f : o.turn == 2 ? o.box.front + .08f : o.turn == 1 ? o.box.right + .08f : o.box.x - .08f;
+        const float half = (x ? o.box.right - o.box.x : o.box.front - o.box.z) * .4f;
+        float open = 0;
+        for (float d : {-half, 0.f, half}) {
+            const Ground p = x ? Ground{c.x + d, line} : Ground{line, c.z + d};
+            world.visit({p.x, p.z, p.x, p.z}, [&](ObjectId id, const Fixture &wall) {
+                if (!isWall(wall.piece) || bool(wall.turn) == x)
+                    return;
+                const Span &span = spans[id];
+                const int i = std::clamp(int((x ? p.x - wall.box.x : p.z - wall.box.z) * 2), 0, span.count - 1);
+                const State &s = states[span.first + i];
+                if (s.frame + 1 >= frame)
+                    open = std::max(open, s.open);
+            });
+        }
+        return open;
+    }
     static Fixture slice(const Fixture &o, int first, int end) {
         Fixture part = o;
         auto &b = part.box;

@@ -519,16 +519,25 @@ void Room::frame(float elapsed, const Options &options) {
                              return solidWall(wall.piece) || wall.piece == Door + 1 || wall.piece == Pane + 1;
                          }).id;
         };
-        // Right behind it, also a little to each side: beside a corner the middle falls inside the other wall.
-        // The post at the end of a wall looks farther, to go down with it.
+        // What it hides from the camera lies along the diagonal. Seeing a sliver of floor just past its end is not enough.
+        const float span = ceilingCm * .01f / tanPitch;
+        bool inside = false;
+        for (float d = .5f; d <= span; d += .6f) {
+            const float x = c.x - .7071f * d, z = c.z - .7071f * d;
+            if (inLine(x, z))
+                return true;
+            inside = inside || floorRooms.at(x, z) == currentRoom;
+        }
+        // Beside a corner the diagonal leaves the room at once: look right behind, and a little to each side, where
+        // the other wall is not in the way. The post at the end of a wall looks farther, to go down with it.
+        // Past the end of the wall the floor is in front of it, not behind: the other side is the same room.
         const bool post = std::max(o.box.right - o.box.x, o.box.front - o.box.z) < .3f;
+        if (inside && !post)
+            return false;
         for (float side : {0.f, .4f, -.4f, .8f, -.8f, 1.2f, -1.2f, 1.6f, -1.6f})
             if ((fabsf(side) < .5f || post) &&
+                (!side || floorRooms.at(c.x + (o.turn ? .26f : side), c.z + (o.turn ? side : .26f)) != currentRoom) &&
                 inLine(c.x - (o.turn ? .35f : side), c.z - (o.turn ? side : .35f)))
-                return true;
-        const float span = ceilingCm * .01f / tanPitch;
-        for (float d = .5f; d <= span; d += .6f)
-            if (inLine(c.x - .7071f * d, c.z - .7071f * d))
                 return true;
         return false;
     };

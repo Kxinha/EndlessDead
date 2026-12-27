@@ -33,7 +33,7 @@ void main() {
     float light = max(max(visibility(spot, wall ? open.g : open.r), (wall ? known.g : known.r) * remembered), .5 * remembered);
     if (id == 15.) light = .35 + .6 * remembered; // Tops of walls: one tone, whoever looks.
     vec3 n = normalize(fragNormal);
-    float shade = n.y > .5 ? 1. : .7 + .1 * n.x - .1 * n.z;
+    float shade = mix(.7 + .1 * n.x - .1 * n.z, 1., clamp(n.y, 0., 1.)); // Slanted faces in between.
     // Two metres per repeat, on the plane of the face.
     vec2 st = (n.y > .5 ? fragPosition.xz : vec2(fragPosition.x + fragPosition.z, -fragPosition.y)) * .5;
     vec3 base = fragColor.rgb;
@@ -44,13 +44,28 @@ void main() {
         base = paint.a > 0. ? paint.rgb : base;
         id = paint.a > 0. ? floor(paint.a * 255. + .5) : 1.;
     }
+    // The materials of the furniture borrow a texture at their own scale: what they are stays the same over a face,
+    // so the mipmaps stay right.
+    float kind = id, gain = 1.;
+    if (id > 15.5) {
+        if (id < 16.5) st *= vec2(.8, 1.5), gain = 1.25, id = 3.;
+        else if (id < 17.5) st = st.yx * vec2(.8, 1.5), gain = 1.25, id = 3.;
+        else if (id < 18.5) st *= 3., gain = .75, id = 7.;
+        else if (id < 19.5) st *= .8, gain = 1.1, id = 4.;
+        else if (id < 20.5) st *= vec2(.12, 3.), gain = .24, id = 3.;
+        else if (id < 21.5) st *= 1.3, gain = .5, id = 7.;
+        else if (id < 22.5) st *= 4., gain = .9, id = 7.;
+        else if (id < 23.5) st *= .9, gain = .8, id = 8.;
+        else id = 11.;
+    }
     // Both fetches always: a branch around them would break the mipmaps at the edges of faces.
     vec4 a = texture2D(detailA, st), b = texture2D(detailB, st);
     float grain = id < .5 ? .5 : dot(a, vec4(equal(vec4(id), vec4(1., 2., 3., 4.)))) +
                                  dot(b, vec4(equal(vec4(id), vec4(5., 6., 7., 8.))));
     // Keep only a faint suggestion of plaster and timber. Glazed wall tiles keep their grout.
     if (id == 1.) grain = mix(.5, grain, .38);
-    if (id == 3.) grain = mix(.5, grain, .22);
+    if (id == 2.) base = mix(base, vec3(.40, .38, .34), .8 * smoothstep(.56, .70, grain)); // Mortar is grey, not brick.
+    if (id == 3. && kind < 4.) grain = mix(.5, grain, wall ? .22 : .5);
     if (id == 13.) {
         grain = mix(.5, b.r, .18); // Enamel keeps the metal highlight with less mottling.
         id = 5.;
@@ -61,6 +76,20 @@ void main() {
         float stripe = fract((fragPosition.x + fragPosition.z - fragPosition.y * .63) * 1.18);
         grain = .49 + .065 * (1. - smoothstep(.10, .26, abs(stripe - .5)));
     }
+    if (kind > 15.5) {
+        float raw = grain;
+        grain = .5 + (grain - .5) * gain;
+        if (kind == 21.) { // Rust comes through where the paint is thin, more of it near the ground.
+            float rust = smoothstep(.45, .37, raw - .035 * smoothstep(.9, 0., fragPosition.y) + .02);
+            base = mix(base, vec3(.36, .22, .14), .75 * rust);
+        }
+        if (kind == 24.) { // The room on a varnished face, as a soft light band.
+            float band = fract((fragPosition.x - fragPosition.z) * .5 + fragPosition.y * .35);
+            grain = .47 + .10 * smoothstep(.30, .5, band) * (1. - smoothstep(.5, .78, band));
+        }
+    }
+    // Furniture is darker next to the floor it stands on.
+    if (!wall && n.y < .5 && kind != 14.) shade *= mix(.82, 1., smoothstep(0., .45, fragPosition.y));
     // Tops overlap where walls meet: the same place needs the same light, or they flicker.
     vec3 lighting = light * tint(id == 15. ? fragPosition.xz : spot);
     vec3 color = base * (2. * grain) * shade * lighting;
@@ -70,6 +99,7 @@ void main() {
         // Broad highlights on horizontal surfaces from a light across the room.
         vec3 between = normalize(vec3(-.4, .9, -.5) + vec3(.61, .5, .61));
         float shine = id == 11. ? .13 : id == 5. ? .23 : id == 6. ? .14 : id == 8. ? .10 : id == 3. ? .025 : 0.;
+        if (kind > 15.5) shine = kind == 20. ? .22 : kind == 23. ? .2 : kind == 24. ? .26 : kind == 18. ? .08 : kind < 17.5 ? .05 : .02;
         float spec = shine * pow(max(dot(n, between), 0.), 28.);
         color = color * low + spec * lighting;
         if (lamp)

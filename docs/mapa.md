@@ -36,7 +36,9 @@
 | Casas geradas: planta, paredes, escadas, portas, janelas, cores, quintal e texto da cena | `src/housegen.cpp` |
 | Casas geradas: estrutura `House` e tipos comuns (leia primeiro, é o índice das funções) | `src/house.h` |
 | Casas geradas: encaixar um móvel, desfazer, alcance e o lugar livre mais barato | `src/house_place.cpp` |
-| Forma 3D do que dá vida aos cômodos: quadros, relógios, prateleiras, piano, fliperama, quintal | `src/props_decor.cpp` |
+| Forma 3D do que fica na parede e na bancada: quadros, relógios, prateleiras, micro-ondas. Cores de cada variante | `src/props_decor.cpp` |
+| Forma 3D das peças de chão e de quintal que dão vida aos cômodos: piano, lareira, fliperama, caçamba, balanço | `src/props_room.cpp` |
+| Formas finas usadas nas duas: canto chanfrado, tubo, almofada, moldura, porta com almofada, desenho plano | `src/forms.h` |
 | Casas e prédios gerados: o que vai nas paredes, nas bancadas e nos cantos, depois dos móveis | `src/house_decor.cpp` |
 | Casas geradas: o que cada cômodo recebe (quarto, banheiro, cozinha, sala...) | `src/house_rooms.cpp` |
 | Prédios gerados: regras no topo (leia primeiro), planta do andar, núcleo, corredores | `src/tower.h`, `src/tower.cpp` |

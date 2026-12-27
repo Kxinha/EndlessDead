@@ -88,7 +88,7 @@ enum Kind : uint8_t {
     Microwave, CoffeeMaker, Radio,
     // On the floor.
     GrandfatherClock, Piano, Fireplace, WoodStove, Jukebox, Arcade, PopcornMachine, Dryer, ChestFreezer, Ottoman,
-    BarCounter, DisplayCase, ClothesRack, Mannequin, MagazineStand, Dumpster, DryingRack, Statue, Vanity, Safe, Ladder,
+    BarCounter, DisplayCase, ClothesRack, MagazineStand, Dumpster, Vanity, Safe,
     Speaker, Ficus, Gurney, HandTruck,
     // In a yard.
     PicnicTable, DogHouse, BirdBath, Gnome, SwingSet,
@@ -312,14 +312,10 @@ constexpr Piece catalog[KindCount] = {
     {"bar_counter", 150, 60, 110, low, false, 0x6b4a33, "Bar", 140, 60},
     {"display_case", 120, 50, 110, low, false, 0x6b4a33, "Display case", 90, 60},
     {"clothes_rack", 120, 50, 160, thin, false, 0xb4b8ba, "Clothes rack", 160, 120},
-    {"mannequin", 50, 50, 180, thin, false, 0xe4dcc8},
     {"magazine_stand", 80, 40, 150, thin, false, 0x5a5e60},
     {"dumpster", 180, 110, 130, low, false, 0x2e5a3a, "Dumpster", 600, 160},
-    {"drying_rack", 100, 60, 110, low, false, 0xe4e6e4},
-    {"statue", 50, 50, 190, thin, false, 0xd8d6d0},
     {"vanity", 100, 50, 170, thin, false, 0xa98058, "Vanity", 60, 45},
     {"safe", 60, 60, 90, low, false, 0x4a4e52, "Safe", 70, 45},
-    {"ladder", 50, 20, 220, thin, false, 0xc0c4c6},
     {"speaker", 40, 40, 110, low, false, 0x2a2a2c},
     {"ficus", 60, 60, 190, thin, false, 0x4f7a43},
     {"gurney", 80, 200, 90, low, false, 0xe4e8ea},

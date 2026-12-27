@@ -272,5 +272,5 @@ predio-painel --scene building:commercial:1 --storey 5 --zoom 80 --screen panels
 mostruario-predios --scene showroom_buildings --reveal --zoom 24 --size 1600x900
 moveis-parede --scene showroom --pos -10,14.2 --aim 180 --reveal --zoom 95 --size 1600x700
 moveis-parede2 --scene showroom --pos 0,14.2 --aim 180 --reveal --zoom 95 --size 1600x700
-moveis-chao --scene showroom --pos 8,-16 --aim 180 --reveal --zoom 80 --size 1600x900
+moveis-chao --scene showroom --pos 8,-15.5 --aim 180 --reveal --zoom 80 --size 1600x900
 moveis-quintal --scene showroom --pos 5,7 --aim 180 --reveal --zoom 90 --size 1300x700

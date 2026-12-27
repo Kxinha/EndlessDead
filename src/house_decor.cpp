@@ -291,13 +291,11 @@ void House::dress(const Space &s) {
         break;
     case LaundryRoom:
         stand(Dryer, 75, 60, false, {Washer});
-        stand(DryingRack, 40, 0);
         wall(KitchenShelf, 55, {Washer, Dryer, Sink});
         wall(TowelRack, 25);
         wall(Calendar, 10);
         break;
     case Closet:
-        stand(Ladder, 10, 0);
         wall(CoatRack, 50);
         wall(WallShelf, 40);
         break;
@@ -311,7 +309,6 @@ void House::dress(const Space &s) {
         wall(WallClock, 15);
         break;
     case Workshop:
-        stand(Ladder, 45, 0);
         stand(HandTruck, 25, 0);
         stand(WoodStove, 10, 70);
         stand(Safe, 8, 50);
@@ -324,9 +321,7 @@ void House::dress(const Space &s) {
         break;
     case Storage:
         stand(ChestFreezer, working ? 10 : 40, 70);
-        stand(Ladder, 35, 0);
         stand(HandTruck, working ? 65 : 20, 0);
-        stand(DryingRack, working ? 0 : 15, 0);
         wall(WallShelf, 55);
         wall(FirstAidBox, working ? 35 : 10);
         break;
@@ -351,7 +346,6 @@ void House::dress(const Space &s) {
     case Boss: case Duo:
         stand(Safe, s.use == Boss ? 35 : 8, 50);
         stand(GrandfatherClock, s.use == Boss ? 10 : 0, 40);
-        stand(Statue, s.use == Boss ? 12 : 0, 0);
         stand(Ficus, 45, 0);
         wall(Diploma, s.use == Boss ? 85 : 40, {Desk, Workstation});
         wall(Painting, 70, {Couch, Couch2});
@@ -374,7 +368,6 @@ void House::dress(const Space &s) {
         wall(Dartboard, 15);
         break;
     case Servers:
-        stand(Ladder, 15, 0);
         wall(WallPhone, 40);
         break;
     case CopyRoom:
@@ -384,7 +377,6 @@ void House::dress(const Space &s) {
         break;
     case Front:
         stand(Ficus, 60, 0);
-        stand(Statue, 10, 0);
         stand(MagazineStand, 25, 50);
         wall(Painting, 85, {Couch, Couch2, Seats});
         wall(WallClock, 80);
@@ -392,7 +384,6 @@ void House::dress(const Space &s) {
         wall(CoatRack, 30);
         break;
     case Files:
-        stand(Ladder, 45, 0);
         wall(WallClock, 35);
         wall(Calendar, 25);
         break;
@@ -408,19 +399,16 @@ void House::dress(const Space &s) {
         wall(TowelRack, 35, {Basin});
         break;
     case Janitor:
-        stand(Ladder, 60, 0);
         wall(WallShelf, 55);
         wall(CoatRack, 25);
         break;
     case Electrical: case Substation: case Generators: case Pumps: case Machines:
-        stand(Ladder, 40, 0);
         stand(HandTruck, 15, 0);
         wall(FirstAidBox, 45);
         wall(WallPhone, 35);
         wall(Pegboard, s.use == Electrical ? 15 : 35);
         break;
     case Maintenance:
-        stand(Ladder, 65, 0);
         stand(HandTruck, 55, 0);
         wall(Pegboard, 95, {Bench});
         wall(FirstAidBox, 60);
@@ -458,7 +446,6 @@ void House::dress(const Space &s) {
     case Washers:
         stand(Dryer, 90, 70, false, {Washer});
         stand(Dryer, 70, 70, false, {Dryer});
-        stand(DryingRack, 35, 0);
         wall(WallClock, 70);
         wall(Noteboard, 60);
         wall(KitchenShelf, 40, {Washer, Dryer});
@@ -475,7 +462,6 @@ void House::dress(const Space &s) {
             wall(rng.chance(50) ? Poster : Painting, 60);
         break;
     case Hearing: case Lobby:
-        stand(Statue, s.use == Lobby ? 45 : 25, 0);
         stand(Ficus, 70, 0);
         stand(Ficus, 45, 0);
         stand(MagazineStand, s.use == Lobby ? 35 : 0, 60);
@@ -496,8 +482,6 @@ void House::dress(const Space &s) {
         if (rng.chance(40)) { // Clothes.
             stand(ClothesRack, 100, 80);
             stand(ClothesRack, 80, 80);
-            stand(Mannequin, 90, 0);
-            stand(Mannequin, 70, 0);
             wall(WallMirror, 90);
         } else {
             stand(DisplayCase, 90, 60);

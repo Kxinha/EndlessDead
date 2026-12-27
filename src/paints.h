@@ -33,7 +33,10 @@ inline Timber houseTimber(unsigned style) { return finishes[style % timberCount]
 // Grey detail drawn over the colour of a face, from assets/detail_a.png and detail_b.png (one per
 // channel, see scripts/texturas.py). The solid shader reads the number from the alpha of the vertex colour.
 enum Finish : unsigned char { Plain, Plaster, Brick, Grain, Cloth, Metal, Glaze, Cement, Stone, Wallpaint, Lampshade,
-                              Porcelain, Mirror, Enamel, Indicator, Section };
+                              Porcelain, Mirror, Enamel, Indicator, Section,
+                              Timbered, Upright, Leather, Weave, Brushed, Worn, Iron, Polished, Gloss };
+// From Timbered on, the same textures at another scale and strength (solid.glsl): boards with the grain along them or
+// standing, leather, coarse cloth, brushed steel, painted metal with rust, cast iron, polished stone and lacquer.
 // Section: top of a wall and the end where the cutaway sliced it. Its light never depends on the view.
 // Wallpaint: plaster that takes the paint of the room in front of the face (the paint map of Room::loadDecor).
 // Paints of the walls of a room, by name in scene files ("paint X Z WIDTH DEPTH NAME"). A finish other than

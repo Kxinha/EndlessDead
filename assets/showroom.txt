@@ -175,15 +175,11 @@ furniture ottoman 1190 -1870
 furniture bar_counter 1280 -1870
 furniture display_case 20 -1690
 furniture clothes_rack 180 -1690
-furniture mannequin 340 -1690
 furniture magazine_stand 430 -1690
-furniture drying_rack 550 -1690
-furniture statue 690 -1690
 furniture vanity 780 -1690
 inside painkiller
 furniture safe 920 -1690
 inside battery
-furniture ladder 1020 -1690
 furniture speaker 1110 -1690
 furniture ficus 1190 -1690
 furniture hand_truck 1290 -1690

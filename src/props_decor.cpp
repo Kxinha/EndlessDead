@@ -1,12 +1,12 @@
-#include "builder.h"
+#include "forms.h"
 
-// What hangs on the walls, stands on the counters and fills the corners: shelves, clocks, pictures, a piano, an arcade
-// machine. Real measures in centimetres, as in props.cpp: x across, z from the back to the front, y up. What hangs
-// starts 2.5 cm behind its footprint (wall below): an inner wall is thinner than the 10 cm of the grid.
+// What hangs on the walls and stands on the counters: shelves, clocks, pictures, a microwave. The floor and the yard
+// are in props_room.cpp. Real measures in centimetres, as in props.cpp: x across, z from the back to the front, y up.
+// What hangs starts 2.5 cm behind its footprint (wall below): an inner wall is thinner than the 10 cm of the grid.
 namespace shapes3d {
 namespace {
-constexpr unsigned black = 0x1e2022, white = 0xf2f1ec, paper = 0xe8e4da, screen = 0x10161c, red = 0xb02a22, blue = 0x2e4a7a,
-                   green = 0x3a6a42, yellow = 0xe0b040, chrome = 0xc8ccce, glow = 0xffe0a0;
+constexpr unsigned black = 0x1e2022, white = 0xf2f1ec, paper = 0xe8e4da, red = 0xa8322a, blue = 0x2e4a7a, green = 0x3a6a42,
+                   chrome = 0xc8ccce, iron = 0x2c2d2f;
 constexpr float wall = -2.5f;
 struct Set {
     Kind kind;
@@ -23,7 +23,7 @@ const Set sets[] = {
     {Poster, {{0xa83a32, 0xf0e0b0, black}, {0x1e2a4a, 0xe0b040, 0xe8e4dc}, {0xe8b030, 0x2e3032, red}, {0x2e6468, 0xf0e8d8, 0xe0702a},
               {0x3a2a4a, 0xd06a9a, 0xe8dcf0}, {0xe4e0d4, 0x2e5a3a, red}, {black, 0xc8ccce, 0xb02a22}}, 7},
     {WallMirror, {{brass}, {0x2e2c2a}, {0xe4e0d8}}, 3},
-    {TowelRack, {{0xe8e4dc}, {0x5a7896}, {0x8a4a4a}, {0x6a8a6a}, {0xc0a878}}, 5},
+    {TowelRack, {{0xe0d8c8}, {0x5e7688}, {0x86504c}, {0x74876c}, {0xb09a72}}, 5},
     {CoatRack, {{0x4a5a6c, 0x7a3a30}, {0x6a6e48, 0x2e2c2a}, {0x8a7a62, 0x3e4c62}, {0x2e2c2a, 0xb09050}}, 4},
     {WallPhone, {{0xe4dcc4}, {0xa83a32}, {0x2e3032}, {0x6a8a7a}}, 4},
     {WallLamp, {{brass, 0xf0e4c0}, {0x2e2c2a, 0xf0eadc}, {chrome, 0xf4f2ea}}, 3},
@@ -31,68 +31,164 @@ const Set sets[] = {
     {Microwave, {{0xd8dadc}, {0x2e3032}, {0xf0eee8}}, 3},
     {CoffeeMaker, {{0x2e3032}, {0xa83a32}, {chrome}}, 3},
     {Radio, {{0x6b4a33}, {0x2e3032}, {0xa83a32}, {0x9aa58c}}, 4},
-    {Piano, {{0x2a2422}, {0x5a3020}, {0x6b4a33}}, 3},
-    {Fireplace, {{0xa86d52, 0x6a6a6e}, {0xc8bda4, 0x9a8a72}, {0xe4e0d8, 0x8a5240}}, 3},
-    {Jukebox, {{0xa83a32, 0xf0c050}, {0x2e4a7a, 0xf07a9a}, {0x6b4a33, 0x7ae0a0}}, 3},
-    {Arcade, {{0x2e4a7a, 0xe0b040}, {0x8a2e2a, 0x5ae0f0}, {0x2e3032, 0xff6ab0}, {0x4a2e6a, 0x7af08a}}, 4},
+    {Piano, {{0x211c1b}, {0x4a281b}, {0x5c3c28}}, 3},
+    {Fireplace, {{0x94604a, 0x55555a}, {0xb0a58e, 0x7e7464}, {0xd6d0c4, 0x7a4c3a}}, 3},
+    {Jukebox, {{0x6a3020, 0xf0c060}, {0x4a3022, 0xf09a7a}, {0x7a5030, 0x9ae0b0}}, 3},
+    {Arcade, {{0x2a3a58, 0xe0b040}, {0x5e2624, 0x7ad0e0}, {0x26282a, 0xe07aa0}, {0x3a2c4e, 0x8ad8a0}}, 4},
     {Ottoman, {{0x5a6a7c}, {0x7a4a2e}, {0xb8a88a}, {0x6a6e48}, {0x6e2e34}}, 5},
-    {BarCounter, {{0x6b4a33, 0x2c2c2e}, {0x3a302a, 0xb8964a}, {0x8a5c3a, 0xe4e2dc}}, 3},
-    {Mannequin, {{0x7a3a5a, 0x2e3a4a}, {0x2e6468, 0x4a4a4e}, {0xc0963a, 0x3e4c62}, {0xd8d4cc, 0x6a2e2a}}, 4},
+    {BarCounter, {{0x6b4a33, 0x2c2c2e}, {0x3a302a, 0x4a3222}, {0x8a5c3a, 0xe4e2dc}}, 3},
     {MagazineStand, {{0x5a5e60}, {0x2e3032}, {0x8a5c3a}}, 3},
-    {Dumpster, {{0x2e5a3a}, {0x2e4a6a}, {0x7a4a2a}}, 3},
-    {Safe, {{0x4a4e52}, {0x3a4a3e}, {0x7a7e80}}, 3},
-    {Ladder, {{0xc0c4c6}, {0xc49a62}, {0xe0902a}}, 3},
+    {Dumpster, {{0x35503c}, {0x34485c}, {0x6a5038}}, 3},
+    {Safe, {{0x3f4448}, {0x35443a}, {0x6e7274}}, 3},
     {Ficus, {{0xb4643c, 0x4f7a43}, {0xe8e4dc, 0x3e6a3a}, {0x3a3c40, 0x5a8a4a}}, 3},
-    {HandTruck, {{red}, {0x2e5a7a}, {0x3a3c40}}, 3},
-    {DogHouse, {{0xa83a32, 0xe4e0d8}, {0x2e4a7a, 0xc9a77a}, {0x3a5a3a, 0xa98058}}, 3},
+    {HandTruck, {{0x9a2c26}, {0x2c5270}, {0x3a3c40}}, 3},
+    {DogHouse, {{0x7e3a32, 0xd8d2c4}, {0x3a4c62, 0xb39468}, {0x46583f, 0x9a7650}}, 3},
     {Gnome, {{red, blue}, {0x2e6a4a, 0x8a5c3a}, {blue, 0xb8382e}}, 3},
-    {SwingSet, {{red, yellow}, {0x2e5a7a, 0xe0702a}, {green, 0xe8b030}}, 3},
+    {SwingSet, {{0x9a332b, 0xc9a23c}, {0x32566e, 0xb8622e}, {0x3b6044, 0xc79a35}}, 3},
 };
-// A flat piece whose top goes from one height at x0 to another at x1: hills, gables, legs of an easel.
-void wedge(Builder &b, float x0, float x1, float z0, float z1, float y0, float left, float right, unsigned color, Finish m = Plain) {
-    Ground r[4] = {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}};
-    float lo[4] = {y0, y0, y0, y0}, hi[4] = {left, right, right, left};
-    b.shape(r, 4, lo, hi, color, m);
-}
-void frame(Builder &b, float x0, float x1, float y0, float y1, float edge, unsigned color, Finish m = Plain) {
-    b.box(x0, wall, x1, 1.5f, y0, y1, color, m);
-    b.box(x0, 1.5f, x0 + edge, 2.8f, y0, y1, color, m);
-    b.box(x1 - edge, 1.5f, x1, 2.8f, y0, y1, color, m);
-    b.box(x0 + edge, 1.5f, x1 - edge, 2.8f, y0, y0 + edge, color, m);
-    b.box(x0 + edge, 1.5f, x1 - edge, 2.8f, y1 - edge, y1, color, m);
-}
-// Jars, bowls and boxes in a row on a board.
-void jars(Builder &b, float x0, float x1, float z0, float y, float most, unsigned salt) {
-    static constexpr unsigned tones[] = {0xb03a32, 0xe8e4dc, 0x6a8aa0, 0xc8a050, 0x5a7a4a, 0x8a5c3a};
+// Jars, tins and boxes in a row on a board.
+void jars(Builder &b, float x0, float x1, float z, float y, float most, unsigned salt) {
+    static constexpr unsigned tones[] = {0x9a3a30, 0xd8d0bc, 0x5e7a8a, 0xb8904a, 0x66784e, 0x7a5238};
     float x = x0;
     for (int i = 0; x < x1 - 8; ++i) {
-        const unsigned h = hash(b.seed * 13 + salt * 101 + i);
-        const float w = 7 + h % 5, tall = std::min(most, 8.f + (h >> 5) % 12);
-        if (h % 6)
-            h % 4 ? b.round(x, z0, x + w, z0 + w, y, y + tall, tones[(h >> 9) % 6], Glaze)
-                  : b.box(x, z0, x + w, z0 + w, y, y + tall, tones[(h >> 9) % 6], Cloth);
-        x += w + 2 + (h >> 14) % 5;
+        const unsigned h = hash(b.seed * 13 + salt * 101 + i), tone = tones[(h >> 9) % 6];
+        const float w = 7 + h % 4, tall = std::min(most, 9.f + (h >> 5) % 10), c = x + w / 2, d = z + w / 2 + (h >> 18) % 3;
+        switch (h % 5) {
+        case 0: break;
+        case 1: // A box of cereal.
+            b.box(x, z + 1, x + w, z + 6, y, y + tall, tone, Cloth);
+            flat(b, x + 1, x + w - 1, y + tall * .45f, y + tall * .8f, z + 6.2f, 0xe8dfc6);
+            break;
+        case 2: // A tin.
+            drum(b, c, d, y, y + tall * .7f, w / 2, w / 2, chrome, Brushed, 0, 10);
+            drum(b, c, d, y + 1.2f, y + tall * .7f - 1.2f, w / 2 + .15f, w / 2 + .15f, tone, Plain, 0, 10);
+            break;
+        default: // A glass jar, full to its shoulder, and its lid.
+            drum(b, c, d, y, y + tall * .66f, w / 2, w / 2, shade(tone, .9f), Gloss, 0, 10);
+            drum(b, c, d, y + tall * .66f, y + tall * .82f, w / 2, w / 2 - 1.2f, 0xb4c0bf, Gloss, 0, 10);
+            drum(b, c, d, y + tall * .82f, y + tall, w / 2 - .8f, w / 2 - .8f, h & 512 ? 0x9a7a4e : chrome, h & 512 ? Timbered : Brushed, 0, 10);
+        }
+        x += w + 2 + (h >> 14) % 4;
     }
 }
-void hands(Builder &b, float x, float y, float r, float z, unsigned color) {
-    static constexpr float at[][2] = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};
-    const int hour = b.seed % 4, minute = (b.seed >> 4) % 4;
-    auto hand = [&](const float *d, float length, float w) {
-        const float ex = x + d[0] * length, ey = y + d[1] * length;
-        b.box(std::min(x, ex) - w, z, std::max(x, ex) + w, z + .4f, std::min(y, ey) - w, std::max(y, ey) + w, color);
-    };
-    hand(at[hour], r * .5f, r * .07f), hand(at[minute], r * .8f, r * .045f);
+void hand(Builder &b, float x, float y, float turn, float length, float w, float z, unsigned color) {
+    const float s = sinf(turn), c = cosf(turn), tail = length * -.18f;
+    art(b, z, {{x + s * tail - c * w, y + c * tail + s * w}, {x + s * tail + c * w, y + c * tail - s * w},
+               {x + s * length + c * w * .4f, y + c * length - s * w * .4f}, {x + s * length - c * w * .4f, y + c * length + s * w * .4f}}, color);
 }
-void leaves(Builder &b, float cx, float cz, float reach, float from, float step, int count, unsigned leaf) {
-    for (int i = 0; i < count; ++i) {
-        const float angle = i * 2.4f + (b.seed % 16) * .4f, x = cosf(angle), z = sinf(angle), y = from + i * step, radius = reach - i * reach * .5f / count;
-        auto at = [&](float u, float v) { return Ground{cx + x * u - z * v, cz + z * u + x * v}; };
-        Ground r[] = {at(2, 0), at(radius * .6f, -8), at(radius, 0), at(radius * .6f, 8)};
-        float hi[] = {y, y + 11, y + 3, y + 11}, lo[] = {y - 1, y + 8, y + 2, y + 8};
-        b.shape(r, 4, lo, hi, shade(leaf, .8f + (i % 4) * .13f), Cloth);
+// A board on two iron brackets, with a brace below.
+void board(Builder &b, float W, float D, float y) {
+    block(b, 0, wall, W, D, y, y + 2.6f, .7f, b.light.pass.timber.body, Timbered);
+    for (float x : {12.f, W - 13.5f}) {
+        b.box(x, wall, x + 1.5f, wall + .8f, y - 13, y, iron, Iron);
+        b.box(x, wall, x + 1.5f, D - 3, y - 1, y, iron, Iron);
+        tube(b, {x + .75f, y - 11, wall + .8f}, {x + .75f, y - 1, D - 7}, .7f, .7f, 4, iron, Iron);
+    }
+}
+void sheetOfPaper(Builder &b, float x, float y, float w, float t, float z, unsigned color, int lines) {
+    flat(b, x, x + w, y, y + t, z, color, Plain, shade(color, .93f));
+    for (int i = 0; i < lines; ++i)
+        flat(b, x + 1.4f, x + w - 1.6f - (i % 3) * 2, y + t - 4.4f - i * 2.4f, y + t - 3.5f - i * 2.4f, z + .1f, 0x8c8880);
+}
+// What a painter had in front of them: between (5, 135) and (75, 185).
+void canvas(Builder &b, int style) {
+    const float z = 1.4f, x0 = 5, x1 = 75, y0 = 135, y1 = 185;
+    auto sky = [&](float from, unsigned low, unsigned high) { flat(b, x0, x1, from, y1, z, low, Plain, high); };
+    auto ground = [&](float to, unsigned low, unsigned high) { flat(b, x0, x1, y0, to, z, low, Plain, high); };
+    auto shape = [&](int layer, std::initializer_list<Ground> p, unsigned c, unsigned high = 0) { art(b, z + layer * .12f, p, c, Plain, high); };
+    auto pine = [&](float x, float y, float h, unsigned c) {
+        for (int i = 0; i < 3; ++i) {
+            const float w = h * (.26f - i * .06f), a = y + h * (.12f + i * .26f);
+            shape(4, {{x - w, a}, {x + w, a}, {x, a + h * .38f}, {x, a + h * .38f}}, shade(c, .85f + i * .12f));
+        }
+    };
+    switch (style) {
+    case 0: // Mountains over a lake.
+        sky(158, 0xd8cdb4, 0x7fa0b4), ground(158, 0x33505c, 0x7e9aa0);
+        shape(1, {{5, 158}, {38, 158}, {24, 179}, {19, 176}}, 0x5c6e7c, 0x8c9aa4);
+        shape(1, {{30, 158}, {75, 158}, {75, 166}, {54, 182}}, 0x4c5e6c, 0x7c8c98);
+        shape(2, {{49, 177.5f}, {60, 177}, {54, 182}, {54, 182}}, 0xe8ecea);
+        shape(2, {{19, 174}, {28, 173}, {24, 179}, {19, 176}}, 0xdfe4e2);
+        shape(3, {{5, 156}, {75, 157}, {75, 161}, {5, 162}}, 0x3c4e3a, 0x4e6246);
+        shape(3, {{44, 146}, {62, 147}, {58, 149}, {48, 149}}, 0x9fb2b4);
+        pine(12, 138, 22, 0x2e4232), pine(20, 136, 16, 0x36503a), pine(68, 137, 24, 0x2c3e30);
+        break;
+    case 1: // A sail at dusk.
+        sky(154, 0xe6a767, 0x5a6684), ground(154, 0x26394a, 0x8a6a58);
+        shape(1, {{5, 172}, {48, 174}, {40, 176}, {12, 175}}, 0xd08a6a), shape(1, {{34, 180}, {75, 178}, {70, 181}, {42, 182}}, 0x9a7480);
+        dial(b, 26, 157, 5, z, z + .1f, 0xf6dc9c, Plain, 10);
+        flat(b, x0, x1, 151, 154.2f, z + .2f, 0x2e4152);
+        shape(3, {{44, 146}, {64, 146}, {61, 142.5f}, {47, 142.5f}}, 0x3a241a);
+        shape(3, {{54, 147}, {63, 147.5f}, {54, 170}, {54, 170}}, 0xe8dcc4, 0xf4ecd8), shape(3, {{52.6f, 147}, {45, 147.5f}, {52.6f, 165}, {52.6f, 165}}, 0xcdbfa4);
+        shape(2, {{20, 138}, {32, 139}, {30, 150}, {22, 150}}, 0x9a7a5a, 0xd8a870);
+        break;
+    case 2: case 6: // Plain shapes on a warm ground.
+        flat(b, x0, x1, y0, y1, z, 0xcfc4ac, Plain, 0xddd4be);
+        shape(1, {{12, 141}, {40, 143}, {38, 172}, {14, 175}}, style == 2 ? 0x86483a : 0x34363a);
+        shape(2, {{30, 150}, {68, 153}, {67, 160}, {31, 157}}, style == 2 ? 0x34506a : 0xb08a40);
+        dial(b, 56, 171, 8, z + .1f, z + .3f, style == 2 ? 0xc08a48 : 0x86483a, Plain);
+        shape(3, {{48, 139}, {50, 139}, {62, 180}, {60, 180}}, 0x2c2a28);
+        break;
+    case 3: // A cabin by night.
+        sky(150, 0x46586a, 0x161e2e), ground(150, 0x5e6e7c, 0x98a6b0);
+        dial(b, 60, 174, 4.5f, z, z + .1f, 0xeeeada, Plain, 10);
+        for (int i = 0; i < 7; ++i)
+            flat(b, 10 + i * 9.1f, 10.7f + i * 9.1f, 168 + i * 5 % 14, 168.7f + i * 5 % 14, z + .1f, 0xd8dce0);
+        shape(1, {{5, 150}, {75, 150}, {70, 160}, {20, 163}}, 0x202c34, 0x2a3844);
+        shape(3, {{34, 145}, {52, 145}, {52, 154}, {34, 154}}, 0x3c2a20), shape(4, {{31, 153.5f}, {55, 153.5f}, {49, 161}, {37, 161}}, 0xc8d0d6);
+        flat(b, 38, 42, 147, 151, z + .5f, 0xf0c060), flat(b, 45, 49, 145, 152, z + .5f, 0x241a14);
+        pine(16, 142, 30, 0x1c2c28), pine(25, 140, 22, 0x243630), pine(66, 141, 27, 0x1e2e2a);
+        break;
+    case 4: // Cliffs and sea.
+        sky(160, 0xdfe2d8, 0x8fb0c0), ground(160, 0x2e5c66, 0x6a98a0);
+        shape(1, {{5, 135}, {34, 135}, {26, 164}, {5, 170}}, 0x6e6450, 0xa09478), shape(2, {{5, 165}, {27, 161}, {24, 166}, {5, 172}}, 0x5e7a48, 0x7c9458);
+        shape(2, {{24, 135}, {48, 135}, {38, 138}, {30, 140}}, 0xe4e8e2);
+        shape(1, {{44, 151}, {72, 151.6f}, {70, 152.6f}, {46, 152}}, 0xb8ccca), shape(1, {{50, 144}, {70, 145}, {66, 146}, {54, 145.4f}}, 0xa8c0be);
+        shape(3, {{12, 169}, {16, 169}, {15.5f, 181}, {12.5f, 181}}, 0xeeeae0), shape(4, {{12, 173}, {16, 173}, {15.8f, 176}, {12.2f, 176}}, 0xa03a30);
+        break;
+    case 5: // Flowers in a jug.
+        flat(b, x0, x1, 148, y1, z, 0x5e5444, Plain, 0x3a342c), flat(b, x0, x1, y0, 148, z, 0x6a4a34, Plain, 0x8a6446);
+        shape(2, {{33, 141}, {47, 141}, {50, 154}, {30, 154}}, 0x8a9aa4, 0xc4ccd0);
+        for (int i = 0; i < 9; ++i) {
+            static constexpr unsigned bloom[] = {0xd8c8a0, 0xb0483c, 0xd09a4a};
+            const float a = i * 2.4f, r = 4 + i * 1.5f, x = 40 + cosf(a) * r, y = 167 + sinf(a) * r * .75f;
+            shape(1, {{x - 5, y - 3}, {x, y - 7}, {x + 5, y - 3}, {x, y + 2}}, 0x4a5c3a);
+            dial(b, x, y, 3.2f, z + .2f, z + .3f, bloom[i % 3], Plain, 8);
+        }
+        shape(3, {{56, 141}, {64, 141}, {63, 147}, {57, 147}}, 0xa85a34, 0xc87a44);
+        break;
+    default: // A barn in the wheat.
+        sky(158, 0xe0dcc4, 0x86a4b4), ground(158, 0x8a6a34, 0xc8a458);
+        shape(1, {{5, 158}, {75, 157}, {66, 164}, {14, 165}}, 0x56684a, 0x74845c);
+        shape(3, {{42, 152}, {60, 152}, {60, 164}, {42, 164}}, 0x86382c), shape(3, {{40, 163.5f}, {62, 163.5f}, {57, 172}, {45, 172}}, 0x5a5654);
+        flat(b, 48, 54, 152, 160, z + .5f, 0x3a2018), flat(b, 49, 53, 165, 168, z + .5f, 0xe0d8c4);
+        shape(2, {{20, 135}, {34, 135}, {46, 153}, {43, 153}}, 0x9c8a62);
+        pine(18, 150, 18, 0x3e5236), pine(68, 151, 16, 0x465a3c);
     }
 }
 } // namespace
+void volumes(Builder &b, float x0, float x1, float z0, float z1, float y0, float y1, unsigned salt) {
+    static constexpr unsigned tones[] = {0x74342c, 0x2c4258, 0x3c5038, 0xa8894a, 0x4c3448, 0xc8beaa, 0x2a2a2a, 0x80583a,
+                                         0x5a7484, 0x8a4630, 0x44464e, 0xa8705a};
+    float x = x0;
+    for (int i = 0; x < x1 - 2.5f; ++i) {
+        const unsigned h = hash(b.seed * 31 + salt * 977 + i), c = tones[(h >> 20) % 12];
+        const float w = std::min(2.6f + (h % 5) * .7f, x1 - x), tall = (y1 - y0) * (.66f + (h >> 4) % 34 * .01f), z = z1 - (h >> 8) % 4;
+        if ((h >> 12) % 11 == 0) {
+            x += 5 + (h >> 16) % 6;
+            continue;
+        }
+        b.box(x, z0, x + w - .25f, z, y0, y0 + tall, c, Cloth, 0xd8cfb8, Plain);
+        if (h & 4096)
+            flat(b, x + .3f, x + w - .55f, y0 + tall * .62f, y0 + tall * .8f, z + .1f, h & 8192 ? 0xc8a860 : 0xddd4c0);
+        x += w;
+    }
+}
+void leaf(Builder &b, Point p, float angle, float length, float width, float drop, unsigned color) {
+    const float c = cosf(angle), s = sinf(angle);
+    auto at = [&](float along, float across, float down) { return Point{p.x + c * along - s * across, p.y - down, p.z + s * along + c * across}; };
+    face(b, p, at(length * .5f, -width / 2, drop * .3f), at(length, 0, drop), at(length * .5f, width / 2, drop * .3f), nullptr, shade(color, .82f), Cloth, color);
+}
 Variant decorColors(int kind, int style) {
     for (const Set &s : sets)
         if (s.kind == kind)
@@ -101,686 +197,404 @@ Variant decorColors(int kind, int style) {
 }
 bool decorModel(Builder &b, int kind) {
     const float W = b.W, D = b.D;
+    const unsigned wood = b.light.pass.timber.body, deep = shade(wood, .7f);
     switch (kind) {
     // ---- On the walls ----
-    case WallShelf: // Two boards on brackets: books above, a few things below.
-        for (float y : {140.f, 168.f}) {
-            b.box(0, wall, W, D, y, y + 2.5f, Main, Grain);
-            for (float x : {12.f, W - 15})
-                b.box(x, wall, x + 3, D - 4, y - 5, y, dark, Metal);
-        }
-        b.books(4, W * .55f, 1, D - 4, 142.5f, 164, 3);
-        b.round(W - 26, 4, W - 14, 16, 142.5f, 156, 0xb4643c, Cement, 0x4f7a43, Cloth);
-        b.books(W * .45f, W - 6, 1, D - 4, 170.5f, 192, 5);
-        b.box(10, 4, 28, 6, 170.5f, 190, 0x2e2c2a, Grain);
-        b.box(12, 6, 26, 6.4f, 172.5f, 188, 0xb8b0a0, Glaze);
+    case WallShelf: // Two boards on brackets: books, a plant that hangs over the edge, a portrait.
+        board(b, W, D, 140), board(b, W, D, 170);
+        volumes(b, 5, W * .56f, 0, D - 4, 142.6f, 165, 3);
+        volumes(b, W * .46f, W - 5, 0, D - 4, 172.6f, 194, 5);
+        drum(b, W - 20, 10, 142.6f, 153, 4.6f, 6, 0xa0603e, Iron, 0x3a2c20);
+        for (int i = 0; i < 14; ++i)
+            leaf(b, {W - 20, 153.f + i % 4 * 2, 10}, i * 2.4f + b.seed % 6, 9 + i % 3 * 3, 4, i % 3 * 6 - 3.f, shade(0x58763f, .8f + i % 4 * .12f));
+        b.box(10, 3, 27, 5, 172.6f, 191, deep, Timbered);
+        flat(b, 11.6f, 25.4f, 174.4f, 189.4f, 5.1f, 0xc8bca4);
+        flat(b, 13.6f, 23.4f, 176.4f, 187.4f, 5.2f, 0x6a7478, Plain, 0x9aa09a);
+        art(b, 5.3f, {{15, 176.4f}, {22, 176.4f}, {20.4f, 181}, {16.6f, 181}}, 0x3a3634), dial(b, 18.5f, 183, 1.8f, 5, 5.4f, 0xb08a6c, Plain, 8);
+        drum(b, 35, 10, 172.6f, 175, 4, 4, 0x8a9296, Brushed), drum(b, 35, 10, 175, 183, 2.6f, 2.2f, 0xddd6c2);
         break;
-    case KitchenShelf: // Jars, and mugs on hooks under them.
+    case KitchenShelf: // Jars and tins, and mugs on hooks under them.
         for (float y : {150.f, 176.f}) {
-            b.box(0, wall, W, D - 2, y, y + 2, Main, Grain);
-            jars(b, 4, W - 4, 3, y + 2, y > 160 ? 14 : 20, unsigned(y));
+            board(b, W, D - 1, y);
+            jars(b, 4, W - 4, 3, y + 2.6f, y > 160 ? 15 : 20, unsigned(y));
         }
         for (int i = 0; i < 4; ++i) {
-            const float x = 9 + i * (W - 26) / 3;
-            b.round(x, 6, x + 8, 14, 139, 147, i % 2 ? 0xe8e4dc : 0x5a7896, Porcelain);
-            b.box(x + 3, 9, x + 5, 11, 147, 150, steel, Metal);
+            static constexpr unsigned mugs[] = {0xe0d8c8, 0x5e7688, 0x8a4a3c, 0x7c8a68};
+            const float x = 20 + i * (W - 40) / 3;
+            const unsigned c = mugs[(b.seed + i) % 4];
+            tube(b, {x, 150, 11}, {x, 147, 11}, .4f, .4f, 4, steel, Metal);
+            drum(b, x, 11, 138, 146, 3.4f, 3.8f, c, Porcelain, shade(c, .45f), 10);
+            tube(b, {x + 3.4f, 144.4f, 11}, {x + 5.8f, 142, 11}, .6f, .6f, 4, c, Porcelain), tube(b, {x + 5.8f, 142, 11}, {x + 3.4f, 139.6f, 11}, .6f, .6f, 4, c, Porcelain);
         }
         break;
-    case WallClock:
-        disc(b, W / 2, 190, 17, wall, 3, Main, Metal, false);
-        disc(b, W / 2, 190, 14.5f, 3, 3.6f, white, Porcelain, false);
+    case WallClock: {
+        const float c = W / 2, y = 190;
+        dial(b, c, y, 17, wall, 2.4f, shade(b.resolve(Main), .85f), Gloss, 20);
+        dial(b, c, y, 17, 2.4f, 3.6f, Main, Gloss, 20, 15.4f);
+        dial(b, c, y, 14.6f, 3.6f, 3.7f, 0xe9e5d8, Plain, 20);
         for (int i = 0; i < 12; ++i) {
-            const float a = i * PI / 6, x = W / 2 + sinf(a) * 12, y = 190 + cosf(a) * 12, w = i % 3 ? .5f : 1.1f;
-            b.box(x - w, 3.6f, x + w, 3.9f, y - w, y + w, black);
+            const float a = i * PI / 6, s = sinf(a), k = cosf(a), w = i % 3 ? .35f : .8f, r = i % 3 ? 11.6f : 10.4f;
+            art(b, 3.9f, {{c + s * r - k * w, y + k * r + s * w}, {c + s * r + k * w, y + k * r - s * w},
+                          {c + s * 13.4f + k * w, y + k * 13.4f - s * w}, {c + s * 13.4f - k * w, y + k * 13.4f + s * w}}, black);
         }
-        hands(b, W / 2, 190, 13, 3.9f, black);
+        const float minutes = b.seed % 60, hours = (b.seed >> 7) % 12 + minutes / 60;
+        hand(b, c, y, hours * PI / 6, 7.4f, 1, 4.1f, black), hand(b, c, y, minutes * PI / 30, 11.4f, .7f, 4.3f, black);
+        hand(b, c, y, (b.seed >> 12) % 60 * PI / 30, 12, .25f, 4.5f, red);
+        dial(b, c, y, 1.1f, 4, 4.8f, black, Plain, 8);
         break;
-    case Painting: { // Hills, a sea, a night or plain shapes, by its colours.
-        frame(b, 0, W, 130, 190, 4, b.seed % 2 ? brass : 0x3a2a20, b.seed % 2 ? Metal : Plain);
-        const int style = b.o.visual & 7;
-        b.box(4, 1.5f, W - 4, 2, 134, 186, Main);
-        if (style == 2 || style == 6) { // Shapes.
-            b.box(12, 2, 36, 2.3f, 142, 172, Second);
-            b.box(30, 2.3f, 66, 2.6f, 150, 158, Third);
-            disc(b, 56, 170, 9, 2, 2.3f, Second, Plain, false);
-            break;
-        }
-        disc(b, style % 2 ? 24 : 58, 174, 6, 2, 2.2f, style == 3 ? 0xf0ecd8 : 0xf4e0a0, Plain, false);
-        wedge(b, 4, 34, 2, 2.2f, 134, 150, 168, Third);
-        wedge(b, 34, 54, 2, 2.2f, 134, 168, 148, Third);
-        wedge(b, 4, 40, 2.2f, 2.5f, 134, 154, 144, Second);
-        wedge(b, 40, W - 4, 2.2f, 2.5f, 134, 144, 158, Second);
-        b.box(50, 2.5f, 58, 2.8f, 144, 152, style == 4 ? red : white);
+    }
+    case Painting: {
+        const bool gilt = b.seed % 2;
+        moulding(b, 0, W, 130, 190, 5, wall, 3.4f, 1.6f, gilt ? 0xa08040 : 0x46301f, gilt ? Iron : Timbered);
+        canvas(b, b.o.visual & 7);
         break;
     }
     case Photos: { // A family in frames of different sizes.
-        static constexpr float at[][4] = {{0, 134, 26, 168}, {32, 146, 62, 168}, {32, 122, 54, 140}, {68, 132, 100, 158}, {74, 164, 94, 188}};
+        static constexpr float at[][4] = {{0, 136, 26, 168}, {31, 147, 63, 170}, {33, 121, 55, 143}, {69, 131, 100, 159}, {72, 164, 94, 190}};
+        static constexpr unsigned skin[] = {0xc89a7c, 0x8e6248, 0xe0b898}, clothes[] = {0x3c4a5c, 0x7a3c34, 0x5a6a4c, 0xc8bca0, 0x2e2c2c};
         for (int i = 0; i < 5; ++i) {
-            const float *f = at[i], y0 = f[1] + 2, y1 = f[3];
-            frame(b, f[0], f[2], y0, y1, 2, Main);
-            b.box(f[0] + 2, 1.5f, f[2] - 2, 1.9f, y0 + 2, y1 - 2, i % 2 ? 0xc8bca0 : 0xa8b4b8, Glaze);
-            const float c = (f[0] + f[2]) / 2;
-            for (float x : {c - 4, c + 4}) {
-                b.box(x - 3, 1.9f, x + 3, 2.2f, y0 + 2, y0 + 9, x < c ? 0x3e4c62 : 0x7a3a30);
-                b.box(x - 1.8f, 1.9f, x + 1.8f, 2.2f, y0 + 9, y0 + 13, x < c ? 0xc89a78 : 0x9a6a4a);
+            const float *f = at[i], x0 = f[0], x1 = f[2], y0 = f[1], y1 = f[3], c = (x0 + x1) / 2;
+            const unsigned h = hash(b.seed + i * 5);
+            moulding(b, x0, x1, y0, y1, 1.8f, wall, 1.8f, 1, Main, Gloss);
+            flat(b, x0 + 1.8f, x1 - 1.8f, y0 + 1.8f, y1 - 1.8f, .8f, 0xe6e0d2);
+            flat(b, x0 + 4, x1 - 4, y0 + 4, y1 - 4, .9f, h % 2 ? 0x5e6e58 : 0x7c7468, Plain, h % 2 ? 0xa4b4b8 : 0xb8ae9a);
+            const int people = x1 - x0 > 28 ? 3 : i == 2 ? 1 : 2;
+            for (int p = 0; p < people; ++p) {
+                const float x = c + (p - (people - 1) * .5f) * 6.4f, y = y0 + 4, tall = p == 1 && people == 3 ? 6.5f : 9 + (h >> (p * 3)) % 3;
+                art(b, 1 + p * .1f, {{x - 3.6f, y}, {x + 3.6f, y}, {x + 2.2f, y + tall}, {x - 2.2f, y + tall}}, clothes[(h >> (p * 3 + 4)) % 5]);
+                dial(b, x, y + tall + 2, 2, 1, 1.1f + p * .1f, skin[h % 3], Plain, 8);
+                art(b, 1.2f + p * .1f, {{x - 2, y + tall + 2.4f}, {x + 2, y + tall + 2.4f}, {x + 1.3f, y + tall + 4.2f}, {x - 1.3f, y + tall + 4.2f}}, h & 256 ? 0x3a261c : 0x7a5a38);
             }
         }
         break;
     }
-    case Poster:
-        b.box(4, wall, W - 4, 1, 118, 196, Main);
-        b.box(9, 1, W - 9, 1.3f, 180, 190, Second);
-        if (b.o.visual & 1) {
-            disc(b, W / 2, 154, 16, 1, 1.3f, Second, Plain, false);
-            disc(b, W / 2, 154, 9, 1.3f, 1.6f, Third, Plain, false);
-        } else {
-            wedge(b, 12, W / 2, 1, 1.3f, 134, 136, 172, Second);
-            wedge(b, W / 2, W - 12, 1, 1.3f, 134, 172, 136, Third);
+    case Poster: {
+        const unsigned c = b.resolve(Main), dim = shade(c, .72f);
+        b.box(4, wall, W - 4, .2f, 118, 196, 0xd8d0bc);
+        flat(b, 4.8f, W - 4.8f, 118.8f, 195.2f, .3f, dim, Plain, c);
+        switch (b.o.visual & 3) {
+        case 0: // A road under the sun.
+            for (int i = 0; i < 8; ++i) {
+                const float a = i * PI / 7, e = a + .2f;
+                art(b, .5f, {{30, 150}, {30, 150}, {30 + cosf(e) * 24, 150 + sinf(e) * 24}, {30 + cosf(a) * 24, 150 + sinf(a) * 24}}, shade(b.resolve(Second), .8f));
+            }
+            dial(b, 30, 150, 11, .4f, .7f, Second, Plain, 14);
+            flat(b, 4.8f, W - 4.8f, 132, 150, .9f, shade(b.resolve(Third), .6f), Plain, Third);
+            art(b, 1.1f, {{20, 132}, {40, 132}, {31, 150}, {29, 150}}, 0x3a3836), art(b, 1.2f, {{29, 133}, {31, 133}, {30.3f, 146}, {29.7f, 146}}, 0xe0d8c0);
+            break;
+        case 1: // The singer of some band.
+            art(b, .5f, {{12, 134}, {48, 134}, {43, 152}, {17, 152}}, Third), dial(b, 30, 160, 8, .4f, .6f, Second, Plain, 12);
+            art(b, .8f, {{20, 160}, {23, 171}, {37, 171}, {40, 160}}, shade(b.resolve(Third), .5f)), flat(b, 22, 38, 159, 162, .9f, black);
+            art(b, .9f, {{12, 138}, {15, 134}, {46, 158}, {44, 161}}, 0x8a5c34);
+            break;
+        case 2: // Peaks and a tent.
+            art(b, .5f, {{8, 136}, {42, 136}, {25, 174}, {25, 174}}, shade(b.resolve(Third), .8f)), art(b, .6f, {{26, 136}, {54, 136}, {42, 162}, {40, 162}}, Third);
+            art(b, .7f, {{21, 165}, {29, 165}, {25, 174}, {25, 174}}, Second), art(b, .8f, {{14, 136}, {30, 136}, {22, 146}, {22, 146}}, Second);
+            break;
+        default: // A film: a face in half light.
+            dial(b, 30, 156, 15, .4f, .5f, shade(b.resolve(Second), .55f), Plain, 14);
+            art(b, .7f, {{30, 141}, {42, 147}, {45, 160}, {30, 171}}, Second), flat(b, 34, 40, 157, 159, .9f, black), flat(b, 21, 26, 157, 159, .9f, Second);
         }
-        for (float y : {123.f, 128.f})
-            b.box(y > 125 ? 10 : 16, 1, y > 125 ? W - 10 : W - 16, 1.3f, y, y + 2, Second);
+        flat(b, 9, W - 9, 180, 189, .6f, Second);
+        for (int i = 0; i < 5; ++i) // Letters cut out of the title.
+            flat(b, 15.6f + i * 7, 16.6f + i * 7, 180, 187 - i % 2 * 3, .7f, c);
+        for (float y : {122.f, 126.f})
+            flat(b, y > 125 ? 11 : 17, y > 125 ? W - 11 : W - 17, y, y + 1.6f, .6f, shade(b.resolve(Second), .85f));
+        for (float x : {4.f, W - 9})
+            flat(b, x, x + 5, 193, 196.6f, .9f, 0xcabf9c);
         break;
+    }
     case WallMirror:
-        frame(b, 0, W, 100, 190, 3, Main, Metal);
-        b.box(3, 1.5f, W - 3, 1.9f, 103, 187, 0x91c8e3, Mirror);
+        moulding(b, 0, W, 100, 190, 4.5f, wall, 3.4f, 1.4f, Main, b.resolve(Main) == brass ? Iron : Gloss);
+        flat(b, 4.5f, W - 4.5f, 104.5f, 185.5f, 1.2f, 0x8fb0bd, Mirror, 0xa8c4cd);
         break;
     case MedicineCabinet:
-        b.box(0, wall, W, 13, 135, 190, white, Enamel);
-        b.box(1, 13, W / 2 - .3f, 14, 136, 189, 0x91c8e3, Mirror);
-        b.box(W / 2 + .3f, 13, W - 1, 14, 136, 189, 0x91c8e3, Mirror);
-        for (float x : {W / 2 - 3, W / 2 + 1.5f})
-            b.box(x, 14, x + 1.5f, 15.5f, 156, 166, steel, Metal);
-        break;
-    case TowelRack:
-        for (float x : {2.f, W - 5})
-            b.box(x, wall, x + 3, 8, 129, 132, steel, Metal);
-        b.box(2, 6, W - 2, 8, 129.5f, 131.5f, steel, Metal);
-        b.box(8, 3.5f, 40, 9.5f, 96, 133, Main, Cloth);
-        b.box(8, 9.5f, 40, 9.8f, 102, 106, shade(b.resolve(Main), .75f), Cloth);
-        b.box(43, 3.5f, 54, 9.3f, 110, 132.6f, shade(b.resolve(Main), 1.15f), Cloth);
-        break;
-    case CoatRack:
-        b.box(0, wall, W, 2, 164, 174, Main, Grain);
-        b.box(0, wall, W, 18, 176, 179, 0x3a2a20, Grain);
-        for (int i = 0; i < 5; ++i)
-            b.box(9 + i * 20, 2, 11 + i * 20, 8, 166, 168.5f, brass, Metal);
-        for (int side : {0, 1}) { // A coat and a jacket, wider below the shoulders.
-            const float x = side ? 58 : 16, low = side ? 104 : 92;
-            b.box(x + 1, 3, x + 25, 13, low, 154, side ? Second : Main, Cloth);
-            b.slope(x + 4, 3, x + 22, 12, 154, 166, 158, side ? Second : Main, Cloth);
-            b.box(x + 12, 13, x + 13, 13.4f, low + 2, 154, dark);
+        b.box(0, wall, W, 12.4f, 135, 190, 0xe4e3dc, Enamel);
+        flat(b, .5f, W - .5f, 135.5f, 189.5f, 12.5f, 0x5a5c5c);
+        for (float x : {1.f, W / 2 + .3f}) {
+            const float e = x + W / 2 - 1.3f;
+            b.box(x, 12.5f, e, 14, 136, 189, 0xeceae4, Enamel);
+            flat(b, x + 2, e - 2, 138, 187, 14.1f, 0x86a6b2, Mirror, 0xa8c2ca);
         }
-        b.round(37, 4, 51, 18, 179, 183, 0x8a7a5a, Cloth);
-        b.round(40, 7, 48, 15, 183, 191, 0x8a7a5a, Cloth);
+        for (float x : {W / 2 - 2.4f, W / 2 + 2.4f})
+            tube(b, {x, 154, 15.2f}, {x, 163, 15.2f}, .7f, .7f, 6, chrome, Brushed);
+        b.box(2, 0, W - 2, 13, 133.5f, 135, 0xcfcec6, Enamel);
         break;
-    case Noteboard:
-        frame(b, 0, W, 122, 188, 2.5f, 0x8a6a4a);
-        b.box(2.5f, 1.5f, W - 2.5f, 1.9f, 124.5f, 185.5f, 0xb0875a, Cloth);
-        for (int i = 0; i < 8; ++i) {
-            static constexpr unsigned notes[] = {paper, 0xf0dc70, paper, 0xe8a0b0, 0xa0c8e0};
-            const unsigned h = hash(b.seed + i * 7);
-            const float x = 7 + (i % 4) * 22 + h % 6, y = (i < 4 ? 156 : 129) + (h >> 4) % 6, w = 10 + (h >> 8) % 8, t = 12 + (h >> 11) % 9;
-            b.box(x, 1.9f, x + w, 2.2f, y, y + t, notes[(h >> 15) % 5]);
-            b.box(x + w / 2 - .8f, 2.2f, x + w / 2 + .8f, 3.2f, y + t - 3, y + t - 1.4f, red);
+    case TowelRack: {
+        const unsigned c = b.resolve(Main);
+        for (float x : {3.f, W - 3})
+            dial(b, x, 130.5f, 2.6f, wall, -.8f, chrome, Brushed, 10), tube(b, {x, 130.5f, -.8f}, {x, 130.5f, 6.4f}, .9f, .9f, 6, chrome, Brushed);
+        tube(b, {1, 130.5f, 6.4f}, {W - 1, 130.5f, 6.4f}, .9f, .9f, 6, chrome, Brushed);
+        cushion(b, 8, 3.6f, 39, 9, 98, 133, c, Weave);
+        for (float x : {15.f, 23.f, 31.f}) // Folds.
+            flat(b, x, x + .7f, 100, 130, 9.1f, shade(c, .8f), Weave);
+        flat(b, 8, 39, 103, 104.6f, 9.2f, shade(c, .68f), Weave), flat(b, 8, 39, 106, 107, 9.2f, shade(c, .68f), Weave);
+        cushion(b, 43, 3.8f, 55, 8.8f, 111, 132.6f, shade(c, 1.14f), Weave);
+        break;
+    }
+    case CoatRack: {
+        b.box(0, wall, W, .6f, 162, 173, wood, Timbered);
+        block(b, -1, wall, W + 1, 17, 176, 179, .8f, wood, Timbered);
+        for (float x : {4.f, W - 6})
+            art(b, .8f, {{x, 162}, {x + 2, 162}, {x + 2, 176}, {x, 176}}, deep, Upright), b.slope(x, .6f, x + 2, 13, 170, 171, 176, deep, Upright);
+        for (int i = 0; i < 5; ++i) {
+            const float x = 10 + i * 20;
+            tube(b, {x, 168, .6f}, {x, 166, 6}, .8f, .8f, 6, brass, Iron), tube(b, {x, 166, 6}, {x, 170, 7.6f}, .8f, 1, 6, brass, Iron);
         }
+        for (int side : {0, 1}) { // A coat and a jacket hanging by the collar, with sleeves and folds.
+            const float c = side ? 70 : 30, low = side ? 108 : 94;
+            const unsigned tone = b.resolve(side ? Second : Main);
+            Ground hem[4] = {{c - 13, 2}, {c + 13, 2}, {c + 13, 13}, {c - 13, 13}}, chest[4] = {{c - 10, 2}, {c + 10, 2}, {c + 10, 11}, {c - 10, 11}},
+                   neck[4] = {{c - 3, 3}, {c + 3, 3}, {c + 3, 8}, {c - 3, 8}};
+            loft(b, hem, chest, 4, low, 148, shade(tone, .78f), Weave, tone, false), loft(b, chest, neck, 4, 148, 165, tone, Weave, shade(tone, 1.1f));
+            for (int s : {-1, 1})
+                tube(b, {c + s * 9.f, 153, 7}, {c + s * 13.5f, low + 16, 8}, 3.4f, 2.8f, 8, shade(tone, .9f), Weave, 0x1c1a18);
+            art(b, 13.2f, {{c - .5f, low + 1}, {c + .5f, low + 1}, {c + .4f, 147}, {c - .4f, 147}}, shade(tone, .45f));
+            for (int i = 0; i < 4; ++i)
+                dial(b, c + 2, low + 10 + i * 9, .7f, 11, 13.6f - i * .4f, side ? brass : 0x1c1a18, Plain, 6);
+            art(b, 11.5f, {{c - 7, 148}, {c - .5f, 140}, {c - .5f, 160}, {c - 3, 163}}, shade(tone, 1.15f), Weave), art(b, 11.5f, {{c + .5f, 140}, {c + 7, 148}, {c + 3, 163}, {c + .5f, 160}}, shade(tone, 1.05f), Weave);
+        }
+        drum(b, 48, 8, 179, 180, 9, 8.6f, 0x6e6048, Weave, 0, 14), drum(b, 48, 8, 180, 188, 5.6f, 4.6f, 0x6e6048, Weave, 0, 12), drum(b, 48, 8, 180, 182, 5.8f, 5.7f, 0x2e2824, Weave, 0, 12);
         break;
-    case Calendar:
-        b.box(1, wall, W - 1, .8f, 137, 178, paper);
-        b.box(2, .8f, W - 2, 1.1f, 160, 176, b.seed % 2 ? 0x6a9ab0 : 0xc89a5a);
-        wedge(b, 2, W - 2, 1.1f, 1.3f, 160, 164, 171, green);
-        b.box(2, .8f, W - 2, 1.1f, 156.5f, 159, red);
-        for (int i = 0; i < 15; ++i)
-            b.box(4 + (i % 5) * 4.7f, .8f, 7 + (i % 5) * 4.7f, 1.1f, 150 - i / 5 * 5, 153 - i / 5 * 5, i == int(b.seed % 15) ? red : 0x9a9c98);
-        break;
-    case WallPhone:
-        b.box(3, wall, 17, 5, 132, 160, Main, Enamel);
-        disc(b, 11.5f, 144, 4, 5, 6, white, Porcelain, false);
-        disc(b, 11.5f, 144, 1.5f, 6, 6.6f, Main, Enamel, false);
-        b.box(3.5f, 5, 7, 9, 135, 158, shade(b.resolve(Main), .85f), Enamel);
-        b.box(3.2f, 5, 7.4f, 10.5f, 134, 138.5f, shade(b.resolve(Main), .85f), Enamel);
-        b.box(3.2f, 5, 7.4f, 10.5f, 154.5f, 159, shade(b.resolve(Main), .85f), Enamel);
-        b.box(5, 3, 6, 4, 118, 134, dark); // The cord.
-        break;
-    case WallLamp:
-        b.box(6, wall, 14, 2, 168, 182, Main, Metal);
-        b.box(9, 2, 11, 10, 173, 175, Main, Metal);
-        b.round(3, 4, 17, 18, 176, 194, Second, Lampshade);
-        break;
-    case DeerTrophy: {
-        constexpr unsigned fur = 0x8a6446;
-        b.box(12, wall, 48, 2, 146, 186, 0x4a3020, Grain);
-        b.slope(20, 2, 40, 18, 152, 186, 180, fur, Cloth);      // Neck.
-        b.box(22, 12, 38, 26, 172, 188, fur, Cloth);            // Head.
-        b.box(25, 26, 35, 37, 172, 181, shade(fur, .85f), Cloth); // Muzzle.
-        b.box(27.5f, 37, 32.5f, 38, 176, 180, black);
-        for (int side : {-1, 1}) {
-            const float c = 30;
-            auto part = [&](float x0, float x1, float z0, float z1, float y0, float y1, unsigned t, Finish m) {
-                side > 0 ? b.box(c + x0, z0, c + x1, z1, y0, y1, t, m) : b.box(c - x1, z0, c - x0, z1, y0, y1, t, m);
-            };
-            part(8, 9, 20, 22, 181, 183.5f, black, Porcelain);
-            part(8, 15, 13, 16, 183, 187, shade(fur, 1.1f), Cloth);
-            constexpr unsigned horn = 0xd8c8a0;
-            part(4, 6.5f, 14, 16.5f, 188, 200, horn, Plain);
-            part(6, 16, 14, 16.5f, 198, 200.5f, horn, Plain);
-            part(9, 11, 14, 16.5f, 200, 212, horn, Plain);
-            part(14, 16.5f, 14, 16.5f, 199, 220, horn, Plain);
-            part(16, 24, 14, 16.5f, 207, 209.5f, horn, Plain);
-            part(22, 24, 14, 16.5f, 209, 218, horn, Plain);
+    }
+    case Noteboard: {
+        moulding(b, 0, W, 122, 188, 3, wall, 2.4f, 1.2f, 0x7a5a3a, Timbered);
+        flat(b, 3, W - 3, 125, 185, 1, 0xa47c50, Iron);
+        static constexpr unsigned notes[] = {0xe2dccb, 0xd8c56a, 0xe6e2d8, 0xcf98a2, 0x98b4c2, 0xe2dccb};
+        for (int i = 0; i < 9; ++i) {
+            const unsigned h = hash(b.seed + i * 7), c = notes[(h >> 15) % 6];
+            const float x = 6 + i % 5 * 18.5f + h % 4, y = (i < 5 ? 156 : 130) + (h >> 4) % 5, w = 10 + (h >> 8) % 5, t = 13 + (h >> 11) % 9, z = 1.1f + i * .06f;
+            if (h % 5 == 0) { // A photograph.
+                flat(b, x, x + w + 2, y, y + 10, z, 0xe8e4da), flat(b, x + 1, x + w + 1, y + 2, y + 9, z + .05f, 0x5a6a5a, Plain, 0x9ab0ba);
+                dial(b, x + w / 2 + 1, y + 9, .8f, z, z + 1, 0x3a5a86, Plain, 6);
+                continue;
+            }
+            sheetOfPaper(b, x, y, w, t, z, c, w > 11 && c != 0xd8c56a ? 4 : 2);
+            dial(b, x + w / 2, y + t - 1.6f, .8f, z, z + 1, h & 64 ? 0xb03a30 : 0x3a5a86, Plain, 6);
         }
         break;
     }
-    case Dartboard:
-        disc(b, W / 2, 170, 23, wall, 2, black, Cloth, false);
-        disc(b, W / 2, 170, 18, 2, 2.4f, 0xd8ccae, Cloth, false);
-        disc(b, W / 2, 170, 12, 2.4f, 2.8f, green, Cloth, false);
-        disc(b, W / 2, 170, 10, 2.8f, 3.2f, 0x2a2826, Cloth, false);
-        disc(b, W / 2, 170, 4, 3.2f, 3.6f, green, Cloth, false);
-        disc(b, W / 2, 170, 1.8f, 3.6f, 4, red, Cloth, false);
-        for (int i = 0; i < 3; ++i) {
-            const unsigned h = hash(b.seed + i);
-            const float x = W / 2 - 10 + h % 20, y = 162 + (h >> 6) % 16;
-            b.box(x - .4f, 3, x + .4f, 11, y, y + .8f, steel, Metal);
-            b.box(x - 1.4f, 8, x + 1.4f, 11, y - 1, y + 1.8f, i ? red : blue);
+    case Calendar:
+        for (int i = 0; i < 3; ++i) // Loose pages behind.
+            flat(b, 1 + i * .3f, W - 1.f + i * .3f, 137 - i * .5f, 178, .2f - i * .3f, shade(paper, .92f - i * .06f));
+        flat(b, 1, W - 1, 137.5f, 178, .4f, 0xe6e1d4), flat(b, 2, W - 2, 160, 176.5f, .6f, 0xd8c8a0, Plain, 0x86a8ba);
+        art(b, .7f, {{2, 160}, {W - 2, 160}, {W - 2, 165}, {11, 170}}, 0x4e6a48, Plain, 0x6e8a5c), art(b, .8f, {{12, 160}, {W - 2, 160}, {W - 2, 171}, {21, 167}}, 0x3c5640);
+        flat(b, 2, W - 2, 156, 159, .6f, 0x9a342c);
+        for (int i = 0; i < 28; ++i)
+            flat(b, 3.4f + i % 7 * 3.4f, 5 + i % 7 * 3.4f, 152 - i / 7 * 4, 153.8f - i / 7 * 4, .6f, i % 7 == 6 ? 0xb05a50 : 0x8c8c88);
+        dial(b, 4.2f + b.seed % 7 * 3.4f, 144.9f, 1.8f, .5f, .7f, 0xb03a30, Plain, 8);
+        for (int i = 0; i < 6; ++i)
+            tube(b, {4.f + i * 4.4f, 177, 0}, {4.f + i * 4.4f, 179, .8f}, .4f, .4f, 4, 0x6a6c6e, Metal);
+        break;
+    case WallPhone: {
+        const unsigned c = b.resolve(Main);
+        taper(b, 2, wall, 18, 5, 131, 161, 0, 1.4f, shade(c, .85f), Gloss, c);
+        dial(b, 12, 144, 5, 4.6f, 5.4f, 0xd8d4c6, Gloss, 14), dial(b, 12, 144, 2, 5.4f, 5.9f, c, Gloss, 10);
+        for (int i = 0; i < 9; ++i)
+            dial(b, 12 + cosf(i * .6f - .6f) * 3.6f, 144 + sinf(i * .6f - .6f) * 3.6f, .7f, 5.4f, 5.6f, 0x3a3836, Plain, 6);
+        cushion(b, 2.6f, 5, 6.8f, 10, 134, 159, shade(c, .92f), Gloss);
+        taper(b, 2, 5, 7.4f, 10.8f, 133, 140, .4f, 0, shade(c, .8f), Gloss, c), taper(b, 2, 5, 7.4f, 10.8f, 152.6f, 160, 0, .8f, c, Gloss);
+        for (int i = 0; i < 7; ++i) { // The curled cord.
+            const float s = i % 2 ? 1.2f : -1.2f, y = 133 - i * 2.4f;
+            tube(b, {5 + s, y, 6}, {5 - s, y - 2.4f, 6}, .5f, .5f, 4, shade(c, .6f), Plain);
         }
         break;
-    case Pegboard: // A shadow board: hammers, saws, spanners.
-        b.box(0, wall, W, 1, 115, 198, 0xb89a70);
-        for (int i = 0; i < 9; ++i) {
+    }
+    case WallLamp: {
+        const unsigned c = b.resolve(Main);
+        dial(b, 10, 174, 5, wall, .4f, c, Brushed, 12, 4);
+        tube(b, {10, 174, .4f}, {10, 170, 7}, .8f, .8f, 6, c, Brushed), tube(b, {10, 170, 7}, {10, 176, 10.4f}, .8f, .8f, 6, c, Brushed);
+        drum(b, 10, 10.4f, 175, 178, 2.4f, 1.6f, c, Brushed);
+        drum(b, 10, 10.4f, 177, 193, 8.4f, 5.4f, Second, Lampshade, 0xfff0c8, 14);
+        drum(b, 10, 10.4f, 176.4f, 177.4f, 8.6f, 8.5f, c, Brushed, 0, 14);
+        break;
+    }
+    case DeerTrophy: {
+        constexpr unsigned fur = 0x7d5c40, pale = 0xb09a7c, horn = 0xb8a684;
+        art(b, .8f, {{30, 143}, {46, 152}, {46, 184}, {30, 188}}, 0x4a3020, Timbered), art(b, .8f, {{30, 143}, {30, 188}, {14, 184}, {14, 152}}, 0x4a3020, Timbered);
+        b.box(14, wall, 46, .7f, 152, 184, 0x3e281a, Timbered);
+        tube(b, {30, 156, .8f}, {30, 172, 13}, 10, 6.4f, 10, fur, Weave), tube(b, {30, 153, 3}, {30, 166, 15}, 5.4f, 3.6f, 8, pale, Weave);
+        tube(b, {30, 175, 10}, {30, 177, 21}, 6.4f, 5.6f, 10, fur, Weave), tube(b, {30, 177, 21}, {30, 171, 34}, 5.2f, 2.9f, 10, shade(fur, 1.1f), Weave);
+        tube(b, {30, 171.3f, 33}, {30, 170.6f, 35.6f}, 2.9f, 2.3f, 8, 0x1c1816, Gloss);
+        for (int s : {-1, 1}) {
+            auto x = [&](float d) { return 30 + s * d; };
+            tube(b, {x(4.6f), 177.6f, 19}, {x(5.5f), 178, 20}, 1.2f, 1, 8, 0x120e0c, Gloss);
+            leaf(b, {x(5), 180, 13}, s > 0 ? .3f : PI - .3f, 11, 5.5f, -2, shade(fur, 1.05f));
+            const Point beam[] = {{x(3), 182, 14}, {x(9), 193, 10}, {x(17), 201, 11}, {x(22), 212, 17}, {x(20), 221, 22}};
+            for (int i = 0; i < 4; ++i)
+                tube(b, beam[i], beam[i + 1], 1.7f - i * .3f, 1.4f - i * .3f, 6, shade(horn, .82f + i * .08f), Iron);
+            tube(b, beam[1], {x(7), 201, 18}, 1.1f, .3f, 6, horn, Iron), tube(b, beam[2], {x(14), 215, 13}, 1, .3f, 6, horn, Iron), tube(b, beam[3], {x(28), 221, 15}, .8f, .3f, 6, horn, Iron);
+        }
+        break;
+    }
+    case Dartboard: {
+        const float c = W / 2, y = 170;
+        dial(b, c, y, 23.5f, wall, 1.6f, 0x1c1c1c, Iron, 20);
+        for (int i = 0; i < 20; ++i) { // The twenty beds, with the double and the treble rings.
+            const float a = (i - .5f) * PI / 10, e = a + PI / 10;
+            auto ring = [&](float r, float q, float z, unsigned color) {
+                art(b, z, {{c + sinf(a) * r, y + cosf(a) * r}, {c + sinf(e) * r, y + cosf(e) * r}, {c + sinf(e) * q, y + cosf(e) * q}, {c + sinf(a) * q, y + cosf(a) * q}}, color, Weave);
+            };
+            ring(0, 18.6f, 1.8f, i % 2 ? 0xc9ba94 : 0x23211f);
+            ring(17.2f, 18.6f, 2, i % 2 ? 0x3c6a42 : 0xa0362c), ring(10.2f, 11.6f, 2, i % 2 ? 0x3c6a42 : 0xa0362c);
+        }
+        dial(b, c, y, 2, 1.8f, 2.2f, 0x3c6a42, Weave, 10), dial(b, c, y, .9f, 2.2f, 2.5f, 0xa0362c, Plain, 8);
+        for (int i = 0; i < 3; ++i) {
+            const unsigned h = hash(b.seed + i), tone = i ? 0xa0362c : 0x2e4a7a;
+            const float x = c - 9 + h % 18, v = y - 7 + (h >> 6) % 15;
+            tube(b, {x, v, 2}, {x, v + 1, 7}, .3f, .6f, 6, chrome, Metal), tube(b, {x, v + 1, 7}, {x, v + 1.6f, 10}, .4f, .4f, 4, black);
+            face(b, {x, v - .8f, 9.4f}, {x, v - .4f, 12.4f}, {x, v + 4, 12.4f}, {x, v + 3.6f, 9.4f}, nullptr, tone);
+            face(b, {x - 2, v + 1.4f, 9.4f}, {x - 2, v + 1.8f, 12.4f}, {x + 2, v + 1.8f, 12.4f}, {x + 2, v + 1.4f, 9.4f}, nullptr, shade(tone, 1.2f));
+        }
+        break;
+    }
+    case Pegboard: { // Every tool in its place: hammers, saws, spanners, pliers.
+        b.box(0, wall, W, .2f, 115, 198, 0xa98a62, Iron);
+        for (int i = 0; i < 40; ++i) // The holes, where no tool hangs.
+            flat(b, 5 + i % 10 * 12, 5.8f + i % 10 * 12, 119 + i / 10 * 24, 119.8f + i / 10 * 24, .3f, 0x4a3c2a);
+        for (int i = 0; i < 10; ++i) {
             const unsigned h = hash(b.seed + i * 3);
-            const float x = 8 + i % 5 * 23, y = i < 5 ? 162 : 122, tall = 20 + h % 11;
-            const unsigned grip = h & 32 ? 0xa83a32 : h & 64 ? 0xe0902a : 0x2e4a7a;
-            switch (h % 4) {
-            case 0: // Hammer.
-                b.box(x + 4, 1, x + 6.5f, 3, y, y + tall, 0xa98058);
-                b.box(x, 1, x + 12, 4, y + tall - 4, y + tall, 0x5a5e62, Metal);
+            const float x = 6 + i % 5 * 23, y = i < 5 ? 160 : 121, tall = 24 + h % 7;
+            const unsigned grip = h & 32 ? 0x9a342c : h & 64 ? 0xb87a2c : 0x34506e;
+            dial(b, x + 5.5f, y + tall + 1.4f, .6f, .2f, 4, steel, Metal, 6);
+            switch (h % 5) {
+            case 0: // Hammer: handle, head and claw.
+                tube(b, {x + 5, y, 2}, {x + 5, y + tall - 3, 2}, 1.3f, .9f, 6, 0x9a7048, Upright);
+                b.box(x + 1, .6f, x + 9, 3.6f, y + tall - 5, y + tall - 1, 0x55595c, Brushed);
+                art(b, 3, {{x + 9, y + tall - 4}, {x + 14, y + tall - 6}, {x + 14, y + tall - 5}, {x + 9, y + tall - 1}}, 0x6a6e72, Brushed);
                 break;
-            case 1: // Saw.
-                wedge(b, x, x + 17, 1, 1.8f, y + 8, y + 12, y + 20, steel, Metal);
-                b.box(x + 12, 1, x + 18, 3, y + 5, y + 20, grip);
+            case 1: // Handsaw, teeth down.
+                art(b, 1.2f, {{x, y + 3}, {x + 13, y + 11}, {x + 13, y + 23}, {x, y + 9}}, 0x9aa0a4, Brushed);
+                b.box(x + 12, .4f, x + 18, 2.6f, y + 9, y + 25, 0x8a5c38, Upright), flat(b, x + 13.8f, x + 16.4f, y + 13, y + 21, 2.8f, 0x2a1e14);
                 break;
             case 2: // Screwdrivers.
-                for (float s : {0.f, 6.f, 12.f})
-                    b.box(x + s, 1, x + s + 3, 4, y + 12, y + 22, grip), b.box(x + s + 1, 1, x + s + 2, 2.4f, y + s * .4f, y + 12, steel, Metal);
+                for (int k = 0; k < 3; ++k) {
+                    const float c = x + 2 + k * 6;
+                    tube(b, {c, y + 11, 2}, {c, y + 22, 2}, 1.1f, 1.6f, 6, k == 1 ? 0xb87a2c : grip, Gloss), tube(b, {c, y + k * 2, 2}, {c, y + 11, 2}, .5f, .5f, 4, steel, Brushed);
+                }
+                break;
+            case 3: // Pliers.
+                tube(b, {x + 3, y, 1.6f}, {x + 5, y + 14, 1.6f}, 1.1f, 1, 6, grip, Gloss), tube(b, {x + 9, y, 1.6f}, {x + 7, y + 14, 1.6f}, 1.1f, 1, 6, grip, Gloss);
+                art(b, 2.6f, {{x + 3.6f, y + 14}, {x + 8.4f, y + 14}, {x + 7, y + 23}, {x + 5, y + 23}}, 0x5a5e62, Brushed);
                 break;
             default: // Spanner.
-                b.box(x + 5, 1, x + 8, 2.4f, y, y + tall, steel, Metal);
-                b.box(x + 2.5f, 1, x + 10.5f, 2.6f, y + tall - 6, y + tall, steel, Metal);
+                b.box(x + 5, .4f, x + 7.4f, 1.6f, y + 4, y + tall - 4, 0x8a9094, Brushed);
+                dial(b, x + 6.2f, y + 3, 3, .4f, 1.8f, 0x8a9094, Brushed, 8), dial(b, x + 6.2f, y + 3, 1.3f, 1.8f, 1.9f, 0x3a3226, Plain, 8);
+                dial(b, x + 6.2f, y + tall - 4, 3.4f, .4f, 1.8f, 0x8a9094, Brushed, 8), flat(b, x + 5, x + 7.4f, y + tall - 3, y + tall, 2, 0xa98a62);
             }
         }
         break;
+    }
     case Diploma:
-        frame(b, 0, W, 148, 178, 2.5f, 0x4a3020);
-        b.box(2.5f, 1.5f, W - 2.5f, 1.9f, 150.5f, 175.5f, 0xf0e8d0);
-        b.box(8, 1.9f, W - 8, 2.2f, 168, 171, black);
-        for (float y : {158.f, 162.f})
-            b.box(11, 1.9f, W - 11, 2.2f, y, y + 1.2f, 0x8a8478);
-        disc(b, W - 10, 155, 2.6f, 1.9f, 2.4f, red, Plain, false);
+        moulding(b, 0, W, 148, 178, 2.6f, wall, 2, 1, 0x3e281a, Gloss);
+        flat(b, 2.6f, W - 2.6f, 150.6f, 175.4f, .8f, 0x46584a), flat(b, 4.6f, W - 4.6f, 152.6f, 173.4f, .9f, 0xe4dabc, Plain, 0xeee6cc);
+        flat(b, 10, W - 10, 168.4f, 170.6f, 1, 0x2a2622);
+        for (float y : {160.f, 162.4f, 164.8f})
+            flat(b, y > 164 ? 8 : 11, y > 164 ? W - 8 : W - 11, y, y + .8f, 1, 0x8a8068);
+        flat(b, 7, 17, 155.4f, 155.9f, 1, 0x4a4438);
+        art(b, 1, {{W - 13, 152.6f}, {W - 11, 152.6f}, {W - 10, 157}, {W - 12, 157}}, 0x8a2c26), dial(b, W - 11, 157, 2.2f, 1, 1.4f, 0xb08a3c, Iron, 10);
         break;
     case FirstAidBox:
-        b.box(0, wall, W, 14, 140, 178, white, Enamel);
-        b.box(W / 2 - 3.5f, 14, W / 2 + 3.5f, 14.6f, 148, 170, 0x2e8a4a, Enamel);
-        b.box(W / 2 - 11, 14, W / 2 + 11, 14.6f, 155.5f, 162.5f, 0x2e8a4a, Enamel);
-        b.box(W - 5, 14, W - 3, 15.5f, 155, 163, steel, Metal);
+        block(b, 0, wall, W, 13, 140, 178, .8f, 0xe2e0d8, Enamel);
+        b.box(1, 13, W - 1, 14, 141, 177, 0xeceae2, Enamel);
+        flat(b, W / 2 - 3.4f, W / 2 + 3.4f, 149, 171, 14.1f, 0x2e7a4a), flat(b, W / 2 - 11, W / 2 + 11, 156.6f, 163.4f, 14.2f, 0x2e7a4a);
+        for (float y : {146.f, 168.f})
+            tube(b, {1.4f, y, 13.4f}, {1.4f, y + 5, 13.4f}, .9f, .9f, 6, steel, Brushed);
+        b.box(W - 5, 14, W - 2.6f, 15.6f, 154, 164, steel, Brushed);
+        flat(b, 5, 15, 143, 145, 14.1f, 0x8a8c88);
         break;
-    case RangeHood:
-        b.slope(0, 0, W, D, 156, 186, 163, chrome, Metal);
-        b.box(0, wall, W, D, 150, 157, chrome, Metal);
-        b.box(W / 2 - 13, wall, W / 2 + 13, 24, 160, 268, chrome, Metal);
-        for (int i = 0; i < 3; ++i)
-            b.box(W / 2 - 7 + i * 5, D, W / 2 - 4 + i * 5, D + .8f, 152, 154.5f, i ? dark : red);
+    case RangeHood: {
+        b.box(0, wall, W, D, 150, 156, 0xaeb3b5, Brushed);
+        Ground low[4] = {{0, wall}, {W, wall}, {W, D}, {0, D}}, up[4] = {{W / 2 - 14, wall}, {W / 2 + 14, wall}, {W / 2 + 14, 24}, {W / 2 - 14, 24}};
+        loft(b, low, up, 4, 156, 184, 0xa2a8aa, Brushed, 0xbcc1c3);
+        b.box(W / 2 - 14, wall, W / 2 + 14, 24, 184, 268, 0xb4b9bb, Brushed);
+        flat(b, W / 2 - 14, W / 2 + 14, 224, 224.8f, 24.1f, 0x7a7e80);
+        flat(b, 2, W - 2, 151, 151.6f, D + .1f, 0x6e7274);
+        for (int i = 0; i < 4; ++i)
+            dial(b, W / 2 - 7.5f + i * 5, 153.6f, 1.1f, D, D + .8f, i ? 0x2a2c2e : 0xb8483a, Plain, 8);
         break;
-    case NeonSign: { // Bent tubes on a dark board: a word nobody will read again.
-        b.box(0, wall, W, 1, 166, 214, black);
-        auto tube = [&](float x0, float x1, float y0, float y1, unsigned c) { b.box(x0, 1, x1, 3.4f, y0, y1, c, Indicator); };
-        tube(4, W - 4, 169, 171, Second), tube(4, W - 4, 209, 211, Second);
-        tube(4, 6, 171, 209, Second), tube(W - 6, W - 4, 171, 209, Second);
-        for (int i = 0; i < 3; ++i) { // B A R.
-            const float x = 16 + i * 25, r = x + 16;
-            tube(x, x + 2.5f, 177, 203, Main);
-            tube(x + 2.5f, r, 200.5f, 203, Main);
-            tube(x + 2.5f, r, 189, 191.5f, Main);
-            tube(r - 2.5f, r, i == 2 ? 191.5f : 177, 200.5f, Main);
-            if (i == 0)
-                tube(x + 2.5f, r - 2.5f, 177, 179.5f, Main);
-            if (i == 2)
-                tube(r - 6, r - 3.5f, 177, 189, Main);
-        }
+    }
+    case NeonSign: { // Bent tubes on a board, held by clips: a word nobody will read again.
+        block(b, 0, wall, W, .6f, 166, 214, .8f, 0x191a1c, Iron);
+        const unsigned c = b.resolve(Main), d = b.resolve(Second);
+        auto line = [&](std::initializer_list<Ground> p, unsigned tone, float r) {
+            const Ground *q = p.begin();
+            for (size_t i = 0; i + 1 < p.size(); ++i) {
+                tube(b, {q[i].x, q[i].z, 1.4f}, {q[i + 1].x, q[i + 1].z, 1.4f}, r * 1.7f, r * 1.7f, 4, shade(tone, .32f), Indicator);
+                tube(b, {q[i].x, q[i].z, 3.8f}, {q[i + 1].x, q[i + 1].z, 3.8f}, r, r, 6, tone, Indicator);
+            }
+        };
+        line({{8, 170}, {W - 8, 170}, {W - 4, 174}, {W - 4, 206}, {W - 8, 210}, {8, 210}, {4, 206}, {4, 174}, {8, 170}}, d, .7f);
+        line({{17, 178}, {17, 202}, {28, 202}, {31, 199}, {31, 193}, {28, 190}, {17, 190}}, c, 1), line({{28, 190}, {32, 187}, {32, 181}, {28, 178}, {17, 178}}, c, 1);
+        line({{41, 178}, {50, 202}, {59, 178}}, c, 1), line({{45, 186}, {55, 186}}, c, 1);
+        line({{69, 178}, {69, 202}, {80, 202}, {84, 198}, {84, 194}, {80, 190}, {69, 190}}, c, 1), line({{76, 190}, {84, 178}}, c, 1);
         break;
     }
     case MenuBoard:
-        frame(b, 0, W, 145, 213, 3, 0x8a6a4a);
-        b.box(3, 1.5f, W - 3, 1.9f, 148, 210, 0x26302c, Cloth);
+        moulding(b, 0, W, 145, 213, 4, wall, 2.8f, 1.4f, 0x6a4a30, Timbered);
+        flat(b, 4, W - 4, 149, 209, 1.2f, 0x222a27, Iron, 0x2c3531);
         for (int c : {0, 1, 2}) {
-            const float x = 10 + c * 50;
-            b.box(x, 1.9f, x + 28, 2.2f, 200, 204, c == 1 ? yellow : white);
+            const float x = 12 + c * 48;
+            flat(b, x, x + 26, 200, 203.6f, 1.4f, c == 1 ? 0xd0aa58 : 0xd8d6cc), flat(b, x, x + 38, 197.4f, 197.9f, 1.4f, 0x8a908a);
             for (int i = 0; i < 6; ++i) {
                 const unsigned h = hash(b.seed + c * 11 + i);
-                b.box(x, 1.9f, x + 14 + h % 14, 2.2f, 190 - i * 7, 192 - i * 7, 0xc8ccc6);
-                b.box(x + 33, 1.9f, x + 40, 2.2f, 190 - i * 7, 192 - i * 7, yellow);
+                float at = x;
+                for (int word = 0; word < 2 + int(h % 2); ++word) {
+                    const float w = 5 + (h >> (word * 3 + 2)) % 5;
+                    flat(b, at, at + w, 189 - i * 7, 190.8f - i * 7, 1.4f, 0xb4b8b0), at += w + 1.6f;
+                }
+                flat(b, x + 32, x + 38, 189 - i * 7, 190.8f - i * 7, 1.4f, 0xd0aa58);
             }
         }
         break;
     // ---- On a counter ----
-    case Microwave:
-        b.box(1, 4, W - 1, D - 4, 91, 119, Main, Enamel);
-        b.box(2, D - 4, 35, D - 3, 92, 118, black, Glaze);
-        b.box(5, D - 3, 32, D - 2.6f, 96, 114, 0x2a3034, Glaze);
-        b.box(36, D - 4, 48, D - 3, 92, 118, shade(b.resolve(Main), .8f), Enamel);
-        b.box(37.5f, D - 3, 46.5f, D - 2.6f, 111, 115, 0x5ad08a, Indicator);
-        for (int i = 0; i < 9; ++i)
-            b.box(38 + i % 3 * 3, D - 3, 40 + i % 3 * 3, D - 2.5f, 97 + i / 3 * 4, 99.5f + i / 3 * 4, white);
-        break;
-    case CoffeeMaker:
-        b.box(5, 6, 25, 26, 90, 94, Main, Enamel);
-        b.box(5, 6, 25, 13, 94, 116, Main, Enamel);
-        b.box(5, 6, 25, 25, 114, 123, Main, Enamel);
-        b.round(8, 13.5f, 21, 25, 94, 106, 0x3a2418, Glaze);
-        b.box(21, 18, 24, 20, 97, 105, black);
-        b.box(9, 25, 12, 25.5f, 117, 119, 0xff7b13, Indicator);
-        break;
-    case Radio:
-        b.box(3, 4, W - 3, 16, 90, 109, Main, Enamel);
-        disc(b, 13, 99, 7, 16, 16.6f, dark, Cloth, false);
-        b.box(23, 16, W - 6, 16.6f, 101, 106, glow, Indicator);
-        for (float x : {24.f, 31.f})
-            disc(b, x + 1, 95, 2, 16, 17.5f, chrome, Metal, false);
-        b.box(8, 9, W - 8, 11, 109, 111, chrome, Metal);
-        b.box(W - 7, 7, W - 6.2f, 7.8f, 109, 134, chrome, Metal);
-        break;
-    // ---- On the floor ----
-    case GrandfatherClock:
-        b.box(0, 0, W, D, 0, 26, Main, Grain);
-        b.box(6, 2, W - 6, D - 4, 26, 150, Main, Grain);
-        b.box(11, D - 4, W - 11, D - 3.6f, 34, 144, 0x2a2420, Glaze);
-        b.box(W / 2 - .8f, D - 3.6f, W / 2 + .8f, D - 3, 62, 142, brass, Metal);
-        disc(b, W / 2, 60, 7, D - 3.6f, D - 2.6f, brass, Metal, false);
-        for (float x : {15.f, W - 19})
-            b.box(x, D - 3.6f, x + 4, D - 2.6f, 92, 116, brass, Metal);
-        b.box(1, 0, W - 1, D, 150, 200, Main, Grain);
-        disc(b, W / 2, 175, 18, D, D + .6f, brass, Metal, false);
-        disc(b, W / 2, 175, 16, D + .6f, D + 1, 0xf0e8d0, Porcelain, false);
-        hands(b, W / 2, 175, 14, D + 1, black);
-        b.box(-1, 0, W + 1, D + 1, 200, 204, Main, Grain);
-        wedge(b, 4, W / 2, 2, D - 2, 204, 205, 214, Main, Grain), wedge(b, W / 2, W - 4, 2, D - 2, 204, 214, 205, Main, Grain);
-        break;
-    case Piano:
-        b.box(0, 0, W, 30, 0, 118, Main, Enamel);
-        b.box(-1, -1, W + 1, 32, 118, 121, shade(b.resolve(Main), 1.2f), Enamel);
-        b.box(0, 30, W, 56, 60, 72, Main, Enamel);
-        for (float x : {0.f, W - 7})
-            b.box(x, 30, x + 7, 56, 0, 78, Main, Enamel);
-        b.box(8, 32, W - 8, 54, 72, 74, 0xf4f2ea, Porcelain);
-        for (int i = 0; i < 24; ++i)
-            if (i % 7 != 2 && i % 7 != 6)
-                b.box(12 + i * 5.4f, 32, 14.5f + i * 5.4f, 45, 74, 75.4f, black);
-        b.box(W / 2 - 24, 30, W / 2 + 24, 32, 86, 110, shade(b.resolve(Main), 1.3f), Enamel);
-        b.box(W / 2 - 18, 32, W / 2 + 18, 33, 88, 108, paper);
-        for (float x : {-9.f, -1.5f, 6.f})
-            b.box(W / 2 + x, 30, W / 2 + x + 3, 38, 3, 5, brass, Metal);
-        break;
-    case Fireplace: { // Brick chest, dark mouth, a mantel with things on it. The logs are cold.
-        const Finish m = b.resolve(Main) == 0xa86d52 ? Brick : Stone;
-        b.box(0, 0, 32, 36, 0, 106, Main, m), b.box(W - 32, 0, W, 36, 0, 106, Main, m);
-        b.box(32, 0, W - 32, 36, 74, 106, Main, m);
-        b.box(32, 0, W - 32, 8, 0, 74, 0x1c1816, Cement);
-        b.box(0, 0, W, D, 0, 6, Second, Stone);
-        b.box(-4, wall, W + 4, 42, 106, 112, 0x5a3a26, Grain);
-        for (int i = 0; i < 3; ++i)
-            b.box(38 + i * 4, 12 + i * 7, W - 38 - i * 3, 18 + i * 7, i == 1 ? 14 : 8, i == 1 ? 21 : 15, 0x4a3424, Grain);
-        b.box(38, 34, W - 38, 35.5f, 6, 9, dark, Metal);
-        for (float x = 40; x < W - 40; x += 8)
-            b.box(x, 34, x + 1, 35, 9, 30, dark, Metal);
-        b.box(38, 34, W - 38, 35.5f, 30, 32, brass, Metal);
-        b.round(12, 14, 22, 24, 112, 128, 0x5a7896, Porcelain);
-        b.box(W - 34, 14, W - 14, 16, 112, 130, brass, Metal), b.box(W - 32, 16, W - 16, 16.4f, 114, 128, 0xb8b0a0, Glaze);
+    case Microwave: {
+        const unsigned c = b.resolve(Main);
+        b.legs(4, 6, W - 4, D - 6, 3, 90, 91.4f, black, Plain);
+        block(b, 1, 3, W - 1, D - 3, 91.4f, 119, .8f, shade(c, .9f), Enamel, c);
+        b.box(1.6f, D - 3, 35.4f, D - 1.4f, 92.4f, 118, 0x202224, Gloss);
+        flat(b, 5, 31, 96, 114.4f, D - 1.3f, 0x101214, Gloss, 0x34393c);
+        flat(b, 7, 14, 97, 113.6f, D - 1.2f, 0x3e4548, Plain, 0x52595c);
+        tube(b, {33.6f, 95, D}, {33.6f, 115.6f, D}, .8f, .8f, 6, chrome, Brushed);
+        b.box(36, D - 3, 48.4f, D - 1.6f, 92.4f, 118, shade(c, .82f), Enamel);
+        flat(b, 37.4f, 47, 111, 115.6f, D - 1.5f, 0x0e1a14), flat(b, 39, 45.4f, 112.2f, 114.4f, D - 1.4f, 0x62c890, Indicator);
+        for (int i = 0; i < 12; ++i)
+            flat(b, 37.8f + i % 3 * 3.2f, 40.2f + i % 3 * 3.2f, 98 + i / 3 * 3, 100 + i / 3 * 3, D - 1.5f, shade(c, i % 2 ? .62f : .56f));
+        flat(b, 37.8f, 46.6f, 94, 96.4f, D - 1.4f, 0x8a3a30);
+        for (int i = 0; i < 5; ++i) // Vents on the side.
+            face(b, {W - .9f, 108.f + i * 1.8f, 10}, {W - .9f, 108.f + i * 1.8f, 24}, {W - .9f, 108.9f + i * 1.8f, 24}, {W - .9f, 108.9f + i * 1.8f, 10}, nullptr, shade(c, .5f));
         break;
     }
-    case WoodStove:
-        for (float x : {8.f, W - 14})
-            for (float z : {8.f, D - 14})
-                b.box(x, z, x + 6, z + 6, 0, 16, black, Metal);
-        b.box(4, 4, W - 4, D - 6, 16, 80, 0x34363a, Metal);
-        b.box(0, 0, W, D - 2, 80, 85, 0x26282a, Metal);
-        b.box(14, D - 6, W - 14, D - 4, 30, 66, 0x1e2022, Metal);
-        b.box(19, D - 4, W - 19, D - 3.4f, 38, 60, 0x4a2414, Glaze);
-        b.box(W - 19, D - 4, W - 16, D - 1, 44, 54, brass, Metal);
-        b.round(W / 2 - 8, 8, W / 2 + 8, 24, 85, 262, 0x2a2c2e, Metal);
-        b.round(10, 26, 28, 44, 85, 99, 0x8a2e2a, Enamel);
+    case CoffeeMaker: {
+        const unsigned c = b.resolve(Main);
+        block(b, 5, 5, 25, 26, 90, 93.4f, .8f, c, Gloss), drum(b, 14.6f, 18.4f, 93.4f, 94, 6.4f, 6.4f, 0x4a4c4e, Brushed);
+        b.box(6, 5, 24, 11, 93.4f, 114, shade(c, .85f), Gloss);
+        block(b, 5, 5, 25, 25, 113, 123, 1.4f, c, Gloss);
+        drum(b, 14.6f, 18.4f, 109.6f, 113, 3, 5, black, Plain);
+        drum(b, 14.6f, 18.4f, 94, 101, 5.6f, 6, 0x2e1a10, Gloss), drum(b, 14.6f, 18.4f, 101, 107, 6, 4, 0x8e9a9c, Gloss);
+        drum(b, 14.6f, 18.4f, 106.6f, 108, 4.3f, 4, black, Plain);
+        tube(b, {19, 106, 20}, {23.4f, 104, 21.6f}, .9f, .9f, 6, black, Gloss), tube(b, {23.4f, 104, 21.6f}, {21, 97, 20.6f}, .9f, .9f, 6, black, Gloss);
+        flat(b, 8, 12, 117, 119, 25.1f, 0xe07a2c, Indicator), flat(b, 15, 22, 116.6f, 119.4f, 25.1f, 0x8a8e90);
         break;
-    case Jukebox: {
-        b.box(2, 4, W - 2, D - 6, 0, 104, Main, Enamel);
-        b.box(0, 2, W, D - 2, 0, 8, dark, Metal);
-        disc(b, W / 2, 104, W / 2 - 2, 4, D - 6, Main, Enamel, false);
-        disc(b, W / 2, 104, 36, D - 6, D - 5, Second, Indicator, false);
-        disc(b, W / 2, 104, 30, D - 5, D - 4, 0x2a2420, Glaze, false);
-        disc(b, W / 2, 108, 14, D - 4, D - 3.4f, black, Glaze, false);
-        disc(b, W / 2, 108, 4, D - 3.4f, D - 3, red, Plain, false);
-        for (float x : {5.f, W - 11})
-            b.box(x, D - 6, x + 6, D - 4, 10, 100, Second, Indicator);
-        b.box(16, D - 6, W - 16, D - 3, 70, 84, chrome, Metal);
-        for (int i = 0; i < 8; ++i)
-            b.box(20 + i * 6.5f, D - 3, 24 + i * 6.5f, D - 2, 74, 79, i % 2 ? white : red);
+    }
+    case Radio: {
+        const unsigned c = b.resolve(Main);
+        const bool old = c == 0x6b4a33;
+        block(b, 3, 4, W - 3, 15.4f, 90, 109.6f, 1.6f, c, old ? Timbered : Gloss);
+        flat(b, 5, 21, 92.4f, 107, 15.5f, 0x2a2622);
+        for (int i = 0; i < 7; ++i)
+            flat(b, 6, 20, 93.4f + i * 1.9f, 94.3f + i * 1.9f, 15.7f, old ? 0x9a8660 : 0x6a6e70, Brushed);
+        flat(b, 22.6f, W - 4.6f, 100.6f, 106.6f, 15.6f, 0xc8a860, Indicator, 0xe8d8a0);
         for (int i = 0; i < 5; ++i)
-            b.box(20 + i * 11, D - 6, 25 + i * 11, D - 4.5f, 14, 62, chrome, Metal);
+            flat(b, 24 + i * 2.4f, 24.4f + i * 2.4f, 101.4f, 104 + i % 2, 15.8f, 0x3a2c1c);
+        flat(b, 29.4f, 29.9f, 101, 106.4f, 15.9f, red);
+        for (float x : {25.6f, 32.4f})
+            dial(b, x, 95.6f, 2.4f, 15.4f, 17.4f, old ? 0xb09a60 : chrome, Brushed, 10, 2);
+        tube(b, {8, 109, 9.6f}, {10, 113, 9.6f}, .7f, .7f, 6, 0x3a3634), tube(b, {10, 113, 9.6f}, {W - 10, 113, 9.6f}, .9f, .9f, 6, 0x3a3634), tube(b, {W - 10, 113, 9.6f}, {W - 8, 109, 9.6f}, .7f, .7f, 6, 0x3a3634);
+        tube(b, {W - 6, 108, 7}, {W - 1, 134, 6}, .5f, .25f, 6, chrome, Brushed);
         break;
     }
-    case Arcade:
-        b.box(3, 6, W - 3, D - 14, 0, 96, Main);
-        b.box(3, 6, W - 3, 46, 96, 178, black);
-        for (float x : {0.f, W - 3}) { // Side panels.
-            b.box(x, 4, x + 3, D - 6, 0, 104, Main);
-            b.box(x, 4, x + 3, 58, 104, 180, Main);
-        }
-        b.slope(3, 46, W - 3, D - 6, 92, 108, 98, black);
-        b.slope(9, 40, W - 9, 52, 108, 152, 112, screen, Glaze);
-        b.box(16, 46.5f, W - 16, 47.5f, 124, 138, 0x3ab0d0, Indicator);
-        b.box(3, 40, W - 3, 58, 156, 178, dark);
-        b.box(6, 58, W - 6, 58.6f, 159, 175, Second, Indicator);
-        b.box(18, D - 24, 20, D - 22, 100, 112, chrome, Metal), b.round(15.5f, D - 26.5f, 22.5f, D - 19.5f, 111, 117, red);
-        for (int i = 0; i < 3; ++i)
-            b.round(36 + i * 8, D - 25, 41 + i * 8, D - 20, 98, 103, i == 1 ? yellow : red);
-        b.box(22, D - 14, 48, D - 13, 30, 58, dark, Metal);
-        for (float x : {27.f, 38.f})
-            b.box(x, D - 13, x + 5, D - 12.4f, 44, 52, red, Indicator);
-        break;
-    case PopcornMachine: {
-        for (float x : {6.f, W - 20}) // Wheels of the cart.
-            disc(b, x + 7, 12, 12, D - 12, D - 9, black, Metal, false), disc(b, x + 7, 12, 4, D - 9, D - 8, yellow, Metal, false);
-        b.box(2, 4, W - 2, D - 12, 14, 86, Main, Enamel);
-        for (int i = 0; i < 4; ++i)
-            b.box(8 + i * 13, D - 12, 13 + i * 13, D - 11.6f, 16, 80, white);
-        b.box(0, 2, W, D - 8, 86, 90, chrome, Metal);
-        b.box(6, 8, W - 6, D - 14, 90, 108, 0xf0dc98, Cloth); // What is left inside.
-        for (float x : {4.f, W - 7})
-            for (float z : {6.f, D - 14})
-                b.box(x, z, x + 3, z + 3, 90, 150, Main, Metal);
-        b.round(20, 18, 40, 36, 128, 142, chrome, Metal);
-        b.box(0, 2, W, D - 8, 150, 164, Main, Enamel);
-        b.box(6, D - 8, W - 6, D - 7.4f, 152.5f, 161.5f, glow, Indicator);
-        break;
-    }
-    case Dryer:
-        b.box(0, 0, W, D, 5, 89, Main, Metal);
-        b.box(2, 1, W - 2, D - 3, 0, 5, dark, Metal);
-        b.box(0, 0, W, D, 89, 90, Main, Metal);
-        b.box(0, 0, W, 8, 90, 104, Main, Metal);
-        for (float x : {12.f, 44.f})
-            disc(b, x, 97, 3.5f, 8, 9.5f, steel, Metal, false);
-        b.box(22, 8, 36, 8.5f, 94, 100, dark);
-        b.box(11, D, W - 11, D + 1.5f, 24, 70, shade(b.resolve(Main), .93f), Metal); // A square door: not the washer.
-        b.box(15, D + 1.5f, 19, D + 3, 42, 52, steel, Metal);
-        b.box(36, D, W - 6, D + 1, 10, 18, dark);
-        break;
-    case ChestFreezer:
-        b.box(2, 2, W - 2, D - 3, 0, 5, dark);
-        b.box(0, 0, W, D - 1, 5, 78, 0xeceeec, Enamel);
-        b.box(0, 0, W, D, 79, 90, 0xf6f6f2, Enamel, 0xf6f6f2, Enamel);
-        b.box(W / 2 - 10, D, W / 2 + 10, D + 2, 82, 85, steel, Metal);
-        b.box(W - 26, D - 1, W - 8, D - .4f, 8, 20, 0x8a8f8c, Metal);
-        b.box(W - 14, D - 1, W - 11, D - .2f, 24, 27, 0x5ad08a, Indicator);
-        break;
-    case Ottoman:
-        b.legs(4, 4, W - 4, D - 4, 5, 0, 9, 0x3a2a20);
-        b.box(0, 0, W, D, 9, 36, Main, Cloth);
-        b.box(1, 1, W - 1, D - 1, 36, 44, shade(b.resolve(Main), 1.1f), Cloth);
-        b.box(W / 2 - 1.5f, D / 2 - 1.5f, W / 2 + 1.5f, D / 2 + 1.5f, 44, 45, shade(b.resolve(Main), .7f), Cloth);
-        break;
-    case BarCounter: { // Its front looks at the guests.
-        b.box(0, 6, W, D - 12, 6, 102, Main, Grain);
-        b.box(2, 8, W - 2, D - 16, 0, 6, dark);
-        b.box(-2, 0, W + 2, D, 102, 108, Second, Stone);
-        for (float x = 6; x < W - 20; x += 36)
-            b.box(x, D - 12, x + 30, D - 10.5f, 20, 94, shade(b.resolve(Main), .85f), Grain);
-        b.box(0, D - 5, W, D - 2, 14, 17, brass, Metal); // Foot rail.
-        for (float x : {6.f, W / 2, W - 9})
-            b.box(x, D - 11, x + 3, D - 4, 13, 16, brass, Metal);
-        for (int i = 0; i < 5; ++i) {
-            static constexpr unsigned bottles[] = {0x2e5a3a, 0x7a4a1e, 0xc8d4d8, 0x8a2e2a, 0x2e4a6a};
-            const float x = 14 + i * 11 + b.seed % 5;
-            b.round(x, 7, x + 7, 14, 108, 126, bottles[(b.seed + i) % 5], Glaze), b.round(x + 2, 9, x + 5, 12, 126, 134, bottles[(b.seed + i) % 5], Glaze);
-        }
-        for (float x : {84.f, 96.f, 128.f})
-            b.round(x, 26, x + 8, 34, 108, 119, 0xc8d8dc, Glaze);
-        break;
-    }
-    case DisplayCase:
-        b.box(0, 0, W, D, 0, 52, Main, Grain);
-        b.box(0, 0, W, 2, 52, 108, 0x3a3c40);
-        for (float y : {54.f, 80.f}) {
-            b.box(3, 2, W - 3, D - 3, y - 2, y, y < 60 ? 0x7a2e34 : 0xa8c0c8, y < 60 ? Cloth : Glaze);
-            for (int i = 0; i < 6; ++i) {
-                const unsigned h = hash(b.seed + i * 5 + unsigned(y));
-                const float x = 9 + i * 18;
-                h % 3 ? b.box(x, 14, x + 9, 30, y, y + 4 + h % 9, h % 2 ? brass : 0x4a5a6c, Metal)
-                      : b.round(x, 14, x + 9, 26, y, y + 8, chrome, Metal);
-            }
-        }
-        for (float x : {0.f, W - 2.5f})
-            for (float z : {0.f, D - 2.5f})
-                b.box(x, z, x + 2.5f, z + 2.5f, 52, 108, steel, Metal);
-        b.box(0, D - 2.5f, W, D, 105.5f, 110, steel, Metal), b.box(0, 0, W, 4, 107, 110, steel, Metal);
-        b.box(0, 4, 2.5f, D - 2.5f, 107, 110, steel, Metal), b.box(W - 2.5f, 4, W, D - 2.5f, 107, 110, steel, Metal);
-        break;
-    case ClothesRack:
-        for (float x : {4.f, W - 7}) {
-            b.box(x, 4, x + 3, D - 4, 4, 7, steel, Metal);
-            b.box(x, D / 2 - 1.5f, x + 3, D / 2 + 1.5f, 7, 156, steel, Metal);
-        }
-        b.box(4, D / 2 - 1.5f, W - 4, D / 2 + 1.5f, 153, 156, steel, Metal);
-        for (int i = 0; i < 14; ++i) {
-            static constexpr unsigned cloth[] = {0x4a5a6c, 0x8a3a32, 0xd8d0c0, 0x2e2c2a, 0x6a7a4a, 0xc0963a, 0x7a5a7a};
-            const unsigned h = hash(b.seed + i);
-            const float x = 11 + i * 7.1f;
-            if (h % 9 == 0)
-                continue;
-            b.slope(x, D / 2 - 19, x + 4.5f, D / 2, 90 + h % 24, 138, 148, cloth[(h >> 5) % 7], Cloth);
-            b.slope(x, D / 2, x + 4.5f, D / 2 + 19, 90 + h % 24, 148, 138, cloth[(h >> 5) % 7], Cloth);
-        }
-        break;
-    case Mannequin: {
-        constexpr unsigned skin = 0xe4d4c0;
-        b.round(10, 10, 40, 40, 0, 3, chrome, Metal);
-        for (float x : {16.f, 26.f})
-            b.box(x, 20, x + 8, 30, 3, 84, Second, Cloth);
-        b.box(14, 18, 36, 32, 82, 100, Second, Cloth);
-        b.box(12, 17, 38, 33, 98, 144, Main, Cloth);
-        for (float x : {5.f, 38.f})
-            b.box(x, 20, x + 7, 29, 104, 143, Main, Cloth), b.box(x + 1, 21, x + 6, 28, 82, 104, skin, Porcelain);
-        b.box(22, 22, 28, 28, 144, 152, skin, Porcelain);
-        b.round(17, 16, 33, 34, 152, 176, skin, Porcelain);
-        break;
-    }
-    case MagazineStand:
-        b.box(0, 0, W, 3, 0, 148, Main);
-        for (float x : {0.f, W - 3})
-            b.box(x, 0, x + 3, D, 0, 60, Main), b.slope(x, 3, x + 3, D, 60, 146, 60, Main);
-        for (int r = 0; r < 4; ++r) {
-            const float y = 14 + r * 33, z = 28 - r * 7;
-            b.box(3, 3, W - 3, z + 6, y, y + 2, Main), b.box(3, z + 5, W - 3, z + 6, y + 2, y + 8, Main);
-            for (int i = 0; i < 4; ++i) {
-                static constexpr unsigned covers[] = {0xa83a32, 0x2e4a7a, 0xe0b040, 0xe8e4dc, 0x3a6a5a, 0xc06a8a};
-                const unsigned h = hash(b.seed + r * 9 + i);
-                if (h % 7 == 0)
-                    continue;
-                const float x = 5 + i * 18;
-                b.box(x, z, x + 16, z + 2, y + 2, y + 24, covers[(h >> 4) % 6]);
-                b.box(x + 2, z + 2, x + 14, z + 2.4f, y + 18, y + 22, h & 64 ? white : yellow);
-            }
-        }
-        break;
-    case Dumpster:
-        for (float x : {10.f, W - 22})
-            for (float z : {8.f, D - 20})
-                b.round(x, z, x + 12, z + 12, 0, 12, black, Metal);
-        b.box(0, 4, W, D - 4, 12, 104, Main, Metal);
-        b.box(-2, 2, W + 2, D - 2, 100, 106, shade(b.resolve(Main), .8f), Metal);
-        for (int i = 0; i < 5; ++i)
-            b.box(14 + i * 36, D - 4, 19 + i * 36, D - 1, 14, 100, shade(b.resolve(Main), .85f), Metal);
-        for (float x : {1.f, W / 2 + 1})
-            b.slope(x, 3, x + W / 2 - 2, D - 3, 104, 128, 109, 0x26282a, Cement);
-        for (float x : {-5.f, W})
-            b.box(x, 30, x + 5, 80, 66, 74, shade(b.resolve(Main), .8f), Metal);
-        break;
-    case DryingRack:
-        for (float x : {1.f, W - 3})
-            for (float z : {2.f, D - 4})
-                b.box(x, z, x + 2, z + 2, 0, 100, white, Metal);
-        for (int i = 0; i < 6; ++i)
-            b.box(1, 3 + i * 10.4f, W - 1, 4.2f + i * 10.4f, 99, 100.2f, white, Metal);
-        b.box(1, 3, W - 1, 4.2f, 40, 41.2f, white, Metal), b.box(1, D - 4, W - 1, D - 2.8f, 40, 41.2f, white, Metal);
-        for (int i = 0; i < 5; ++i) {
-            static constexpr unsigned cloth[] = {0xe8e4dc, 0x5a7896, 0x8a4a4a, 0xc8b89a, 0x6a8a6a};
-            const unsigned h = hash(b.seed + i);
-            const float x = 6 + h % 40, z = 3 + i * 10.4f;
-            b.box(x, z - .8f, x + 26 + (h >> 6) % 20, z + 2, 58 + (h >> 10) % 20, 101.5f, cloth[(h >> 3) % 5], Cloth);
-        }
-        break;
-    case Statue: { // A bust on a column.
-        constexpr unsigned stone = 0xdcdad4;
-        b.box(3, 3, W - 3, D - 3, 0, 10, 0x8a8a86, Stone);
-        b.box(9, 9, W - 9, D - 9, 10, 108, 0x9a9a96, Stone);
-        b.box(5, 5, W - 5, D - 5, 108, 116, 0x8a8a86, Stone);
-        b.round(17, 17, 33, 33, 116, 124, stone, Porcelain);
-        b.slope(7, 14, 25, 35, 124, 144, 138, stone, Porcelain), b.slope(25, 14, 43, 35, 124, 144, 138, stone, Porcelain);
-        b.box(21, 19, 29, 30, 142, 152, stone, Porcelain);
-        b.round(16, 14, 34, 36, 151, 176, stone, Porcelain);
-        b.round(15, 13, 35, 31, 166, 181, shade(stone, .9f), Porcelain);
-        b.box(23.5f, 35, 26.5f, 38, 158, 165, stone, Porcelain);
-        break;
-    }
-    case Vanity:
-        b.legs(2, 2, W - 2, D - 2, 4, 0, 58, 0x3a2a20);
-        b.box(0, 0, W, D - 2, 56, 74, Main, Grain);
-        b.fronts(0, W, D, 58, 73, 3, 1, Main, true);
-        b.box(0, 0, W, D, 74, 77, Main, Grain);
-        b.box(W / 2 - 26, 2, W / 2 + 26, 5, 80, 166, Main, Grain);
-        b.box(W / 2 - 23, 5, W / 2 + 23, 5.4f, 83, 163, 0x91c8e3, Mirror);
-        for (int i = 0; i < 4; ++i) {
-            static constexpr unsigned pots[] = {0xe0a0b0, 0xc8d8dc, brass, 0x7a3a5a};
-            const float x = i < 2 ? 5 + i * 10 : W - 24 + (i - 2) * 11;
-            b.round(x, 10 + i % 2 * 6, x + 7, 17 + i % 2 * 6, 77, 84 + i * 3 % 7, pots[i], Glaze);
-        }
-        break;
-    case Safe:
-        b.box(0, 0, W, D - 4, 0, 88, Main, Metal);
-        b.box(2, D - 4, W - 2, D, 3, 85, shade(b.resolve(Main), 1.15f), Metal);
-        disc(b, W / 2 + 6, 50, 7, D, D + 2, chrome, Metal, false), disc(b, W / 2 + 6, 50, 3, D + 2, D + 4, black, Metal, false);
-        b.box(12, D, 15, D + 3, 38, 58, chrome, Metal);
-        for (float y : {14.f, 66.f})
-            b.box(-1, D - 6, 3, D + 1, y, y + 10, dark, Metal);
-        break;
-    case Ladder: // Leaning on the wall.
-        for (int i = 0; i < 7; ++i) {
-            const float z = 17 - i * 2.4f, y = i * 31;
-            for (float x : {3.f, W - 7})
-                b.box(x, z - 2.4f, x + 4, z + 2.2f, y, y + 31.5f, Main, Metal);
-            b.box(7, z - 1.5f, W - 7, z + 1.5f, y + 14, y + 17, shade(b.resolve(Main), .85f), Metal);
-        }
-        break;
-    case Speaker:
-        b.box(2, 2, W - 2, D - 2, 0, 108, 0x2a2a2c);
-        b.box(4, D - 2, W - 4, D - 1.4f, 4, 104, 0x3a3a3e, Cloth);
-        disc(b, W / 2, 32, 14, D - 1.4f, D - .6f, black, Cement, false), disc(b, W / 2, 32, 5, D - .6f, D, 0x5a5e62, Metal, false);
-        disc(b, W / 2, 68, 10, D - 1.4f, D - .6f, black, Cement, false), disc(b, W / 2, 68, 3.5f, D - .6f, D, 0x5a5e62, Metal, false);
-        disc(b, W / 2, 92, 5, D - 1.4f, D - .6f, chrome, Metal, false);
-        break;
-    case Ficus:
-        b.round(13, 13, 47, 47, 0, 34, Main, Cement);
-        b.round(11, 11, 49, 49, 32, 38, Main, Cement, 0x3a2a1e, Cement);
-        b.round(27, 27, 33, 33, 38, 150, 0x6a5238, Plain);
-        leaves(b, 30, 30, 38, 84, 4.6f, 20, b.resolve(Second));
-        break;
-    case Gurney:
-        for (float x : {10.f, W - 16})
-            for (float z : {20.f, 172.f})
-                b.round(x, z, x + 7, z + 7, 0, 10, black, Metal), b.box(x + 2, z + 2, x + 5, z + 5, 10, 58, steel, Metal);
-        b.box(12, 24, W - 12, 178, 28, 31, steel, Metal);
-        b.box(6, 4, W - 6, 196, 58, 63, steel, Metal);
-        b.box(8, 6, W - 8, 194, 63, 74, 0xdce6e8, Cloth);
-        b.slope(16, 10, W - 16, 42, 74, 84, 79, white, Cloth);
-        b.box(7, 90, W - 7, 194, 72, 76, 0x7aa0a8, Cloth);
-        for (float x : {2.f, W - 5})
-            b.box(x, 60, x + 3, 150, 82, 85, steel, Metal), b.box(x, 62, x + 3, 65, 60, 82, steel, Metal), b.box(x, 145, x + 3, 148, 60, 82, steel, Metal);
-        break;
-    case HandTruck:
-        for (float x : {4.f, W - 14})
-            disc(b, 12, 11, 11, x, x + 9, black, Cement, true);
-        b.box(8, 20, W - 8, D, 2, 4, steel, Metal);
-        for (float x : {14.f, W - 18})
-            b.box(x, 14, x + 4, 18, 4, 116, Main, Metal);
-        for (float y : {30.f, 62.f, 94.f, 113.f})
-            b.box(14, 14, W - 14, 18, y, y + 4, Main, Metal);
-        b.box(13, 20, W - 13, D - 2, 4, 36, 0xb08a5a, Cloth);
-        if (b.seed % 2)
-            b.box(16, 20, W - 18, D - 6, 36, 60, 0x9a7a52, Cloth);
-        break;
-    // ---- In the yard ----
-    case PicnicTable:
-        for (float z : {0.f, 135.f}) // Benches.
-            b.box(0, z, W, z + 25, 41, 45, Main, Grain);
-        for (int i = 0; i < 4; ++i)
-            b.box(0, 45 + i * 18, W, 61.5f + i * 18, 71, 75, Main, Grain);
-        for (float x : {24.f, W - 30}) {
-            b.box(x, 6, x + 6, 154, 35, 41, Main, Grain);
-            b.box(x, 48, x + 6, 112, 65, 71, Main, Grain);
-            for (float z : {30.f, 122.f})
-                b.box(x, z, x + 6, z + 8, 0, 41, Main, Grain);
-            for (float z : {50.f, 102.f})
-                b.box(x, z, x + 6, z + 8, 41, 65, Main, Grain);
-        }
-        break;
-    case DogHouse:
-        b.box(6, 8, W - 6, D - 10, 0, 50, Second, Grain);
-        wedge(b, 6, W / 2, 8, D - 10, 50, 52, 84, Second, Grain), wedge(b, W / 2, W - 6, 8, D - 10, 50, 84, 52, Second, Grain);
-        b.box(W / 2 - 14, D - 10, W / 2 + 14, D - 9.4f, 3, 36, 0x1c1816);
-        disc(b, W / 2, 36, 14, D - 10, D - 9.4f, 0x1c1816, Plain, false);
-        for (int side : {0, 1}) { // The roof, thin and wider than the box.
-            const float x0 = side ? W / 2 : 0, x1 = side ? W : W / 2;
-            Ground r[4] = {{x0, 2}, {x1, 2}, {x1, D - 4}, {x0, D - 4}};
-            float lo[4] = {side ? 86.f : 46.f, side ? 46.f : 86.f, side ? 46.f : 86.f, side ? 86.f : 46.f}, hi[4];
-            for (int i = 0; i < 4; ++i)
-                hi[i] = lo[i] + 5;
-            b.shape(r, 4, lo, hi, b.resolve(Main), Plain);
-        }
-        b.box(W / 2 - 11, D - 9.4f, W / 2 + 11, D - 9, 56, 62, white);
-        break;
-    case BirdBath:
-        b.round(14, 14, 46, 46, 0, 6, Main, Cement);
-        b.round(24, 24, 36, 36, 6, 68, Main, Cement);
-        b.round(16, 16, 44, 44, 68, 74, Main, Cement);
-        b.round(1, 1, 59, 59, 74, 84, Main, Cement);
-        b.round(6, 6, 54, 54, 84, 84.6f, 0x6a94a4, Glaze);
-        break;
-    case Gnome:
-        b.round(6, 6, 24, 24, 0, 4, 0x5a7a40, Cement);
-        for (float x : {8.f, 16.f})
-            b.box(x, 11, x + 6, 21, 4, 10, 0x2e2420);
-        b.round(6, 7, 24, 23, 10, 28, Second, Enamel);
-        b.box(6, 7, 24, 23.4f, 15, 17.5f, black);
-        b.round(8.5f, 9, 21.5f, 21, 28, 38, 0xe0b090, Enamel);
-        b.slope(9, 17, 21, 23, 20, 33, 30, white, Cloth); // The beard.
-        b.round(7, 7, 23, 23, 37, 43, Main, Enamel), b.round(9.5f, 9.5f, 20.5f, 20.5f, 43, 50, Main, Enamel), b.round(12.5f, 12.5f, 17.5f, 17.5f, 50, 59, Main, Enamel);
-        break;
-    case SwingSet: {
-        b.box(6, 76, W - 6, 84, 192, 200, Main, Metal);
-        for (float x : {6.f, W - 14})
-            for (int side : {-1, 1}) { // Legs spread from the bar to the ground.
-                const float foot = 80 + side * 76.f, z0 = std::min(foot, 80.f), z1 = std::max(foot, 80.f);
-                Ground r[4] = {{x, z0}, {x + 8, z0}, {x + 8, z1}, {x, z1}};
-                const float a = side < 0 ? 0.f : 180.f, c = side < 0 ? 180.f : 0.f;
-                float lo[4] = {a, a, c, c}, hi[4] = {a + 18, a + 18, c + 18, c + 18};
-                b.shape(r, 4, lo, hi, b.resolve(Main), Metal);
-            }
-        for (float x : {70.f, 180.f}) {
-            for (float r : {x, x + 42})
-                b.box(r, 79, r + 1.5f, 80.5f, 46, 192, steel, Metal);
-            b.box(x - 1, 70, x + 45, 90, 42, 46, Second, Cement);
-        }
-        break;
-    }
-    default:
-        return false;
+    default: return roomModel(b, kind);
     }
     return true;
 }

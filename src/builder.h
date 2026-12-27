@@ -304,6 +304,12 @@ struct Builder {
         }
         return c;
     }
+    // Material takes precedence over the local palette (upholstery, handles, worktops).
+    Face finish(unsigned value, Finish material) const {
+        if (material == Metal && applianceFinish(o.piece - 1))
+            material = Enamel;
+        return Face{material == Grain ? light.pass.timber.body : resolve(value), material};
+    }
     void shape(Ground *cm, int n, float *lo, float *hi, unsigned color, Finish m, unsigned topColor = 0,
                Finish topMaterial = Plain) {
         float high = 0;
@@ -321,14 +327,10 @@ struct Builder {
             hi[i] = std::min(hi[i], cut) * .01f;
         }
         order(ring, lo, hi, n);
-        // Material takes precedence over the local palette (upholstery, handles, worktops).
-        auto finish = [&](unsigned value, Finish material) {
-            if (material == Metal && applianceFinish(o.piece - 1))
-                material = Enamel;
-            return Face{material == Grain ? light.pass.timber.body : resolve(value), material};
-        };
         Face side = finish(color, m);
         Face up = clipped ? Face{cap, Plain} : (topColor ? finish(topColor, topMaterial) : side);
+        if (o.turn & 1 && (up.material == Timbered || up.material == Upright)) // The grain turns with the piece.
+            up.material = up.material == Upright ? Timbered : Upright;
         prism(ring, n, lo, hi, side, up, light);
     }
     void box(float x0, float z0, float x1, float z1, float y0, float y1, unsigned color, Finish m = Plain,

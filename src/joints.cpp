@@ -1,6 +1,9 @@
 #include "joints.h"
 #include "build.h"
+#include "paints.h"
+#include "props.h"
 #include <algorithm>
+#include <cmath>
 
 namespace {
 constexpr float probe = .06f, margin = .08f; // In front of the face, and past the edge of what covers it.
@@ -17,6 +20,7 @@ bool blocked(const World &world, Ground p) {
 void Joints::build(const World &world) {
     spans.clear();
     all.clear();
+    skirts.clear();
     std::vector<Joint> found;
     for (Box bounds : world.levels) {
         if (bounds.x >= bounds.right)
@@ -69,8 +73,79 @@ void Joints::build(const World &world) {
                 return;
             if (id >= spans.size())
                 spans.resize(id + 1);
-            spans[id] = {int(all.size()), int(found.size())};
+            spans[id].first = int(all.size()), spans[id].count = int(found.size());
             all.insert(all.end(), found.begin(), found.end());
+        });
+    }
+    addSkirts(world);
+}
+
+// What the foot of the walls gets in each painted area, which is a room or a piece of it. Tiles, bare concrete and brick
+// go down to the floor, as do the walls over a floor that is washed or has machines on it. Wood goes with wood and with
+// the carpets of a home. Everything else, kitchens, offices and corridors of buildings, has white PVC.
+namespace {
+enum { None, Wood, White };
+int footOf(const World &world, const World::PaintArea &a) {
+    if (paints[a.paint].material != Plaster)
+        return None;
+    int washed = 0, wood = 0, white = 0;
+    for (float z = a.area.z + World::tile / 2; z < a.area.front; z += World::tile)
+        for (float x = a.area.x + World::tile / 2; x < a.area.right; x += World::tile)
+            switch (world.tileAt(int(floorf(x / World::tile)), int(floorf(z / World::tile)))) {
+            case Tile: case Slate: case WhiteTile: case DarkTile: case Marble: case OfficeCarpet: case Terrazzo: ++white; break;
+            case Concrete: case Epoxy: case SteelPlate: case Dirt: case Roofing: case Asphalt: ++washed; break;
+            case Rug: case Runner: case Mat: break; // Whatever is under it.
+            default: ++wood;
+            }
+    return washed > wood + white ? None : white > wood ? White : Wood;
+}
+} // namespace
+void Joints::addSkirts(const World &world) {
+    constexpr float step = .1f;
+    struct Area {
+        Box box;
+        int foot;
+    };
+    std::vector<Area> areas;
+    std::vector<const Area *> near;
+    for (Box bounds : world.levels) {
+        if (bounds.x >= bounds.right)
+            continue;
+        areas.clear();
+        for (const World::PaintArea &a : world.paintAreas)
+            if (a.area.overlaps(bounds))
+                areas.push_back({a.area, footOf(world, a)});
+        world.visit(bounds, [&](ObjectId id, const Fixture &o) {
+            if ((!isWall(o.piece) && o.piece != Pane + 1) || o.visual & (o.turn ? OutdoorX : OutdoorZ))
+                return;
+            const bool z = o.turn;
+            const float from = z ? o.box.z : o.box.x, to = z ? o.box.front : o.box.right;
+            const float face = (z ? o.box.right : o.box.front) + probe;
+            const Box strip = z ? Box{face - .01f, from, face + .01f, to} : Box{from, face - .01f, to, face + .01f};
+            near.clear();
+            for (const Area &a : areas)
+                if (a.box.overlaps(strip))
+                    near.push_back(&a);
+            const int first = int(skirts.size()), count = std::max(1, int(lroundf((to - from) / step)));
+            int last = None;
+            for (int i = 0; i < count; ++i) {
+                const float lo = from + (to - from) * i / count, hi = from + (to - from) * (i + 1) / count, at = (lo + hi) / 2;
+                int foot = Wood; // The later area covers the earlier ones, as in the paint map.
+                for (const Area *a : near)
+                    if (z ? at >= a->box.z && at < a->box.front && face >= a->box.x && face < a->box.right
+                          : at >= a->box.x && at < a->box.right && face >= a->box.z && face < a->box.front)
+                        foot = a->foot;
+                if (foot != None && foot == last)
+                    skirts.back().hi = hi;
+                else if (foot != None)
+                    skirts.push_back({lo, hi, foot == White});
+                last = foot;
+            }
+            if (int(skirts.size()) == first)
+                return;
+            if (id >= spans.size())
+                spans.resize(id + 1);
+            spans[id].skirtFirst = first, spans[id].skirtCount = int(skirts.size()) - first;
         });
     }
 }

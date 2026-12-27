@@ -85,7 +85,7 @@ const Palette *paletteOf(int kind) {
 // One function draws every kind of furniture. Real measures in centimetres, see the catalog in build.h.
 void model(Builder &b, int kind) {
     if (kind == Column)
-        b.box(0, 0, b.W, b.D, 0, catalog[Column].height, 0x6b7577, Cement);
+        b.box(0, 0, b.W, b.D, 0, catalog[Column].height, 0x9a9b97, Cement);
     else if (!homeModel(b, kind) && !kitchenModel(b, kind) && !cityModel(b, kind) && !decorModel(b, kind)) {
         // Anything without a model: a block of its colour with a darker top.
         const unsigned c = catalog[kind].color, top = ((c >> 1) & 0x7f7f7f) + ((c >> 2) & 0x3f3f3f) + 0x101010;

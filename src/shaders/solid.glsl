@@ -39,6 +39,7 @@ void main() {
     vec3 base = fragColor.rgb;
     bool lamp = id == 10.;
     if (lamp) id = 4.;
+    float px = fwidth(fragPosition.y); // Metres in a pixel, up the face.
     if (id == 9.) { // Inner face of a wall: the paint of the room in front of it, or plain plaster.
         vec4 paint = texture2D(paintMap, uv);
         base = paint.a > 0. ? paint.rgb : base;
@@ -56,8 +57,10 @@ void main() {
         else if (id < 21.5) st *= 1.3, gain = .5, id = 7.;
         else if (id < 22.5) st *= 4., gain = .9, id = 7.;
         else if (id < 23.5) st *= .9, gain = .8, id = 8.;
-        else id = 11.;
+        else if (id < 24.5) id = 11.;
+        else id = 7.; // Concrete blocks.
     }
+    if (kind == 7.) st *= .5; // Bare concrete is cast in large, soft patches.
     // Both fetches always: a branch around them would break the mipmaps at the edges of faces.
     vec4 a = texture2D(detailA, st), b = texture2D(detailB, st);
     float grain = id < .5 ? .5 : dot(a, vec4(equal(vec4(id), vec4(1., 2., 3., 4.)))) +
@@ -65,6 +68,28 @@ void main() {
     // Keep only a faint suggestion of plaster and timber. Glazed wall tiles keep their grout.
     if (id == 1.) grain = mix(.5, grain, .38);
     if (id == 2.) base = mix(base, vec3(.40, .38, .34), .8 * smoothstep(.56, .70, grain)); // Mortar is grey, not brick.
+    if (kind == 6.) { // Tiles: above the middle grey the texture is the grout.
+        base = mix(base, vec3(.47, .46, .44), clamp(grain * 2. - 1., 0., 1.));
+        grain = min(grain, .5) * 1.08;
+    }
+    if (kind == 7. || kind == 25.) grain = .5 + (grain - .5) * .42 + (a.r - .5) * .8;
+    // Panels of the walls: shuttering of concrete with the holes of its ties, slabs of stone, sheets of metal or glass.
+    if (wall && n.y < .5 && (kind == 5. || kind == 7. || kind == 8. || kind > 23.)) {
+        bool poured = kind == 7., slabs = kind == 8., blocks = kind == 25.;
+        vec2 size = poured ? vec2(1.2, 1.35) : slabs ? vec2(1.2, .675) : blocks ? vec2(.4, .2) : vec2(1.2, .9);
+        vec2 at = vec2(fragPosition.x + fragPosition.z, fragPosition.y) / size;
+        if (slabs || blocks) at.x += .5 * mod(floor(at.y), 2.);
+        if (slabs) grain = mix(.5, grain, .3);
+        vec2 in01 = fract(at), away = min(in01, 1. - in01) * size;
+        float line = 1. - smoothstep(blocks ? .005 : .003, (blocks ? .005 : .003) + 1.6 * px, min(away.x, away.y));
+        line *= clamp(.012 / px, .25, 1.); // Thinner than a pixel from afar.
+        float tone = fract(sin(dot(floor(at), vec2(12.9898, 78.233))) * 437.585);
+        base *= (1. + (tone - .5) * (slabs || blocks ? .13 : .06)) * (1. - (poured || slabs ? .28 : .36) * line);
+        if (poured) {
+            float tie = length((abs(in01 - .5) - vec2(.25, .27)) * size);
+            base *= 1. - .34 * (1. - smoothstep(.012, .012 + 1.6 * px, tie));
+        }
+    }
     if (id == 3. && kind < 4.) grain = mix(.5, grain, wall ? .22 : .5);
     if (id == 13.) {
         grain = mix(.5, b.r, .18); // Enamel keeps the metal highlight with less mottling.

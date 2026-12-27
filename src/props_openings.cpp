@@ -191,9 +191,23 @@ void skirting(const Fixture &o, const Light &light, float cut) {
         return;
     Builder &b = w.b;
     const unsigned c = w.trim;
-    b.box(0, b.D, b.W, b.D + 1.5f, 0, 9, c, Timbered);
-    b.box(0, b.D, b.W, b.D + .9f, 9, 11, shade(c, 1.18f), Timbered); // Its moulded edge.
-    b.box(0, b.D + 1.5f, b.W, b.D + 2.4f, 0, 1.8f, shade(c, .8f), Timbered); // Shoe.
+    constexpr unsigned pvc = 0xe9e8e4;
+    const float start = o.turn ? o.box.z : o.box.x;
+    for (int i = 0; i < light.pass.skirtCount; ++i) { // The part of the wall may be shorter than the stretch.
+        const Skirt &s = light.pass.skirts[i];
+        float x0 = std::max(0.f, (s.lo - start) * 100), x1 = std::min(b.W, (s.hi - start) * 100);
+        if (x1 - x0 < .1f)
+            continue;
+        if (o.turn) // Seen from the front, a turned wall runs the other way.
+            x0 = b.W - x0, x1 = b.W - x1, std::swap(x0, x1);
+        if (s.white) { // One smooth piece. Its top is thinner than a pixel: with the tone of the front it does not sparkle.
+            b.box(x0, b.D, x1, b.D + 1.2f, 0, 7.5f, pvc, Porcelain, shade(pvc, .74f), Porcelain);
+            continue;
+        }
+        b.box(x0, b.D, x1, b.D + 1.5f, 0, 9, c, Timbered);
+        b.box(x0, b.D, x1, b.D + .9f, 9, 11, shade(c, 1.18f), Timbered); // Its moulded edge.
+        b.box(x0, b.D + 1.5f, x1, b.D + 2.4f, 0, 1.8f, shade(c, .8f), Timbered); // Shoe.
+    }
 }
 void doorCasing(const Fixture &o, const Light &light, float cut) {
     Opening w(o, light, cut);

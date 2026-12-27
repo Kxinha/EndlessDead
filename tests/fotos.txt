@@ -280,3 +280,8 @@ porta-casa --scene random:7 --pos 0,-1.5 --aim 0 --reveal --zoom 170 --size 1100
 porta-rua --scene random:396 --pos 3,6 --reveal --zoom 170 --size 1100x700
 porta-aberta --scene house --zoom 150 --reveal --route "start -1.2 -1.8 270; 12 - 270 pickup; 60 - 270"
 persiana-fechada --scene showroom_buildings --reveal --zoom 130 --route "start -6 -20.5 270; 12 - 270 pickup; 60 - 270"
+piso-amostras --scene showroom --pos 5,7 --reveal --zoom 75 --size 1600x900
+azulejo-cozinha --scene random:7 --pos 4,-2.5 --reveal --zoom 170 --size 1100x700
+rodape-branco --scene building:government:42 --storey 6 --reveal --zoom 170 --size 1100x700
+concreto-fachada --scene building:government:43 --storey 0 --pos 20,24 --zoom 60 --reveal --size 1300x700
+blocos-obra --scene building:construction:1 --storey 0 --pos 20,24 --zoom 60 --reveal --size 1300x700

@@ -581,6 +581,7 @@ void Room::frame(float elapsed, const Options &options) {
     pass.cladding = world.cladding;
     pass.tower = !world.wells[world.level].empty();
     pass.joints = joints.all.data(); // Each part picks its own (Solids::Part).
+    pass.skirts = joints.skirts.data();
     vision.paint = decor[world.level].paint;
     Joints::Span near{};
     auto submit = [&](ObjectId id, Fixture part) {

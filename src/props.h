@@ -25,6 +25,8 @@ struct Pass {
     unsigned curtain = curtainColor(0), stone = sillStone(0);
     const Joint *joints = nullptr; // Of this wall or opening.
     int jointCount = 0;
+    const Skirt *skirts = nullptr; // Of this wall or window.
+    int skirtCount = 0;
     bool bare = false; // Leave out the wall around a door or window: the cutaway drew a stub instead.
     bool tower = false; // A tall building: flush doors, metal windows.
     uint8_t cladding = 0; // Of the walls outdoors.

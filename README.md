@@ -200,7 +200,7 @@ Use `replace` para mudar uma caixa ou suas propriedades e `remove` para liberar 
 
 `trace` percorre os setores do segmento até 300 m e devolve a primeira caixa atingida (ID zero em caso de falha). `clearSight` testa distância e obstáculos. `GroundView` acrescenta o cone. A altura desenhada não simula balística vertical. A região gráfica de `Vision::init` deve ser local, como a sala de debug atual. Evite criar uma textura cobrindo os 600 m de diâmetro. Em um mundo maior, a janela gráfica deverá acompanhar a câmera e a exploração deverá ser persistida separadamente por chunk.
 
-As texturas de piso e os detalhes de materiais vêm do [ambientCG](https://ambientcg.com/) (CC0). Os identificadores e o preparo estão em `scripts/texturas.py`. Para regenerar os PNGs, use `python3 scripts/texturas.py PASTA_DE_CACHE` com Pillow instalado. O jogo lê os arquivos prontos.
+As texturas de piso e os detalhes de materiais vêm do [ambientCG](https://ambientcg.com/) (CC0). As tábuas, os tacos, os ladrilhos e os azulejos são assentados peça por peça por esse script, sobre o grão das fotos. Os identificadores e o preparo estão em `scripts/texturas.py`. Para regenerar os PNGs, use `python3 scripts/texturas.py PASTA_DE_CACHE` com Pillow e numpy instalados. O jogo lê os arquivos prontos.
 
 ## Verificação adicional
 

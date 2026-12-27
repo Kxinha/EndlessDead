@@ -530,7 +530,7 @@ void House::colours() {
     static const char *livingPaints[] = {"white", "cream", "sand", "sage", "sky", "blush", "grey", "butter", "olive", "terracotta"};
     static const char *bedPaints[] = {"white", "cream", "sky", "blush", "lilac", "mint", "sage", "grey", "navy", "butter"};
     static const char *kitchenPaints[] = {"white", "cream", "butter", "tiles", "green_tiles", "blue_tiles", "mint"};
-    static const char *bathPaints[] = {"tiles", "blue_tiles", "green_tiles", "tiles", "white"};
+    static const char *bathPaints[] = {"tiles", "blue_tiles", "green_tiles", "tiles", "blue_tiles"};
     const char *social = rng.pick(livingFloors), *socialPaint = rng.pick(livingPaints);
     const char *cellarPaint = rng.chance(60) ? "concrete" : rng.chance(50) ? "brick" : "grey";
     for (int n = 0; n < storeys; ++n) {

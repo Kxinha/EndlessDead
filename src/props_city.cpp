@@ -66,7 +66,7 @@ void monitor(Builder &b, float x, float z, float y, float w = 54) {
     b.box(x - 10, z - 6, x + 10, z + 8, y, y + 1.5f, black, Metal);
     b.box(x - 2, z - 2, x + 2, z, y, y + 14, black, Metal);
     b.box(x - w / 2, z, x + w / 2, z + 3, y + 10, y + 42, black, Metal);
-    b.box(x - w / 2 + 1.5f, z + 3, x + w / 2 - 1.5f, z + 3.5f, y + 11.5f, y + 40.5f, b.seed % 4 ? screen : 0x2a4a6a, Glaze);
+    b.box(x - w / 2 + 1.5f, z + 3, x + w / 2 - 1.5f, z + 3.5f, y + 11.5f, y + 40.5f, b.seed % 4 ? screen : 0x2a4a6a, Gloss);
 }
 void papers(Builder &b, float x, float z, float y, unsigned salt) {
     const float skew = float(hash(b.seed + salt) % 5);
@@ -108,9 +108,9 @@ void car(Builder &b, int shape) {
         b.slope(5, tail, W - 5, o.d + 14, 60, o.trunk - 4, o.trunk, body, Enamel);
     // Cabin: glass all around, with body-coloured pillars and roof.
     b.box(10, o.d, W - 10, o.a, 70, belt, body, Enamel);
-    b.slope(14, o.bb - 2, W - 14, o.a - 4, belt - 6, o.roof - 4, belt + 2, glassTone, Glaze); // Windscreen.
-    b.slope(14, o.d + 4, W - 14, o.c + 2, belt - 6, belt + 2, o.roof - 4, glassTone, Glaze);  // Rear window.
-    b.box(12, o.c, W - 12, o.bb, belt, o.roof - 5, glassTone, Glaze);
+    b.slope(14, o.bb - 2, W - 14, o.a - 4, belt - 6, o.roof - 4, belt + 2, glassTone, Gloss); // Windscreen.
+    b.slope(14, o.d + 4, W - 14, o.c + 2, belt - 6, belt + 2, o.roof - 4, glassTone, Gloss);  // Rear window.
+    b.box(12, o.c, W - 12, o.bb, belt, o.roof - 5, glassTone, Gloss);
     for (float z : {o.c, (o.c + o.bb) / 2 - 4, o.bb - 6})
         b.box(11, z, W - 11, z + 6, belt, o.roof - 4, body, Enamel);
     b.box(12, o.c - 2, W - 12, o.bb + 2, o.roof - 6, o.roof, body, Enamel);
@@ -123,7 +123,7 @@ void car(Builder &b, int shape) {
     b.box(46, nose - 2, W - 46, nose + 3, 54, 70, black, Metal);
     for (float x : {8.f, W - 40}) {
         b.box(x, nose - 3, x + 32, nose + 2.5f, 58, 71, 0xe8ecec, Porcelain);
-        b.box(x, tail - 3, x + 32, tail + 1, 62, 76, 0x9a2420, Glaze);
+        b.box(x, tail - 3, x + 32, tail + 1, 62, 76, 0x9a2420, Gloss);
     }
     b.box(W / 2 - 20, nose + 2, W / 2 + 20, nose + 3.5f, 38, 49, white);
     b.box(W / 2 - 20, tail - 5, W / 2 + 20, tail - 4, 38, 49, white);
@@ -198,7 +198,7 @@ bool cityModel(Builder &b, int kind) {
         b.box(28, 158, 52, 200, 62, 66, Main, Enamel);
         b.box(48, 20, 54, 110, 24, 31, steel, Metal);
         b.box(30, 14, 50, 30, 62, 74, Main, Enamel);
-        b.box(34, 10, 46, 14, 64, 72, 0x9a2420, Glaze);
+        b.box(34, 10, 46, 14, 64, 72, 0x9a2420, Gloss);
         break;
     case Barrier:
         b.box(0, 0, 30, 30, 0, 100, yellow, Enamel);
@@ -526,7 +526,7 @@ bool cityModel(Builder &b, int kind) {
         for (int i = 0; i < 4; ++i)
             for (int k = 0; k < 2; ++k) {
                 const float x = 4 + i * 49, z = 8 + k * 48, fall = (106 - 38) / (D - 8);
-                b.slope(x, z, x + 45, z + 44, 60, 107 - (z - 4) * fall, 107 - (z + 40) * fall, 0x1e2a44, Glaze);
+                b.slope(x, z, x + 45, z + 44, 60, 107 - (z - 4) * fall, 107 - (z + 40) * fall, 0x1e2a44, Gloss);
             }
         break;
     case Pool:

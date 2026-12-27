@@ -86,10 +86,10 @@ struct FloorPhoto {
     float metres;
 };
 constexpr FloorPhoto floorPhotos[] = {
-    {"floor_grass.png", 2},      {"floor_oak.png", 1.5f},       {"floor_tile.png", 1},     {"floor_slate.png", 1.2f},
-    {"floor_runner.png", 1},     {"floor_rug.png", 1},       {"floor_stone.png", 1.5f}, {"floor_concrete.png", 2},
-    {"floor_mat.png", .5f},      {"floor_walnut.png", 2}, {"floor_walnut.png", 1.2f}, {"floor_rustic.png", 1.4f},
-    {"floor_white_tile.png", 1}, {"floor_dark_tile.png", 1.2f}, {"floor_carpet.png", 1.5f}, {"floor_gravel.png", 1.5f},
+    {"floor_grass.png", 2},      {"floor_oak.png", 3},       {"floor_tile.png", 2},     {"floor_slate.png", 2.4f},
+    {"floor_runner.png", 1},     {"floor_rug.png", 1},       {"floor_stone.png", 2.4f}, {"floor_concrete.png", 3},
+    {"floor_mat.png", .5f},      {"floor_parquet.png", 2}, {"floor_walnut.png", 3}, {"floor_rustic.png", 3},
+    {"floor_white_tile.png", 2.4f}, {"floor_dark_tile.png", 2.4f}, {"floor_carpet.png", 1.5f}, {"floor_gravel.png", 1.5f},
     {nullptr, 0},
     // The floors of buildings are drawn (cityFloor) over the grain of these.
     {"floor_gravel.png", 1}, {"floor_concrete.png", 3}, {"floor_carpet.png", 1}, {"floor_concrete.png", 2},
@@ -127,13 +127,8 @@ const Swatch *swatch(int type, int step) {
             s.pixels.assign(data, data + image.width * image.height);
             UnloadImage(image);
             double sum = 0;
-            for (Color &c : s.pixels) {
-                if (type == Parquet)
-                    c = ColorLerp(c, {85, 60, 40, 255}, .32f);
-                if (type == Slate)
-                    c = ColorLerp(c, {248, 247, 243, 255}, .63f * std::clamp((c.r - 55) / 90.f, 0.f, 1.f));
+            for (const Color &c : s.pixels)
                 sum += c.r * .3 + c.g * .59 + c.b * .11;
-            }
             s.mean = std::max(1.f, float(sum / s.pixels.size()));
         }
     }

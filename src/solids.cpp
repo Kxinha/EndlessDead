@@ -74,6 +74,7 @@ void Solids::draw(const Vision &vision, float opacity) {
             const Part &part = parts[i];
             own.bare = part.bare;
             own.joints = pass.joints + part.joints.first, own.jointCount = part.joints.count;
+            own.skirts = pass.skirts + part.joints.skirtFirst, own.skirtCount = part.joints.skirtCount;
             drawFixture(part.piece, part.height, part.glass, own);
         }
     });

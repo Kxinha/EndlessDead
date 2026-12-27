@@ -3,7 +3,7 @@
 // The parts of a tall building that belong to its structure. Fractions of the piece and metres, as the walls.
 namespace shapes3d {
 namespace {
-constexpr Face concrete{0x9a9c98, Cement}, tread{0xb2b2ac, Cement}, edge{0xd8b43a, Plain}, shaft{0x6c6c68, Cement},
+constexpr Face concrete{0xa3a49f, Cement}, tread{0xb2b2ac, Cement}, edge{0xd8b43a, Plain}, shaft{0x6c6c68, Cement},
     bar{0x3e4246, Metal}, hand{0x8a6a48, Grain}, brushed{0xb0b4b6, Brushed}, darkMetal{0x44494e, Brushed}, glassy{0xa8c8d8, Gloss};
 constexpr float half = flightRise / 2, slab = .16f;
 

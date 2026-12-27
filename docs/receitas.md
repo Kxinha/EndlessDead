@@ -20,6 +20,10 @@
 
 **Catálogo de móveis.** A ala junto à porta do Showroom reúne `wardrobe4`, `wardrobe6`, `shelves`, `sofa2`, `sofa4`, `oval_coffee`, `square_side`, `fridge2`, `stove6` e `dishwasher`. Os conjuntos `sink_upper`, `counter_upper` e `basin_upper` incluem a base e o aéreo em uma peça alta. Coloque-os junto a paredes sem janelas. A geração de casas usa todas essas peças. A cor das cortinas vem de `curtainColor(world.style)` para todas as janelas. Em `src/decor.cpp`, `parquet` usa a foto de `walnut` em outra escala e tom, e `slate` clareia só os tons claros no carregamento.
 
+**Rodapé.** Cada cômodo pintado decide o seu em `footOf` (`src/joints.cpp`), e uma parede longa troca de rodapé ao passar de um cômodo para outro. Azulejo, concreto e tijolo aparente não têm rodapé, nem as paredes sobre piso de concreto, epóxi ou chapa (escadarias, garagens, depósitos). Madeira acompanha piso de madeira e carpete de casa. O resto (cozinha com parede pintada, escritório, corredor de prédio) usa PVC branco e liso.
+
+**Paredes de concreto, pedra, metal e vidro.** As juntas das placas, os furos da fôrma do concreto e os blocos da obra (`Block`) são desenhados em `src/shaders/solid.glsl`, só nas paredes. O canal do azulejo em `detail_b.png` guarda o esmalte até o cinza médio e o rejunte acima dele. Use `Gloss`, não `Glaze`, para vidro.
+
 **Carpete.** `fitted_carpet` usa o ruído do piso numérico 132 com uma das 15 cores de `carpetColor` por casa. O Showroom usa sempre a primeira. Mantenha o piso fotográfico `carpet` separado. A sala e o corredor compartilham o sorteio do piso, e cada quarto tem seu próprio sorteio.
 
 **Eletrodomésticos e lixeiras.** Mantenha o grupo de `applianceFinish` em `src/build.h` compartilhado entre a escolha de estilo em `scene.cpp` e a renderização em `props.cpp`. Os cinco tons vêm de `applianceColors` em `paints.h`. Os dois formatos de lixeira têm a mesma área e capacidade. O acabamento `Enamel` suaviza o metal desse grupo no shader sem mudar o metal dos demais móveis. A lavadora `washer` guarda 55 litros e usa a tabela de itens da lavanderia.

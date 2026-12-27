@@ -24,10 +24,13 @@
 | Mapas, pisos, móveis e ponto inicial | `assets/debug.txt`, `assets/house.txt`, `assets/showroom.txt` e `assets/showroom_buildings.txt`, lidos por `src/scene.cpp` |
 | Lista de mapas do menu e geração em segundo plano, com barra de progresso | `src/maps.h`, `src/maps.cpp`, desenho em `src/menu.cpp` |
 | Trabalho dividido entre os núcleos do processador (leia as regras no topo) | `src/jobs.h`, `src/jobs.cpp` |
-| Forma 3D de paredes, portas, janelas, escada e móveis | `src/props.cpp` |
-| Forma 3D das peças de prédio: escritório, garagem, máquinas, obra, cobertura | `src/props_city.cpp` |
+| Forma 3D de paredes, portas, janelas e escada, e quem chama as formas dos móveis | `src/props.cpp` |
+| Forma 3D dos móveis de casa: mesas, sofás, camas, armários, estantes, cerca-viva | `src/props_home.cpp` |
+| Forma 3D de cozinha, banheiro e lavanderia: balcões, fogões, geladeiras, pias, lixeiras | `src/props_kitchen.cpp` |
+| Forma 3D de escritório, recepção, academia e lazer dos prédios | `src/props_office.cpp` |
+| Forma 3D de garagem, máquinas, obra, rua e cobertura dos prédios | `src/props_city.cpp` |
 | Forma 3D da estrutura dos prédios: escada de incêndio, elevador, rampa, parede de vidro | `src/props_shell.cpp` |
-| Ferramentas comuns aos três arquivos de formas (blocos, rampas, materiais) | `src/builder.h` |
+| Ferramentas comuns aos arquivos de formas (blocos, rampas, materiais) | `src/builder.h` |
 | Desenho de tudo o que é sólido: guarda as faces prontas e refaz só o que mudou | `src/solids.h`, `src/solids.cpp` |
 | Imagens prontas de cada andar: piso, tinta das paredes e luz do dia | `src/bake.h`, `src/bake.cpp` |
 | Pisos por andar, lado de fora das paredes, luzes e aviso de interação | `src/furniture.cpp` e `src/decor.cpp` |

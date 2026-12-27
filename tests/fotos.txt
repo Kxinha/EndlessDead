@@ -274,3 +274,5 @@ moveis-parede --scene showroom --pos -10,14.2 --aim 180 --reveal --zoom 95 --siz
 moveis-parede2 --scene showroom --pos 0,14.2 --aim 180 --reveal --zoom 95 --size 1600x700
 moveis-chao --scene showroom --pos 8,-15.5 --aim 180 --reveal --zoom 80 --size 1600x900
 moveis-quintal --scene showroom --pos 5,7 --aim 180 --reveal --zoom 90 --size 1300x700
+moveis-casa --scene showroom --pos -8,-8 --aim 180 --reveal --zoom 80 --size 1600x900
+moveis-escritorio --scene showroom_buildings --pos -12,-12 --aim 180 --reveal --zoom 80 --size 1600x900

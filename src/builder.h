@@ -320,7 +320,7 @@ struct Builder {
             return;
         }
         bool clipped = high > cut;
-        Ground ring[8];
+        Ground ring[16];
         for (int i = 0; i < n; i++) {
             ring[i] = toGround(o, cm[i].x / W, cm[i].z / D);
             lo[i] = std::min(lo[i], cut) * .01f;
@@ -346,19 +346,19 @@ struct Builder {
         float lo[4] = {y0, y0, y0, y0}, hi[4] = {yBack, yBack, yFront, yFront};
         shape(r, 4, lo, hi, color, m);
     }
-    // Octagon inside the rectangle: pots, lamps, bowls, stools.
+    // Circle or oval inside the rectangle, of sixteen sides.
     void round(float x0, float z0, float x1, float z1, float y0, float y1, unsigned color, Finish m = Plain,
                unsigned topColor = 0, Finish topMaterial = Plain) {
         float cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, rx = (x1 - x0) / 2, rz = (z1 - z0) / 2;
-        Ground r[8];
-        float lo[8], hi[8];
-        for (int i = 0; i < 8; i++) {
-            float a = (i + .5f) * PI / 4;
+        Ground r[16];
+        float lo[16], hi[16];
+        for (int i = 0; i < 16; i++) {
+            float a = (i + .5f) * PI / 8;
             r[i] = {cx + rx * cosf(a), cz + rz * sinf(a)};
             lo[i] = y0;
             hi[i] = y1;
         }
-        shape(r, 8, lo, hi, color, m, topColor, topMaterial);
+        shape(r, 16, lo, hi, color, m, topColor, topMaterial);
     }
     void legs(float x0, float z0, float x1, float z1, float size, float y0, float y1, unsigned color,
               Finish m = Grain) {
@@ -404,21 +404,6 @@ struct Builder {
         }
     }
 };
-
-// A disc standing up, facing the front (z) or the side (x): wheels, fans, dials.
-inline void disc(Builder &b, float c, float y, float r, float from, float to, unsigned color, Finish m, bool side) {
-    constexpr float edge[] = {-1, -.924f, -.707f, -.383f, 0, .383f, .707f, .924f, 1};
-    for (int i = 0; i < 8; ++i) {
-        float a = c + r * edge[i], e = c + r * edge[i + 1];
-        float h = r * edge[8 - abs(4 - i)], k = r * edge[8 - abs(3 - i)];
-        Ground ring[] = {{a, from}, {e, from}, {e, to}, {a, to}};
-        float lo[] = {y - h, y - k, y - k, y - h}, hi[] = {y + h, y + k, y + k, y + h};
-        if (side)
-            for (Ground &g : ring)
-                std::swap(g.x, g.z);
-        b.shape(ring, 4, lo, hi, color, m);
-    }
-}
 
 // What hangs on the walls and fills the corners of a room, src/props_decor.cpp. False when the kind is not there.
 bool decorModel(Builder &b, int kind);

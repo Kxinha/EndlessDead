@@ -56,11 +56,18 @@ struct Solids {
     std::vector<Kept> kept; // By object id.
     std::vector<int> stale;
     std::vector<size_t> at;
-    Faces all;
     // The card may still be reading what the last frame sent: a few buffers take turns.
     static constexpr int turns = 3, most = 65536; // most: corners per draw with 16-bit indices.
-    unsigned buffers[turns]{}, arrays[turns]{}, indices = 0;
-    size_t sizes[turns]{};
-    int turn = 0;
+    struct Sent {
+        Faces all;
+        unsigned buffers[turns]{}, arrays[turns]{};
+        size_t sizes[turns]{};
+        int turn = 0;
+        bool fresh = false; // Not on the card yet.
+    };
+    Sent whole, loosely;   // The kept pieces, and what is made every frame.
+    Sent *last = &whole;   // Of the last draw.
+    std::vector<ObjectId> order; // Of the pieces in whole: with the same ones and nothing made again, it is still right.
+    unsigned indices = 0;
     void send(const Vision &vision, float opacity);
 };

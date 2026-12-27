@@ -1,4 +1,4 @@
-#include "builder.h"
+#include "forms.h"
 
 // Offices, lobbies, garages, technical rooms, building sites and roofs. Real measures in centimetres, as in
 // props.cpp: x across, z from the back to the front, y up.
@@ -18,7 +18,7 @@ const Set sets[] = {
     {MeetingTable, {{0x8a5c3a, 0x2e3032}, {0xd8d4cc, 0x8a8f8c}, {0x3a302a, 0x8a8f8c}}, 3},
     {FileCabinet, {{0x8c908e, steel}, {0x5a6266, steel}, {0xb8b4a8, steel}, {0x4a5a6c, steel}}, 4},
     {Vending, {{0xa83a32, 0xe8e4dc}, {0x2e4a7a, 0xe8e4dc}, {0x2e6a4a, 0xe8e4dc}, {0x2e3032, 0xe0902a}}, 4},
-    {Reception, {{0x6b4a33, 0xd8d6d0}, {0xe4e2dc, 0x6b4a33}, {0x3a3c40, 0xb8964a}, {0x8a7a62, 0x3a3c40}}, 4},
+    {Reception, {{0x6b4a33, 0xd8d6d0}, {0xb8a586, 0x4a3a30}, {0x3a3c40, 0xb4aa96}, {0x8a7a62, 0x3a3c40}}, 4},
     {Seats, {{0x3e4c62, 0x8a8f8c}, {0x5a5e60, 0x2e3032}, {0x6e2e34, 0x8a8f8c}, {0x2e6468, 0x8a8f8c}}, 4},
     {Divider, {{0x7a8894, 0xb4b8ba}, {0x6a7a62, 0xb4b8ba}, {0x8a7a6a, 0xb4b8ba}}, 3},
     {Teller, {{0xb0a48c, 0xd8d6d0}, {0x8a8f8c, 0xe4e2dc}}, 2},
@@ -40,6 +40,21 @@ const Set sets[] = {
     {PortableToilet, {{0x2e6a8a, white}, {0x3a7a5a, white}, {0xb85a2a, white}}, 3},
     {AirUnit, {{0xc8ccca}, {0xb0aa9a}}, 2},
 };
+// A wheel or a dial across the depth c and the height y, along x (side) or along z.
+void disc(Builder &b, float c, float y, float r, float from, float to, unsigned color, Finish m, bool side) {
+    const int n = r > 15 ? 20 : 14;
+    side ? tube(b, {from, y, c}, {to, y, c}, r, r, n, color, m) : dial(b, c, y, r, from, to, color, m, n);
+}
+// The wheel of a bicycle: a tyre and a few spokes.
+void hoop(Builder &b, float x, float c, float y, float r) {
+    for (int i = 0; i < 16; ++i) {
+        const float a = i * PI / 8, e = a + PI / 8;
+        tube(b, {x, y + sinf(a) * r, c + cosf(a) * r}, {x, y + sinf(e) * r, c + cosf(e) * r}, 1.5f, 1.5f, 4, black, Iron);
+        if (i % 2)
+            tube(b, {x, y, c}, {x, y + sinf(a) * r, c + cosf(a) * r}, .3f, .3f, 4, 0x9a9ea0, Brushed);
+    }
+    tube(b, {x - 3, y, c}, {x + 3, y, c}, 2, 2, 8, 0x9a9ea0, Brushed);
+}
 const Set *setOf(int kind) {
     for (const Set &s : sets)
         if (s.kind == kind)
@@ -137,322 +152,9 @@ Variant cityColors(int kind, int style) {
 bool cityModel(Builder &b, int kind) {
     const float W = b.W, D = b.D;
     const unsigned seed = b.seed;
+    if (officeModel(b, kind))
+        return true;
     switch (kind) {
-    // ---- Offices ----
-    case Workstation: // Its user sits in front: the screen turns to them, with a low screen behind it.
-        b.box(0, 0, W, 4, 0, 118, Second, Cloth);
-        b.box(0, 0, W, 4, 118, 120, steel, Metal);
-        b.box(0, 4, W, D, 71, 74, Main, Enamel);
-        b.box(2, 6, 6, D - 4, 0, 71, 0x8a8f8c, Metal);
-        b.box(W - 44, 8, W - 3, D - 6, 3, 66, 0xb8bcba, Metal);
-        b.fronts(W - 44, W - 3, D - 5, 4, 65, 1, 3, 0xc8ccca, true, Metal);
-        monitor(b, W * .4f, 16, 74);
-        b.box(W * .4f - 22, 42, W * .4f + 22, 56, 74, 75.5f, black, Plain);
-        b.box(W * .4f + 27, 45, W * .4f + 33, 55, 74, 76.5f, black, Plain);
-        if (seed % 3)
-            papers(b, W - 34, 28, 74, 1);
-        if (seed % 4 == 1)
-            b.round(8, 40, 16, 48, 74, 84, seed % 8 > 3 ? 0xa84a2a : white, Glaze);
-        if (seed % 5 == 2)
-            b.box(6, 10, 22, 13, 74, 92, 0x3a2e26, Grain), b.box(7.5f, 13, 20.5f, 13.4f, 76, 90, 0xb8c0a8);
-        if (seed % 3 == 0)
-            b.box(W - 30, 4, W - 14, 5, 88, 104, 0xe8d870), b.box(W - 52, 4, W - 36, 5, 92, 108, 0xd8a0a0);
-        break;
-    case OfficeChair: // Faces the front: the back is behind.
-        for (int i = 0; i < 5; ++i) {
-            const float a = i * 1.2566f + .3f, x = cosf(a), z = sinf(a);
-            Ground r[] = {{30 - z * 3, 30 + x * 3}, {30 + z * 3, 30 - x * 3}, {30 + x * 27 + z * 2, 30 + z * 27 - x * 2}, {30 + x * 27 - z * 2, 30 + z * 27 + x * 2}};
-            float lo[] = {5, 5, 4, 4}, hi[] = {11, 11, 7, 7};
-            b.shape(r, 4, lo, hi, Main, Metal);
-            b.round(28 + x * 26, 28 + z * 26, 32 + x * 26, 32 + z * 26, 0, 5, black);
-        }
-        b.round(27, 27, 33, 33, 8, 42, steel, Metal);
-        b.box(7, 9, 53, 55, 42, 50, Second, Cloth);
-        b.slope(9, 11, 51, 53, 50, 52, 51, shade(b.resolve(Second), 1.12f), Cloth);
-        b.box(28, 4, 32, 9, 44, 66, Main, Metal);
-        b.box(8, 4, 52, 10, 58, 100, Second, Cloth);
-        for (float x : {3.f, 53.f})
-            b.box(x, 18, x + 4, 42, 64, 67, Main, Metal), b.box(x, 28, x + 4, 32, 46, 64, Main, Metal);
-        break;
-    case MeetingTable: {
-        b.box(0, 0, W, D, 71, 75, Main, Grain);
-        for (float x : {W * .2f, W * .8f}) {
-            b.box(x - 18, D * .3f, x + 18, D * .7f, 0, 4, Second, Metal);
-            b.box(x - 6, D / 2 - 12, x + 6, D / 2 + 12, 4, 71, Second, Metal);
-        }
-        b.box(W / 2 - 14, D / 2 - 8, W / 2 + 14, D / 2 + 8, 75, 76.5f, black, Metal);
-        b.round(W / 2 - 40, D / 2 - 6, W / 2 - 28, D / 2 + 6, 75, 80, black, Metal);
-        const int places = std::max(1, int(b.realW / 80));
-        for (int i = 0; i < places; ++i) {
-            const float x = (i + .5f) * W / places;
-            if (hash(seed + i) % 2)
-                papers(b, x - 10, D - 36, 75, i);
-            if (hash(seed + i + 9) % 3 == 0)
-                b.round(x + 14, 14, x + 21, 21, 75, 88, 0xa8c8d8, Glaze);
-        }
-        break;
-    }
-    case Whiteboard:
-        b.box(0, 0, W, 3, 90, 200, 0xb4b8ba, Metal);
-        b.box(3, 3, W - 3, 3.6f, 93, 197, 0xf6f6f4, Porcelain);
-        for (int i = 0; i < 7; ++i) { // Something was being planned.
-            const unsigned h = hash(seed + i);
-            const float x = 12 + h % 90, y = 180 - i * 11, w = 20 + (h >> 8) % 60;
-            b.box(x * W / 180, 3.6f, std::min(W - 8, x * W / 180 + w), 3.9f, y, y + 2, i % 3 == 0 ? red : i % 3 == 1 ? 0x2e4a7a : black);
-        }
-        b.box(W * .3f, 3, W * .7f, 9, 87, 89, 0xb4b8ba, Metal);
-        break;
-    case Copier:
-        b.box(2, 2, W - 2, D - 4, 4, 88, 0xd8dadc, Enamel);
-        b.box(4, 4, W - 4, D - 6, 0, 4, dark);
-        for (float y : {8.f, 28.f, 48.f})
-            b.box(4, D - 4, W - 4, D - 2.5f, y, y + 18, 0xc4c8ca, Enamel), b.box(W / 2 - 10, D - 2.5f, W / 2 + 10, D - 1.5f, y + 12, y + 14, dark);
-        b.box(6, D - 4, W - 6, D - 3, 70, 84, 0x3a3c40);
-        b.box(0, 0, W, D - 8, 88, 98, 0x4a4c50, Enamel);
-        b.box(2, 2, W - 14, D - 12, 98, 108, 0xd8dadc, Enamel);
-        b.slope(W - 24, D - 18, W - 2, D - 2, 88, 104, 96, black, Metal);
-        b.box(W - 21, D - 14, W - 9, D - 6, 98, 101, 0x3a6a8a, Glaze);
-        b.box(10, D - 24, 32, D - 10, 98, 98.8f, white);
-        break;
-    case FileCabinet:
-        b.box(0, 0, W, D - 2, 2, 130, Main, Metal);
-        b.box(2, 2, W - 2, D - 5, 0, 2, dark);
-        b.fronts(0, W, D, 4, 128, 1, 4, Main, true, Metal);
-        for (float y : {30.f, 61.f, 92.f, 123.f})
-            b.box(W / 2 - 7, D, W / 2 + 7, D + .6f, y - 14, y - 9, white);
-        if (seed % 2)
-            b.box(6, 8, 42, 38, 130, 130 + 12 + seed % 12, cardboard, Cloth);
-        else
-            papers(b, 12, 12, 130, 3);
-        break;
-    case WaterCooler:
-        b.box(4, 4, W - 4, D - 4, 0, 96, 0xe8eaea, Enamel);
-        b.box(8, D - 4, W - 8, D - 3, 58, 88, 0x5a5e62);
-        b.box(12, D - 3, 17, D + 2, 76, 81, 0x2e6aaa, Metal);
-        b.box(23, D - 3, 28, D + 2, 76, 81, red, Metal);
-        b.box(8, D - 6, W - 8, D + 4, 56, 59, 0xb4b8ba, Metal);
-        b.round(6, 6, W - 6, D - 6, 96, 102, 0x7aa8c0, Glaze);
-        b.round(5, 5, W - 5, D - 5, 102, 128, 0x9ac4d8, Glaze);
-        b.round(8, 8, W - 8, D - 8, 128, 130, 0x7aa8c0, Glaze);
-        break;
-    case Vending:
-        b.box(0, 0, W, D - 3, 6, 188, Main, Enamel);
-        b.box(3, 3, W - 3, D - 6, 0, 6, dark);
-        b.box(0, 0, W, D - 2, 188, 190, shade(b.resolve(Main), .8f), Enamel);
-        b.box(5, D - 3, 70, D - 2, 40, 180, screen, Glaze);
-        for (int r = 0; r < 5; ++r) { // Rows of drinks and snacks behind the glass.
-            const float y = 48 + r * 26;
-            b.box(7, D - 2, 68, D - 1.4f, y - 3, y - 1, steel, Metal);
-            for (int k = 0; k < 7; ++k) {
-                static constexpr unsigned tones[] = {0xc83a32, 0x2e6aaa, 0xe8b030, 0x3a8a4a, 0xe8e4dc, 0xe0702a};
-                const unsigned h = hash(seed + r * 7 + k / 2);
-                if (hash(seed + r * 31 + k) % 5)
-                    b.box(9 + k * 8.4f, D - 2, 15 + k * 8.4f, D - 1.2f, y, y + 13 + h % 4, tones[h % 6], Cloth);
-            }
-        }
-        b.box(73, D - 3, W - 4, D - 2, 95, 175, Second, Enamel);
-        b.box(77, D - 2, 92, D - 1.5f, 140, 152, 0x3a8a6a, Glaze);
-        for (float y : {112.f, 120.f, 128.f})
-            b.box(78, D - 2, 91, D - 1.3f, y, y + 5, 0x3a3c40);
-        b.box(14, D - 3, 62, D - 2, 14, 32, black);
-        break;
-    case Reception: // Visitors come to the back of the piece (z = 0): the clerk sits in front, at +z.
-        b.box(0, 0, W, 12, 0, 106, Main, Grain);
-        b.box(-3, -4, W + 3, 24, 106, 110, Second, Stone);
-        for (float x : {0.f, W - 12})
-            b.box(x, 0, x + 12, D, 0, 106, Main, Grain), b.box(x - 2, 0, x + 14, D, 106, 110, Second, Stone);
-        b.box(12, 12, W - 12, D, 70, 74, Main, Grain);
-        monitor(b, W * .32f, 30, 74);
-        monitor(b, W * .68f, 30, 74, 48);
-        b.box(W * .32f - 20, 56, W * .32f + 20, 68, 74, 75.4f, black);
-        b.box(W * .5f - 8, 50, W * .5f + 8, 68, 74, 79, black, Metal); // Telephone.
-        papers(b, W * .8f, 44, 74, 2);
-        b.box(W * .5f - 30, 4, W * .5f + 10, 6, 110, 122, brass, Metal);
-        b.round(W - 34, 4, W - 20, 18, 110, 128, 0xc8b89a, Glaze);
-        b.round(W - 38, 0, W - 16, 22, 126, 146, 0x5a8a4a, Cloth);
-        break;
-    case Turnstile:
-        b.box(4, 0, W - 4, D, 0, 92, 0xb4b8ba, Metal);
-        b.box(2, -2, W - 2, D + 2, 92, 97, 0x3a3c40, Glaze);
-        b.box(8, D - 18, W - 8, D - 8, 97, 98, green, Indicator);
-        for (float y : {50.f, 80.f})
-            b.box(W - 4, D / 2 - 2, W + 26, D / 2 + 2, y, y + 4, steel, Metal);
-        b.box(W - 5, D / 2 - 7, W + 2, D / 2 + 7, 46, 88, 0x5a5e62, Metal);
-        break;
-    case Seats: {
-        const int count = std::max(1, int(b.realW / 50));
-        b.box(4, 24, W - 4, 30, 34, 40, Second, Metal);
-        for (float x : {10.f, W - 16})
-            b.box(x, 8, x + 6, D - 8, 0, 4, Second, Metal), b.box(x, 24, x + 6, 30, 4, 34, Second, Metal);
-        for (int i = 0; i < count; ++i) {
-            const float x = i * W / count, w = W / count;
-            b.slope(x + 3, 12, x + w - 3, D - 4, 40, 42, 45, Main, Cloth);
-            b.slope(x + 4, 4, x + w - 4, 12, 44, 85, 82, Main, Cloth);
-        }
-        break;
-    }
-    case ServerRack:
-        b.box(0, 0, W, D - 3, 0, 206, 0x1e2022, Metal);
-        b.box(0, 0, W, D - 2, 206, 210, 0x2a2c30, Metal);
-        for (int r = 0; r < 15; ++r) {
-            const float y = 8 + r * 13;
-            const unsigned h = hash(seed + r);
-            b.box(4, D - 3, W - 4, D - 1.5f, y, y + 11, h % 5 ? 0x34373c : 0x24262a, Metal);
-            if (h % 5)
-                for (int k = 0; k < 3; ++k)
-                    b.box(8 + k * 5, D - 1.5f, 10.5f + k * 5, D - 1, y + 4, y + 6.5f, (h >> k) % 3 ? 0x5ad07a : 0xf0a030, Indicator);
-        }
-        break;
-    case Divider:
-        b.box(0, 2, W, D - 2, 4, 127, Main, Cloth);
-        b.box(0, 1, W, D - 1, 127, 130, Second, Metal);
-        for (float x : {0.f, W - 5})
-            b.box(x, 0, x + 5, D, 0, 130, Second, Metal);
-        break;
-    case Lectern:
-        b.box(6, 8, W - 6, D - 6, 0, 6, Main, Grain);
-        b.box(12, 14, W - 12, D - 10, 6, 96, Main, Grain);
-        b.slope(0, 0, W, D, 94, 102, 115, Main, Grain);
-        papers(b, 18, 12, 110, 4);
-        b.round(8, 6, 10, 8, 104, 134, black, Metal);
-        b.round(6, 4, 12, 10, 134, 140, black, Metal);
-        break;
-    case Teller: { // The public at the back (z = 0) and the clerk at the front.
-        b.box(0, 8, W, 20, 0, 104, Main, Grain);
-        b.box(-1, 0, W + 1, 40, 104, 108, Second, Stone);
-        b.box(0, 40, W, D, 70, 74, Main, Grain);
-        for (float x : {0.f, W - 6})
-            b.box(x, 8, x + 6, D, 0, 108, Main, Grain), b.box(x, 18, x + 4, 22, 108, 190, steel, Metal);
-        b.box(0, 18, W, 22, 186, 190, steel, Metal);
-        b.box(0, 18, W, 22, 158, 172, 0x2e4a6a, Enamel); // Number of the window.
-        b.box(W / 2 - 8, 17.5f, W / 2 + 8, 22.5f, 160, 170, white);
-        monitor(b, W * .3f, 48, 74, 48);
-        b.box(W * .3f - 20, 66, W * .3f + 20, 78, 74, 75.4f, black);
-        papers(b, W * .68f, 46, 74, 5);
-        break;
-    }
-    case Detector: // The gate to walk through, across the way.
-        for (float x : {0.f, W - 9})
-            b.box(x, 0, x + 9, D, 0, 206, 0xd0d4d6, Enamel), b.box(x + 2, D, x + 7, D + .6f, 70, 190, 0x3a3c40);
-        b.box(0, 4, W, D - 4, 206, 220, 0xb8bcbe, Enamel);
-        b.box(W / 2 - 12, D - 4, W / 2 + 12, D - 3.4f, 209, 217, green, Indicator);
-        break;
-    case Flag:
-        b.round(4, 4, 36, 36, 0, 5, brass, Metal);
-        b.round(18, 18, 22, 22, 5, 236, brass, Metal);
-        b.round(17, 17, 23, 23, 234, 240, brass, Metal);
-        b.box(20, 14, 34, 26, 110, 226, Main, Cloth);
-        b.box(24, 12, 30, 28, 96, 200, shade(b.resolve(Main), .85f), Cloth);
-        b.box(26, 26, 33, 28.5f, 150, 190, Second, Cloth);
-        break;
-    case Archive: {
-        b.legs(0, 0, W, D, 4, 0, 220, Main, Metal);
-        for (int r = 0; r < 6; ++r) {
-            const float y = 6 + r * 36;
-            b.box(0, 0, W, D, y, y + 2.5f, Main, Metal);
-            if (r == 5)
-                break;
-            for (float x = 4; x < W - 12;) { // Boxes and binders.
-                const unsigned h = hash(seed * 5 + r * 17 + unsigned(x));
-                if (h % 6 == 0) {
-                    x += 14;
-                    continue;
-                }
-                const bool box = h % 3 == 0;
-                const float w = box ? 26 : 8;
-                static constexpr unsigned binders[] = {0x2e3a4a, 0x7a2e2a, 0x3a5a3a, 0xc8c0b0, 0x4a4a4e};
-                b.box(x, 4, std::min(x + w - 1, W - 5), D - 3, y + 2.5f, y + 2.5f + (box ? 25 : 30), box ? cardboard : binders[(h >> 5) % 5], Cloth);
-                if (box)
-                    b.box(x + 6, D - 3, x + 18, D - 2.5f, y + 12, y + 20, white);
-                x += w + .5f;
-            }
-        }
-        break;
-    }
-    case Dais:
-        b.box(0, 0, W, D - 40, 0, 30, shade(b.resolve(Main), .8f), Grain);
-        b.box(0, 0, W, 12, 0, 116, Main, Grain);
-        b.box(-4, -4, W + 4, 26, 116, 120, Main, Grain);
-        for (float x : {0.f, W - 10})
-            b.box(x, 0, x + 10, D, 0, 116, Main, Grain);
-        b.box(10, 12, W - 10, 56, 92, 96, Main, Grain);
-        for (int i = 0; i < 3; ++i) {
-            const float x = (i + .5f) * W / 3;
-            b.box(x - 32, -1.5f, x + 32, 0, 24, 100, shade(b.resolve(Main), 1.15f), Grain);
-            b.round(x + 14, 16, x + 16, 18, 120, 140, black, Metal);
-            papers(b, x - 16, 20, 96, i);
-        }
-        b.round(W / 2 - 5, 30, W / 2 + 5, 40, 96, 100, 0x5a3a26, Grain);
-        b.box(W / 2 - 3, 32, W / 2 + 14, 35, 100, 104, 0x5a3a26, Grain);
-        break;
-    case StallPanel:
-        b.box(2, 0, W - 2, D, 15, 188, 0x8c948e, Enamel);
-        b.box(1, 0, W - 1, D, 188, 190, steel, Metal);
-        for (float z : {6.f, D - 10})
-            b.box(3, z, W - 3, z + 4, 0, 15, steel, Metal);
-        break;
-    case Urinal:
-        b.box(4, 0, W - 4, 8, 42, 118, white, Porcelain);
-        b.box(4, 8, 9, 30, 48, 96, white, Porcelain);
-        b.box(W - 9, 8, W - 4, 30, 48, 96, white, Porcelain);
-        b.slope(9, 8, W - 9, 32, 42, 78, 58, 0xdfe6ea, Porcelain);
-        b.box(4, 30, W - 4, 34, 42, 62, white, Porcelain);
-        b.round(W / 2 - 2, 2, W / 2 + 2, 6, 118, 130, steel, Metal);
-        break;
-    // ---- Homes in towers ----
-    case Mailboxes:
-        b.box(0, 0, W, D - 2, 30, 166, Main, Metal);
-        b.legs(4, 6, W - 4, D - 6, 4, 0, 30, Second, Metal);
-        b.box(-1, -1, W + 1, D, 166, 170, Second, Metal);
-        for (int r = 0; r < 6; ++r)
-            for (int k = 0; k < 6; ++k) {
-                const float x = 2 + k * (W - 4) / 6, y = 33 + r * 22, w = (W - 4) / 6;
-                const bool ajar = hash(seed + r * 6 + k) % 11 == 0;
-                b.box(x + .6f, D - 2, x + w - .6f, D - (ajar ? 1.6f : 1), y, y + 20.5f, ajar ? 0x2a2c2e : b.resolve(Main), Metal);
-                b.box(x + 4, D - 1, x + w - 4, D - .5f, y + 14, y + 16, black);
-                b.box(x + w - 6, D - 1, x + w - 4, D, y + 7, y + 9, brass, Metal);
-            }
-        break;
-    case Treadmill:
-        b.box(4, 24, W - 4, D, 4, 18, 0x2e3032, Enamel);
-        b.box(14, 34, W - 14, D - 4, 18, 19, 0x141516, Cement);
-        for (float x : {6.f, W - 14}) {
-            b.box(x, 12, x + 8, 24, 4, 128, 0x5a5e62, Metal);
-            b.box(x + 1, 20, x + 7, 74, 88, 93, black);
-        }
-        b.box(4, 8, W - 4, 26, 112, 118, 0x3a3c40, Enamel);
-        b.slope(10, 8, W - 10, 28, 116, 140, 120, 0x3a3c40, Enamel);
-        b.box(26, 26, W - 26, 27.5f, 118, 126, 0x4a9ac0, Indicator);
-        break;
-    case Weights:
-        for (float x : {30.f, 94.f})
-            b.box(x, 26, x + 6, 32, 0, 104, 0x3a3c40, Metal);
-        b.box(44, 34, 86, 156, 40, 48, 0x3a3230, Cloth);
-        for (float z : {46.f, 140.f})
-            b.box(60, z, 70, z + 6, 0, 40, 0x3a3c40, Metal), b.box(40, z, 90, z + 6, 0, 5, 0x3a3c40, Metal);
-        b.box(0, 27, W, 30, 100, 103, steel, Metal);
-        for (float x : {4.f, 116.f})
-            disc(b, 28.5f, 101.5f, 20, x, x + 10, black, Metal, true);
-        break;
-    case PoolTable:
-        b.legs(14, 14, W - 14, D - 14, 16, 0, 60, Second);
-        b.box(6, 6, W - 6, D - 6, 56, 76, Second, Grain);
-        b.box(8, 8, W - 8, D - 8, 76, 79, Main, Cloth);
-        b.box(0, 0, W, 10, 70, 85, Second, Grain);
-        b.box(0, D - 10, W, D, 70, 85, Second, Grain);
-        b.box(0, 10, 10, D - 10, 70, 85, Second, Grain);
-        b.box(W - 10, 10, W, D - 10, 70, 85, Second, Grain);
-        for (float x : {6.f, W / 2 - 5, W - 16})
-            for (float z : {5.f, D - 14})
-                b.round(x, z, x + 10, z + 9, 85, 85.4f, black);
-        for (int i = 0; i < 9; ++i) {
-            static constexpr unsigned balls[] = {0xe0c030, 0x2e4aaa, 0xc83a32, 0x6a3a8a, 0xe0702a, 0x2e7a4a, 0x7a2a2a, black, white};
-            const unsigned h = hash(seed + i * 13);
-            const float x = 24 + h % 206, z = 22 + (h >> 9) % 92;
-            b.round(x, z, x + 6, z + 6, 79, 85, balls[i], Porcelain);
-        }
-        b.box(70, 50, 200, 52, 80, 82, 0xc8a878, Grain);
-        break;
     case BikeRack:
         for (float x : {4.f, W - 8})
             b.box(x, 0, x + 4, D, 0, 4, steel, Metal);
@@ -465,8 +167,7 @@ bool cityModel(Builder &b, int kind) {
                 const float x = 15 + i * 38;
                 const unsigned tone = frames[hash(seed * 3 + i) % 4];
                 for (float z : {4.f, 66.f}) {
-                    disc(b, z, 33, 31, x, x + 3, black, Metal, true);
-                    disc(b, z, 33, 27, x + 1, x + 4, 0x8a8f92, Metal, true);
+                    hoop(b, x + 1.5f, z, 33, 31);
                 }
                 b.box(x, 6, x + 3, 62, 60, 64, tone, Enamel);
                 b.box(x, 24, x + 3, 28, 34, 84, tone, Enamel);
@@ -474,24 +175,6 @@ bool cityModel(Builder &b, int kind) {
                 b.box(x - 5, 18, x + 8, 34, 84, 90, black, Cloth);
                 b.box(x - 18, 58, x + 21, 61, 92, 95, black, Metal);
             }
-        break;
-    case Lounger:
-        b.legs(4, 10, W - 4, D - 6, 5, 0, 28, Second);
-        b.box(2, 60, W - 2, D, 28, 33, Second, Grain);
-        b.box(5, 62, W - 5, D - 2, 33, 40, Main, Cloth);
-        b.slope(5, 2, W - 5, 64, 28, 60, 40, Main, Cloth);
-        b.slope(16, 4, W - 16, 24, 44, 64, 56, white, Cloth);
-        break;
-    case Grill:
-        b.box(4, 6, W - 4, D - 6, 8, 82, 0x2e3032, Metal);
-        b.fronts(6, W - 6, D - 5, 12, 78, 2, 1, 0x3a3c40, false, Metal);
-        b.box(0, 0, W, D, 82, 86, steel, Metal);
-        b.box(22, 4, W - 22, D - 4, 86, 92, 0x2e3032, Metal);
-        b.slope(22, 4, W - 22, D - 8, 92, 110, 98, 0x3a3c40, Metal);
-        b.box(34, D - 8, W - 34, D - 4, 98, 101, steel, Metal);
-        for (float x : {8.f, W - 12})
-            for (float z : {12.f, D - 18})
-                b.round(x - 4, z, x + 6, z + 8, 0, 8, black);
         break;
     // ---- Garages ----
     case Car: {
@@ -526,16 +209,15 @@ bool cityModel(Builder &b, int kind) {
         b.box(W - 8, 11, W - 2, 19, 0, 86, 0x5a5e62, Metal);
         break;
     case Cone:
-        b.box(2, 2, 38, 38, 0, 4, 0x2a2c2e, Cement);
-        b.round(8, 8, 32, 32, 4, 24, orangePaint, Enamel);
-        b.round(11, 11, 29, 29, 24, 42, white, Enamel);
-        b.round(14, 14, 26, 26, 42, 60, orangePaint, Enamel);
-        b.round(17, 17, 23, 23, 60, 70, orangePaint, Enamel);
+        block(b, 2, 2, W - 2, D - 2, 0, 4, 1.2f, 0x2a2c2e, Iron);
+        drum(b, 20, 20, 4, 7, 14, 12, orangePaint, Plain, 0, 20), drum(b, 20, 20, 7, 26, 11.6f, 9, orangePaint, Plain, 0, 20), drum(b, 20, 20, 26, 42, 9, 6.6f, 0xd8d4c8, Plain, 0, 20);
+        drum(b, 20, 20, 42, 66, 6.6f, 3.2f, orangePaint, Plain, 0, 20), drum(b, 20, 20, 66, 70, 3.2f, 2.4f, orangePaint, Plain, 0x3a2a20, 16);
         break;
     case Bollard:
-        b.round(3, 3, 17, 17, 0, 60, yellow, Enamel);
-        b.round(3, 3, 17, 17, 60, 74, black, Enamel);
-        b.round(3, 3, 17, 17, 74, 90, yellow, Enamel);
+        drum(b, 10, 10, 0, 2, 9.6f, 9, 0x4a4c50, Worn, 0, 16);
+        for (int i = 0; i < 4; ++i)
+            drum(b, 10, 10, 2 + i * 21.f, 23 + i * 21.f, 6.8f, 6.8f, i % 2 ? black : 0xc09a34, Worn, 0, 16);
+        drum(b, 10, 10, 86, 90, 6.8f, 2.6f, 0xc09a34, Worn, 0, 16);
         break;
     case Shutter: // Roller door, down.
         for (int i = 0; i < 24; ++i) {
@@ -623,18 +305,20 @@ bool cityModel(Builder &b, int kind) {
         b.round(13, 15, 39, 41, 56, 60, galvanized, Metal);
         disc(b, 26, 74, 11, 38, 41, red, Metal, false);
         break;
-    case Tank:
-        b.round(8, 8, W - 8, D - 8, 0, 12, concrete, Cement);
-        b.round(4, 4, W - 4, D - 4, 12, 222, Main, Enamel);
+    case Tank: {
+        const unsigned c = b.resolve(Main);
+        const float x = W / 2;
+        drum(b, x, x, 0, 12, 94, 94, concrete, Cement, 0, 28), drum(b, x, x, 12, 214, 95, 95, c, Worn, 0, 28);
         for (float y : {60.f, 120.f, 180.f})
-            b.round(2, 2, W - 2, D - 2, y, y + 5, shade(b.resolve(Main), .82f), Metal);
-        b.round(20, 20, W - 20, D - 20, 222, 232, Main, Enamel);
-        b.round(80, 80, 120, 120, 232, 240, shade(b.resolve(Main), .8f), Metal);
-        b.box(150, D - 24, 156, D - 6, 10, 226, steel, Metal);
-        b.box(174, D - 34, 180, D - 16, 10, 226, steel, Metal);
-        for (int i = 0; i < 8; ++i)
-            b.box(152, D - 20, 178, D - 14, 24 + i * 26, 27 + i * 26, steel, Metal);
+            drum(b, x, x, y, y + 4, 96.6f, 96.6f, shade(c, .84f), Worn, 0, 28);
+        drum(b, x, x, 214, 230, 95, 62, shade(c, 1.04f), Worn, 0, 28), drum(b, x, x, 230, 234, 62, 34, shade(c, 1.06f), Worn, 0, 28), drum(b, x, x, 234, 240, 20, 19, shade(c, .8f), Worn, 0, 18);
+        for (float u : {150.f, 176.f}) // Ladder.
+            tube(b, {u, 6, D - 16}, {u, 226, D - 16}, 2, 2, 8, galvanized, Brushed);
+        for (int i = 0; i < 9; ++i)
+            tube(b, {150, 18 + i * 24.f, D - 16}, {176, 18 + i * 24.f, D - 16}, 1.4f, 1.4f, 6, galvanized, Brushed);
+        tube(b, {60, 24, D - 22}, {60, 24, D - 2}, 6, 6, 14, galvanized, Brushed), tube(b, {60, 24, D - 6}, {60, 24, D - 3}, 9, 9, 16, galvanized, Brushed), dial(b, 60, 40, 7, D - 8, D - 6, red, Enamel, 14), tube(b, {60, 24, D - 8}, {60, 40, D - 7}, 1.4f, 1.4f, 6, galvanized, Brushed);
         break;
+    }
     case Pipes: {
         static constexpr unsigned tones[] = {0x3a7a4a, 0xb02a22, 0x3a6a9a, 0xa8acae};
         for (int i = 0; i < 4; ++i) {
@@ -650,22 +334,6 @@ bool cityModel(Builder &b, int kind) {
         disc(b, W / 2, 62, 12, 17, 19, red, Metal, false);
         break;
     }
-    case Extinguisher:
-        b.box(0, 0, 20, 2, 60, 100, red, Enamel);
-        b.round(4, 3, 16, 15, 20, 62, red, Enamel);
-        b.round(7, 6, 13, 12, 62, 68, black, Metal);
-        b.box(6, 6, 18, 12, 68, 71, black, Metal);
-        b.box(5, 15, 15, 15.6f, 34, 50, white);
-        b.box(4, 1.5f, 16, 2.4f, 80, 96, white);
-        break;
-    case FireHose:
-        b.box(0, 0, W, 16, 80, 156, red, Enamel);
-        b.box(4, 16, W - 4, 17, 84, 152, 0xc8d0d2, Glaze);
-        disc(b, W / 2, 118, 26, 17, 18, 0xd8c8a0, Cloth, false);
-        disc(b, W / 2, 118, 9, 18, 19, red, Metal, false);
-        b.box(0, 0, W, 17, 156, 160, shade(red, .8f), Enamel);
-        b.round(W / 2 - 5, 4, W / 2 + 5, 14, 0, 80, red, Enamel);
-        break;
     case AirUnit:
         b.box(4, 4, W - 4, D - 4, 0, 12, 0x5a5e60, Metal);
         b.box(0, 0, W, D, 12, 146, Main, Enamel);
@@ -680,34 +348,6 @@ bool cityModel(Builder &b, int kind) {
             b.box(x - 6, 24, x + 6, D - 24, 156.6f, 158, 0x8a8f92, Metal);
             b.round(x - 8, D / 2 - 8, x + 8, D / 2 + 8, 158, 160, 0x6a6e72, Metal);
         }
-        break;
-    case Lockers: {
-        const int doors = std::max(1, int(b.realW / 40));
-        b.box(0, 0, W, D - 2, 8, 188, Main, Metal);
-        b.box(2, 2, W - 2, D - 5, 0, 8, dark);
-        b.box(0, 0, W, D - 1, 188, 190, shade(b.resolve(Main), .8f), Metal);
-        for (int i = 0; i < doors; ++i) {
-            const float x = i * W / doors, w = W / doors;
-            b.box(x + .8f, D - 2, x + w - .8f, D - .5f, 10, 186, shade(b.resolve(Main), 1.08f), Enamel);
-            for (float y : {160.f, 166.f, 172.f, 24.f, 30.f})
-                b.box(x + 9, D - .5f, x + w - 9, D, y, y + 2.5f, dark);
-            b.box(x + w - 9, D - .5f, x + w - 6, D + 1.5f, 92, 104, steel, Metal);
-        }
-        break;
-    }
-    case CleaningCart:
-        for (float x : {4.f, W - 12})
-            for (float z : {4.f, D - 12})
-                b.round(x, z, x + 8, z + 8, 0, 10, black);
-        b.box(2, 2, W - 2, D - 2, 10, 16, 0x5a5e62, Enamel);
-        b.box(4, 4, W - 4, 44, 16, 52, yellow, Enamel);
-        b.box(8, 8, W - 8, 40, 52, 53, 0x7aa8c0, Glaze);
-        b.legs(4, 48, W - 4, D - 4, 4, 16, 96, 0x8a8f92, Metal);
-        b.box(6, 50, W - 6, D - 6, 40, 94, 0x3a4a6a, Cloth);
-        b.box(4, 48, W - 4, D - 4, 94, 98, yellow, Enamel);
-        b.round(26, 20, 30, 24, 30, 134, 0xc8a878, Grain);
-        b.round(18, 12, 38, 32, 54, 62, 0xd8d8d0, Cloth);
-        b.round(12, 60, 20, 68, 98, 116, 0x3a8aaa, Glaze);
         break;
     // ---- Building sites ----
     case Scaffold:
@@ -764,23 +404,33 @@ bool cityModel(Builder &b, int kind) {
         b.box(26, 96, 72, 124, 24, 52, 0x5a5e62, Enamel);
         break;
     }
-    case Barrow:
-        disc(b, 124, 17, 17, 31, 39, rubber, Cement, true);
-        for (float x : {14.f, 52.f}) {
-            b.box(x, 0, x + 4, 118, 32, 36, 0x8a8f92, Metal);
-            b.box(x, 34, x + 4, 40, 0, 32, 0x8a8f92, Metal);
+    case Barrow: {
+        const unsigned c = b.resolve(Main);
+        tube(b, {31, 17, 124}, {39, 17, 124}, 17, 17, 18, rubber, Iron), tube(b, {30, 17, 124}, {40, 17, 124}, 9, 9, 14, galvanized, Worn);
+        for (float x : {15.f, 55.f}) {
+            tube(b, {x, 52, 0}, {x, 34, 54}, 1.9f, 1.9f, 8, galvanized, Worn), tube(b, {x, 34, 54}, {x < 35 ? 29.f : 41.f, 17, 126}, 1.9f, 1.9f, 8, galvanized, Worn);
+            tube(b, {x, 53, -1}, {x, 48, 12}, 2.5f, 2.5f, 8, black), tube(b, {x, 38, 38}, {x, 0, 32}, 1.7f, 1.7f, 8, galvanized, Worn);
         }
-        b.box(12, 34, 58, 104, 36, 44, Main, Enamel);
-        b.box(6, 28, 64, 112, 44, 60, Main, Enamel);
-        b.box(10, 32, 60, 108, 60, 60.6f, seed % 2 ? 0xa8a49a : 0xc8ac78, Cement);
+        Ground up[12], in[12], low[12], fill[12];
+        softRing(low, 14, 34, 56, 98, 0, 8), softRing(up, 4, 24, 66, 114, 0, 12), softRing(in, 4, 24, 66, 114, 1.6f, 11), softRing(fill, 4, 24, 66, 114, 4, 10);
+        loft(b, low, up, 12, 36, 61, shade(c, .84f), Worn, c, false), rim(b, up, in, 12, 61, shade(c, 1.1f), Worn), hollow(b, in, fill, 12, 61, 54, shade(c, .8f), Worn);
+        const unsigned load = seed % 2 ? 0x9a968c : 0xb89e70;
+        taper(b, 10, 32, 60, 106, 54, 58, 0, 6, load, Iron, 0, false), taper(b, 16, 38, 54, 100, 58, 64, 0, 14, shade(load, 1.05f), Iron);
         break;
+    }
     case SandPile: {
-        const unsigned tone = seed % 3 ? 0xc8ac78 : 0x9a968c; // Sand or gravel.
-        b.round(0, 0, W, D, 0, 16, shade(tone, .9f), Cement);
-        b.round(18, 14, W - 22, D - 18, 16, 36, tone, Cement);
-        b.round(40, 34, W - 46, D - 42, 36, 56, shade(tone, 1.05f), Cement);
-        b.round(66, 58, W - 72, D - 66, 56, 74, shade(tone, 1.1f), Cement);
-        b.box(120, 118, 124, 122, 20, 130, 0xb08850, Grain);
+        const unsigned tone = seed % 3 ? 0xb89e70 : 0x918d84; // Sand or gravel.
+        constexpr int n = 20;
+        static constexpr float y[] = {0, 10, 28, 50, 66, 74}, in[] = {0, 10, 32, 58, 78, 92};
+        Ground r[6][n];
+        for (int i = 0; i < 6; ++i)
+            for (int k = 0; k < n; ++k) {
+                const float a = (k + .5f) * 2 * PI / n, u = (W / 2 - in[i]) * (.93f + .07f * sinf(k * 2.4f + i * .7f + seed % 6));
+                r[i][k] = {W / 2 + cosf(a) * u, D / 2 + sinf(a) * u};
+            }
+        for (int i = 0; i < 5; ++i)
+            loft(b, r[i], r[i + 1], n, y[i], y[i + 1], shade(tone, .84f + i * .05f), Iron, shade(tone, .9f + i * .05f), i == 4);
+        tube(b, {130, 26, 126}, {146, 128, 146}, 1.6f, 1.6f, 8, 0x9a7a4c, Upright), b.box(140, 126, 154, 148, 128, 131, black), taper(b, 118, 118, 138, 126, 20, 44, 0, 1, 0x7a7e80, Worn); // A shovel stuck in it.
         break;
     }
     case Plywood:
@@ -817,13 +467,15 @@ bool cityModel(Builder &b, int kind) {
         b.round(8, 8, 12, 12, 156, 264, galvanized, Metal);
         b.box(0, 0, 20, 20, 264, 270, 0x9a7a52, Grain);
         break;
-    case Drum:
-        b.round(2, 2, 58, 58, 0, 88, Main, Enamel);
-        for (float y : {0.f, 28.f, 58.f, 86.f})
-            b.round(0, 0, 60, 60, y, y + 4, shade(b.resolve(Main), .85f), Metal);
-        b.round(6, 6, 54, 54, 88, 88.4f, shade(b.resolve(Main), .7f), Metal);
-        b.round(38, 14, 46, 22, 88.4f, 90, steel, Metal);
+    case Drum: {
+        const unsigned c = shade(b.resolve(Main), .95f);
+        for (int i = 0; i < 3; ++i) // Steel with two hoops pressed in it.
+            drum(b, 30, 30, 2 + i * 29.f, 29 + i * 29.f, 27.4f, 27.4f, c, Worn, 0, 22), drum(b, 30, 30, 29 + i * 29.f, 31 + i * 29.f, i == 2 ? 27.4f : 28.8f, i == 2 ? 27.4f : 28.8f, shade(c, .85f), Worn, 0, 22);
+        drum(b, 30, 30, 0, 2.4f, 28.6f, 28.6f, shade(c, .7f), Worn, 0, 22), drum(b, 30, 30, 86, 90, 28.8f, 28.4f, shade(c, .9f), Worn, 0, 22), drum(b, 30, 30, 90, 90.1f, 26, 26, shade(c, .7f), Worn, 0, 20);
+        drum(b, 42, 20, 90, 91.6f, 3.4f, 3.2f, galvanized, Brushed, 0, 10), drum(b, 18, 38, 90, 91.2f, 2, 2, galvanized, Brushed, 0, 8);
+        flat(b, 22, 38, 38, 54, 58, 0xc8b04a), flat(b, 24, 36, 40, 44, 58.1f, black), flat(b, 24, 36, 47, 52, 58.1f, 0x8a3a28);
         break;
+    }
     case PipeStack:
         for (int r = 0; r < 3; ++r)
             for (int i = 0; i < 5 - r; ++i) {

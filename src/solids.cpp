@@ -41,7 +41,7 @@ void Solids::loose(const Faces &faces) {
     fresh() = faces;
 }
 void Solids::again(const Vision &vision, float opacity) {
-    if (!all.empty())
+    if (!last->all.empty())
         send(vision, opacity);
 }
 void Solids::draw(const Vision &vision, float opacity) {
@@ -77,16 +77,32 @@ void Solids::draw(const Vision &vision, float opacity) {
             drawFixture(part.piece, part.height, part.glass, own);
         }
     });
+    last = keeping ? &whole : &loosely;
+    Faces &all = last->all;
+    // Most frames show the same pieces as the one before: then the card already has them.
+    bool same = keeping && stale.empty() && order.size() == runs.size();
     at.resize(runs.size());
     size_t total = 0;
-    for (size_t i = 0; i < runs.size(); ++i)
-        at[i] = total, total += faces(runs[i]).size();
-    all.resize(total);
-    jobs.each(int(runs.size()), 256, [&](int i) {
+    for (size_t i = 0; i < runs.size(); ++i) {
         const Faces &f = faces(runs[i]);
-        if (!f.empty())
-            memcpy(all.data() + at[i], f.data(), f.size() * sizeof(Vertex));
-    });
+        at[i] = total, total += f.size();
+        same = same && order[i] == runs[i].id && total <= all.size() &&
+               (runs[i].count || f.empty() || !memcmp(all.data() + at[i], f.data(), f.size() * sizeof(Vertex)));
+    }
+    if (!same || total != all.size()) {
+        all.resize(total);
+        last->fresh = true;
+        jobs.each(int(runs.size()), 256, [&](int i) {
+            const Faces &f = faces(runs[i]);
+            if (!f.empty())
+                memcpy(all.data() + at[i], f.data(), f.size() * sizeof(Vertex));
+        });
+        if (keeping) {
+            order.clear();
+            for (const Run &r : runs)
+                order.push_back(r.id);
+        }
+    }
     if (keeping)
         made = int(stale.size()), corners = 0;
     corners += int(total);
@@ -106,7 +122,9 @@ void Solids::send(const Vision &vision, float opacity) {
         indices = rlLoadVertexBufferElement(order.data(), int(order.size() * sizeof(short)), false);
         rlDisableVertexBufferElement();
     }
-    turn = (turn + 1) % turns;
+    auto &[all, buffers, arrays, sizes, turn, fresh] = *last;
+    if (fresh)
+        turn = (turn + 1) % turns;
     if (!arrays[turn])
         arrays[turn] = rlLoadVertexArray(); // Zero on cards without vertex arrays: bound by hand every time.
     rlEnableVertexArray(arrays[turn]);
@@ -117,7 +135,9 @@ void Solids::send(const Vision &vision, float opacity) {
         sizes[turn] = bytes + bytes / 2;
         buffers[turn] = rlLoadVertexBuffer(nullptr, int(sizes[turn]), true);
     }
-    rlUpdateVertexBuffer(buffers[turn], all.data(), int(bytes), 0);
+    if (fresh)
+        rlUpdateVertexBuffer(buffers[turn], all.data(), int(bytes), 0);
+    fresh = false;
     vision.bindSolids(opacity);
     const Shader &s = vision.solid;
     rlSetUniformMatrix(s.locs[SHADER_LOC_MATRIX_MVP], MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
@@ -147,15 +167,17 @@ void Solids::send(const Vision &vision, float opacity) {
 }
 void Solids::forget() {
     kept.clear();
+    order.clear();
 }
 void Solids::close() {
-    for (int i = 0; i < turns; ++i) {
-        if (buffers[i])
-            rlUnloadVertexBuffer(buffers[i]);
-        if (arrays[i])
-            rlUnloadVertexArray(arrays[i]);
-        buffers[i] = arrays[i] = 0;
-        sizes[i] = 0;
+    for (Sent *sent : {&whole, &loosely}) {
+        for (int i = 0; i < turns; ++i) {
+            if (sent->buffers[i])
+                rlUnloadVertexBuffer(sent->buffers[i]);
+            if (sent->arrays[i])
+                rlUnloadVertexArray(sent->arrays[i]);
+        }
+        *sent = {};
     }
     if (indices)
         rlUnloadVertexBuffer(indices);

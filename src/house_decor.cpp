@@ -205,10 +205,10 @@ void House::dress(const Space &s) {
     case Living:
         if (!(house && world.level == Street && stand(Fireplace, 55, 50, true)))
             stand(WoodStove, house ? 10 : 0, 70);
-        stand(Piano, area > 16 ? 25 : 0, 50, true);
+        stand(Piano, area > 16 ? 30 : 0, 50, true);
         stand(GrandfatherClock, 16, 40);
         stand(Speaker, 16, 0, false, {Console, Television});
-        stand(Jukebox, 4, 50);
+        stand(Jukebox, 7, 50);
         stand(Ficus, 35, 0);
         stand(Ottoman, 25, 0);
         wall(DeerTrophy, 14, {Fireplace});
@@ -220,6 +220,7 @@ void House::dress(const Space &s) {
         wall(WallMirror, 12);
         for (int i = 0; i < large; ++i)
             wall(Painting, 50);
+        stand(SideTable, 25, 0, false, {Couch, Couch2, Couch4, Armchair});
         break;
     case DiningRoom:
         stand(GrandfatherClock, 18, 40);
@@ -263,7 +264,7 @@ void House::dress(const Space &s) {
         stand(Vanity, 18, 60);
         stand(Ottoman, 15, 0);
         stand(Speaker, 9, 0);
-        stand(Arcade, 3, 60);
+        stand(Arcade, 6, 60);
         wall(WallShelf, 60, {Desk, Bed, Single});
         wall(Poster, 50, {Bed, Single});
         wall(Poster, 25);
@@ -336,12 +337,19 @@ void House::dress(const Space &s) {
         wall(FirstAidBox, 25);
         for (int i = 0; i <= large; ++i)
             wall(rng.chance(50) ? Poster : Painting, 60);
+        stand(Shelves, 30, 60);
+        wall(WallShelf, 45, {Workstation});
+        wall(WallPhone, 25);
         break;
     case Meeting:
         stand(Ficus, 45, 0);
         wall(WallClock, 70);
         wall(Painting, 70);
         wall(Diploma, 20);
+        stand(Console, 40, 60, true);
+        wall(Noteboard, 35);
+        wall(WallShelf, 25);
+        wall(CoatRack, 30);
         break;
     case Boss: case Duo:
         stand(Safe, s.use == Boss ? 35 : 8, 50);
@@ -353,6 +361,13 @@ void House::dress(const Space &s) {
         wall(WallShelf, 40);
         wall(WallClock, 45);
         wall(Noteboard, s.use == Duo ? 60 : 15);
+        stand(SideTable, s.use == Boss ? 40 : 10, 0, false, {Couch, Couch2, Armchair});
+        stand(Cabinet, s.use == Boss ? 30 : 0, 70);
+        stand(Ottoman, s.use == Boss ? 25 : 0, 0);
+        wall(WallLamp, s.use == Boss ? 45 : 10, {Couch, Couch2, Armchair});
+        wall(Photos, 35, {Couch, Couch2});
+        wall(CoatRack, 35);
+        wall(DeerTrophy, s.use == Boss ? 10 : 0);
         break;
     case Break:
         if (!onCounter(Microwave, s, true))
@@ -366,14 +381,25 @@ void House::dress(const Space &s) {
         wall(Poster, 45);
         wall(KitchenShelf, 40, {Counter, Sink});
         wall(Dartboard, 15);
+        onCounter(Radio, s, true);
+        stand(Jukebox, 6, 60);
+        stand(ChestFreezer, 12, 70);
+        wall(FirstAidBox, 40);
+        wall(WallPhone, 30);
+        wall(CoatRack, 30);
         break;
     case Servers:
         wall(WallPhone, 40);
+        wall(FirstAidBox, 30);
+        wall(Noteboard, 25);
         break;
     case CopyRoom:
         wall(WallClock, 45);
         wall(Noteboard, 60);
         wall(WallShelf, 60, {Copier});
+        stand(HandTruck, 20, 0);
+        wall(KitchenShelf, 30);
+        wall(Calendar, 35);
         break;
     case Front:
         stand(Ficus, 60, 0);
@@ -382,10 +408,18 @@ void House::dress(const Space &s) {
         wall(WallClock, 80);
         wall(Diploma, 30);
         wall(CoatRack, 30);
+        stand(SideTable, 40, 0, false, {Couch, Couch2, Armchair, Seats});
+        stand(Console, 25, 60);
+        wall(WallLamp, 45);
+        wall(WallMirror, 25);
+        wall(WallPhone, 20);
         break;
     case Files:
         wall(WallClock, 35);
         wall(Calendar, 25);
+        stand(HandTruck, 20, 0);
+        wall(Noteboard, 30);
+        wall(FirstAidBox, 15);
         break;
     case Passage:
         wall(Noteboard, 40);
@@ -394,13 +428,22 @@ void House::dress(const Space &s) {
         wall(WallPhone, 20);
         for (int i = 0; i < 1 + int(area / 10); ++i)
             wall(rng.chance(70) ? Painting : Poster, 60);
+        for (int i = 0; i < 1 + int(area / 20); ++i)
+            wall(WallLamp, 45);
+        wall(WallMirror, 20);
+        wall(CoatRack, 10);
         break;
     case Men: case Women:
         wall(TowelRack, 35, {Basin});
+        wall(WallMirror, 45);
+        wall(FirstAidBox, 12);
         break;
     case Janitor:
         wall(WallShelf, 55);
         wall(CoatRack, 25);
+        wall(KitchenShelf, 35);
+        wall(TowelRack, 30);
+        wall(Calendar, 25);
         break;
     case Electrical: case Substation: case Generators: case Pumps: case Machines:
         stand(HandTruck, 15, 0);
@@ -428,6 +471,8 @@ void House::dress(const Space &s) {
         wall(Poster, 80);
         wall(Poster, 50);
         wall(FirstAidBox, 40);
+        wall(TowelRack, 60);
+        wall(TowelRack, 40);
         break;
     case Party:
         stand(BarCounter, 85, 60, true);
@@ -442,6 +487,12 @@ void House::dress(const Space &s) {
         wall(WallClock, 50);
         for (int i = 0; i <= large; ++i)
             wall(Painting, 60);
+        stand(Ottoman, 35, 0);
+        wall(DeerTrophy, 20);
+        wall(WallMirror, 30);
+        wall(Poster, 50);
+        for (int i = 0; i <= large; ++i)
+            wall(WallLamp, 50);
         break;
     case Washers:
         stand(Dryer, 90, 70, false, {Washer});
@@ -449,6 +500,9 @@ void House::dress(const Space &s) {
         wall(WallClock, 70);
         wall(Noteboard, 60);
         wall(KitchenShelf, 40, {Washer, Dryer});
+        stand(Laundry, 60, 0);
+        wall(TowelRack, 30);
+        wall(Calendar, 25);
         break;
     case Cafeteria:
         stand(PopcornMachine, 18, 60);
@@ -460,6 +514,10 @@ void House::dress(const Space &s) {
         wall(NeonSign, 20);
         for (int i = 0; i <= large; ++i)
             wall(rng.chance(50) ? Poster : Painting, 60);
+        stand(Speaker, 15, 0);
+        wall(FirstAidBox, 30);
+        wall(WallShelf, 35);
+        wall(WallLamp, 40);
         break;
     case Hearing: case Lobby:
         stand(Ficus, 70, 0);
@@ -469,6 +527,12 @@ void House::dress(const Space &s) {
         for (int i = 0; i < 2 + large; ++i)
             wall(Painting, 70);
         wall(Noteboard, 25);
+        stand(GrandfatherClock, 20, 50);
+        stand(Console, s.use == Lobby ? 35 : 0, 60);
+        wall(WallMirror, s.use == Lobby ? 40 : 0);
+        for (int i = 0; i <= large; ++i)
+            wall(WallLamp, 50);
+        wall(Diploma, s.use == Hearing ? 50 : 0);
         break;
     case Tellers:
         stand(Safe, 80, 60);
@@ -477,6 +541,8 @@ void House::dress(const Space &s) {
         wall(WallClock, 95);
         wall(Poster, 70);
         wall(Painting, 50);
+        wall(Noteboard, 40);
+        wall(WallLamp, 30);
         break;
     case Shop:
         if (rng.chance(40)) { // Clothes.
@@ -493,12 +559,19 @@ void House::dress(const Space &s) {
         wall(Poster, 70);
         wall(Poster, 50);
         wall(WallClock, 55);
+        stand(Speaker, 20, 0);
+        wall(WallShelf, 55);
+        wall(WallShelf, 40);
+        wall(FirstAidBox, 15);
         break;
     case MailRoom:
         stand(HandTruck, 70, 0);
         wall(Noteboard, 60);
         wall(WallClock, 60);
         wall(Calendar, 40);
+        stand(Safe, 20, 50);
+        wall(WallShelf, 50);
+        wall(WallPhone, 30);
         break;
     case Cell:
         wall(Calendar, 20);
@@ -517,6 +590,10 @@ void House::dress(const Space &s) {
         wall(Poster, 80);
         wall(Poster, 60);
         wall(WallShelf, 40);
+        stand(Piano, area > 30 ? 12 : 0, 60);
+        stand(Speaker, 20, 0);
+        wall(CoatRack, 50);
+        wall(Calendar, 40);
         break;
     case FirstAid:
         stand(Gurney, 80, 0);
@@ -525,6 +602,9 @@ void House::dress(const Space &s) {
         wall(Poster, 65);
         wall(WallClock, 60);
         wall(Diploma, 50);
+        stand(Safe, 20, 50);
+        wall(TowelRack, 40);
+        wall(CoatRack, 30);
         break;
     default: break;
     }

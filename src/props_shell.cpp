@@ -4,7 +4,7 @@
 namespace shapes3d {
 namespace {
 constexpr Face concrete{0x9a9c98, Cement}, tread{0xb2b2ac, Cement}, edge{0xd8b43a, Plain}, shaft{0x6c6c68, Cement},
-    bar{0x3e4246, Metal}, hand{0x8a6a48, Grain}, brushed{0xb0b4b6, Metal}, darkMetal{0x3a3e42, Metal}, glassy{0xa8c8d8};
+    bar{0x3e4246, Metal}, hand{0x8a6a48, Grain}, brushed{0xb0b4b6, Brushed}, darkMetal{0x44494e, Brushed}, glassy{0xa8c8d8, Gloss};
 constexpr float half = flightRise / 2, slab = .16f;
 
 // One storey of a stairwell: the lane that goes up with the landing it reaches, and the one that goes down with its
@@ -137,15 +137,22 @@ void glazing(const Fixture &o, bool glass, const Masonry &m) {
     // The blind, on the room side: a roll, or a sheet down to the base.
     const bool positive = !(o.visual & (o.turn ? OutdoorX : OutdoorZ)), front = o.turn ? !positive : positive;
     const float v = front ? 1.06f : -.06f;
-    const Face cloth{0xd6d2c8, Cloth};
-    if (o.flags & Opaque) {
-        for (int i = 0; i < bays; ++i) {
-            const float u0 = i / float(bays) + post * .6f, u1 = (i + 1) / float(bays) - post * .6f;
-            m.block(o, u0, v - .03f, u1, v + .03f, base + .04f, head - .02f, cloth, cloth, false);
-            m.block(o, u0, v - .05f, u1, v + .05f, base + .02f, base + .05f, brushed, brushed, false);
-        }
+    // A Venetian blind: slats of 5 cm that lean, or their stack under the box that holds them.
+    const Face slat{0xd2cdc0, Enamel}, rim{0xb4afa2, Enamel}, cord{0x8e897c, Cloth};
+    const float lean = front ? .022f : -.022f, reach = .022f / (o.turn ? o.box.right - o.box.x : o.box.front - o.box.z);
+    const bool down = o.flags & Opaque;
+    const int slats = down ? int((head - base - .12f) / .05f) : 7;
+    for (int i = 0; i < slats; ++i) {
+        const float y = head - .07f - (i + 1) * (down ? .05f : .014f), tilt = down ? lean : 0;
+        m.slope(o, post, v - reach, 1 - post, v + reach, y + tilt, y - tilt, y + tilt + .008f, y - tilt + .008f, i % 2 ? rim : slat, slat);
     }
-    m.block(o, post, v - .16f, 1 - post, v + .16f, head - .05f, head + .06f, {0xc4c0b6, Cloth}, {0xc4c0b6, Cloth}, false);
+    const float foot = head - .07f - slats * (down ? .05f : .014f) - .035f;
+    m.block(o, post, v - reach, 1 - post, v + reach, foot, foot + .02f, rim, rim, false);
+    for (int i = 0; i <= bays; ++i) // Tapes.
+        for (float side : {-.012f, .012f})
+            if (const float u = std::clamp(i / float(bays), .12f / wide, 1 - .12f / wide) + side / wide; side > 0 || down)
+                m.block(o, u - .004f / wide, v - reach * 1.3f, u + .004f / wide, v + reach * 1.3f, foot, head - .05f, cord, cord, false);
+    m.block(o, post, v - .16f, 1 - post, v + .16f, head - .06f, head + .02f, rim, rim, false);
 }
 void glassLeaf(const Fixture &o, bool glass, const Masonry &m) {
     const float door = grid::doorCm * .01f, wallTop = ceilingCm * .01f, h = std::min(door, m.cut);
@@ -156,11 +163,11 @@ void glassLeaf(const Fixture &o, bool glass, const Masonry &m) {
     // The leaf, closed across the opening or swung a quarter turn around its first edge.
     const bool closed = o.flags & Solid;
     const float t = .05f / wide, reach = wide / deep;
-    auto part = [&](float a0, float a1, float y0, float y1, float thin, Face f) {
+    auto part = [&](float a0, float a1, float y0, float y1, float thin, Face f, float off = 0) { // off: from the middle of the leaf.
         if (closed)
-            m.block(straight, a0, .5f - thin / deep / 2, a1, .5f + thin / deep / 2, y0, std::min(y1, h), f, f, false);
+            m.block(straight, a0, .5f + (off - thin / 2) / deep, a1, .5f + (off + thin / 2) / deep, y0, std::min(y1, h), f, f, false);
         else
-            m.block(straight, t / 2 - thin / wide / 2, .5f + a0 * reach, t / 2 + thin / wide / 2, .5f + a1 * reach, y0, std::min(y1, h), f, f, false);
+            m.block(straight, t / 2 + (off - thin / 2) / wide, .5f + a0 * reach, t / 2 + (off + thin / 2) / wide, .5f + a1 * reach, y0, std::min(y1, h), f, f, false);
     };
     if (glass) {
         if (h > .2f)
@@ -180,22 +187,31 @@ void glassLeaf(const Fixture &o, bool glass, const Masonry &m) {
     part(.92f, 1, 0, door, .04f, darkMetal);
     part(.08f, .92f, 0, .12f, .04f, darkMetal);
     part(.08f, .92f, door - .08f, door, .04f, darkMetal);
-    part(.84f, .88f, .8f, 1.3f, .1f, brushed);
+    for (float y : {.72f, 1.42f}) // A long bar on two posts, on both faces.
+        part(.845f, .875f, y, y + .03f, .13f, brushed);
+    for (float side : {-.075f, .075f})
+        part(.84f, .88f, .62f, 1.55f, .03f, brushed, side);
 }
 void liftDoor(const Fixture &o, const Masonry &m) {
     const float door = grid::doorCm * .01f, wallTop = ceilingCm * .01f, h = std::min(door, m.cut);
     const float wide = o.turn ? o.box.front - o.box.z : o.box.right - o.box.x, side = .05f / wide;
     if (!m.light.pass.bare)
         m.block(o, 0, 0, 1, 1, door + .1f, wallTop, {catalog[Wall].color, Wallpaint}, {cap, Section});
-    m.block(o, 0, -.06f, 1, 1.06f, door, door + .1f, darkMetal, darkMetal, false);
-    for (float u : {0.f, 1 - side})
-        m.block(o, u, -.06f, u + side, 1.06f, 0, door, darkMetal, darkMetal, false);
+    const Face frame{0x8c9194, Brushed}, groove{0x5a5f62, Brushed};
+    m.block(o, 0, -.06f, 1, 1.06f, door, door + .1f, frame, frame, false);
+    for (float u : {0.f, 1 - side}) {
+        m.block(o, u, -.06f, u + side, 1.06f, 0, door, frame, frame, false);
+        m.block(o, u + side * .4f, -.075f, u + side * .6f, 1.075f, 0, door, groove, groove, false);
+    }
     m.block(o, side, 0, 1 - side, 1, 0, .012f, brushed, brushed, false); // Threshold.
     const float reach = (.5f - side) * (1 - slideOf(o));
     if (reach > .01f)
         for (int leaf : {0, 1}) {
             const float a = leaf ? 1 - side - reach : side, b = leaf ? 1 - side : side + reach;
             m.block(o, a, .3f, b, .7f, .012f, h, brushed, brushed, false);
+            for (float y : {.32f, 1.72f}) // Pressed lines and a kick plate.
+                if (y < h)
+                    m.block(o, a, .29f, b, .71f, y, y + .012f, groove, groove, false);
             const float seam = leaf ? a : b;
             m.block(o, seam - .006f, .28f, seam + .006f, .72f, .012f, h, darkMetal, darkMetal, false);
         }

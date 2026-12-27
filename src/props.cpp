@@ -164,52 +164,30 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     auto block = [&](const Fixture &f, float u0, float v0, float u1, float v1, float y0, float y1, Face side, Face top,
                      bool walls = true) { build.block(f, u0, v0, u1, v1, y0, y1, side, top, walls); };
     // The skirting continues below the sill on the visible indoor face.
-    if (!glass && (isWall(o.piece) || kind == Pane) && !(o.visual & (o.turn ? OutdoorX : OutdoorZ))) {
-        float v = o.turn ? -.09f : 1.f;
-        block(o, 0, v, 1, v + .09f, 0, .09f, trim, trim, false);
-    }
+    if (!glass && (isWall(o.piece) || kind == Pane))
+        skirting(o, light, cut);
     if (kind == Pane) { // Sill, frame, glass and lintel, as thick as the wall.
         const float sill = grid::sillCm * .01f, head = grid::windowTopCm * .01f;
-        const float wide = o.turn ? o.box.front - o.box.z : o.box.right - o.box.x, post = .05f / std::max(.1f, wide);
+        const float wide = o.turn ? o.box.front - o.box.z : o.box.right - o.box.x;
         if (glass) {
-            block(o, 0, .46f, 1, .54f, sill, head, {0xa8c8d8}, {0xa8c8d8}, false);
+            // Behind the sashes, seen from the camera.
+            const float v = o.turn ? .61f : .35f;
+            block(o, 0, v, 1, v + .04f, sill, head, {0xa8c8d8, Gloss}, {0xa8c8d8, Gloss}, false);
             return;
         }
         if (!pass.bare)
             block(o, 0, 0, 1, 1, 0, sill - .045f, plaster, {cap, Section});
-        const Face stone{pass.stone, Stone};
-        // The ledge projects 4 cm into the room, behind the folds.
-        float thickness = o.turn ? o.box.right - o.box.x : o.box.front - o.box.z;
-        float lip = .04f / thickness;
-        // Omit the overhang when closed so it cannot peek around the fabric at oblique angles.
-        float edge = o.flags & Opaque ? 0.f : .02f / wide;
-        float extension = o.flags & Opaque ? 0.f : lip;
-        block(o, -edge, -extension, 1 + edge, 1 + extension, sill - .045f, sill, stone, stone, false);
         if (!pass.bare)
             block(o, 0, 0, 1, 1, head, wallTop, plaster, {cap, Section});
-        const Face frame = trim;
-        block(o, 0, .36f, post, .64f, sill, head, frame, frame, false);
-        block(o, 1 - post, .36f, 1, .64f, sill, head, frame, frame, false);
-        block(o, 0, .36f, 1, .64f, sill, sill + .05f, frame, frame, false);
-        block(o, 0, .36f, 1, .64f, head - .05f, head, frame, frame, false);
-        if (o.visual & sashWindow) {
-            float middle = (sill + head) * .5f;
-            block(o, post, .27f, 1 - post, .73f, middle - .045f, middle + .045f, frame, frame, false);
-            for (float u : {post, 1 - 1.5f * post})
-                block(o, u, .29f, u + post * .5f, .71f, sill + .05f, middle, frame, frame, false);
-            block(o, .5f - post, .2f, .5f + post, .8f, middle, middle + .035f, {brass, Metal}, {brass, Metal}, false);
-        } else if (o.visual & barredWindow) {
-            const int bars = std::max(2, int(lroundf(wide / .13f)));
-            for (int i = 1; i < bars; ++i)
-                block(o, float(i) / bars - .011f / wide, .1f, float(i) / bars + .011f / wide, .2f, sill, head, {0x4a4e52, Metal}, {0x4a4e52, Metal}, false);
-        } else if (wide > 1.f)
-            block(o, .5f - post / 2, .4f, .5f + post / 2, .6f, sill, head, frame, frame, false);
+        window(o, light, cut);
         if (o.visual & (bareWindow | barredWindow))
             return;
+        const float lip = .04f / (o.turn ? o.box.right - o.box.x : o.box.front - o.box.z);
         // Place the rail and the two fabric panels on the room side of the glass.
         bool positive = !(o.visual & (o.turn ? OutdoorX : OutdoorZ));
         bool front = o.turn ? !positive : positive;
-        float v = front ? 1.14f + lip : -.14f - lip;
+        // Closed, close to the wall: behind the headboard of a bed. Open, in front of the ledge.
+        const float away = o.flags & Opaque ? lip * .9f : .14f + lip, v = front ? 1 + away : -away;
         float overhang = std::min(.15f, .08f / wide);
         block(o, -overhang, v - .08f, 1 + overhang, v + .08f, head + .07f, head + .10f, trim, trim, false);
         if (cut > sill - .15f)
@@ -226,35 +204,11 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
     if (glass)
         return;
     if (kind == Door) {
-        // The lintel stays. Open, the leaf swings a quarter turn around its first edge. Cut down while closed,
-        // a threshold keeps the doorway from reading as open floor.
-        Fixture straight = o;
-        straight.turn = o.turn ? 1 : 0;
-        float wide = o.turn ? o.box.front - o.box.z : o.box.right - o.box.x;
-        float deep = o.turn ? o.box.right - o.box.x : o.box.front - o.box.z;
-        const Face wood{pass.timber.body, Grain}, knob{brass, Metal};
         if (!pass.bare) { // See-through, only the leaf: the trim would float without its wall.
-            block(o, 0, -.12f, 1, 1.12f, grid::doorCm * .01f, grid::doorCm * .01f + .1f, trim, trim, false);
-            block(o, 0, 0, 1, 1, grid::doorCm * .01f, wallTop, plaster, {cap, Section});
+            doorCasing(o, light, cut);
+            block(o, 0, 0, 1, 1, 2.2f, wallTop, plaster, {cap, Section});
         }
-        const float h = std::min(grid::doorCm * .01f, cut);
-        if (o.flags & Solid) {
-            if (h < .05f) {
-                block(straight, 0, 0, 1, 1, 0, .02f, wood, wood, false);
-                return;
-            }
-            block(straight, 0, .15f, 1, .85f, 0, h, wood, wood, false);
-            // Raised panels and a handle on both faces.
-            for (float v : {.11f, .85f})
-                for (float y : {.12f, 1.12f})
-                    if (y + .85f < h)
-                        block(straight, .14f, v, .86f, v + .04f, y, y + .85f, wood, wood, false);
-            if (1.08f < h)
-                block(straight, .82f, .06f, .88f, .94f, 1.0f, 1.06f, knob, knob, false);
-        } else {
-            float t = .04f / wide, reach = wide / deep;
-            block(straight, 0, .5f, t, .5f + reach, 0, h, wood, wood, false);
-        }
+        doorLeaf(o, light, cut);
         return;
     }
     // Stairs: the flight between the railings. Each tread is as high as the body is in its middle
@@ -341,13 +295,13 @@ void drawFixture(const Fixture &o, float cut, bool glass, Pass pass) {
         const float head = grid::doorCm * .01f;
         if (cut <= head || pass.bare)
             return;
-        block(o, 0, -.12f, 1, 1.12f, head, head + .1f, trim, trim, false);
+        doorCasing(o, light, cut);
         block(o, 0, 0, 1, 1, head + .1f, wallTop, plaster, {cap, Section});
         return;
     }
     if (kind == Jamb) {
         block(o, 0, 0, 1, 1, 2.2f, wallTop, plaster, {cap, Section});
-        block(o, 0, -.12f, 1, 1.12f, 0, 2.2f, trim, trim, false);
+        doorCasing(o, light, cut);
         return;
     }
     if (isWall(o.piece)) {

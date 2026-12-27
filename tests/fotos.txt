@@ -276,3 +276,7 @@ moveis-chao --scene showroom --pos 8,-15.5 --aim 180 --reveal --zoom 80 --size 1
 moveis-quintal --scene showroom --pos 5,7 --aim 180 --reveal --zoom 90 --size 1300x700
 moveis-casa --scene showroom --pos -8,-8 --aim 180 --reveal --zoom 80 --size 1600x900
 moveis-escritorio --scene showroom_buildings --pos -12,-12 --aim 180 --reveal --zoom 80 --size 1600x900
+porta-casa --scene random:7 --pos 0,-1.5 --aim 0 --reveal --zoom 170 --size 1100x700
+porta-rua --scene random:396 --pos 3,6 --reveal --zoom 170 --size 1100x700
+porta-aberta --scene house --zoom 150 --reveal --route "start -1.2 -1.8 270; 12 - 270 pickup; 60 - 270"
+persiana-fechada --scene showroom_buildings --reveal --zoom 130 --route "start -6 -20.5 270; 12 - 270 pickup; 60 - 270"

@@ -579,6 +579,7 @@ void Room::frame(float elapsed, const Options &options) {
     });
     Pass pass{nullptr, eyes.x, eyes.z, houseTimber(world.style), curtainColor(world.style), sillStone(world.style)};
     pass.cladding = world.cladding;
+    pass.tower = !world.wells[world.level].empty();
     pass.joints = joints.all.data(); // Each part picks its own (Solids::Part).
     vision.paint = decor[world.level].paint;
     Joints::Span near{};

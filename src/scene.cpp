@@ -413,7 +413,12 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
             if (id && !canStand(landing(world.get(id)), world.levels[n]))
                 return "blocked stair landing";
         for (ObjectId id : world.wells[n]) {
-            const Fixture &w = world.get(id);
+            const Fixture w = world.get(id);
+            const float deep = w.turn & 1 ? w.box.right - w.box.x : w.box.front - w.box.z;
+            world.visit(stairPart(w, 0, 1, 1, 1 + 1.6f / deep), [&](ObjectId near, const Fixture &o) {
+                if (o.piece == Door + 1 && !(o.visual & glassDoor))
+                    world.setVisual(near, o.visual | fireDoor);
+            });
             for (float u : {.25f, .75f}) {
                 Box p = stairPart(w, u, 1.1f, u, 1.1f);
                 if (!canStand({p.x, p.z}, world.levels[n]))

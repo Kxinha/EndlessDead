@@ -252,4 +252,9 @@ bool homeModel(Builder &b, int kind);
 bool kitchenModel(Builder &b, int kind);
 // Offices, lobbies, washrooms, gym and club of the buildings, in src/props_office.cpp.
 bool officeModel(Builder &b, int kind);
+// Windows, doors and the timber around them, in src/props_openings.cpp.
+void skirting(const Fixture &o, const Light &light, float cut);
+void doorCasing(const Fixture &o, const Light &light, float cut); // Jambs, and what lies over a door or an archway.
+void doorLeaf(const Fixture &o, const Light &light, float cut);
+void window(const Fixture &o, const Light &light, float cut); // Without the wall, the glass and the curtains.
 } // namespace shapes3d

@@ -596,6 +596,8 @@ inline Box cutWall(World &world, int x, int z, int width, Kind &kind, bool &turn
 // and glass partitions. Glass door: seen through also when closed.
 // Bare: a window without curtains, for machine rooms and works. Barred: bare, with bars, for cells.
 constexpr uint16_t sashWindow = 4, glazedPane = 8, glassDoor = 16, bareWindow = 32, barredWindow = 64;
+// Of a door: the one of a stairwell, painted steel. Marked by readScene.
+constexpr uint16_t fireDoor = 32;
 // What a door is while closed.
 inline unsigned doorFlags(const Fixture &door) {
     return door.visual & glassDoor ? unsigned(Solid | Glass | StopsShot | Cutaway) : catalog[Door].flags;

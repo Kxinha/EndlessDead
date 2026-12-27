@@ -29,6 +29,7 @@
 | Forma 3D de cozinha, banheiro e lavanderia: balcões, fogões, geladeiras, pias, lixeiras | `src/props_kitchen.cpp` |
 | Forma 3D de escritório, recepção, academia e lazer dos prédios | `src/props_office.cpp` |
 | Forma 3D de garagem, máquinas, obra, rua e cobertura dos prédios | `src/props_city.cpp` |
+| Forma 3D de janelas, portas, batentes, molduras e rodapés | `src/props_openings.cpp` |
 | Forma 3D da estrutura dos prédios: escada de incêndio, elevador, rampa, parede de vidro | `src/props_shell.cpp` |
 | Ferramentas comuns aos arquivos de formas (blocos, rampas, materiais) | `src/builder.h` |
 | Desenho de tudo o que é sólido: guarda as faces prontas e refaz só o que mudou | `src/solids.h`, `src/solids.cpp` |

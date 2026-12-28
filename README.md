@@ -142,7 +142,7 @@ O item **Check for updates** do menu compara os arquivos prontos de `bin/` na br
 - **HUD**: cor do tema (qualquer cor, com prévia na hora, também no menu), tamanho da HUD (Small, Normal ou Large: inventários, barra rápida, menus do item e painel de desempenho) e opacidade do inventário.
 - **Video**: modo de tela, monitor, resolução, brilho, MSAA (exige reiniciar), limite de FPS, VSync e 30 FPS em segundo plano.
 - **Controls**: correr segurando ou alternando Shift, sensibilidade e direção da roda, teclas dos dois inventários, da saúde e das habilidades e lista de comandos. No modo alternado, parar encerra a corrida.
-- **Sound**: quatro volumes guardados para a futura integração de áudio. Ainda não há reprodução.
+- **Sound**: volume geral, música (só toca no menu), menus, ambiente, barulhos distantes, passos, respiração e roupa, portas e móveis, itens e combate. Cada um dá um exemplo ao ser mudado. Há também a opção de silenciar com a janela em segundo plano.
 - **Debug**: painel em texto puro, sem cores nem gráficos, com FPS (média e 1% baixo), tempo de quadro (mínimo e máximo), personagem (posição, velocidade, aceleração, direção, estado, pés), mundo (chunk, tile, objetos, câmera), render (tela, VSync, OpenGL, versão, tempo aberto), uso total da CPU e só do jogo, clock médio e temperatura, uso de cada núcleo, uso, temperatura, clock e energia da GPU, VRAM, RAM do jogo e do computador, nomes da CPU e da GPU, posição e velocidade. Cada linha liga separada, e **F3** mostra ou esconde o painel inteiro em qualquer tela menos nas configurações. A leitura roda numa thread própria uma vez por segundo, então não pesa no quadro. GPU NVIDIA é lida pela NVML do driver (Linux e Windows), AMD e Intel pelo sysfs no Linux. O que o sistema não informa aparece como N/A.
 
 Os controles deslizantes aceitam arrastar, a roda do mouse e os botões − e +, que andam de 1 em 1. **Tab** troca de aba. **Apply** salva todas as abas, **OK** salva e fecha, **Cancel** descarta. Ao mudar modo, monitor ou resolução, o jogo pede confirmação e volta à tela anterior em 15 s se ninguém confirmar. Só depois de **Keep** a mudança é salva.
@@ -207,6 +207,8 @@ Use `replace` para mudar uma caixa ou suas propriedades e `remove` para liberar 
 As texturas das armas vêm da mesma fonte e são montadas por `scripts/armas.py`. As texturas de piso e os detalhes de materiais vêm do [ambientCG](https://ambientcg.com/) (CC0). As tábuas, os tacos, os ladrilhos e os azulejos são assentados peça por peça por esse script, sobre o grão das fotos. Os identificadores e o preparo estão em `scripts/texturas.py`. Para regenerar os PNGs, use `python3 scripts/texturas.py PASTA_DE_CACHE` com Pillow e numpy instalados. O jogo lê os arquivos prontos.
 
 As 12 pessoas saem do [MakeHuman](http://www.makehumancommunity.org/) (corpo, rostos, cabelos e roupas, CC0), reduzidas para o jogo por `modelos/pessoas.py`. Os créditos estão em `assets/LICENSE-people`.
+
+Todos os sons são gravações reais, CC0 ou em domínio público: efeitos do Freesound (acervo FSD50K) e da biblioteca de cinema da USC, lugares gravados no radio aporee e, no menu, *A Morte de Åse*, de Grieg, pelo Musopen. São cortados e nivelados por `scripts/sons.py`. Os créditos de cada gravação estão em `assets/LICENSE-sounds` e as regras em `docs/sons.md`.
 
 ## Verificação adicional
 

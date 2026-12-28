@@ -20,8 +20,14 @@ struct Canvas {
     // For text over the accent: readable on light and on dark colours.
     Color onAccent() const { return accent.r * 299 + accent.g * 587 + accent.b * 114 > 110000 ? BLACK : WHITE; }
     bool hover(float x, float y, float w, float h) const {
-        return !blocked && CheckCollisionPointRec(mouse, {x, y, w, h});
+        const bool over = !blocked && CheckCollisionPointRec(mouse, {x, y, w, h});
+        if (over && h <= 60) // Taller ones are whole lists and windows.
+            touched = 1 + x + y * 4096;
+        return over;
     }
+    // The last button or row found under the mouse, for the clicks of the interface (src/listener.cpp). Zero: none
+    // since somebody cleared it.
+    static inline float touched = 0;
     float width(const char *text, float size) const { return MeasureTextEx(font, text, size, .5f).x; }
     void label(const char *text, float x, float y, float size, Color c) const {
         DrawTextEx(font, text, {x, y}, size, .5f, c);

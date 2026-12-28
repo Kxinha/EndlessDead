@@ -9,6 +9,7 @@
 #include "route.h"
 #include "rooms.h"
 #include "skills.h"
+#include "sounds.h"
 
 // A character at rest, with both feet on the ground. Aim in degrees.
 inline Player standing(const Stats &stats, float x, float z, float aim) {
@@ -48,6 +49,13 @@ struct Simulation {
     int well = -1;       // The stairwell it is in, by number, and whether it is on the lane that goes down.
     bool sinking = false;
     Lifts lifts;
+    // What made a noise since somebody last listened (src/listener.cpp, which empties it). Nobody has to: it stops growing.
+    std::vector<Noise> noises;
+    void noise(sound::Id id, float x, float z, float power = 1) {
+        if (noises.size() < 64)
+            noises.push_back({id, x, z, power});
+    }
+    void noise(sound::Id id, float power = 1) { noise(id, player.x, player.z, power); }
 
     // What the hands show, from the items on them. Kept until the items change.
     struct Hands {
@@ -79,9 +87,74 @@ struct Simulation {
                 world.clearReach(player.x, player.z, d.player.x, d.player.z))
                 struck = &d, nearest = far;
         }
-        if (struck)
+        if (struck) {
+            const float x = struck->player.x, z = struck->player.z;
             struck->take(blow, player.x, player.z, dice);
+            const bool deep = blow.harm == Pierce || blow.path == KnifeThrust;
+            noise(deep ? sound::HitStab : blow.harm == Cut ? sound::HitCut : sound::HitBlunt, x, z, .5f + .5f * blow.force);
+            if (blow.harm == Blunt && blow.force > .45f)
+                noise(sound::Bone, x, z, blow.force);
+        }
     }
+    // The feet that came down in this step, by what they stepped on.
+    void soundSteps(const bool (&was)[2]) {
+        for (int j : {0, 1})
+            if (!was[j] && player.feet[j].planted) {
+                const bool running = player.speed > player.stats.walk + .3f;
+                const int floor = world.tileAt(int(floorf(player.x / World::tile)), int(floorf(player.z / World::tile)));
+                // The flights of houses are wood. The stairwells of buildings are concrete.
+                const int tone = flight ? int(Oak) : well >= 0 ? int(Concrete) : floor;
+                float power = .25f + .5f * std::min(1.f, player.speed / player.stats.sprint) + (running ? .25f : 0);
+                if (player.speed < .3f) // Turning on the spot.
+                    power = .12f;
+                noise(stepSound(tone, running), power * (1 - .65f * player.posture[Crouching]));
+            }
+    }
+    // What the lifts did in this step, heard at their doors on this storey.
+    void soundLifts() {
+        const auto &stops = world.stops[world.level];
+        liftWas.resize(lifts.all.size(), Lifts::Closed);
+        for (size_t k = 0; k < lifts.all.size(); ++k) {
+            const Lifts::Lift &l = lifts.all[k];
+            const Lifts::State before = liftWas[k];
+            liftWas[k] = l.state;
+            if (l.state == before || k >= stops.size())
+                continue;
+            const bool aboard = int(k) == lifts.inside;
+            const Ground at = world.get(stops[k].door).center();
+            if (l.state == Lifts::Moving && aboard)
+                noise(sound::LiftStart, at.x, at.z);
+            if (l.at != world.heights[world.level])
+                continue;
+            if (l.state == Lifts::Opening) {
+                if (before == Lifts::Moving)
+                    noise(sound::LiftBell, at.x, at.z);
+                noise(sound::LiftOpen, at.x, at.z);
+            } else if (l.state == Lifts::Closing)
+                noise(sound::LiftClose, at.x, at.z);
+        }
+    }
+    std::vector<Lifts::State> liftWas;
+    // The hands at work: opening the place an item comes from, and the item itself when it gets there.
+    void soundCarrier(const Order &o, Place from, bool waiting, bool moved) {
+        const Item *item = items.get(o.item);
+        if (waiting && carrier.progress() > 0) {
+            if (from.kind == Place::Inside)
+                noise(sound::Zip, .6f);
+            else if (from.kind == Place::Furniture)
+                noise(sound::Rummage, .7f);
+        }
+        if (!moved)
+            return;
+        const ItemType &type = itemTypes[handled];
+        const Place now = item && !item->place.same(from) ? item->place : o.to; // A part of a stack leaves the rest behind.
+        const float heavy = std::min(1.f, .45f + type.kg * .12f);
+        noise(itemSound(type), heavy);
+        if (now.kind == Place::Floor)
+            noise(sound::ItemFloor, now.x, now.z, heavy);
+    }
+    int handled = 0; // Item type of the order in progress.
+
     // Bodies do not cross. Sliding around one never pushes into a wall.
     void keepApart(Ground before) {
         for (const Dummy &d : dummies) {
@@ -145,12 +218,18 @@ struct Simulation {
         if (o.piece == Door + 1) {
             if (!(o.flags & Solid) && inDoor(o))
                 return;
-            o.flags = o.flags & Solid ? unsigned(Cutaway) : doorFlags(o);
+            const bool opening = o.flags & Solid, glass = o.visual & glassDoor, steel = o.visual & fireDoor;
+            o.flags = opening ? unsigned(Cutaway) : doorFlags(o);
+            noise(glass ? opening ? sound::GlassOpen : sound::GlassClose
+                  : steel ? opening ? sound::MetalOpen : sound::MetalClose
+                  : opening ? sound::DoorOpen : sound::DoorClose, o.center().x, o.center().z);
         } else if (o.piece == LiftDoor + 1) {
             lifts.call(world, id);
+            noise(sound::SwitchOn, o.center().x, o.center().z, .7f);
             return;
         } else if (o.piece == Pane + 1) {
             o.flags ^= Opaque; // Curtains change sight only. The fixed pane still blocks passage and reach.
+            noise(sound::Curtain, o.center().x, o.center().z);
         } else
             return;
         world.replace(id, o); // Invalidates the shadow mask, keeping the same ID.
@@ -248,6 +327,7 @@ struct Simulation {
             if (int room = nearbySwitch()) {
                 auto &lamp = floor.lamps[room];
                 lamp.on = !lamp.on;
+                noise(lamp.on ? sound::SwitchOn : sound::SwitchOff, lamp.plate.x, lamp.plate.z);
                 floor.dirty = true;
             }
         }
@@ -264,24 +344,51 @@ struct Simulation {
             intent.hold = c.hold, intent.tempo[0] = intent.tempo[1] = 1;
         const Ground was{player.x, player.z};
         const float stroke[2] = {player.stroke[0], player.stroke[1]};
+        const bool planted[2] = {player.feet[0].planted, player.feet[1].planted};
         player.step(c.x, c.z, c.aim * pi / 180, c.pace, &world, intent);
         keepApart(was);
         if (player.action == Swinging && !c.hold)
-            for (int j : {0, 1})
+            for (int j : {0, 1}) {
+                constexpr float air = swingHit - .1f; // The weapon is at its fastest just before it lands.
+                if (stroke[j] < air && player.stroke[j] >= air && player.stroke[j] < 1)
+                    if (const int type = (player.hold == BothHands || !j ? player.held : player.other) - 1; type >= 0) {
+                        const ItemType &t = itemTypes[type];
+                        noise(t.harm == Cut || t.knife ? sound::SwingBlade : t.kg > 2 ? sound::SwingHeavy : sound::SwingLight,
+                              .5f + .5f * std::min(1.f, t.kg / 4));
+                    }
                 if (stroke[j] < swingHit && player.stroke[j] >= swingHit && player.stroke[j] < 1)
                     land(j);
-        for (Dummy &d : dummies)
+            }
+        for (Dummy &d : dummies) {
+            const bool falling = d.fallen < 1;
             d.step(player);
+            if (falling && d.fallen >= 1)
+                noise(sound::Fall, d.player.x, d.player.z);
+        }
         climb();
+        soundSteps(planted);
         if (!lifts.all.empty()) {
-            if (c.lift != Lifts::nowhere && lifts.inside >= 0)
-                lifts.send(world, lifts.inside, c.lift);
+            if (c.lift != Lifts::nowhere && lifts.inside >= 0 && lifts.send(world, lifts.inside, c.lift))
+                noise(sound::SwitchOn, .7f);
             const int from = world.level, k = lifts.inside;
             const int to = lifts.step(world, player.x, player.z, player.stance(&StanceInfo::radius), dt);
             if (to >= 0 && k >= 0)
                 enter(to, world.get(world.stops[from][k].cabin).center(), world.get(world.stops[to][k].cabin).center(), 0);
+            soundLifts();
         }
-        carrier.step(items, world, player.x, player.z, player.angle);
+        if (carrier.orders().empty())
+            carrier.step(items, world, player.x, player.z, player.angle);
+        else {
+            const Order o = carrier.orders().front();
+            const Item *item = items.get(o.item);
+            const Place from = item ? item->place : Place{};
+            handled = item ? item->type : handled;
+            const bool waiting = carrier.progress() == 0;
+            const unsigned version = items.version();
+            carrier.step(items, world, player.x, player.z, player.angle);
+            if (item)
+                soundCarrier(o, from, waiting, items.version() != version);
+        }
         if (++practice >= 120) {
             practice = 0;
             practise();

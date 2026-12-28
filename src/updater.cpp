@@ -259,10 +259,10 @@ void Updater::doCheck() {
         return say(Failed, "GitHub did not respond. Try again later.");
     std::lock_guard<std::mutex> guard(lock);
     commit = sha;
-    count = 0;
+    files.clear();
     auto want = [&](const std::string &remote, const fs::path &local, const std::string &hash) {
-        if (count < 32 && blobHash(local.u8string()) != hash)
-            files[count++] = {remote, local.u8string(), hash};
+        if (blobHash(local.u8string()) != hash)
+            files.push_back({remote, local.u8string(), hash});
     };
     for (auto &f : bin)
         if (f.type == "file" && f.name == platformFile)
@@ -275,22 +275,21 @@ void Updater::doCheck() {
         found = found || f.name == platformFile;
     if (!found)
         text = "No build available for this system", now = Failed;
-    else if (!count)
+    else if (files.empty())
         text = "Your game is up to date", now = Current;
     else
-        text = std::to_string(count) + (count == 1 ? " new file on GitHub" : " new files on GitHub"),
+        text = std::to_string(files.size()) + (files.size() == 1 ? " new file on GitHub" : " new files on GitHub"),
         now = Available;
 }
 
 void Updater::doInstall() {
     std::string sha;
-    int total;
-    File list[32];
+    std::vector<File> list;
     {
         std::lock_guard<std::mutex> guard(lock);
-        sha = commit, total = count;
-        std::copy(files, files + count, list);
+        sha = commit, list = files;
     }
+    const int total = int(list.size());
     std::error_code e;
     // First download everything next to its target, so a failure leaves the game untouched.
     for (int i = 0; i < total; i++) {

@@ -1,0 +1,420 @@
+# De onde sai cada som do jogo e onde ele é cortado. Lido por scripts/sons.py. Só entra gravação de verdade, CC0 ou
+# domínio público: nada feito por código, sintetizador ou IA. Cada linha recuada é uma gravação, e cada corte dela é
+# uma variação do som de cima.
+#   @bank ARQUIVO     efeitos curtos, mono, todos em assets/snd_ARQUIVO.ogg (ajustes aqui valem para todos)
+#   @stream ARQUIVO   um ambiente ou a música, estéreo, tocado direto do arquivo
+#   fs NUMERO         Freesound, pelo acervo aberto FSD50K
+#   usc ITEM/COMEÇO   biblioteca de cinema da USC (archive.org); | no lugar de espaço
+#   aporee NUMERO     radio aporee, gravações de lugares (archive.org)
+#   ia ITEM/PARTE     outro item do archive.org
+# Cortes: hits=N (acha N batidas parecidas), ev=0,3 (batidas pelo número), cut=1.2-1.9 (segundos), all=1 (inteiro),
+# no=1 (recusa a variação 1 das achadas),
+# loop=10-60 (sem emenda). Ajustes: max= tail= out= (segundos), gap= drop= (achar batidas), db= (força), hp= lp= (Hz),
+# snap= (tira a folga antes da batida), dn= (tira chiado, em dB), skip= (pula o começo: as fitas GOLD abrem com o técnico falando o número).
+
+@bank steps snap=.012
+step_wood
+    fs 405114 hits=5 max=.4
+    fs 405112 hits=4 max=.4
+step_tile
+    fs 32635 hits=1 max=.4
+    fs 32638 hits=1 max=.4
+    fs 32639 hits=1 max=.4
+    fs 32642 hits=1 max=.4
+    fs 32643 hits=1 max=.4
+    fs 32644 hits=1 max=.4
+    fs 32646 hits=1 max=.4
+step_concrete
+    fs 422756 hits=2 max=.35
+    fs 422762 hits=2 max=.35
+    fs 166509 hits=1 max=.35
+    fs 431902 ev=1,2,3,4 max=.3
+step_carpet
+    fs 234855 ev=2,8,10,12,16,18,20,21,23 max=.3 dn=12
+step_grass
+    fs 422739 hits=2 max=.55
+    fs 422745 hits=2 max=.55
+    fs 362249 hits=5 max=.4
+step_dirt
+    fs 353799 hits=6 max=.4
+    fs 422854 hits=2 max=.4
+step_gravel
+    fs 398778 hits=5 max=.45
+    fs 422743 hits=1 max=.45
+    fs 422747 hits=1 max=.45
+    fs 422758 hits=1 max=.45
+step_metal
+    usc Red_Library_Footsteps_4/R11-41 ev=1,2,4,10,11,12 max=.5 dn=12 hp=70
+    fs 421134 hits=1 max=.5
+    fs 421147 hits=1 max=.5
+run_wood
+    fs 273406 hits=8 max=.22
+run_tile
+    fs 272547 hits=8 max=.22
+run_concrete
+    fs 273115 hits=8 max=.22
+run_carpet
+    fs 234855 ev=0,7,9,14,17,22,24,28 max=.25 dn=12
+run_grass
+    fs 426315 hits=4 max=.35
+    fs 155920 hits=4 max=.35
+run_dirt
+    fs 278925 hits=8 max=.22
+run_gravel
+    fs 401346 hits=6 max=.35
+    fs 137743 hits=3 max=.35
+run_metal
+    usc Red_Library_Footsteps_2/R10-56 ev=1,2,3,4,6,8,9,10 max=.45 dn=12 hp=70
+stair_creak
+    usc Red_Library_Creaks/R29-31 ev=2,4,8 max=.9 dn=14 hp=120
+    usc Red_Library_Footsteps_4/R22-31 hits=4 max=.7 dn=14 hp=120
+    fs 164494 ev=1,2 max=.5
+
+@bank body
+cloth
+    usc Red_Library_Foley_Props_2/R18-13 hits=6 max=.6 dn=14 hp=150
+    usc Red_Library_Foley_Props_2/R18-14 hits=4 max=.6 dn=14 hp=150
+breath_man
+    usc Red_Library_Voices_Men_1/R15-33 ev=4,6,7,9,11 max=.8 dn=12 hp=120
+breath_woman
+    usc Red_Library_Voices_Women/R15-54 ev=2,3,4,6,7 max=.8 dn=12 hp=160
+effort_man
+    fs 218894 ev=1,4 max=.5
+    fs 427972 ev=2,4,6,9 max=.5
+effort_woman
+    fs 242622 hits=1 max=.4
+    fs 242623 hits=1 max=.4
+    usc Red_Library_Voices_Women/R21-15 ev=7,8,9 max=.5 dn=12 hp=160
+swing_light
+    fs 254866 ev=2,4,5,6 max=.3
+    fs 254871 ev=0,1,2 max=.3
+    fs 192054 hits=1 max=.35
+swing_heavy
+    fs 181263 ev=0,1,3,4,7 max=.4
+    fs 421094 hits=1 max=.4
+swing_blade
+    usc Red_Library_Weapons_Swords/R26-28 ev=1,3,5,7,8 max=.35 dn=14 hp=200
+hit_blunt
+    usc Red_Library_Fights/R15-20 ev=1,3,6,7 snap=.01 max=.45 dn=10
+    fs 395357 ev=0 snap=.01 max=.4
+    usc Red_Library_Fights/R24-08 ev=1,5,7 snap=.01 max=.4 dn=10
+hit_skull
+    usc SSE_Library_FIGHT/steel|pipe ev=0,1,2,3 snap=.01 max=.45 dn=10
+hit_cut
+    fs 35213 cut=0-.32
+    fs 101733 ev=0,2,4,6 max=.4 snap=.01
+    fs 360942 all=1 max=.4 snap=.01
+    fs 361030 all=1 max=.4 snap=.01
+hit_stab
+    fs 269483 ev=0 snap=.01 max=.5
+    fs 148972 ev=0 snap=.01 max=.4
+    fs 328816 ev=0,2,9 max=.45 dn=12
+bone
+    fs 403642 all=1 max=.6
+    fs 403643 all=1 max=.6
+    fs 403644 all=1 max=.6
+    fs 403645 all=1 max=.6
+fall
+    fs 346692 hits=1 snap=.01 max=.8 tail=.4
+    fs 346693 hits=1 snap=.01 max=.8 tail=.4
+    fs 346694 hits=1 snap=.01 max=.8 tail=.4
+    fs 346695 hits=1 snap=.01 max=.8 tail=.4
+    usc SSE_Library_FIGHT/Two|body|falls ev=0,1 max=1 dn=10
+
+@bank doors
+door_open
+    fs 388022 cut=.2-1.2
+    fs 164524 cut=2.45-3.7
+    fs 216881 cut=.42-1.9
+    fs 368094 cut=0-1.3 hp=90
+door_close
+    fs 388022 cut=6.25-7.1
+    fs 164524 cut=5.22-6.2
+    fs 216879 cut=.6-1.2
+    fs 216872 all=1
+    fs 159729 cut=2.05-2.7
+door_creak
+    fs 367052 cut=.05-3.1
+    fs 273466 cut=.1-4.3
+    fs 390124 cut=.05-2.4
+    fs 275471 cut=1.6-2.8
+    fs 275471 cut=2.95-4.6
+    fs 219499 all=1
+    fs 104096 cut=0-2.3
+    fs 216878 all=1 max=2.5
+    usc Red_Library_Doors/R18-51 cut=5.8-6.8 dn=14 hp=150
+metal_open
+    fs 83507 cut=.1-1.9
+    usc GOLD_TAPE_31_Doors/G31-15 cut=2.8-4.7 dn=12 hp=80
+    usc GOLD_TAPE_31_Doors/G31-15 cut=8.05-9.7 dn=12 hp=80
+metal_close
+    fs 83507 cut=5.2-6.9
+    fs 48980 all=1
+    usc Red_Library_Doors/R09-01 cut=.95-2 dn=8
+    usc GOLD_TAPE_31_Doors/G31-15 ev=7,12 max=1 tail=.4 dn=12 hp=80
+glass_open
+    fs 244423 hits=1 max=1.4 gap=.3
+    fs 191948 hits=1 max=1.4 gap=.3
+glass_close
+    fs 244421 hits=2 max=1 gap=.2
+    fs 191947 hits=1 max=1.4 gap=.3
+curtain
+    fs 345102 cut=.75-1.95
+switch_on
+    fs 249931 ev=0 max=.25
+    usc SSE_Library_MECHANICAL/light|switches ev=0,2,4 max=.3 dn=10
+switch_off
+    fs 249931 ev=1 max=.25
+    usc SSE_Library_MECHANICAL/light|switches ev=1,3 max=.3 dn=10
+lift_open
+    fs 363240 cut=.3-2.7
+    fs 413450 cut=.7-4.2
+lift_close
+    fs 363242 cut=.4-3.2
+    fs 413451 cut=1-3.8
+lift_bell
+    fs 182878 cut=7.4-10.6
+lift_start
+    usc GOLD_TAPE_32_Electricity/G32-13 cut=3.9-6.3 dn=12 hp=60
+lift_stop
+    usc GOLD_TAPE_32_Electricity/G32-13 cut=8.6-10 dn=12 hp=60
+
+@bank furniture
+cupboard_open
+    fs 402142 ev=1 max=.6
+    usc Red_Library_Machines_2/R18-46 ev=2,4,7 max=.8 dn=14 hp=120
+cupboard_close
+    fs 219484 all=1 max=.8
+    fs 219486 all=1 max=.8
+    fs 402143 ev=2 max=.8
+    fs 402142 ev=2 max=.6
+drawer_open
+    fs 364105 ev=0 max=1
+    fs 413024 ev=0,5 max=1.3
+    usc Red_Library_Foley_Props_1/R16-38 ev=1,3 max=1.3 dn=12 hp=80
+drawer_close
+    fs 364105 ev=1 max=1
+    fs 413024 ev=2 max=1.2
+    fs 413026 ev=6 max=.8
+steel_open
+    fs 185842 ev=0 max=1
+    fs 403542 ev=1 max=1.2
+    fs 108268 ev=6 max=1.3
+steel_close
+    fs 185842 ev=1 max=1.2
+    fs 403542 ev=2,4 max=1
+    fs 108268 ev=5,9 max=1
+locker_open
+    fs 208766 ev=3 max=1.3
+    usc SSE_Library_DOORS/Elevator|doors cut=1.9-3.4 dn=10
+locker_close
+    fs 209656 all=1 max=1
+    fs 208766 ev=14 max=.9
+fridge_open
+    fs 209533 ev=0 max=.8
+    fs 212956 ev=0 max=.6
+    fs 265024 ev=0 max=.7
+fridge_close
+    fs 209533 ev=1 max=.9
+    fs 212956 ev=1 max=1.4
+    fs 426363 ev=0 max=.6
+    fs 265024 ev=5 max=.8
+oven_open
+    fs 234735 ev=1 max=1.2
+oven_close
+    fs 234735 ev=2 max=1.4
+bin
+    usc Red_Library_Foley_Props_1/R16-44 hits=4 max=.8 dn=10
+car_open
+    usc GOLD_TAPE_31_Doors/G31-14 hits=2 skip=3 max=1.2 dn=12
+crate
+    usc Red_Library_Machines_2/R18-26 hits=5 max=.8 gap=.2 dn=12
+rummage
+    usc Red_Library_Foley_Props_1/R17-20 hits=6 max=.8 gap=.15 dn=12 hp=90
+zip
+    fs 403658 ev=0,2,4,6 max=.85
+    fs 388479 ev=1,3 max=.8
+
+@bank items
+item_cloth
+    usc Red_Library_Foley_Props_2/R18-05 ev=11,13,26 max=.7 dn=14 hp=150
+    usc Red_Library_Foley_Props_2/R18-13 skip=8 hits=3 max=.5 dn=14 hp=150
+item_bag
+    usc Red_Library_Foley_Props_1/R17-26 hits=9 no=4 max=.6 dn=14 hp=100
+item_metal
+    usc Red_Library_Metal/R27-37 hits=4 max=.5 dn=12 hp=100
+    usc Red_Library_Metal/R27-39 hits=4 max=.5 dn=12 hp=100
+item_wood
+    fs 349263 all=1 max=.7 snap=.05
+    fs 349265 all=1 max=.7 snap=.05
+    fs 349267 all=1 max=.7 snap=.05
+    fs 349269 all=1 max=.7 snap=.05
+    fs 349271 all=1 max=.7 snap=.05
+    fs 349264 all=1 max=.7 snap=.05
+item_blade
+    fs 245204 ev=1,2,3,5 max=.6
+    fs 394338 all=1 max=.8
+item_can
+    usc Red_Library_Foley_Props_5/R29-08 hits=5 max=.5 dn=12 hp=120
+    fs 398984 all=1 max=.5
+item_glass
+    fs 259671 ev=0,6,7,9 max=.45
+    usc Red_Library_Foley_Props_1/R15-86 hits=3 max=.5 dn=12 hp=120
+item_plastic
+    usc Red_Library_Foley_Props_1/R16-39 hits=4 max=.6 dn=12 hp=120
+    fs 269338 ev=1,2 max=.5
+item_paper
+    fs 181908 cut=.05-.6,5.8-6.4,7.2-7.8,13.2-13.8
+    fs 398898 cut=.1-.75
+    fs 398897 cut=.15-.8
+    fs 214854 cut=5.1-5.6,6.1-6.6
+item_pills
+    fs 181610 ev=0,2,4,5 max=.5
+    fs 398407 cut=.2-.8
+item_ammo
+    fs 406091 ev=0,1,5,7 max=.45
+    fs 337233 ev=0,1 max=.6
+item_tape
+    fs 245194 all=1 max=.5
+    fs 125063 hits=4 max=.5
+item_small
+    usc Red_Library_Foley_Props_2/R19-09 ev=4,8,12,21,28 max=.45 dn=12 hp=90 snap=.02
+    usc Red_Library_Foley_Props_2/R19-11 ev=8,9,13,15 max=.4 dn=12 hp=90 snap=.02
+item_floor
+    fs 336487 all=1 max=.6
+    usc Red_Library_Fights/R15-14 ev=5,8,9 max=.4 dn=12 lp=5000
+
+@bank interface snap=.004
+ui_move
+    fs 337225 hits=1 max=.12
+    fs 337229 hits=1 max=.12
+    fs 337231 hits=1 max=.12
+ui_click
+    fs 337226 hits=1 max=.2
+    fs 337228 hits=1 max=.2
+ui_page
+    usc Red_Library_Foley_Props_2/R17-54 hits=5 max=.6 dn=14 hp=150
+
+@bank horror
+far_creak
+    usc Red_Library_Creaks/R23-02 ev=0,5,7,8 max=1.4 dn=14 hp=150
+    usc Red_Library_Creaks/R29-31 ev=2,4,8 max=1.2 dn=14 hp=150
+    usc Red_Library_Creaks/R27-16 ev=2,7 max=1.2 dn=14 hp=150
+    usc GOLD_TAPE_27_Creaks/G27-05 skip=7 min=.3 hits=4 no=3 max=1.6 gap=.2 dn=14 hp=200
+    fs 104102 cut=0-.65
+    fs 219499 all=1
+far_door
+    usc GOLD_TAPE_31_Doors/G31-21 skip=3 hits=3 max=1.4 gap=.25 dn=16 hp=80
+    usc GOLD_TAPE_31_Doors/G31-23 skip=3 hits=2 max=1.6 gap=.25 dn=16 hp=80
+    fs 104094 cut=.62-1.6
+    usc Red_Library_Creaks/R26-05 skip=1 hits=3 max=2.5 gap=.3 dn=16 hp=80
+far_knock
+    fs 144949 all=1 max=1.5
+    fs 144947 all=1 max=1.5
+    usc Red_Library_Doors/R09-26 hits=3 max=1.6 gap=.3 dn=14 hp=80
+far_steps
+    usc Red_Library_Footsteps_2/R10-42 cut=.6-6.1 dn=14 lp=1800
+    usc Red_Library_Footsteps_2/R10-53 cut=.6-6.6 dn=14 lp=1800
+    usc Red_Library_Footsteps_2/R10-41 cut=1.6-6 dn=14 lp=1800
+far_drag
+    usc Red_Library_Foley_Props_2/R18-34 cut=1-5 dn=14 lp=3000
+    usc Red_Library_Foley_Props_3/R26-07 skip=1 hits=3 max=3 gap=.35 dn=14 lp=3000
+far_metal
+    fs 73257 ev=1,8,11,21,23 max=2.6 hp=110
+    usc Red_Library_Metal/R16-42 ev=2,10 max=3 dn=14 hp=80
+    usc SSE_Library_METAL/girders hits=4 max=3 gap=.3 dn=12 hp=60
+    usc SSE_Library_METAL/Metallic|crank hits=3 max=3 gap=.3 dn=12 hp=60
+    usc Red_Library_Metal/R16-34 hits=3 max=1.4 gap=.2 dn=12 hp=60
+far_chain
+    usc Red_Library_Metal/R16-33 ev=0,1,5 max=2.4 dn=14 hp=100
+far_groan
+    fs 196718 all=1 max=2.6
+    fs 196720 all=1 max=2.6
+    fs 196721 all=1 max=3.4
+    fs 196723 all=1 max=3.4
+    usc Red_Library_Voices_Mixed/R15-58 ev=4,11 max=2.8 dn=12 hp=90
+far_breath
+    fs 426229 ev=2,3,5,7 max=1.2
+far_scream
+    usc Red_Library_Voices_Women/R28-45 skip=.5 hits=3 max=3 gap=.4 dn=12 hp=120
+far_dog
+    usc SSE_Library_ANIMALS/Distant|dogs hits=4 no=1,2 max=4 gap=.8 dn=14 hp=120
+    usc GOLD_TAPE_12_Animals/G12-13 skip=2.5 hits=2 max=4 gap=.6 dn=14 hp=120
+far_wolf
+    usc SSE_Library_ANIMALS/Wolf|howls hits=2 max=6 gap=.8 dn=12 hp=120
+far_owl
+    fs 398734 cut=1-3.5 hp=150
+    fs 203520 ev=5,7 max=1.8 hp=200
+    usc Red_Library_Animals_Birds/R01-27 all=1 max=6 dn=12 hp=120
+far_crow
+    usc SSE_Library_BIRDS/Raven hits=4 max=1.5 gap=.25 dn=14 hp=200
+far_gate
+    fs 399449 all=1 max=3
+    fs 399453 all=1 max=3
+far_chime
+    usc GOLD_TAPE_25_Clocks/G25-06 cut=4-16 dn=12 hp=60
+
+@bank machines
+fridge
+    fs 433860 loop=1-15 join=1.5
+clock
+    fs 210571 loop=.13-12.13 join=.05
+grandfather_clock
+    usc GOLD_TAPE_25_Clocks/G25-03 loop=6-26 join=1 dn=12
+vending
+    fs 413566 loop=0-15.5 join=2
+server
+    aporee 23793_27647 loop=8-24 join=2
+generator
+    usc SSE_Library_MACHINES/Generator|building loop=2-20 join=2
+pump
+    usc GOLD_TAPE_39_Miscellaneous/G39-12 loop=6-20 join=2
+heating
+    fs 326986 loop=0-10 join=1.5
+air_unit
+    fs 119067 loop=0-12 join=2
+drip
+    fs 34268 loop=.35-10.29 join=.2
+lift_ride
+    fs 112354 loop=12.6-22 join=1.5
+
+@stream house
+house
+    aporee 44908_51027 loop=42-100 join=4 even=.7 hp=85 lp=650
+@stream upstairs
+upstairs
+    aporee 42774_48769 loop=40-95 join=4 even=.7 hp=85
+@stream cellar
+cellar
+    aporee 44162_50232 loop=20-78 join=4 even=.5 hp=85
+@stream apartment
+apartment
+    aporee 43304_49339 loop=70-122 join=4 even=.7 hp=85
+@stream office
+office
+    aporee 16161_22114 loop=30-80 join=4 even=.7 hp=85
+@stream corridor
+corridor
+    aporee 14583_16975 loop=62-112 join=4 even=.7 hp=85
+@stream hall
+hall
+    aporee 40782_46557 loop=72-130 join=4 even=.7 hp=85
+@stream garage
+garage
+    aporee 14347_16700 loop=52-110 join=4 even=.7 hp=85
+@stream machinery
+machinery
+    aporee 32671_37553 loop=40-85 join=4 hp=85
+@stream night
+night
+    aporee 45579_51759 loop=55-120 join=4 even=.7 hp=85 lp=6000 eq=7800/.6/-20
+@stream forest_wind
+forest_wind
+    aporee 59135_67863 loop=1000-1062 join=5 even=.4 hp=85
+@stream high_wind
+high_wind
+    usc SSE_Library_WIND/Whistling|wind;|good loop=5-54 join=4 even=.5 hp=85
+
+@stream music
+music
+    ia MusopenCollectionAsFlac/02-AasesDeath loop=0-272 join=1 hp=30

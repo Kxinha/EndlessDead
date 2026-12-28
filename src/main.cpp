@@ -2,6 +2,7 @@
 #include "inventory.h"
 #include "launch.h"
 #include "liftpanel.h"
+#include "listener.h"
 #include "live.h"
 #include "maps.h"
 #include "menu.h"
@@ -259,6 +260,9 @@ int main(int count, char **args) {
             launch.code = 1;
         menu.quit = true;
     }
+    Listener listener;
+    if (!testing) // Photos are silent.
+        listener.open(launch.assets);
     std::string current = launch.sceneFile;
     menu.resume = MapMaker::named(current);
     MapMaker maker;
@@ -268,6 +272,7 @@ int main(int count, char **args) {
         menu.resume = MapMaker::named(path);
         hud.close();
         hud = Hud{};
+        listener.leave();
         room.health = {};
         room.condition = {};
         room.skills = {};
@@ -293,9 +298,11 @@ int main(int count, char **args) {
         }
         BeginDrawing();
         ClearBackground(BLACK);
+        Canvas::touched = 0;
         if (live.poll(room)) {
             hud.close();
             hud = Hud{};
+            listener.leave();
         }
         if (playing) {
             bool run = focused || !opts.pauseAway;
@@ -350,6 +357,19 @@ int main(int count, char **args) {
         // The indicators would cover the tabs.
         if (screen != Settings && !playing)
             diagnostics.draw(menu.ui, opts, nullptr);
+        Listener::Frame heard;
+        heard.game = &room;
+        heard.menu = screen != Debug;
+        heard.running = focused || !opts.pauseAway;
+        heard.heard = focused || !opts.muteAway;
+        const Character *who = room.cast.find(room.who);
+        heard.woman = who && who->group == Character::Woman;
+        heard.clicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+        heard.over = Canvas::touched;
+        heard.page = hud.inventory.open ? 1 + hud.inventory.page : 0;
+        heard.opened = room.outlined[0];
+        heard.elapsed = std::min(.1f, GetFrameTime());
+        listener.frame(heard, screen == Settings ? menu.draft : opts); // The volumes are heard while they move.
         EndDrawing();
         if (changed) {
             if (!opts.sameWindow(active))
@@ -363,6 +383,7 @@ int main(int count, char **args) {
     }
     if (room.record && !writeText(launch.record, recording.write()))
         launch.code = 1;
+    listener.close();
     diagnostics.stop();
     hud.close();
     room.closeDecor();

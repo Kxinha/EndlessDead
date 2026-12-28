@@ -208,7 +208,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         }
         if (!maps)
-            c.label("BUILD 0.9.3", 95, 660, 16, faint);
+            c.label("BUILD 0.10", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;
@@ -435,14 +435,22 @@ bool Menu::draw(Screen &screen, Options &live) {
                 c.label(keys[i][1], b + 190, y + 12 + i * 23.4f, 19, muted);
             }
         } else if (tab == Audio) {
-            c.group("Volume", left, y, col, 276);
-            c.percent("Ambient", a, y + 22, row, o.ambient, 0, 100);
-            c.percent("Character", a, y + 84, row, o.character, 0, 100);
-            c.percent("Footsteps", a, y + 146, row, o.steps, 0, 100);
-            c.percent("Music", a, y + 208, row, o.music, 0, 100);
-            c.group("Note", right, y, col, 92);
-            c.label("Sound is not available yet.", b, y + 24, 19, muted);
-            c.label("Volume settings are saved for future use.", b, y + 50, 19, muted);
+            c.group("Sound", left, y, col, 250);
+            c.percent("Master volume", a, y + 22, row, o.master, 0, 100);
+            c.percent("Music (menu only)", a, y + 84, row, o.music, 0, 100);
+            c.percent("Menus and windows", a, y + 146, row, o.clicks, 0, 100);
+            c.check("Mute in the background", a, y + 214, o.muteAway);
+            c.group("Around you", left, y + 280, col, 152);
+            c.percent("Ambience, rooms and machines", a, y + 302, row, o.ambient, 0, 100);
+            c.percent("Distant noises", a, y + 364, row, o.horror, 0, 100);
+            c.group("Actions", right, y, col, 338);
+            c.percent("Footsteps", b, y + 22, row, o.steps, 0, 100);
+            c.percent("Breath and clothes", b, y + 84, row, o.character, 0, 100);
+            c.percent("Doors and furniture", b, y + 146, row, o.doors, 0, 100);
+            c.percent("Items", b, y + 208, row, o.items, 0, 100);
+            c.percent("Combat", b, y + 270, row, o.combat, 0, 100);
+            c.group("Note", right, y + 368, col, 64);
+            c.label("Every sound is a real recording.", b, y + 390, 19, muted);
         } else {
             c.group("Show on screen", left, y, col, 448);
             struct {

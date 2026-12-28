@@ -1,0 +1,31 @@
+# Sons
+
+### Regras dos donos
+- **Só gravação de verdade.** Nada de som feito por código, sintetizador ou IA. O código corta, nivela, filtra e mistura.
+- **Terror primeiro:** silêncio, ambiente do lugar e, de vez em quando, algo longe.
+- **Música só no menu**, por enquanto. O teste `check_sounds` reprova música durante o jogo.
+- **Todo som tem um volume** na aba Sound.
+
+### De onde vêm
+Só CC0 ou domínio público, conferido por gravação pelo script. `assets/LICENSE-sounds` (escrito por ele) tem título, autor e endereço de cada uma.
+- Freesound, pelo acervo aberto FSD50K; biblioteca de efeitos de cinema da USC, radio aporee (lugares de verdade, como casas abandonadas) e Musopen, pelo archive.org.
+- **Não use:** freesound.org, bigsoundbank.com e opengameart.org por programa (o robots.txt deles proíbe IA), nem coletâneas de estúdio reenviadas ao archive.org como "domínio público". Nada de gravação com pessoas reais identificáveis.
+
+### Como chegam ao jogo
+1. `scripts/sons.txt` é a receita: cada som, as gravações dele e onde cortar. As opções estão no topo do arquivo.
+2. `python3 -I scripts/sons.py PASTA_DE_CACHE [nome...]` lê a receita e escreve `assets/snd_*.ogg`, `assets/sounds.txt` e `assets/LICENSE-sounds`. Precisa de ffmpeg e numpy. Com nomes, só confere aqueles, sem gravar.
+3. `src/mixer.cpp` (`SoundMixer`) lê e soma. Os efeitos ficam na memória (31 MB) e os ambientes são lidos do arquivo aos poucos. Custa 0,2% de um núcleo.
+4. `src/listener.cpp` (`Listener`) decide o que se ouve: ambiente de cada lugar, distância, lado, paredes, máquinas por perto, respiração e os barulhos distantes.
+
+A simulação não toca nada. Ela só anota em `Simulation::noises` o que fez barulho, onde e com que força. Um zumbi que ouve, ou um servidor, lê a mesma lista (hoje quem ouve a esvazia, então quem vier depois precisa ler antes).
+
+### Receitas
+- **Mais uma variação:** uma linha na receita e rodar o script. Nada muda no código.
+- **Som novo:** o nome em `SOUND_LIST` (`src/sounds.h`), as gravações na receita e `noise(sound::Nome, x, z, força)` na simulação. O volume e o grupo saem de `Listener::noises`.
+- **Item, piso ou móvel novo:** já tem som. `itemSound`, `stepSound` e `lidSounds`, em `src/sounds.h`, dizem qual; mude ali se não combinar.
+- **Ambiente de um lugar:** `Listener::scenery`. O que pode soar longe em cada um: tabela `scares`.
+- **Ouvir sem placa de som:** `build/check_sounds listen assets/house.txt rota.txt saida.wav` faz o trajeto e grava o que se ouviria. Aceita `building:commercial:42` no lugar da cena.
+
+### Cuidados
+- No máximo 28 arquivos `snd_`: as versões até a 0.9.3 baixam no máximo 32 arquivos por atualização. O teste confere. Por isso os efeitos ficam juntos em 8 arquivos.
+- Ao testar o jogo com janela, isole a saída de som (`PULSE_SERVER`), ou ele toca nas caixas do dono. Fotos (`--photo`) e `--headless` não abrem o áudio.

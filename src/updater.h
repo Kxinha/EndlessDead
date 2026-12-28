@@ -7,6 +7,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 struct Updater {
     enum State { Idle, Checking, Current, Available, Downloading, Ready, Failed };
@@ -33,8 +34,7 @@ struct Updater {
     struct File {
         std::string remote, local, sha;
     };
-    File files[32];
-    int count = 0;
+    std::vector<File> files; // What is different on GitHub. Versions up to 0.9.3 stopped at 32 (docs/sons.md).
     std::thread worker;
     void run(void (Updater::*job)());
     void say(State s, const std::string &m);

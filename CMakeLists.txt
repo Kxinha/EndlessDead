@@ -73,6 +73,11 @@ add_test(NAME threads COMMAND check_jobs)
 add_executable(check_updater tests/updater.cpp src/updater.cpp)
 target_link_libraries(check_updater PRIVATE Threads::Threads $<$<BOOL:${WIN32}>:urlmon>)
 add_test(NAME update_hashes COMMAND check_updater)
+# check_sounds listen SCENE ROUTE OUT.wav writes what a walk sounds like, without a sound card.
+add_executable(check_sounds tests/sounds.cpp src/listener.cpp src/mixer.cpp src/options.cpp src/tower.cpp src/tower_base.cpp src/tower_site.cpp src/unit.cpp src/unit_rooms.cpp src/housegen.cpp src/house_place.cpp src/house_rooms.cpp src/house_decor.cpp src/scene.cpp src/route.cpp src/items.cpp src/carrier.cpp src/health.cpp src/jobs.cpp)
+target_compile_definitions(check_sounds PRIVATE SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_link_libraries(check_sounds PRIVATE raylib Threads::Threads)
+add_test(NAME sounds COMMAND check_sounds)
 
 # Writes the built-in body as text for modelos/gerar.py, which makes the sample models in Blender.
 add_executable(export_body EXCLUDE_FROM_ALL modelos/corpo.cpp src/body.cpp)

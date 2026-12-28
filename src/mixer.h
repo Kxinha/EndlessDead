@@ -1,0 +1,93 @@
+#pragma once
+#include "jobs.h"
+#include "sounds.h"
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <string>
+
+struct stb_vorbis;
+
+// The places with an ambience of their own, and the music: long recordings, played straight from the compressed file.
+namespace bed {
+enum Id : uint8_t { House, Upstairs, Cellar, Apartment, Office, Corridor, Hall, Garage, Machinery, Night, ForestWind,
+                    HighWind, Music, Count, None = Count };
+constexpr const char *names[Count] = {"house", "upstairs", "cellar", "apartment", "office", "corridor", "hall", "garage",
+                                      "machinery", "night", "forest_wind", "high_wind", "music"};
+}
+// How something is heard now.
+struct Hearing {
+    float gain = 1, pan = 0; // Pan from -1, left, to 1, right.
+    float cutoff = 20000;    // In Hz: a wall in between takes the treble.
+    float pitch = 1;
+};
+// Adds recordings together. It never makes a sound of its own. No Raylib and no sound card: src/listener.cpp gives it one,
+// and the tests listen to what render writes. Everything but render is for the main thread.
+class SoundMixer {
+  public:
+    static constexpr int rate = 44100, voices = 40;
+    ~SoundMixer();
+    // Reads sounds.txt and starts the background jobs that read the recordings. What is missing stays silent.
+    std::string open(const std::string &folder);
+    bool ready() const;  // Every short sound is in memory.
+    void wait();         // Until then.
+    int takes(sound::Id id) const { return int(clips[id].size()); }
+    float seconds(sound::Id id, int take) const;
+    size_t bytes() const; // Of recordings in memory.
+
+    // Starts a recording. A looped one plays until stop. Of the interface: also while the game is paused. Returns its
+    // number, or zero when there is nothing to play yet.
+    int play(sound::Id id, int take, const Hearing &h, bool interface = false, bool loop = false, float from = 0);
+    void change(int voice, const Hearing &h);
+    void stop(int voice, float seconds = .15f);
+    void silence();       // Every voice of the game, for another map.
+    // Volume an ambience goes to, in about so many seconds. Zero stops it, and it goes on from there later.
+    void ambience(bed::Id id, float gain, float cutoff, float seconds);
+    void running(bool on) { playing = on; } // The game: paused, its voices freeze.
+    void master(float gain) { loud = gain; }
+    int busy() const;     // Voices in use.
+
+    void render(float *out, int frames); // Stereo. For the thread of the sound card.
+
+  private:
+    struct Bank {
+        std::vector<int16_t> samples;
+        float rate = 1; // Of the samples, against rate above.
+        std::atomic<bool> ready{false};
+    };
+    struct Clip {
+        const Bank *bank;
+        int first, length;
+    };
+    struct Voice {
+        const Clip *clip = nullptr;
+        int number = 0;
+        double at = 0;
+        float pitch = 1, left = 0, right = 0, toLeft = 0, toRight = 0;
+        float filter = 1, low[2] = {};
+        float fade = 1, fading = 0; // Per second, once it was told to stop.
+        bool interface = false, loop = false;
+    };
+    struct Bed {
+        std::vector<unsigned char> file;
+        stb_vorbis *stream = nullptr;
+        std::atomic<bool> ready{false};
+        bool asked = false;
+        float gain = 0, target = 0, speed = 1, filter = 1, low[4] = {};
+    };
+    std::string folder;
+    std::vector<std::unique_ptr<Bank>> banks;
+    std::vector<Clip> clips[sound::Count];
+    std::string beds[bed::Count];
+    Bed open_[bed::Count];
+    std::vector<Jobs::Ticket> jobs;
+    Voice list[voices];
+    mutable std::mutex lock;
+    int numbers = 0;
+    std::atomic<bool> playing{true};
+    std::atomic<float> loud{1};
+    float world = 1, level = 1, peak = 0; // Fades of the pause and of the volume, and the limiter.
+    std::vector<float> scratch;
+    static float filterOf(float cutoff);
+    void load(Bank &bank, const std::string &path, bool half);
+};

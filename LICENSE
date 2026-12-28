@@ -711,4 +711,5 @@ under the terms of assets/LICENSE-title and assets/LICENSE-ui. The people in
 assets are made from MakeHuman parts, under CC0 1.0, as told in
 assets/LICENSE-people. The floor and
 detail textures in assets come from ambientCG, https://ambientcg.com/, under
-CC0 1.0.
+CC0 1.0. The sounds, assets/snd_*.ogg, are recordings under CC0 1.0 or in the
+public domain, as told in assets/LICENSE-sounds.

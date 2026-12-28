@@ -199,6 +199,9 @@ void stock(Rng &rng, Kind kind, Use use, const std::function<void(const std::str
         if (type < 0 || itemTypes[type].length > catalog[kind].opening)
             continue;
         const auto &item = itemTypes[type];
+        // Crates were once too short for a plank. Leaving it out keeps the houses of the known seeds.
+        if (kind == Crate && !strcmp(item.id, "plank"))
+            continue;
         // The crowbar once stacked: it still takes its draw, so a seed keeps giving the same house.
         int units = item.stacks() || !strcmp(item.id, "crowbar") ? 1 + rng.below(table[i].most) : 1;
         if (item.litres * units > left)

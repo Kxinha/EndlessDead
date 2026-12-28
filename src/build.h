@@ -173,7 +173,7 @@ constexpr Piece catalog[KindCount] = {
     {"washer", 60, 60, 90, low, false, 0xe8eaea, "Washing machine", 55, 35},
     {"workbench", 200, 60, 90, low, false, 0x8a6a48, "Workbench", 185, 125},
     {"shelf", 120, 50, 200, high, false, 0x6a7072, "Shelf", 360, 210},
-    {"crate", 100, 60, 60, low, false, 0x9a7a52, "Crate", 150, 115},
+    {"crate", 100, 60, 60, low, false, 0x9a7a52, "Crate", 150, 130},
     {"boiler", 80, 70, 180, high, false, 0xb8bcbc},
     {"hedge", 100, 50, 100, low, false, 0x3f6a36},
     {"flowerbed", 100, 50, 40, low, false, 0x6a4a34},

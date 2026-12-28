@@ -20,7 +20,8 @@ struct Listener {
         bool menu = true;           // Menus on the screen: music, and the game holds still.
         bool running = true;
         bool heard = true;          // The window has the focus, or it does not matter.
-        bool woman = false;
+        Voice voice;                // Of the character.
+        const std::vector<Voice> *undead = nullptr; // Of the zombies, one after the other like their looks.
         bool clicked = false;       // On something of the interface.
         float over = 0;             // Which one the mouse is on. Zero for none.
         int page = 0;               // Of the inventory window. Zero when it is closed.
@@ -61,9 +62,17 @@ struct Listener {
     int play(sound::Id id, Hearing h, float volume, bool interface = false);
     // Volumes of the options, as gains.
     struct Volumes {
-        float ambience, horror, steps, voice, doors, items, combat, interface, music;
+        float ambience, horror, steps, voice, doors, items, combat, undead, interface, music;
     } volume{};
     void noises(const Frame &now);
+    // Nobody says two things at once: a new one cuts the one before.
+    struct Mouth {
+        unsigned who = 0; // Noise::look. The first mouth is the one of the player.
+        int voice = 0;
+    } mouths[6];
+    int turn = 0;      // Of the mouths of the zombies, the oldest one.
+    float said = 0;    // Seconds until the player may complain again.
+    void speak(const Frame &now, const Noise &n);
     void body(const Frame &now);
     void surroundings(const Frame &now);
     void machines(const Frame &now);

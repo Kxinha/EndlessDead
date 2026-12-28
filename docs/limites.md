@@ -7,7 +7,7 @@
 - A textura da visão cobre uma região local (`Vision::init`). Num mundo grande ela precisa acompanhar a câmera, e a exploração deve ser salva por chunk.
 - `Items` é uma lista única e cada consulta percorre todos. Serve para uma sala. Num mundo grande, separe por chunk, como os objetos.
 - `World::unload` existe, mas não há carregamento automático nem gravação de chunks.
-- Sons: só o que existe no jogo faz barulho. Faltam tiros de perto, a voz dos zumbis, vidro quebrando, chuva e o personagem se ferindo. O som não dá a volta por mais de uma porta aberta.
+- Sons: só o que existe no jogo faz barulho. Faltam tiros de perto, vidro quebrando, chuva e o personagem se ferindo. O som não dá a volta por mais de uma porta aberta.
 - Em alguns lugares, uma parede no limite da vista sobe ou desce com milímetros de diferença na posição dos olhos (`hides` em `src/room.cpp`). Por isso uma mudança só de postura altera paredes em fotos como `peitoril-quarto` e `casa-banho`.
 - O que falta nos personagens está em `docs/personagens.md`.
 - O golpe só acerta os bonecos de treino (`dummy X Z AIM` numa cena) e os zumbis (`zombie X Z AIM`), um por vez, e nunca o jogador. Não gasta fôlego nem a arma, e a força, as habilidades, as roupas de quem apanha e o sangramento não contam. Vida em zero não faz nada com o jogador. O galho só existe no Showroom. `--dev` não recarrega o shader das armas.

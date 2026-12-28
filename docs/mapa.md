@@ -30,7 +30,7 @@
 | Shaders | `src/shaders/*.glsl` |
 | Lista de sons, e qual é o de cada piso, item e móvel | `src/sounds.h` |
 | Mistura dos sons: volume, lado, abafado, ambientes, limite | `src/mixer.h`, `src/mixer.cpp` |
-| O que se ouve: ambiente de cada lugar, máquinas, respiração, barulhos distantes, música do menu | `src/listener.h`, `src/listener.cpp`, regras em `docs/sons.md` |
+| O que se ouve: ambiente de cada lugar, máquinas, respiração, vozes, barulhos distantes, música do menu | `src/listener.h`, `src/listener.cpp`, regras em `docs/sons.md` |
 | Gravações: de onde vêm e onde são cortadas | `scripts/sons.txt`, lido por `scripts/sons.py` |
 | Números da bolha e da visão | `src/look.def` |
 | Mapas, pisos, móveis e ponto inicial | `assets/debug.txt`, `assets/house.txt`, `assets/zombie.txt`, `assets/zombie_call.txt`, `assets/showroom.txt` e `assets/showroom_buildings.txt`, lidos por `src/scene.cpp` |

@@ -71,7 +71,9 @@ void recordings() {
         const int n = m.takes(sound::Id(id));
         all += n;
         // What happens all the time needs variety. What is heard once in a while, only to exist.
-        if (n < (id <= sound::RunMetal ? 7 : id <= sound::DoorClose || (id >= sound::ItemCloth && id <= sound::ItemFloor) ? 4 : 1))
+        if (n < (id <= sound::RunMetal ? 7 : id <= sound::DoorClose || (id >= sound::ItemCloth && id <= sound::ItemFloor) ? 4
+                 : id >= sound::BetoEffort && id < sound::UndeadManGroan ? id % 2 == sound::BetoEffort % 2 ? 4 : 2
+                 : id >= sound::UndeadManGroan && id <= sound::UndeadChoke ? (id - sound::UndeadManGroan) % 3 == 2 ? 2 : 4 : 1))
             fault(std::string(sound::names[id]) + ": too few recordings");
         for (int k = 0; k < n; ++k) {
             m.play(sound::Id(id), k, {1}, true);
@@ -157,6 +159,35 @@ void mixing() {
     }
 }
 
+// Who speaks with which recordings, from assets/characters.txt.
+struct Speakers {
+    std::map<std::string, Voice> people;
+    std::vector<Voice> undead;
+};
+const Speakers &speakers() {
+    static Speakers all;
+    if (!all.undead.empty())
+        return all;
+    std::istringstream lines(read(assets + "/characters.txt"));
+    std::string line, word, name;
+    for (bool dead = false; std::getline(lines, line);) {
+        std::istringstream in(line.substr(0, line.find('#')));
+        if (!(in >> word))
+            continue;
+        if (word == "character")
+            in >> name, dead = false;
+        else if (word == "undead")
+            dead = true;
+        else if (word == "voice") {
+            Voice v;
+            assert(in >> word && findVoice(word, dead, v));
+            if (float speed; in >> speed)
+                v.pitch = speed;
+            dead ? all.undead.push_back(v) : void(all.people[name] = v);
+        }
+    }
+    return all;
+}
 struct Heard : Simulation {
     Listener ears;
     Options options;
@@ -172,6 +203,7 @@ struct Heard : Simulation {
         assert(error.empty());
         raiseDummies();
         Simulation::start(s.x, s.z, s.aim);
+        now.undead = &speakers().undead;
         now.game = this, now.menu = false, now.elapsed = 1 / 60.f;
     }
     // Two simulation steps, one frame.
@@ -189,6 +221,91 @@ struct Heard : Simulation {
         return r;
     }
 };
+// The people and the zombies of assets/characters.txt: each one has a voice of its own, heard in the right moments.
+void voices() {
+    std::map<std::string, Voice> people = speakers().people;
+    const std::vector<Voice> &undead = speakers().undead;
+    people.erase("woman"); // Only for tests.
+    assert(people.size() == 12 && undead.size() == 8);
+    std::set<std::pair<int, float>> different;
+    std::set<int> recordings;
+    for (auto &[who, v] : people)
+        recordings.insert(v.first);
+    assert(recordings.size() == 12);
+    for (const Voice &v : undead)
+        different.insert({v.first, v.pitch});
+    assert(different.size() == 8);
+
+    // A room with a zombie, first alone with it and then hitting it until it dies.
+    const std::string scene = "room -500 -500 500 500\nstart 0 0 90\nzombie 95 0 270\n";
+    std::map<int, int> said;
+    // What everybody says during a step. A zombie always tells which one it is, and the player never does.
+    auto listen = [&](Heard &g, const Command &c) {
+        g.noises.clear();
+        g.step(c);
+        for (const Noise &n : g.noises)
+            if (n.id > sound::Count)
+                ++said[n.id], assert((n.id <= sound::Shout) == !n.look);
+    };
+    Heard room(scene);
+    assert(room.dummies.size() == 1 && room.dummies[0].undead);
+    for (int i = 0; i < 120 * 30; ++i)
+        listen(room, {});
+    printf("zombie alone for 30 s: %d groans\n", said[sound::Groan]);
+    assert(said[sound::Groan] >= 7 && said[sound::Groan] <= 16 && !said[sound::Hurt] && !said[sound::Death]);
+    said.clear();
+    int blows = 0;
+    while (!said[sound::Death] && ++blows < 60)
+        for (int i = 0; i < 100; ++i) {
+            Command hit;
+            hit.aim = 90, hit.ready = true, hit.reach = 1, hit.action = i < 5 ? int(Cross) : int(NoAction);
+            listen(room, hit);
+        }
+    printf("beaten to death: %d blows, %d cries, %d groans\n", blows, said[sound::Hurt], said[sound::Groan]);
+    assert(said[sound::Death] == 1 && said[sound::Hurt] > 3);
+    said.clear();
+    for (int i = 0; i < int(3.5f * 120); ++i) // Before the next one comes.
+        listen(room, {});
+    assert(said.empty());
+
+    // Each finishing move: what is said, by whom, and never by a dead one.
+    for (int move = BodySlam; move < Actions; ++move) {
+        Heard g(scene);
+        g.dummies[0].weaken(40);
+        g.dummies[0].zombie.stun = 5;
+        said.clear();
+        bool silent = true, dead = false;
+        for (int i = 0; i < 120 * 4; ++i) {
+            Command c;
+            c.aim = 90, c.ready = true, c.reach = 1, c.action = i == 0 ? move : int(NoAction);
+            listen(g, c);
+            for (const Noise &n : g.noises)
+                silent = silent && !(dead && n.look && n.id != sound::Death);
+            dead = g.dummies[0].player.daze.dead >= 0;
+        }
+        printf("%s: %d efforts, %d shouts, %d cries, %d chokes, %d deaths\n", finishOf(move).title, said[sound::Effort], said[sound::Shout],
+               said[sound::Hurt], said[sound::Choke], said[sound::Death]);
+        assert(dead && silent && said[sound::Effort] && said[sound::Shout] == 1 && said[sound::Hurt]);
+    }
+
+    // They reach the ears, each under its own volume. Nothing else is on.
+    for (bool mine : {true, false})
+        for (int percent : {80, 0}) {
+            Heard g(scene);
+            Options &o = g.options;
+            o.ambient = o.horror = o.steps = o.doors = o.items = o.combat = o.character = o.undead = 0;
+            (mine ? o.character : o.undead) = percent;
+            g.now.voice = people["marta"];
+            float loud = 0;
+            for (int i = 0; i < 300; ++i) {
+                if (i % 60 == 0)
+                    g.noises.push_back({mine ? sound::Shout : sound::Hurt, 1, 0, 1, mine ? 0u : 1u});
+                loud = std::max(loud, g.frame({}, {}).peak);
+            }
+            printf("%s at %d%%: peak %.3f\n", mine ? "voice" : "zombie", percent, loud);
+            assert(percent ? loud > .05f : loud == 0);
+        }
+}
 void places() {
     using S = Listener::Scenery;
     std::set<int> beds;
@@ -459,7 +576,7 @@ void wav(const std::string &path, const std::vector<float> &all) {
 } // namespace
 int main(int count, char **args) {
     SetTraceLogLevel(LOG_WARNING);
-    if ((count == 5 || count == 6) && !strcmp(args[1], "listen")) {
+    if (count >= 5 && count <= 7 && !strcmp(args[1], "listen")) {
         const std::string name = args[2];
         int kind;
         unsigned seed;
@@ -471,8 +588,10 @@ int main(int count, char **args) {
         if (route.placed)
             static_cast<Simulation &>(g).start(route.x, route.z, route.aim);
         for (Dummy &d : g.dummies) // Ready for a finishing move.
-            if (count == 6)
+            if (count > 5)
                 d.weaken(float(atof(args[5])));
+        if (count == 7 && speakers().people.count(args[6]))
+            g.now.voice = speakers().people.at(args[6]);
         std::vector<float> all;
         g.keep = &all;
         const int steps = route.steps();
@@ -496,6 +615,7 @@ int main(int count, char **args) {
     places();
     rooms();
     struck();
+    voices();
     playing();
     if (faults)
         return 1;

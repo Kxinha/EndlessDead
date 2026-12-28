@@ -7,6 +7,7 @@ A base aceita novos personagens humanos, tamanhos, velocidades e animações, in
 | Novo personagem | `.glb` em `assets/` e uma linha em `assets/characters.txt` (`modelos/LEIA.md`) | não |
 | Pôr um personagem na página de criação | `person male Nome` ou `person female Nome` abaixo dele em `characters.txt`. A página, as setas e a gravação se ajustam sozinhas | não |
 | Mudar ou criar uma das pessoas (rosto, corpo, cabelo, roupa) | a tabela `G` em `modelos/pessoas.py` (`modelos/LEIA.md`) | não |
+| Voz de um personagem ou zumbi | `voice nome 1.05` abaixo dele em `characters.txt`. Vozes e velocidades em `docs/sons.md` | não |
 | Trocar o modelo do personagem principal | `character default nome.glb` em `characters.txt`. Animações e controles continuam | não |
 | Altura, velocidades ou cores de um personagem | linhas abaixo dele em `characters.txt` | não |
 | Trait, skill ou ferimento | um `Effect` e `player.stats = resolve(base, {efeitos})` | sim, pouco |

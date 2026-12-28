@@ -11,7 +11,7 @@
     X(RunWood, "run_wood") X(RunTile, "run_tile") X(RunConcrete, "run_concrete") X(RunCarpet, "run_carpet") \
     X(RunGrass, "run_grass") X(RunDirt, "run_dirt") X(RunGravel, "run_gravel") X(RunMetal, "run_metal") \
     X(StairCreak, "stair_creak") X(Cloth, "cloth") X(Gear, "gear") X(Heart, "heart") X(BreathMan, "breath_man") X(BreathWoman, "breath_woman") \
-    X(EffortMan, "effort_man") X(EffortWoman, "effort_woman") X(SwingLight, "swing_light") \
+    X(SwingLight, "swing_light") \
     X(SwingHeavy, "swing_heavy") X(SwingBlade, "swing_blade") X(HitBlunt, "hit_blunt") X(HitSkull, "hit_skull") \
     X(HitCut, "hit_cut") X(HitStab, "hit_stab") X(HitWall, "hit_wall") X(HitWood, "hit_wood") X(HitMetal, "hit_metal") \
     X(HitGlass, "hit_glass") X(Bone, "bone") X(GutStab, "gut_stab") X(GutDig, "gut_dig") \
@@ -32,7 +32,19 @@
     X(FarKnock, "far_knock") X(FarSteps, "far_steps") X(FarDrag, "far_drag") X(FarMetal, "far_metal") \
     X(FarChain, "far_chain") X(FarGroan, "far_groan") X(FarBreath, "far_breath") X(FarScream, "far_scream") \
     X(FarDog, "far_dog") X(FarWolf, "far_wolf") X(FarOwl, "far_owl") X(FarCrow, "far_crow") X(FarGate, "far_gate") \
-    X(FarChime, "far_chime") X(FarThunder, "far_thunder") X(FarShot, "far_shot") X(FarGlass, "far_glass") X(Fridge, "fridge") X(Clock, "clock") X(GrandfatherClock, "grandfather_clock") \
+    X(FarChime, "far_chime") X(FarThunder, "far_thunder") X(FarShot, "far_shot") X(FarGlass, "far_glass") \
+    /* The voices: two sounds for each person, three for each kind of zombie, always in this order. */ \
+    X(BetoEffort, "beto_effort") X(BetoShout, "beto_shout") X(CarlosEffort, "carlos_effort") X(CarlosShout, "carlos_shout") \
+    X(DaviEffort, "davi_effort") X(DaviShout, "davi_shout") X(NelsonEffort, "nelson_effort") X(NelsonShout, "nelson_shout") \
+    X(KenjiEffort, "kenji_effort") X(KenjiShout, "kenji_shout") X(LeoEffort, "leo_effort") X(LeoShout, "leo_shout") \
+    X(AnaEffort, "ana_effort") X(AnaShout, "ana_shout") X(RosaEffort, "rosa_effort") X(RosaShout, "rosa_shout") \
+    X(YumiEffort, "yumi_effort") X(YumiShout, "yumi_shout") X(MartaEffort, "marta_effort") X(MartaShout, "marta_shout") \
+    X(CarlaEffort, "carla_effort") X(CarlaShout, "carla_shout") X(BiaEffort, "bia_effort") X(BiaShout, "bia_shout") \
+    X(UndeadManGroan, "undead_man_groan") X(UndeadManHurt, "undead_man_hurt") X(UndeadManDeath, "undead_man_death") X(UndeadBigGroan, "undead_big_groan") \
+    X(UndeadBigHurt, "undead_big_hurt") X(UndeadBigDeath, "undead_big_death") X(UndeadOldGroan, "undead_old_groan") X(UndeadOldHurt, "undead_old_hurt") \
+    X(UndeadOldDeath, "undead_old_death") X(UndeadWomanGroan, "undead_woman_groan") X(UndeadWomanHurt, "undead_woman_hurt") X(UndeadWomanDeath, "undead_woman_death") \
+    X(UndeadChoke, "undead_choke") \
+    X(Fridge, "fridge") X(Clock, "clock") X(GrandfatherClock, "grandfather_clock") \
     X(Vending, "vending") X(Server, "server") X(Generator, "generator") X(Pump, "pump") X(Heating, "heating") \
     X(AirUnit, "air_unit") X(Drip, "drip") X(LiftRide, "lift_ride")
 
@@ -42,7 +54,11 @@ enum Id : uint8_t {
     SOUND_LIST(X)
 #undef X
     Count,
-    None = Count
+    None = Count,
+    // What somebody says, without telling whose voice it is: src/listener.cpp knows who the player and the zombies are.
+    Effort, Shout,       // The player: a blow, and a blow with everything.
+    Groan, Hurt, Death,  // A zombie, by Noise::look.
+    Choke
 };
 constexpr const char *names[Count] = {
 #define X(name, text) text,
@@ -54,7 +70,23 @@ struct Noise {
     sound::Id id;
     float x, z;  // In metres, on the storey of the player.
     float power; // From 0 to 1: how hard.
+    unsigned look = 0; // Of the zombie that said it, Dummy::look. Zero is the player.
 };
+// Whose recordings somebody speaks with. The line "voice NAME [SPEED]" of assets/characters.txt.
+struct Voice {
+    sound::Id first = sound::BetoEffort; // The others of the same voice come right after it.
+    float pitch = 1;
+    bool woman() const { return first >= sound::AnaEffort && first < sound::UndeadManGroan; }
+};
+// The voice with this name in scripts/sons.txt. False when there is none.
+inline bool findVoice(const std::string &name, bool undead, Voice &voice) {
+    const std::string first = undead ? "undead_" + name + "_groan" : name + "_effort";
+    for (int i = 0; i < sound::Count; i++)
+        if (first == sound::names[i])
+            return voice.first = sound::Id(i), true;
+    return false;
+}
+static_assert(sound::UndeadManGroan - sound::BetoEffort == 24 && sound::UndeadChoke - sound::UndeadManGroan == 12, "Two sounds each, and three each");
 
 // What the foot lands on.
 constexpr sound::Id stepSound(int tone, bool running) {

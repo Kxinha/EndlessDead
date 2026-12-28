@@ -1,5 +1,6 @@
 #pragma once
 #include "avatar.h"
+#include "sounds.h"
 #include <map>
 #include <memory>
 
@@ -11,13 +12,16 @@ struct Character {
     std::string title; // As the player reads it.
     Stats stats;
     std::vector<Tint> colors;
+    Voice voice;
 };
 // The characters that exist. Needs no window. Returns an empty text or the first error.
 std::string readCharacters(const std::string &text, std::vector<Character> &out);
+std::vector<Voice> undeadVoices(const std::vector<Character> &all); // In the order they come.
 
 // Loads each body once, however many characters use it.
 struct Cast {
     std::vector<Character> characters;
+    std::vector<Voice> undead;
     std::string open(const std::string &folder); // Where characters.txt and the models are.
     // Null when there is no such character.
     const Character *find(const std::string &name) const;

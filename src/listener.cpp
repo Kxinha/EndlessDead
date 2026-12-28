@@ -99,6 +99,8 @@ void Listener::leave() {
     mixer.silence();
     for (Machine &m : running)
         m = {};
+    for (Mouth &m : mouths)
+        m = {};
     ride = 0, lid = 0, arrived = false, measured = false, level = -1, look = 0, effort = 0, wait = 8;
 }
 
@@ -265,10 +267,37 @@ int Listener::play(sound::Id id, Hearing h, float volume, bool interface) {
     return mixer.play(id, take, h, interface);
 }
 
+void Listener::speak(const Frame &now, const Noise &n) {
+    const bool mine = n.id == sound::Effort || n.id == sound::Shout;
+    if (mine ? n.id == sound::Effort && said > 0 : !n.look || !now.undead || now.undead->empty())
+        return;
+    const Voice &voice = mine ? now.voice : (*now.undead)[(n.look - 1) % now.undead->size()];
+    Mouth *mouth = &mouths[0];
+    if (!mine) {
+        constexpr int others = int(std::size(mouths)) - 1;
+        mouth = std::find_if(mouths + 1, std::end(mouths), [&](const Mouth &m) { return m.who == n.look; });
+        if (mouth == std::end(mouths))
+            mouth = &mouths[1 + (turn = (turn + 1) % others)];
+    }
+    if (mouth->voice)
+        mixer.stop(mouth->voice, .06f);
+    sound::Id id = n.id == sound::Choke ? sound::UndeadChoke : sound::Id(voice.first + n.id - (mine ? sound::Effort : sound::Groan));
+    Hearing h = mine ? Hearing{} : hear(*now.game, n.x, n.z, 5);
+    h.pitch = voice.pitch;
+    h.gain *= n.power * (mine ? n.id == sound::Shout ? .8f : .5f : n.id == sound::Groan ? .6f : .9f);
+    if (mine)
+        said = n.id == sound::Shout ? 1.f : .45f, breath = std::max(breath, .8f);
+    *mouth = {n.look, play(id, h, mine ? volume.voice : volume.undead)};
+}
 void Listener::noises(const Frame &now) {
     Simulation &game = *now.game;
+    said -= now.elapsed;
     for (const Noise &n : game.noises) {
         const sound::Id id = n.id;
+        if (id > sound::Count) {
+            speak(now, n);
+            continue;
+        }
         float volumeOf = volume.items, base = .7f, reach = 5;
         if (id <= sound::RunMetal) {
             volumeOf = volume.steps, base = .95f;
@@ -286,8 +315,9 @@ void Listener::noises(const Frame &now) {
                 play(sound::StairCreak, {.4f * n.power + .08f}, volume.steps);
         } else if (id >= sound::SwingLight && id <= sound::Fall) {
             volumeOf = volume.combat, base = id <= sound::SwingBlade ? .55f : 1, reach = 7;
-            if (id == sound::SwingHeavy && chance() < .45f)
-                play(now.woman ? sound::EffortWoman : sound::EffortMan, {.45f}, volume.voice);
+            // Not at every blow. The finishing moves say when.
+            if (id <= sound::SwingBlade && game.victim < 0 && chance() < (id == sound::SwingHeavy ? .8f : .5f))
+                speak(now, {sound::Effort, n.x, n.z, id == sound::SwingHeavy ? 1.f : .75f});
             if (id == sound::HitBlunt && chance() < .3f)
                 play(sound::HitSkull, hear(game, n.x, n.z, reach), .6f * n.power * volumeOf);
         } else if (id >= sound::DoorOpen && id <= sound::LiftStop) {
@@ -321,7 +351,7 @@ void Listener::body(const Frame &now) {
     breath -= now.elapsed;
     if (effort > 7 && breath <= 0) {
         const float tired = (effort - 7) / 15;
-        play(now.woman ? sound::BreathWoman : sound::BreathMan, {.2f + .3f * tired}, volume.voice);
+        play(now.voice.woman() ? sound::BreathWoman : sound::BreathMan, {.2f + .3f * tired, 0, 20000, now.voice.pitch}, volume.voice);
         breath = 1.7f - .6f * tired + .2f * chance();
     }
     // After a long run the heart is heard, and slows down with the character.
@@ -482,7 +512,7 @@ void Listener::preview(const Frame &now) {
         sound::Id id;
         float gain;
     } constexpr examples[] = {{sound::None, 0}, {sound::FarDoor, .5f}, {sound::StepWood, .5f}, {sound::BreathMan, .4f},
-                              {sound::DoorOpen, .85f}, {sound::ItemMetal, .6f}, {sound::HitBlunt, .9f}, {sound::UiClick, .35f}};
+                              {sound::DoorOpen, .85f}, {sound::ItemMetal, .6f}, {sound::HitBlunt, .9f}, {sound::UndeadManGroan, .6f}, {sound::UiClick, .35f}};
     if (moved == 0)
         sample = 4;
     else if (moved < groups - 1) // The music is already playing.
@@ -490,7 +520,7 @@ void Listener::preview(const Frame &now) {
 }
 void Listener::frame(const Frame &now, const Options &o) {
     volume = {gainOf(o.ambient), gainOf(o.horror), gainOf(o.steps), gainOf(o.character), gainOf(o.doors),
-              gainOf(o.items), gainOf(o.combat), gainOf(o.clicks), gainOf(o.music)};
+              gainOf(o.items), gainOf(o.combat), gainOf(o.undead), gainOf(o.clicks), gainOf(o.music)};
     echo = o.echo * .0125f; // The slider starts at 80.
     mixer.master(now.heard ? 2.6f * gainOf(o.master) : 0); // The limiter of the mixer holds what is too much.
     const bool live = now.game && !now.menu;

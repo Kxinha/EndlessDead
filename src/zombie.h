@@ -12,12 +12,23 @@ struct Zombie {
     float shove = 0, shoveX = 0, shoveZ = 0; // Seconds stumbling, and where to.
     float leave = 2.6f;                    // Metres it still walks straight ahead when a wall hides whom it wants.
     bool followed = false;                 // Another one already came in its place.
+    float quiet = .5f;                     // Seconds until it groans again.
+    unsigned mood = 0;                     // Its own dice, apart from the ones of the wounds.
 
     void rise(Player &p) {
         p.daze = {};
         p.daze.undead = 1;
         p.stats.walk = p.stats.side = pace;
         p.stats.limp = p.limp = .4f;
+    }
+    // Does it groan now? More often when it is close to someone, and when it does not know where it is.
+    bool groans(float far) {
+        if ((quiet -= dt) > 0)
+            return false;
+        mood = mood * 1664525u + 1013904223u;
+        const float roll = float(mood >> 8) / 16777216.f;
+        quiet = stun > 0 ? 1.6f + 1.2f * roll : far < 3 ? 2 + 1.6f * roll : 3 + 3.5f * roll;
+        return true;
     }
     // Along is where the blow pushes, a unit vector. Push in metres, force from 0 to 1.
     void hit(Player &p, float alongX, float alongZ, float force, float push, Zone zone, bool dies) {

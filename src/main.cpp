@@ -229,7 +229,7 @@ int main(int count, char **args) {
     std::string worse = launch.active || testing || !menu.people.chosen() ? room.become(launch.character) : wear();
     error = error.empty() ? worse : error;
     if (!room.avatar.body)
-        room.become({"default", "", Character::Nobody, "", launch.character.stats, {}});
+        room.become({"default", "", Character::Nobody, "", launch.character.stats, {}, {}});
     if (!error.empty()) {
         fprintf(stderr, "%s\n", error.c_str());
         launch.code = testing ? 1 : 0;
@@ -366,8 +366,9 @@ int main(int count, char **args) {
         heard.menu = screen != Debug;
         heard.running = focused || !opts.pauseAway;
         heard.heard = focused || !opts.muteAway;
-        const Character *who = room.cast.find(room.who);
-        heard.woman = who && who->group == Character::Woman;
+        if (const Character *who = room.cast.find(room.who))
+            heard.voice = who->voice;
+        heard.undead = &room.cast.undead;
         heard.clicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
         heard.over = Canvas::touched;
         heard.page = hud.inventory.open ? 1 + hud.inventory.page : 0;

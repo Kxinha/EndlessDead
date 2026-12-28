@@ -33,6 +33,16 @@ std::string readCharacters(const std::string &text, std::vector<Character> &out)
             list.back().group = group == "male" ? Character::Man : Character::Woman;
         } else if (word == "undead") {
             list.back().group = Character::Undead;
+        } else if (word == "voice") {
+            std::string name;
+            Character &c = list.back();
+            if (!(in >> name) || !findVoice(name, c.group == Character::Undead, c.voice))
+                return fail("no such voice in scripts/sons.txt: " + name);
+            if (float speed; in >> speed) {
+                if (speed < .7f || speed > 1.4f)
+                    return fail("the speed of a voice goes from 0.7 to 1.4");
+                c.voice.pitch = speed;
+            }
         } else if (word == "color") {
             Tint t;
             int r, g, b;
@@ -61,12 +71,20 @@ std::string readCharacters(const std::string &text, std::vector<Character> &out)
     out = std::move(list);
     return {};
 }
+std::vector<Voice> undeadVoices(const std::vector<Character> &all) {
+    std::vector<Voice> voices;
+    for (const Character &c : all)
+        if (c.group == Character::Undead)
+            voices.push_back(c.voice);
+    return voices;
+}
 std::string Cast::open(const std::string &where) {
     folder = where;
     shared = {};
     std::string text, error = readText(folder + "/characters.txt", text) ? readCharacters(text, characters) : "could not open file";
     if (characters.empty())
         characters.push_back({"default", ""});
+    undead = undeadVoices(characters);
     if (!error.empty())
         return "characters.txt: " + error;
     error = shared.loadClips(folder + "/animacoes.glb");

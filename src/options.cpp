@@ -93,6 +93,7 @@ constexpr Field fields[] = {
     {"volume_doors", &Options::doors, 0, 100, Audio},
     {"volume_items", &Options::items, 0, 100, Audio},
     {"volume_combat", &Options::combat, 0, 100, Audio},
+    {"volume_undead", &Options::undead, 0, 100, Audio},
     {"volume_interface", &Options::clicks, 0, 100, Audio},
     {"mute_away", &Options::muteAway, 0, 1, Audio},
     {"volume_ambient", &Options::ambient, 0, 100, Audio},

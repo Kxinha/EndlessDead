@@ -56,6 +56,10 @@ struct Simulation {
             noises.push_back({id, x, z, power});
     }
     void noise(sound::Id id, float power = 1) { noise(id, player.x, player.z, power); }
+    void say(const Dummy &d, sound::Id id, float power = 1) { // Only the zombies have a mouth.
+        if (d.undead && noises.size() < 64)
+            noises.push_back({id, d.player.x, d.player.z, power, d.look});
+    }
 
     // What the hands show, from the items on them. Kept until the items change.
     struct Hands {
@@ -101,6 +105,8 @@ struct Simulation {
             noise(deep ? sound::HitStab : blow.harm == Cut ? sound::HitCut : sound::HitBlunt, x, z, .5f + .5f * blow.force);
             if (blow.harm == Blunt && blow.force > .45f)
                 noise(sound::Bone, x, z, blow.force);
+            say(*struck, struck->health.life <= 0 ? sound::Death : sound::Hurt, .6f + .4f * blow.force);
+            struck->zombie.quiet = std::max(struck->zombie.quiet, 1.1f);
         } else { // The end of the weapon goes into what is ahead.
             const float reach = blow.reach - bodyRadius, sx = sinf(player.angle), sz = cosf(player.angle);
             if (const Hit hit = world.trace(player.x, player.z, player.x + sx * reach, player.z + sz * reach, Solid); hit.id) {
@@ -157,6 +163,13 @@ struct Simulation {
         for (const Finisher::Cue &c : move.cues)
             if (c.power > 0 && now(c.at))
                 noise(c.sound, d.player.x, d.player.z, c.power);
+        for (const Finisher::Cue &c : move.voices)
+            if (c.power > 0 && now(c.at)) {
+                if (c.sound == sound::Effort || c.sound == sound::Shout)
+                    noise(c.sound, c.power);
+                else
+                    say(d, c.sound, c.power);
+            }
         if (now(move.kill))
             d.finish();
         if (g.by == HammerSpin && t > spinFrom + .3f && t < move.loose)
@@ -172,6 +185,7 @@ struct Simulation {
                 if (spills.size() < 64)
                     spills.push_back({int(&o - dummies.data()), 1.3f, o.player.daze.kickX, o.player.daze.kickZ, 1, true});
                 noise(sound::HitBlunt, o.player.x, o.player.z), noise(sound::Bone, o.player.x, o.player.z);
+                say(o, sound::Death);
             }
     }
     // Blood that a blow took out since the last picture, for src/gore.cpp, which empties it.
@@ -282,6 +296,7 @@ struct Simulation {
         d.player = standing({}, p.x, p.z, p.aim);
         d.undead = true, d.post = post, d.look = ++risen;
         d.zombie.rise(d.player);
+        d.zombie.mood = d.look * 2654435761u;
     }
     // One more from this post. The bodies stay, up to a few of each post: then the oldest goes.
     void send(int post) {
@@ -524,6 +539,9 @@ struct Simulation {
         for (Dummy &d : dummies) {
             const bool falling = d.fallen < 1 && !d.undead;
             d.step(player, &world);
+            if (d.undead && d.solid())
+                if (const float far = hypotf(d.player.x - player.x, d.player.z - player.z); d.zombie.groans(far))
+                    say(d, sound::Groan, far < 3 ? .9f : .7f);
             if (d.undead && !d.player.grasp.by && d.player.daze.dead >= .5f && d.player.daze.dead - dt < .5f)
                 noise(sound::Fall, d.player.x, d.player.z);
             if (falling && d.fallen >= 1)

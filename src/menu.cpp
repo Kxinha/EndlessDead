@@ -215,7 +215,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         }
         if (!maps)
-            c.label("BUILD 0.14.2", 95, 660, 16, faint);
+            c.label("BUILD 0.15", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;
@@ -454,11 +454,12 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.percent("Distant noises", a, y + 328, row, o.horror, 0, 100);
             c.percent("Echo of the rooms", a, y + 390, row, o.echo, 0, 100);
             c.group("Actions", right, y, col, 338);
-            c.percent("Footsteps", b, y + 22, row, o.steps, 0, 100);
-            c.percent("Breath, heart, clothes and gear", b, y + 84, row, o.character, 0, 100);
-            c.percent("Doors and furniture", b, y + 146, row, o.doors, 0, 100);
-            c.percent("Items", b, y + 208, row, o.items, 0, 100);
-            c.percent("Combat", b, y + 270, row, o.combat, 0, 100);
+            c.percent("Footsteps", b, y + 14, row, o.steps, 0, 100);
+            c.percent("Your voice, breath, heart and gear", b, y + 66, row, o.character, 0, 100);
+            c.percent("Zombies", b, y + 118, row, o.undead, 0, 100);
+            c.percent("Combat", b, y + 170, row, o.combat, 0, 100);
+            c.percent("Doors and furniture", b, y + 222, row, o.doors, 0, 100);
+            c.percent("Items", b, y + 274, row, o.items, 0, 100);
             c.group("Window", right, y + 368, col, 90);
             c.check("Mute in the background", b, y + 390, o.muteAway);
             c.label("Music: Oppressive Gloom, Kevin MacLeod, CC BY 4.0", b, y + 424, 17, muted); // Its licence asks for this.

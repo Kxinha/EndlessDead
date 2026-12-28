@@ -43,6 +43,7 @@ struct Simulation {
     Dice dice;        // Of the wounds.
     int practice = 0; // Steps until the next XP.
     float before = 0; // Speed before the last step.
+    std::string named; // Of the character, as the player typed it. Empty when nobody chose one.
     ObjectId flight = 0; // The flight the body is on, see climb.
     int well = -1;       // The stairwell it is in, by number, and whether it is on the lane that goes down.
     bool sinking = false;

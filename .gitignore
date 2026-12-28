@@ -1,6 +1,7 @@
 /.tools/
 /build*/
 /bin/settings.ini
+/bin/character.ini
 *.pdb
 /bin/EndlessDead.exe
 /build*.log

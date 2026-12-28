@@ -23,7 +23,7 @@ struct SearchField {
     static constexpr int most = 32; // Letters, not bytes.
     char text[most * 2 + 1] = "", wanted[most * 2 + 1] = ""; // Typed, and folded for comparing.
     int caret = 0, first = 0; // Byte offsets: where letters go, and the first one shown.
-    bool type(); // Keys of this frame. True when the text changed.
+    bool type(int limit = most); // Keys of this frame. True when the text changed.
     void clear() { text[0] = wanted[0] = 0, caret = first = 0; }
     // Draws the text inside the box. A click on it places the caret.
     void draw(const Canvas &c, Rectangle box, float size, bool active, const char *hint, Color ink, Color faint);

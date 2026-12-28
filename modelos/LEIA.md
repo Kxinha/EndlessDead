@@ -26,6 +26,17 @@ No jogo comum, a tecla **P** troca de personagem no modo de jogo.
 - O nome do material é a parte que `color` pinta em `characters.txt`: `skin`, `shirt`, `pants`, `boots`. Com textura, a cor multiplica a imagem.
 - Peso: até cerca de **1.500 triângulos e 1.000 vértices** para quem aparece em grupo. O custo vem dos vértices, e o Blender os duplica em arestas duras e emendas da textura. A medição está no README, e `bench_avatar` a repete.
 
+## As pessoas da página de criação
+`pessoas.py` gera as 12 de uma vez (`assets/beto.glb` a `assets/bia.glb`). Para mudar uma, edite a linha dela na tabela `G` (rosto, idade, peso, pele, cabelo, roupas e cores) e gere de novo só ela:
+
+`python3 modelos/pessoas.py PASTA_MAKEHUMAN BLENDER beto`
+
+- `PASTA_MAKEHUMAN` tem `src/` (o repositório `makehuman`) e `a/` (os pacotes de roupas e cabelos), os dois em CC0. `BLENDER` é o executável do Blender 5. Precisa de `numpy` e `Pillow`.
+- O corpo, com milhares de vértices, vira cerca de 1.600 vértices e 1.850 triângulos em `reduzir.py`: o que a roupa cobre é apagado, o cabelo vira uma casca e tudo é assado em uma imagem só, de 512 pixels. Passa um pouco do ideal acima porque é o personagem do jogador, visto de perto na criação.
+- Os braços são alongados para a medida do jogo (`check_body` reprova braço curto) e as mãos já nascem fechadas, porque o jogo não anima dedos.
+- Pessoa nova: além da linha em `G`, `character`, `person male|female Nome` e `height` em `assets/characters.txt`.
+- Use só peças CC0 e não pinte rostos por código (veja `docs/decisoes.md`).
+
 ## Novas animações
 Ficam em `assets/animacoes.glb` e servem a todos os personagens, com qualquer proporção. Uma animação com o mesmo nome dentro do arquivo de um personagem vale só para ele.
 

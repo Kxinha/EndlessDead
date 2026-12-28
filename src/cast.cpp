@@ -26,7 +26,12 @@ std::string readCharacters(const std::string &text, std::vector<Character> &out)
             list.push_back(c);
         } else if (list.empty())
             return fail("start with character NAME");
-        else if (word == "color") {
+        else if (word == "person") {
+            std::string group;
+            if (!(in >> group >> list.back().title) || (group != "male" && group != "female"))
+                return fail("use person male NAME or person female NAME");
+            list.back().group = group == "male" ? Character::Man : Character::Woman;
+        } else if (word == "color") {
             Tint t;
             int r, g, b;
             if (!(in >> t.name >> r >> g >> b) || std::min({r, g, b}) < 0 || std::max({r, g, b}) > 255)
@@ -59,7 +64,7 @@ std::string Cast::open(const std::string &where) {
     shared = {};
     std::string text, error = readText(folder + "/characters.txt", text) ? readCharacters(text, characters) : "could not open file";
     if (characters.empty())
-        characters.push_back({"default", "", {}, {}});
+        characters.push_back({"default", ""});
     if (!error.empty())
         return "characters.txt: " + error;
     error = shared.loadClips(folder + "/animacoes.glb");

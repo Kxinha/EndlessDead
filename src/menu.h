@@ -1,8 +1,9 @@
 #pragma once
 #include "options.h"
+#include "people.h"
 #include "raylib.h"
 #include "updater.h"
-enum Screen { Home, Maps, Buildings, Loading, Settings, Debug };
+enum Screen { Home, Creation, Maps, Buildings, Loading, Settings, Debug };
 struct Menu {
     Font title, ui;
     // What the player chose: a file of assets ("house.txt") or a generated map (src/maps.h). Empty means to go on
@@ -14,6 +15,7 @@ struct Menu {
     Options draft;
     bool quit = false, restart = false; // restart: quit and open the updated game
     Updater *updater = nullptr;
+    People people; // Between Play and the maps.
     float hudScroll = 0; // The HUD tab is taller than the window.
     void init();
     void close();

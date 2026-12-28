@@ -32,7 +32,7 @@ struct Launch {
     Skills skills;
     Route route;
     PointerScript pointer; // Mouse of the photos of the inventory.
-    Character character{"default", "", {}, {}};
+    Character character{"default", ""};
     std::string assets = "assets";
     int hold = -1, offhand = -1; // Item types to start with in the main hand and in the other one.
     std::string scene, sceneFile; // Text and where it came from.

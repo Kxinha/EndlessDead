@@ -92,7 +92,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         hud.inventory.toggle(launch.screen == "health" ? Inventory::BodyPage : launch.screen == "inventory" ? Inventory::ItemsPage : Inventory::SkillsPage);
     const bool holding = hud.inventory.open || launch.screen == "panels";
     Screen screen = launch.screen == "game" || holding ? Debug : launch.screen == "start" ? Home :
-                    launch.screen == "maps" ? Maps : launch.screen == "buildings" ? Buildings : Settings;
+                    launch.screen == "character" ? Creation : launch.screen == "maps" ? Maps : launch.screen == "buildings" ? Buildings : Settings;
     for (int i = 0; i < TabCount; i++)
         if (launch.screen == tabs[i])
             menu.open(Tab(i), opts);
@@ -211,10 +211,21 @@ int main(int count, char **args) {
     live.folder = launch.dev;
     live.scene = launch.sceneFile;
     std::string error = room.cast.open(launch.assets);
-    std::string worse = room.become(launch.character);
+    // The last choice of the player, unless the command line asks for a character.
+    menu.people.open(room.cast, !testing);
+    if (testing)
+        menu.people.choose(launch.character.name);
+    auto wear = [&] {
+        const Character *chosen = menu.people.chosen();
+        if (!chosen)
+            return std::string();
+        room.named = menu.people.name();
+        return chosen->name == room.who ? std::string() : room.become(*chosen);
+    };
+    std::string worse = launch.active || testing || !menu.people.chosen() ? room.become(launch.character) : wear();
     error = error.empty() ? worse : error;
     if (!room.avatar.body)
-        room.become({"default", "", launch.character.stats, {}});
+        room.become({"default", "", Character::Nobody, "", launch.character.stats, {}});
     if (!error.empty()) {
         fprintf(stderr, "%s\n", error.c_str());
         launch.code = testing ? 1 : 0;
@@ -304,6 +315,9 @@ int main(int count, char **args) {
         } else {
             changed = menu.draw(screen, opts);
             if (screen == Debug) {
+                const std::string wrong = wear();
+                if (!wrong.empty())
+                    fprintf(stderr, "%s\n", wrong.c_str());
                 // The menu closed on a map: the one that is open, a file, or one to be made now.
                 const std::string made = MapMaker::named(menu.wanted);
                 const std::string path = made.empty() ? launch.assets + "/" + menu.wanted : made;

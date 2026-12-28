@@ -5,6 +5,8 @@ A base aceita novos personagens humanos, tamanhos, velocidades e animações, in
 | Para... | Faça | Programar? |
 |---|---|---|
 | Novo personagem | `.glb` em `assets/` e uma linha em `assets/characters.txt` (`modelos/LEIA.md`) | não |
+| Pôr um personagem na página de criação | `person male Nome` ou `person female Nome` abaixo dele em `characters.txt`. A página, as setas e a gravação se ajustam sozinhas | não |
+| Mudar ou criar uma das pessoas (rosto, corpo, cabelo, roupa) | a tabela `G` em `modelos/pessoas.py` (`modelos/LEIA.md`) | não |
 | Trocar o modelo do personagem principal | `character default nome.glb` em `characters.txt`. Animações e controles continuam | não |
 | Altura, velocidades ou cores de um personagem | linhas abaixo dele em `characters.txt` | não |
 | Trait, skill ou ferimento | um `Effect` e `player.stats = resolve(base, {efeitos})` | sim, pouco |
@@ -54,7 +56,7 @@ A mão livre faz a guarda (`guard`, com `spare`, `lowered` e `tucked`) e desce p
 ### Modificações que ainda serão necessárias
 Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.
 
-- **Regras:** a vida e os ferimentos existem (`Health`), mas só os bonecos de treino se ferem e isso não muda o personagem. Não há lista de traits nem escolha de personagem no menu. O personagem sabe mancar, mas nada o faz mancar. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
+- **Regras:** a vida e os ferimentos existem (`Health`), mas só os bonecos de treino se ferem e isso não muda o personagem. Não há lista de traits na criação do personagem: só aparência e nome. O personagem sabe mancar, mas nada o faz mancar. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
 - **Outro jeito de andar em pé (zumbi):** andar e correr são calculados em `gait.h` e `pose.cpp`, iguais para todos. `Avatar::update` só procura clipes a partir de `Crouching`. A extensão é permitir clipes de andar em pé por personagem, presos a `phase`, como já ocorre no agachar.
 - **Ações simultâneas:** cada personagem toca uma por vez (`Player::action`), e ela não pode ser interrompida. Um golpe recebido durante outra ação vai precisar de prioridade.
 - **Armas:** as das duas mãos aparecem e seguem cada mão (`Avatar::held`). Faltam a arma guardada nas costas, os itens que não são arma na mão (lanterna, garrafa) e a arma no retrato do inventário.

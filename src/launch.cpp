@@ -220,7 +220,7 @@ Launch::Launch(int count, char **args) {
         } else
             fail("Unknown option: " + name);
     }
-    const char *screens[] = {"game", "panels", "inventory", "health", "skills", "start", "maps", "buildings", "general", "hud", "video", "controls", "sound", "debug"};
+    const char *screens[] = {"game", "panels", "inventory", "health", "skills", "start", "character", "maps", "buildings", "general", "hud", "video", "controls", "sound", "debug"};
     bool known = false;
     for (auto name : screens)
         known = known || screen == name;

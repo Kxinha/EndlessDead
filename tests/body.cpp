@@ -589,11 +589,20 @@ static void checkCharacters() {
     std::vector<Character> list;
     assert(readText(asset("assets/characters.txt"), text) && readCharacters(text, list).empty());
     assert(list.size() >= 2 && list[0].file.empty() && list[1].stats.height == 1.65f);
+    int people[3] = {};
+    for (auto &who : list) {
+        people[who.group]++;
+        // Looks never change how a person plays.
+        assert(who.group == Character::Nobody || (who.stats.walk == Stats{}.walk && who.stats.run == Stats{}.run && who.stats.sprint == Stats{}.sprint));
+    }
+    assert(people[Character::Man] >= 3 && people[Character::Woman] >= 3);
     assert(readCharacters("character a b.glb\ncolor shirt 1 2 3\nheight 1.9 # note", list).empty());
     assert(list.size() == 1 && list[0].colors[0].color.b == 3 && list[0].stats.height == 1.9f);
+    assert(list[0].group == Character::Nobody);
+    assert(readCharacters("character a b.glb\nperson female Ana", list).empty() && list[0].group == Character::Woman && list[0].title == "Ana");
     for (auto bad : {"", "height 1.7", "character", "personagem a ../b.glb", "character a\ncharacter a",
                      "character a\nheight 9", "character a\nheight", "character a\nweight 3", "character a\ncolor skin 1 2",
-                     "character a\ncolor skin 1 2 300", "character a b.glb c"})
+                     "character a\ncolor skin 1 2 300", "character a\nperson", "character a\nperson robot X", "character a\nperson male", "character a b.glb c"})
         assert(!readCharacters(bad, list).empty() && list.size() == 1);
 }
 int main() {

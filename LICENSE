@@ -707,6 +707,8 @@ Parts by other people
 
 The folder vendor/raylib-5.5 is raylib, under the terms of
 vendor/raylib-5.5/LICENSE. The fonts assets/title.ttf and assets/ui.ttf are
-under the terms of assets/LICENSE-title and assets/LICENSE-ui. The floor and
+under the terms of assets/LICENSE-title and assets/LICENSE-ui. The people in
+assets are made from MakeHuman parts, under CC0 1.0, as told in
+assets/LICENSE-people. The floor and
 detail textures in assets come from ambientCG, https://ambientcg.com/, under
 CC0 1.0.

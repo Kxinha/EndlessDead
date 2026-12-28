@@ -5,7 +5,10 @@
 
 // One line of assets/characters.txt and the lines below it.
 struct Character {
+    enum Group { Nobody, Man, Woman }; // Nobody: only for tests, not on the page of src/people.h.
     std::string name, file; // Without a file it uses the built-in body.
+    int group = Nobody;
+    std::string title; // As the player reads it.
     Stats stats;
     std::vector<Tint> colors;
 };

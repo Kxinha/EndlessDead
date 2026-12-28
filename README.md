@@ -6,7 +6,7 @@ No Linux, execute ./Jogar.sh ou abra bin/EndlessDead64. Em Linux x86 de 32 bits,
 
 O jogo e os comandos de teste estão em inglês. Para adaptar cenas ou trajetos antigos, consulte `assets/debug.txt`, `assets/characters.txt`, `modelos/conferir.txt` e `--help`.
 
-Abra **Play** e escolha um mapa com o mouse ou com as setas e Enter.
+Abra **Play**, escolha uma das seis pessoas de **Male** ou de **Female** (Tab troca de grupo, as setas escolhem, arrastar o corpo o gira), escreva o nome do personagem e use **Choose map** ou Enter. A escolha fica em `character.ini`, ao lado do executável, e volta na próxima vez. Depois, escolha um mapa com o mouse ou com as setas e Enter.
 
 - **Empty Tiles** mantém a sala de testes original com a coluna, o armário e os itens.
 - **House** começa no caminho do jardim, em frente à porta. Explore a cozinha e a sala de jantar, o quarto, o banheiro e o jardim. No canto da sala, a escada leva à lavanderia, à oficina e à despensa no porão. Use **E** perto de uma porta para abrir ou fechar. Afaste-se do vão para fechar. Para subir ou descer, caminhe entre os corrimãos. Você pode parar e voltar no meio da escada. O vidro impede a passagem e o alcance das mãos.
@@ -205,6 +205,8 @@ Use `replace` para mudar uma caixa ou suas propriedades e `remove` para liberar 
 `trace` percorre os setores do segmento até 300 m e devolve a primeira caixa atingida (ID zero em caso de falha). `clearSight` testa distância e obstáculos. `GroundView` acrescenta o cone. A altura desenhada não simula balística vertical. A região gráfica de `Vision::init` deve ser local, como a sala de debug atual. Evite criar uma textura cobrindo os 600 m de diâmetro. Em um mundo maior, a janela gráfica deverá acompanhar a câmera e a exploração deverá ser persistida separadamente por chunk.
 
 As texturas das armas vêm da mesma fonte e são montadas por `scripts/armas.py`. As texturas de piso e os detalhes de materiais vêm do [ambientCG](https://ambientcg.com/) (CC0). As tábuas, os tacos, os ladrilhos e os azulejos são assentados peça por peça por esse script, sobre o grão das fotos. Os identificadores e o preparo estão em `scripts/texturas.py`. Para regenerar os PNGs, use `python3 scripts/texturas.py PASTA_DE_CACHE` com Pillow e numpy instalados. O jogo lê os arquivos prontos.
+
+As 12 pessoas saem do [MakeHuman](http://www.makehumancommunity.org/) (corpo, rostos, cabelos e roupas, CC0), reduzidas para o jogo por `modelos/pessoas.py`. Os créditos estão em `assets/LICENSE-people`.
 
 ## Verificação adicional
 

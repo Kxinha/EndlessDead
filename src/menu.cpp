@@ -63,6 +63,7 @@ void Menu::init() {
     }
 }
 void Menu::close() {
+    people.close();
     UnloadFont(ui);
     UnloadFont(title);
 }
@@ -81,6 +82,8 @@ bool Menu::draw(Screen &screen, Options &live) {
     float w = GetScreenWidth(), h = GetScreenHeight(), scale = std::min(w / 1280, h / 720);
     if (screen == Settings)
         scale *= live.menuScale * .01f;
+    if (screen == Creation)
+        people.prepare();
     Camera2D camera = {{w / 2, h / 2}, {640, 360}, 0, scale};
     if (screen != Settings || tab != Controls)
         binding = false;
@@ -103,6 +106,13 @@ bool Menu::draw(Screen &screen, Options &live) {
         c.label("Esc   Cancel", 95, 660, 16, faint);
         if (esc)
             screen = tall ? Buildings : Maps;
+    } else if (screen == Creation) {
+        const People::Answer answer = people.draw(c, esc);
+        if (answer != People::Stay) {
+            people.who.save();
+            screen = answer == People::Next ? Maps : Home;
+            selected = 0;
+        }
     } else if (screen == Home || screen == Maps || screen == Buildings) {
         struct Choice {
             const char *name, *about, *map; // map: what opens, or null for another page.
@@ -140,6 +150,8 @@ bool Menu::draw(Screen &screen, Options &live) {
         const int itemCount = maps ? int(pages.size()) : 4;
         if (maps) {
             c.label(screen == Maps ? "CHOOSE A MAP" : "CHOOSE A BUILDING", 95, 322 - offset, 19, c.accent);
+            if (people.chosen())
+                c.label(TextFormat("Playing as %s", people.name()), 440, 322 - offset, 19, muted);
             for (int i = 0; i < itemCount; ++i) {
                 const Choice &p = pages[i];
                 const char *about = p.map && !*p.map ? TextFormat("Go on exploring it (seed %s).", resume.substr(resume.rfind(':') + 1).c_str()) : p.about;
@@ -171,7 +183,7 @@ bool Menu::draw(Screen &screen, Options &live) {
         if (maps && (esc || chosen)) {
             const bool page = !esc && selected < itemCount - 1 && !pages[selected].map;
             if (esc || selected == itemCount - 1)
-                screen = screen == Buildings ? Maps : Home;
+                screen = screen == Buildings ? Maps : Creation;
             else if (page)
                 screen = Buildings;
             else {
@@ -192,11 +204,11 @@ bool Menu::draw(Screen &screen, Options &live) {
             } else {
                 quit = selected == 3;
                 if (!quit)
-                    screen = selected ? Settings : Maps;
+                    screen = selected ? Settings : Creation;
             }
         }
         if (!maps)
-            c.label("BUILD 0.8", 95, 660, 16, faint);
+            c.label("BUILD 0.9", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;

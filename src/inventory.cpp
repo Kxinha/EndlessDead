@@ -343,7 +343,7 @@ void Inventory::drawWorn(Simulation &game, const Canvas &c, Rectangle a) {
     constexpr int rows = 6, last = wearGroupCount - 1;
     const float step = std::min(tall / (rows + 1), 66.f), size = std::min(step - 5, 48.f), middle = a.x + a.width / 2;
     const float first = top + (tall - size - 4 - rows * step) / 2;
-    c.label("YOU", a.x + 8, a.y + 3, 16, c.accent);
+    fitted(c, game.named.empty() ? "YOU" : game.named.c_str(), a.x + 8, a.y + 3, 16, a.width - 16, c.accent);
     if (wornList) {
         drawWornList(game, c, {a.x, top, a.width, bottom - 28 - top});
         expanded = -1;

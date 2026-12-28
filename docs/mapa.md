@@ -24,6 +24,8 @@
 | Corpo padrão, medidas do esqueleto (`Rig`) | `src/body.cpp`, `src/body.h` |
 | Leitura dos modelos e animações GLB | `src/model.cpp`, regras em `modelos/LEIA.md` |
 | Lista de personagens | `assets/characters.txt`, lido por `src/cast.cpp` |
+| Página de criar o personagem (aparência e nome), e o que fica guardado em `character.ini` | `src/people.h`, `src/people.cpp` |
+| Aparência das 12 pessoas (rosto, corpo, cabelo, roupa) | tabela `G` em `modelos/pessoas.py`, regras em `modelos/LEIA.md` |
 | Cone de visão, sombras, memória | `src/vision.cpp` |
 | Shaders | `src/shaders/*.glsl` |
 | Números da bolha e da visão | `src/look.def` |

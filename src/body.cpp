@@ -215,7 +215,8 @@ void Body::init() {
     material = LoadMaterialDefault();
     if (image.data) {
         Texture2D texture = LoadTextureFromImage(image);
-        SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+        GenTextureMipmaps(&texture);
+        SetTextureFilter(texture, TEXTURE_FILTER_TRILINEAR);
         material.maps[MATERIAL_MAP_DIFFUSE].texture = texture;
         UnloadImage(image);
         image = {};

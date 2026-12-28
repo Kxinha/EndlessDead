@@ -241,7 +241,7 @@ static int following(const char *t, int at) {
 }
 static bool pressed(int key) { return IsKeyPressed(key) || IsKeyPressedRepeat(key); }
 
-bool SearchField::type() {
+bool SearchField::type(int limit) {
     bool edited = false;
     int n = int(strlen(text)), letters = 0;
     for (int i = 0; text[i]; i++)
@@ -249,7 +249,7 @@ bool SearchField::type() {
     for (int key; (key = GetCharPressed());) {
         int bytes = 0;
         const char *utf = CodepointToUTF8(key, &bytes);
-        if (key >= 32 && key < 256 && letters < most && n + bytes < int(sizeof text)) {
+        if (key >= 32 && key < 256 && letters < std::min(limit, most) && n + bytes < int(sizeof text)) {
             memmove(text + caret + bytes, text + caret, n - caret + 1);
             memcpy(text + caret, utf, bytes);
             caret += bytes, n += bytes, letters++, edited = true;

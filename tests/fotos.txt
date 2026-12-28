@@ -319,3 +319,7 @@ golpe-boneco-facao --scene showroom --hold machete --route "start 8.6 13.0 0; 1s
 itens-mostruario --scene showroom --pos -11.6,18.6 --aim 270 --reveal --zoom 105 --size 1900x1100
 espingarda --scene debug --hold shotgun --route "start 2 -1.5 45; 1s - 45; 1s - 45 guard; 1s d 45; 1s d 90 run" --photos 4 --zoom 260 --size 500x700
 martelo-faca --scene debug --hold hammer --offhand knife --route "start 2 -1.5 45; 1s - 45; 1s - 45 guard; 1s - 45 guard swing" --photos 4 --zoom 260 --size 500x700
+personagem-homens --screen character --character beto --route "1s - 45"
+personagem-mulheres --screen character --character yumi --route "1s - 45"
+pessoas-machado --character ana --hold fire_axe --route "start -4 3 45; 0.6s d 60 run; 0.5s - 45 guard; 0.9s - 45 guard swing; 0.5s - 100 crouch" --photos 9 --size 480x400 --zoom 260
+pessoas-casa --scene house --character carlos --hold fire_axe --route "0.6s - 60; 0.4s - 60 guard" --zoom 250 --size 640x480

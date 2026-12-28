@@ -6,6 +6,8 @@
 
 **Modelo 3D de um item que não é arma:** todo item precisa de um, e `check_body` reprova o que não tiver. (1) Uma função em `src/goods.cpp`, em metros, apoiada em y = 0, com a frente para +Z, e uma linha em `goods`. As formas são `slab` (deitada, com um desenho visto de cima), `drum` (em pé, com um rótulo desenrolado em volta; `square` acima de 4 a deixa quadrada), `tube`, `strap` (cinta em pé sobre a borda) e `box`. `mark` e `put` movem o que foi feito desde a marca. O lado maior tem de bater com o comprimento do item (15% de folga). (2) Material novo é uma faixa em `scripts/objetos.py` (quatro colunas de 20, 73 usadas) e um nome em `Skin`, na mesma ordem. Rode `python3 scripts/objetos.py PASTA_DE_CACHE`. (3) Uma linha `item` em `assets/showroom.txt`, começando com espaço. `GOODS=1 ./build/check_body` lista triângulos e medidas. Pilha de item com menos de 13 cm mostra até 6 no chão (`Room::drawWeapons`).
 
+**Item que já aparece nas casas virando arma:** arma não empilha, e item que empilha gasta um sorteio da quantidade. Ponha o nome dele em `stacked`, no `stock` de `src/house_place.cpp`, senão toda casa e todo prédio de semente conhecida muda.
+
 **Nova arma que fere:** embrulhe a linha do item com `hits(..., Blunt, .40f)`: tipo e força (`src/combat.h`). `check_simulation` recusa arma com pose de golpe e sem força.
 
 **Novo item:** uma linha em `itemTypes` (`src/items.cpp`): nome, categoria, kg, litros e comprimento de uma unidade. Com `wear`, vai num lugar do corpo. Com capacidade e abertura, vira recipiente. Teste com `item nome X Z` na cena. O desenho dele é uma linha em `src/icons.cpp`. Sem ela, aparece um quadrado na cor da categoria.

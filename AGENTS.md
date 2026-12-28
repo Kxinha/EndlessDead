@@ -81,7 +81,7 @@ scripts/fotos.sh                                                              # 
 
 As fotos saem idênticas a cada execução. `fotos.sh` diz quais mudaram: rode antes e depois da sua mudança e olhe só essas (a versão anterior fica em `build-64/fotos-antes`). Se nada visual deveria mudar, nenhuma pode mudar. Ao criar algo visual, inclua uma linha em `tests/fotos.txt`.
 
-Trajeto é uma lista de trechos `TIME KEYS AIM[@METERS] [run] [guard] [crouch] [wave]`, separados por `;` ou linha: `1.5s sd 200 run`. `200@1.5` olha para um ponto a 1,5 m, e sem `@` o ponto é distante. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--record rota.txt`, e a IA repete com `--route rota.txt`.
+Trajeto é uma lista de trechos `TIME KEYS AIM[@METERS] [run] [guard] [crouch] [wave] [use]`, separados por `;` ou linha: `1.5s sd 200 run`. `200@1.5` olha para um ponto a 1,5 m, e sem `@` o ponto é distante. `-` é nenhuma tecla, e tempo sem `s` conta passos de 1/120 s. Para reproduzir um defeito, a pessoa joga com `--record rota.txt`, e a IA repete com `--route rota.txt`.
 
 Nos inventários (`--screen panels`, `inventory`, `health` ou `skills`), `--mouse` move e clica um mouse de mentira, em pixels da foto, e o fim da execução lista onde cada item ficou:
 ```sh

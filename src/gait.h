@@ -49,6 +49,7 @@ struct Gait {
     float pivotGoal = 0;
     float hipTurn = 0; // Pelvis and legs relative to the aim, see animate.
     float limp = 0; // Follows Stats::limp.
+    float low = 0;  // Share of the crouch, set by Player::step.
     float launch = 0, sprintTime = 0, sprintBlend = 0;
 
     // Keeps both feet where they are in the world.
@@ -154,7 +155,7 @@ struct Gait {
         // Human cadence rises little with speed, mostly the flight phase grows. The body
         // passes over each planted foot for about .83 m, which sets the support time.
         float ahead = smooth((along - .45f) / .45f);
-        float natural = (1.25f + .25f * run) * (.78f + .22f * smooth(speed / 1.75f));
+        float natural = (1.18f + .32f * run) * (.78f + .22f * smooth(speed / 1.75f));
         // Beyond the default sprint, also when short legs make it relatively faster, steps get quicker too.
         natural *= 1 + .5f * std::max(0.f, speed / 4.71f - 1);
         hz += ahead * (natural - hz);
@@ -163,10 +164,13 @@ struct Gait {
         hz *= 1 + .15f * oblique;
         float shuffle = smooth((strafe - .72f) / .25f);
         float stance = .535f - .265f * run - .08f * strafe - .045f * retreat;
-        stance += ahead * (std::min(.60f, (.81f + .03f * run) * (1 - .30f * oblique) * hz / std::max(speed, .1f)) - stance);
+        stance += ahead * (std::min(.60f, (.845f - .005f * run) * (1 - .30f * oblique) * hz / std::max(speed, .1f)) - stance);
         float quick = smooth((speed - .80f) / 1.25f);
         hz += shuffle * (1.75f + .70f * quick - hz);
         stance += shuffle * (.50f - .185f * quick - stance);
+        // Crouched, folded knees allow long steps: slow, with most of the time on both feet.
+        hz *= 1 - .27f * low;
+        stance += low * std::max(0.f, .60f - .05f * shuffle - stance);
         float straight = run * smooth((along - .72f) / .25f);
         float width = .098f + .034f * strafe - .041f * straight;
         bool traveling = speed > .15f;
@@ -229,8 +233,8 @@ struct Gait {
                     float rolled = along * (.31f * rise - flat);
                     // Heel rocker, flat sole, then the heel peels off around the ball.
                     float peel = std::max(0.f, (support - .50f) / .50f);
-                    float human = (1.02f - .05f * run) * peel * peel -
-                                  strike * (1 - smooth(support * (8.f - 3.f * run)));
+                    float human = (1.02f - .05f * run - .55f * low) * peel * peel -
+                                  strike * (1 - .55f * low) * (1 - smooth(support * (8.f - 3.f * run)));
                     float pitch = traveling ? rolled + ahead * (human - rolled) : foot.pitch * .74f;
                     pitch += shuffle * (.086f + .104f * quick) * smooth((support - .58f) / .42f);
                     // A foot held past its turn lowers the heel instead of dropping it.
@@ -323,6 +327,7 @@ struct Gait {
                 lift += shuffle * (sideLift * (.045f + .005f * lead + .093f * quick) - lift);
             lift += cruise * .088f * wave * wave * (1.5f - 1.6f * t);
             float rise = swingKey(t, {0, .132f, .174f, .156f, .113f, .060f, .026f, .022f, 0});
+            rise *= 1 - .55f * low;
             rise += run * (swingKey(t, {0, .225f, .377f, .451f, .404f, .277f, .144f, .066f, 0}) - rise);
             lift += guide * (rise * effort - lift);
             float kneeLead = .152f * wave * wave * (.68f + .62f * t);
@@ -339,6 +344,7 @@ struct Gait {
             float human = swingKey(t, {1.015f, 1.331f, 1.261f, .985f, .634f, .253f, -.111f, -.378f, -.225f});
             human += run * (swingKey(t, {.97f, 1.422f, 1.856f, 2.036f, 1.688f, .976f, .309f, -.264f, -.2f}) -
                             human);
+            effort *= 1 - .58f * low; // A silent foot stays closer to level and lands almost flat.
             human *= effort;
             human += (foot.landing - (1.015f - .045f * run) * effort) * (1 - smooth(t / .5f));
             pitch += guide * (human - pitch);

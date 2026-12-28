@@ -45,7 +45,7 @@ struct Simulation {
     bool sinking = false;
     Lifts lifts;
 
-    bool pressing = false, usingFixture = false;
+    bool pressing = false;
     Ground moved{}; // How far the last floor change moved the character, for the camera.
     float movedUp = 0; // And how much higher its floor lies now than the one it left.
     ObjectId interaction() const {
@@ -171,16 +171,13 @@ struct Simulation {
             }
         }
         switching = c.light;
-        if (c.action == PickUp && !pressing) {
-            ObjectId target = interaction();
-            usingFixture = target != 0 || lifts.inside >= 0;
-            if (target)
+        if (c.use && !pressing)
+            if (ObjectId target = interaction())
                 interact(target);
-        }
-        pressing = c.action == PickUp;
+        pressing = c.use;
         before = player.speed;
         player.step(c.x, c.z, c.aim * pi / 180, c.run, &world,
-                    {c.stance, pressing && usingFixture ? NoAction : c.action, c.reach, c.ready});
+                    {c.stance, c.action, c.reach, c.ready});
         climb();
         if (!lifts.all.empty()) {
             if (c.lift != Lifts::nowhere && lifts.inside >= 0)

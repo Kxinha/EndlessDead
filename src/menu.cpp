@@ -406,7 +406,7 @@ bool Menu::draw(Screen &screen, Options &live) {
                 c.label(TextFormat("%s is already in use.", keyName(taken)), a + 160, y + 434, 19, c.accent);
             const char *keys[][2] = {{"W A S D", "Walk"},     {"Shift", "Run"},    {"Mouse", "Look"},
                                      {"Right mouse", "Hold for combat stance"},
-                                     {"C", "Toggle crouch"}, {"E", "Use doors or stairs, or reach down"},
+                                     {"C", "Toggle crouch"}, {"E", "Use doors, curtains and lifts"},
                                      {keyName(o.keyQuick), "Quick inventory panels"},
                                      {keyName(o.keyInventory), "Full inventory"},
                                      {keyName(o.keyHealth), "Health, wounds and treatment"},

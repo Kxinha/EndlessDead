@@ -169,7 +169,7 @@ struct Walker {
         const Ground hall = cabin(1.75f)();
         game.start(hall.x, hall.z, 0);
         Command c, press;
-        press.action = PickUp;
+        press.use = true;
         game.step(press);
         for (int i = 0; i < 120 * 12 && !open(); ++i)
             game.step(c);

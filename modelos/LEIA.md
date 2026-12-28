@@ -33,7 +33,7 @@ O nome da ação no Blender decide o uso:
 
 | Nome | Uso |
 |---|---|
-| `wave`, `pickup` | ações da tabela `actionTable`, em `src/stance.h` |
+| `wave` | ação da tabela `actionTable`, em `src/stance.h`. O arquivo ainda traz `pickup`, que o jogo não usa mais: só os testes |
 | `crouch_idle`, `crouch_walk` | trocam o agachar calculado pelo código |
 | `crawl_idle`, `crawl_walk` | ainda não existem. Sem elas, rastejar aparece como agachado |
 

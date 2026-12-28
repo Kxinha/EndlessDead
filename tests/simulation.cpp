@@ -220,7 +220,7 @@ static void house() {
     assert(world.trace(4.5f, -5, 4.5f, -7, Solid).id);
     assert(!world.clearSight(7, -5.5f, 7, -7));
     Command use;
-    use.action = PickUp;
+    use.use = true;
     // Curtains are operated from the room. Holding E must not repeatedly toggle them.
     game.start(6, 7, 180);
     assert(!game.interaction());
@@ -850,18 +850,35 @@ int main(int count, char **arguments) {
             p.step(0, 1, 0, true, nullptr, {stance, NoAction});
         assert(p.posture[Standing] == 1 && fabsf(p.speed - 4.6f) < .01f);
     }
-    // Actions: only the ones for the whole body stop the walk, and holding the key plays once.
-    for (int action : {Waving, PickUp}) {
+    // Waving does not stop the walk, and holding the key plays it once.
+    {
         Player p;
         int played = 0;
         for (int i = 0; i < 480; i++) {
-            p.step(0, 1, 0, false, nullptr, {Standing, i > 120 ? action : NoAction});
-            played += p.action == action;
-            if (i == 240)
-                assert(actionTable[action].whole ? p.speed < .01f : p.speed > 1.8f);
+            p.step(0, 1, 0, false, nullptr, {Standing, i > 120 ? Waving : NoAction});
+            played += p.action == Waving;
+            if (i > 180)
+                assert(p.speed > 1.8f);
             assert(p.actionBlend() >= 0 && p.actionBlend() <= 1);
         }
-        assert(abs(played - int(actionTable[action].seconds * 120)) <= 2 && p.speed > 1.8f);
+        assert(abs(played - int(actionTable[Waving].seconds * 120)) <= 2);
+    }
+    // The use key does nothing to the body away from doors, curtains and lifts.
+    {
+        Simulation plain, pressed;
+        for (auto *game : {&plain, &pressed}) {
+            game->world.limits = {-10, -8, 10, 8};
+            game->start(0, -6, 0);
+        }
+        Command c;
+        c.z = 1;
+        for (int i = 0; i < 360; i++) {
+            plain.step(c);
+            c.use = i / 40 % 2;
+            pressed.step(c);
+            c.use = false;
+            assert(plain.player.z == pressed.player.z && !pressed.player.action);
+        }
     }
     // Limp: the injured leg spends less time on the ground, and no planted foot slides.
     for (float limp : {-1.f, 1.f}) {

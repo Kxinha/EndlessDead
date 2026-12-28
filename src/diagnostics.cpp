@@ -69,7 +69,7 @@ const char *footState(const Player &p) {
 }
 const char *moveState(const Player &p, bool sprinting) {
     if (p.action)
-        return actionTable[p.action].whole ? "reaching" : "waving";
+        return "waving";
     if (p.posture[Standing] < .5f)
         return p.speed < .05f ? "crouching" : "crouch walking";
     if (p.fastPivot)

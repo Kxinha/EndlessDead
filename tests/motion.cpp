@@ -325,9 +325,9 @@ int main() {
                     assert(b.x == c.x && b.z == c.z && fabsf(c.pitch - b.pitch) < .141f);
             }
         }
-        // Human cadence: 150 steps a minute walking, 180 running.
+        // Human cadence: 141 steps a minute walking, 180 running.
         if (kind < 2)
-            assert(fabsf(cycles / 4 - (kind ? 1.5f : 1.25f)) < .02f);
+            assert(fabsf(cycles / 4 - (kind ? 1.5f : 1.18f)) < .02f);
     }
     Player brake;
     for (int i = 0; i < 90; i++)

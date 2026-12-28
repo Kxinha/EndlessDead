@@ -213,6 +213,56 @@ static void checkLook() {
         assert(fabsf(eye.y + line.y / hypotf(line.x, line.z) * along - Player::aimHeight) < .25f);
     }
 }
+// The trunk has weight: it leans into a start, back when braking, and never jumps, not even against a wall.
+static void checkWeight() {
+    Body own;
+    own.geometry();
+    const Rig &rig = own.rig;
+    auto lean = [&](const Player &p) {
+        Frame f[Bones];
+        pose(p, rig, f);
+        return f[Spine].point(rig.chest).z - f[Pelvis].point({0, rig.hip.y, 0}).z;
+    };
+    Player p;
+    const float rest = lean(p);
+    float front = 0, back = 1;
+    for (int i = 0; i < 24; i++) {
+        p.step(0, 1, 0, true);
+        front = std::max(front, lean(p));
+    }
+    assert(front > rest + .08f);
+    for (int i = 0; i < 240; i++)
+        p.step(0, 1, 0, true);
+    assert(p.effort > .05f);
+    for (int i = 0; i < 600; i++) {
+        p.step(0, 0, 0, false);
+        back = std::min(back, lean(p));
+        if (i > 240)
+            assert(fabsf(p.tiltZ.at) < .001f && fabsf(p.sink.at) < .001f && fabsf(p.drag.at) < .001f);
+    }
+    assert(back < rest - .01f && p.ease == 1);
+    for (unsigned seed = 1; seed <= 12; seed++) {
+        Simulation game;
+        game.world.limits = {-5, -4, 5, 4}; // Small, to run into the walls.
+        game.start(0, 0, 0);
+        Route route = Route::random(seed, 120 * 40);
+        Command c;
+        Vector3 last[2] = {}, speed[2] = {};
+        for (int step = 0; route.next(c); step++) {
+            game.step(c);
+            Frame f[Bones];
+            pose(game.player, rig, f);
+            const Vector3 now[2] = {f[Pelvis].point({0, rig.hip.y, 0}), f[Spine].point(rig.chest)};
+            for (int i : {0, 1}) {
+                const Vector3 move = now[i] - last[i];
+                if (step > 1)
+                    assert(far(move, speed[i]) < .05f);
+                speed[i] = move;
+                last[i] = now[i];
+            }
+        }
+    }
+}
 static void checkCharacters() {
     std::string text;
     std::vector<Character> list;
@@ -229,6 +279,7 @@ int main() {
     checkModels();
     checkGuard();
     checkLook();
+    checkWeight();
     checkCharacters();
     Body body;
     auto faces = body.geometry();

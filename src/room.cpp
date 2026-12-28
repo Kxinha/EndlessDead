@@ -46,6 +46,12 @@ Player sample(const Player &a, const Player &b, float t) {
         v.posture[i] = mix(a.posture[i], b.posture[i]);
     if (a.action == b.action)
         v.actionTime = mix(a.actionTime, b.actionTime);
+    for (auto key : {&Player::tiltX, &Player::tiltZ, &Player::sink, &Player::drag})
+        (v.*key).at = mix((a.*key).at, (b.*key).at);
+    v.breath = a.breath + wrap(b.breath - a.breath) * t;
+    v.ease = mix(a.ease, b.ease);
+    v.effort = mix(a.effort, b.effort);
+    v.low = mix(a.low, b.low);
     v.leanX = mix(a.leanX, b.leanX);
     v.leanZ = mix(a.leanZ, b.leanZ);
     for (int i = 0; i < 2; i++) {
@@ -73,7 +79,7 @@ std::string Room::open(const std::string &scene) {
     visible.reserve(world.countObjects());
     items = std::move(things);
     carrier = {};
-    switching = lightPressed = pressing = usingFixture = usePressed = false;
+    switching = lightPressed = pressing = usePressed = false;
     loadDecor();
     marked = 0;
     outlined[0] = outlined[1] = 0;
@@ -281,7 +287,7 @@ void Room::frame(float elapsed, const Options &options) {
         lightPressed = true;
     if (hit(KEY_E))
         usePressed = true;
-    int action = held(KEY_G) ? Waving : (held(KEY_E) || usePressed) ? PickUp : NoAction;
+    int action = held(KEY_G) ? Waving : NoAction;
     // Test key: the next character of the list.
     if (hit(KEY_P))
         for (size_t i = 0; i < cast.characters.size(); i++)
@@ -309,6 +315,7 @@ void Room::frame(float elapsed, const Options &options) {
         }
         Command c{inputX, inputZ, heldAim, sprint, crouching ? Crouching : Standing, action, heldReach, ready, lightPressed};
         c.lift = liftOrder;
+        c.use = held(KEY_E) || usePressed;
         liftOrder = Lifts::nowhere;
         lightPressed = false;
         if (replay && !replay->next(c))
@@ -351,7 +358,7 @@ void Room::frame(float elapsed, const Options &options) {
     float gaze = p.angle + p.twist;
     // The view starts at the eyes, but not at every sway of the head: shadows cast from a bobbing point
     // swim across the floor, more the farther they fall. Only how far ahead of the body the eyes are, along
-    // the gaze, counts, and it eases over a third of a second (bending to pick up still leans forward).
+    // the gaze, counts, and it eases over a third of a second.
     float fx = sinf(gaze), fz = cosf(gaze);
     float ahead = std::clamp((head.x - p.x) * fx + (head.z - p.z) * fz, 0.f, .45f);
     eyeReach += (ahead - eyeReach) * (1 - expf(-3 * elapsed));

@@ -14,6 +14,19 @@ struct Player : Gait {
     static constexpr float neckTurn = 1.2f, neckDrop = .7f, aimHeight = .85f;
     float lookTurn = 0, lookDrop = 0;
     float ready = 0; // Combat stance, from 0 to 1.
+    // Weight of the body, only seen in the pose. Each one follows its cause with some delay and overshoot:
+    // the trunk leans into an acceleration, the knees give under it and loose arms trail a turn.
+    struct Spring {
+        float at = 0, rate = 0;
+        // Stiffness in radians per second. Damping 1 never overshoots.
+        void follow(float goal, float stiffness, float damping) {
+            rate += (stiffness * stiffness * (goal - at) - 2 * damping * stiffness * rate) * dt;
+            at += rate * dt;
+        }
+    };
+    Spring tiltX, tiltZ, sink, drag;
+    float ease = 0; // Standing still for a while, from 0 to 1.
+    float effort = 0, breath = 0; // Out of breath after running, from 0 to 1, and the phase of the breathing.
     float lift = 0;  // Height of the feet above the floor, in metres: stairs. Set by the simulation.
     int action = NoAction, asked = NoAction;
     float actionTime = 0;
@@ -42,6 +55,21 @@ struct Player : Gait {
         lookTurn = std::clamp(lookTurn - rotation, -neckTurn, neckTurn);
         lookTurn += std::clamp((turn - lookTurn) * (bodyFollows ? .30f : .10f), -.06f, .06f);
         lookDrop += std::clamp((drop * ahead - lookDrop) * .09f, -.03f, .03f);
+    }
+    // Takes the change of velocity of this step, in m/s.
+    void carryWeight(float dvx, float dvz) {
+        dvx /= dt;
+        dvz /= dt;
+        const float push = hypotf(dvx, dvz);
+        float brake = std::max(0.f, -(dvx * vx + dvz * vz) / std::max(speed, .3f));
+        tiltX.follow(.021f * dvx, 13, .62f);
+        tiltZ.follow(.021f * dvz, 13, .62f);
+        sink.follow(.0022f * push + .0034f * brake, 15, .55f);
+        drag.follow(std::clamp(.034f * yawRate, -.19f, .19f), 11, .5f);
+        const bool still = speed < .05f && stepping < 0 && ready < .1f;
+        ease = std::clamp(ease + dt * (still ? 1.1f : -4.f), 0.f, 1.f);
+        effort = std::clamp(effort + dt * (speed > 2.4f ? .055f : -.06f), 0.f, 1.f);
+        breath = wrap(breath + dt * (2.35f + 2.9f * effort));
     }
     // Moves the body and both feet in the world without any motion, as when a flight of stairs takes the
     // character to the same point seen from the other floor.
@@ -91,6 +119,7 @@ struct Player : Gait {
             for (int i = 0; i < Stances; i++)
                 posture[i] = i == intent.stance;
         sprint = sprint && posture[Standing] > .75f;
+        low = smooth(1 - posture[Standing]);
         limp += std::clamp(stats.limp - limp, -1.5f * dt, 1.5f * dt);
         // Tolerant comparison: 32-bit builds keep extra digits. The last step lands exactly on the target.
         float size = stats.height / modelHeight, gap = size - scale, most = growth / modelHeight * dt;
@@ -237,11 +266,17 @@ struct Player : Gait {
         float stride = speed * (bodyScale / scale);
         move += .11f * (std::min(1.f, stride / (1.3f - .61f * lateral)) - move);
         run += .12f * (std::clamp((stride - 1.85f) / 2.75f, 0.f, 1.f) - run);
-        leanX += .075f * ((vx - oldX) * 4 - leanX);
-        leanZ += .075f * ((vz - oldZ) * 4 - leanZ);
+        // A wall stops the body at once. Its pose must not jump with it: nothing else pushes this hard.
+        float pushX = vx - oldX, pushZ = vz - oldZ;
+        const float share = std::min(1.f, 15 * dt / std::max(hypotf(pushX, pushZ), .0001f));
+        pushX *= share;
+        pushZ *= share;
+        leanX += .075f * (pushX * 4 - leanX);
+        leanZ += .075f * (pushZ * 4 - leanZ);
         float unit = 1 / scale;
         animate(x * unit, z * unit, vx * unit, vz * unit, angle, speed * unit, run,
                 running && facing > .80f - .25f * carry);
         phase = cycle * 2 * pi;
+        carryWeight(pushX, pushZ);
     }
 };

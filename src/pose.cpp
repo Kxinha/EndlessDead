@@ -44,7 +44,7 @@ float freedom(const StepFoot &foot) {
 // ahead. The hands follow the chin, a little below it and apart, so any body sees over them. See README for the sources.
 void guard(const Player &p, const Rig &rig, const Frame *bones, int j, float raised, float weight, V shoulder, V &elbow,
            V &wrist) {
-    float sign = j ? 1.f : -1.f, ease = smooth(raised), breath = sinf(p.time * 2.35f);
+    float sign = j ? 1.f : -1.f, ease = smooth(raised), breath = sinf(p.breath) * (1 + p.effort);
     // Between the aim of the head and the turn of the chest.
     V front = Vector3Normalize(V{bones[Head].z.x + bones[Spine].z.x, 0, bones[Head].z.z + bones[Spine].z.z});
     V out = Vector3CrossProduct(up, front) * sign;
@@ -79,7 +79,7 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
     float driveIn = smooth(p.launch);
     float stride = cosf(t + .42f * r) * m;
     float weight = sinf(t + .62f * r) * m;
-    float breath = sinf(p.time * 2.35f);
+    float breath = sinf(p.breath) * (1 + 2 * p.effort);
     float shuffle = smooth((fabsf(across) - .72f) / .25f) * m;
     float straight = r * smooth((along - .72f) / .25f);
     float yaw = p.lowerYaw + (.06f + .075f * driveIn) * stride * along;
@@ -91,21 +91,25 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
     V hips = forward(yaw + pi / 2);
     // Walking vaults over a planted leg. Running compresses it at mid-stance.
     // The running arc matches free fall during flight at three steps per second.
-    float height = .930f - .010f * m - .016f * r - .017f * m * (1 - r) * cosf(2 * t - .62f) -
+    float height = .930f - .010f * m - .016f * r - .022f * m * (1 - r) * cosf(2 * t - .62f) -
                    .033f * r * cosf(2 * t - 1.63f);
     height = .934f + (height - .934f) * (.42f + .58f * driveIn);
     height += .002f * (1 - m);
     // Crouched, the knees fold and the trunk leans over them to stay balanced.
-    float low = 1 - p.posture[Standing];
+    const float low = p.low;
     height -= .285f * low;
     // The combat stance softens the knees and turns the lead shoulder to the threat.
     float ready = smooth(p.ready) * (1 - low);
     height -= .035f * ready;
+    height -= std::clamp(p.sink.at, -.01f, .09f);
+    // Standing at ease, the weight rests on one leg for a few seconds and passes to the other.
+    float rest = sinf(.47f * p.time + .8f * sinf(.19f * p.time));
+    rest *= (1.5f - .5f * rest * rest) * smooth(p.ease) * (1 - low);
     // An injured leg takes little weight: the body tips over it and leaves it early.
     float hurtSide = copysignf(1.f, p.limp), slump = fabsf(p.limp);
     float hurt = slump * m * smooth(-hurtSide * sinf(t));
     height -= .010f * slump + .034f * hurt;
-    V hip = up * (height * leg) - side * (weight * (.033f - .016f * r) + .003f * breath);
+    V hip = up * (height * leg) - side * (weight * (.033f - .016f * r + .020f * low) + .034f * rest);
     hip += hips * (.012f * p.pivotWeight);
     // Standing, the line of gravity falls in front of the ankles and the knees are nearly straight.
     hip += f * (.030f * (1 - p.launch));
@@ -115,6 +119,7 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
     float load = curve(t, {.26f, 1, .66f, .07f, -.26f, -1, -.66f, -.07f});
     float drop = (.061f + .046f * r - .032f * shuffle) * weight;
     drop += running * (.084f * load - drop);
+    drop += .075f * rest;
     pitchHip -= running * (.047f + .013f * cosf(2 * t - .45f));
     pitchHip += .42f * low + .04f * slump;
     V pelvisUp = up + f * pitchHip + hips * drop;
@@ -181,6 +186,10 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
     // Compression follows contact. Keep the waist mobile without bobbing the head.
     lean += f * (running * (.009f * sinf(2 * t - .35f) - .012f));
     lean += f * (.045f * ready);
+    // The trunk nods over each new contact, more so when crouched.
+    lean += f * (m * (1 - r) * (.011f + .010f * low) * cosf(2 * t - .35f));
+    lean += V{p.tiltX.at, 0, p.tiltZ.at} * .5f;
+    lean += side * (.018f * rest);
     lean += f * (.40f * low + .035f * slump) + side * (hurtSide * hurt * .085f);
     float chestShift = .016f * r * m * sinf(t + .46f * r);
     chestShift += running * (.021f * sinf(t + .16f) - chestShift);
@@ -190,12 +199,15 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
     V chest = hip + spine * ((rig.chest.y - rig.hip.y) + .004f * breath) + side * (.013f * weight * (1 - .68f * running));
     float chestYaw =
         yaw + std::clamp(wrap(p.angle - yaw), -.64f, .64f) + p.twist * .32f - .12f * stride * along;
-    chestYaw += running * (.12f * stride - .142f * cosf(t + .08f));
+    chestYaw += running * (.12f * stride - .180f * cosf(t + .08f));
     chestYaw -= .20f * ready;
+    chestYaw += .05f * rest;
     V right = forward(chestYaw + pi / 2);
-    right.y = -.042f * weight - .038f * cut * m;
+    right.y = -.042f * weight - .038f * cut * m - .034f * rest;
     bones[Pelvis] = bone({0, rig.hip.y, rig.hip.z}, V{0, rig.hip.y, rig.hip.z} + up, hip, hip + pelvisUp, hips);
-    bones[Spine] = bone(rig.chest, rig.chest + up, chest, chest + spine, right);
+    // The upper back rounds a little, a lot when crouched, and opens as the chest fills.
+    float hunch = .045f + .025f * m + .02f * r + .15f * low - .010f * breath;
+    bones[Spine] = bone(rig.chest, rig.chest + up, chest, chest + spine + f * hunch, right);
     V neck = bones[Spine].point(rig.neck);
     bones[Head] = bone(rig.neck, rig.neck + up, neck, neck + up + f * (.028f + .043f * r),
                        forward(p.angle + lead(p) + pi / 2));
@@ -239,10 +251,14 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
         float drive = std::clamp(along + .38f * fabsf(across), -1.f, 1.f);
         float walk = curve(phase, {.225f, .12f, -.095f, -.365f, -.482f, -.39f, -.18f, .094f});
         float sprint = curve(phase, {.12f, -.13f, -.51f, -.84f, -.91f, -.71f, -.29f, .068f});
-        float flexWalk = curve(phase, {.38f, .33f, .255f, .21f, .23f, .31f, .385f, .42f});
+        float flexWalk = curve(phase, {.52f, .50f, .41f, .31f, .25f, .25f, .33f, .44f});
         float flexRun = curve(phase - .16f, {1.57f, 1.44f, 1.31f, 1.26f, 1.34f, 1.48f, 1.57f, 1.61f});
         float arm =
             -.095f + m * (drive * (walk + .115f) + r * (drive * (sprint + .38f - walk - .115f) - .27f));
+        // No two swings are the same.
+        arm += m * (walk + .115f) * (1 - r) * (.10f * sinf(p.time * .83f + 2 * j) + .06f * sinf(p.time * 1.37f + j));
+        // Loose arms stay behind when the body turns or speeds up, and swing past it when it stops.
+        arm += (1 - .6f * r) * (sign * p.drag.at - .8f * (p.tiltX.at * f.x + p.tiltZ.at * f.z)) + .012f * rest * sign;
         float balance = m * (1 - r) * (.18f * fabsf(across) + .14f * std::max(0.f, -along));
         float fore = arm + .255f + m * (flexWalk - .255f + r * (flexRun - flexWalk)) + balance;
         V shoulderRest = mirror(rig.shoulder, sign), elbowRest = mirror(rig.elbow, sign),
@@ -250,7 +266,7 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
         V shoulder = bones[Spine].point(shoulderRest);
         V plane = forward(chestYaw + sign * (.038f - .13f * r));
         V elbow =
-            shoulder + Vector3Normalize(right * (sign * (.161f + .062f * r + .045f * fabsf(across))) -
+            shoulder + Vector3Normalize(right * (sign * (.161f + .062f * r + .045f * fabsf(across) + .22f * fabsf(p.drag.at))) -
                                         up * cosf(arm) + plane * sinf(arm)) *
                            rig.upper;
         V wrist = elbow + Vector3Normalize(plane * sinf(fore) - up * cosf(fore) -
@@ -260,8 +276,11 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
             guard(p, rig, bones, j, std::max(low, p.ready), weight, shoulder, elbow, wrist);
         bones[Arm + i] = bone(shoulderRest, elbowRest, shoulder, elbow, right);
         bones[Forearm + i] = bone(elbowRest, handRest, elbow, wrist, right);
-        // Let the hand follow the forearm with a small relaxed wrist bend.
-        V handDir = Vector3Normalize(wrist - elbow - right * (sign * .035f * r) - up * (.024f * r));
+        // Let the hand follow the forearm with a small relaxed wrist bend: the palm trails the swing.
+        float trail = m * drive * (1 - .7f * r) * (1 - std::max(low, ready)) *
+                      (curve(phase - .7f, {.225f, .12f, -.095f, -.365f, -.482f, -.39f, -.18f, .094f}) - walk);
+        V handDir = Vector3Normalize(Vector3Normalize(wrist - elbow) + plane * (.32f * trail) -
+                                     right * (sign * .035f * r) - up * (.024f * r));
         bones[j ? RightHand : LeftHand] = bone(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + handDir, right);
     }
 }

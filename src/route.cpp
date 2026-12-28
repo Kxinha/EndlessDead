@@ -36,7 +36,7 @@ std::string Route::parse(const std::string &text) {
         char at = 0;
         if (!(in >> keys >> item.command.aim) ||
             (in.peek() == '@' && (!(in >> at >> item.command.reach) || !(item.command.reach > 0))))
-            return fail("use TIME KEYS AIM[@METERS] [run] [guard] [crouch] [wave]");
+            return fail("use TIME KEYS AIM[@METERS] [run] [guard] [crouch] [wave] [use]");
         if (keys != "-")
             for (char key : keys) {
                 if (key == 'w' || key == 's')
@@ -51,6 +51,8 @@ std::string Route::parse(const std::string &text) {
             item.command.run = item.command.run || known;
             if (last == "light")
                 item.command.light = known = true;
+            if (last == "use")
+                item.command.use = known = true;
             if (last == "lift")
                 known = bool(in >> item.command.lift);
             if (last == "guard")
@@ -96,6 +98,8 @@ std::string Route::write() const {
             out += " run";
         if (c.light)
             out += " light";
+        if (c.use)
+            out += " use";
         if (c.lift != Command().lift)
             out += " lift " + std::to_string(c.lift);
         if (c.ready)
@@ -124,7 +128,9 @@ Route Route::random(unsigned seed, int steps) {
         unsigned rest = dice();
         item.command.run = rest % 2 == 0;
         item.command.stance = Stance(std::max(0, int(rest / 8 % 8) - 5));
-        item.command.action = std::max(0, int(rest / 64 % 8) - 5);
+        const int act = int(rest / 64 % 8);
+        item.command.action = act == 6 ? Waving : NoAction;
+        item.command.use = act == 7;
         item.command.ready = rest / 512 % 4 == 0;
         item.command.reach = rest / 2048 % 5 * .8f;
         out.legs.push_back(item);

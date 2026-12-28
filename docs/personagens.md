@@ -69,6 +69,8 @@ A queda (`Ragdoll`) troca o corpo por 16 pontos presos por hastes, que caem, bat
 
 `Simulation` decide tudo o que importa: quem pode ser finalizado (`Dummy::broken`), o começo (`seize`), a morte na hora certa e quem o giro atinge (`finishing`). A pose é só para os olhos e sai de `src/grapple.cpp`. Quem bate segue chaves (`acts`), como num golpe comum. O zumbi é o `Ragdoll` da queda, que começa quando é agarrado, com algumas juntas puxadas por um caminho (`leadOf`). Por isso braços e pernas balançam, e o corpo sai com a velocidade que tinha quando é solto. No fim, `takeHold` leva as mãos até onde o zumbi está de verdade, então serve para qualquer altura.
 
+No suplex, o jogador vira o zumbi, agacha e o ergue pela cintura. No arco para trás, a altura da cintura acompanha quem levanta. Perto do chão volta a valer o comprimento do tronco do zumbi. A cabeça bate atrás do jogador e as pernas continuam passando por cima.
+
 Enquanto dois corpos se seguram, os dois são desenhados no mesmo passo da simulação, sem a interpolação entre passos, ou as mãos escorregariam.
 
 O sangue (`src/gore.cpp`) também é só para os olhos. Cada gota sabe ao sair onde vai cair, com uma consulta ao mapa, e lá vira uma mancha no chão ou na parede. Tudo tem teto (2200 gotas, 3200 manchas, 300 nas paredes, 5 cabeças, 8 tripas) e a mancha mais velha dá lugar à nova. A sujeira no corpo é um número por vértice (`Avatar::stained`).

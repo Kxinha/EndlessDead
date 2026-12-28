@@ -430,7 +430,7 @@ bool Menu::draw(Screen &screen, Options &live) {
                                      {"Space, many times", "Break free from a zombie"},
                                      {"C", "Toggle crouch"}, {"E", "Use doors, curtains and lifts"},
                                      {"F", "Room light, or finish a zombie"},
-                                     {"A, S or D + F", "The other finishing moves"},
+                                     {"W/A/S/D + F", "The other finishing moves"},
                                      {keyName(o.keyQuick), "Quick inventory panels"},
                                      {keyName(o.keyInventory), "Full inventory"},
                                      {keyName(o.keyHealth), "Health, wounds and treatment"},

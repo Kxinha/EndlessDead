@@ -432,7 +432,7 @@ void Room::frame(float elapsed, const Options &options) {
         c.call = callPressed;
         liftOrder = Lifts::nowhere;
         if (finishPressed)
-            c.action = keysX < 0 ? HeadJob : keysX > 0 ? HammerSpin : keysZ > 0 ? Disembowel : BodySlam;
+            c.action = keysX < 0 ? HeadJob : keysX > 0 ? HammerSpin : keysZ > 0 ? Disembowel : keysZ < 0 ? Suplex : BodySlam;
         lightPressed = finishPressed = false;
         if (replay && !replay->next(c))
             replay = nullptr;

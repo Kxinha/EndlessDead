@@ -762,6 +762,10 @@ static void checkFinishers() {
                         takeHold(p, rigs[mine], player, z, rigs[its], zombie);
                         checkBody(rigs[mine], player, .004f, true);
                         const float t = p.actionTime;
+                        if (move == Suplex && t >= f.kill && t < f.kill + dt) {
+                            const Vector3 head = zombie[Head].point(rigs[its].eyes) * z.scale + Vector3{z.x - p.x, 0, z.z - p.z};
+                            assert(head.y < .30f && head.x * sinf(p.angle) + head.z * cosf(p.angle) < -1.f);
+                        }
                         // Where each hand must be, while it holds.
                         for (int j : {0, 1}) {
                             const Vector3 hand = player[Forearm + 5 * j].point(left(rigs[mine].wrist, j)) * p.scale + Vector3{p.x, 0, p.z};
@@ -771,7 +775,7 @@ static void checkFinishers() {
                                 on = zombie[Shin + 5 * (1 - j)].point(left(rigs[its].ankle, 1 - j)), holds = true;
                             if (move == HeadJob && !j && t > .9f && t < f.kill - .05f)
                                 on = zombie[Head].point(rigs[its].eyes), holds = true;
-                            if (move == BodySlam && t > .78f && t < f.kill)
+                            if ((move == BodySlam && t > .78f && t < f.kill) || (move == Suplex && t > .73f && t < 1.43f))
                                 on = zombie[Pelvis].point({0, rigs[its].hip.y + .15f, 0}), holds = true;
                             if (move == Disembowel && !j && t > .46f && t < 1.05f)
                                 on = zombie[Spine].point({0, rigs[its].hip.y + .2f, 0}), holds = true;

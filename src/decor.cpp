@@ -44,8 +44,8 @@ void Room::prompt(const Options &options, Font font) const {
         EndMode2D();
         return;
     }
-    if (broken() >= 0) { // A stunned zombie that is nearly dead: the four ways to finish it.
-        static constexpr const char *keys[finishCount] = {"F", "AF", "DF", "SF"};
+    if (broken() >= 0) { // A stunned zombie that is nearly dead: the five ways to finish it.
+        static constexpr const char *keys[finishCount] = {"F", "AF", "DF", "SF", "WF"};
         for (int i = 0, row = finishCount - 1; i < finishCount; i++)
             if (roomFor(BodySlam + i))
                 keyHint(options, font, keys[i], finishTable[i].title, row--);

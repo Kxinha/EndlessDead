@@ -94,6 +94,22 @@ constexpr Act acts[finishCount] = {
         {2.66f, 0, .12f, .10f, 0, .06f, .14f, .05f, 0, .20f, 0, .36f, -.44f, .48f, -.36f, -.44f, .48f, .5f, .15f, .28f, 0, 0, -.16f, -.06f, .15f, 0},
         {3.00f, 0, .16f, .06f, 0, .14f, .34f, 0, 0, .30f, 0, .44f, -.80f, .34f, -.44f, -.80f, .34f, .5f, .16f, .20f, 0, 0, -.16f, -.08f, .20f, 0},
         {3.70f, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0}}},
+    {15, { // German suplex. Turn it, squat, drive through the hips and bridge backwards.
+        {0, 0, .04f, 0, 0, .05f, .1f, 0, 0, .1f, 0, .3f, -.3f, .5f, -.3f, -.3f, .5f, .6f, .21f, -.16f, 0, 0, -.2f, .16f, 0, 0},
+        {.26f, 0, .07f, .05f, 0, .08f, .18f, .47f, 0, .12f, 0, .34f, 0, .69f, -.34f, 0, .69f, .6f, .21f, -.1f, 0, .06f, -.2f, .16f, 0, 0},
+        {.48f, 0, .1f, .04f, 0, .08f, .18f, -.18f, 0, .1f, 0, .38f, -.22f, .57f, -.38f, -.22f, .57f, .6f, .21f, -.06f, 0, 0, -.2f, .16f, 0, 0},
+        {.8f, 0, .32f, -.07f, 0, .16f, .26f, 0, 0, .1f, 0, .19f, -.39f, .59f, -.19f, -.39f, .59f, .6f, .21f, -.06f, 0, 0, -.2f, .16f, 0, 0},
+        {.94f, 0, .19f, 0, 0, .05f, .03f, 0, 0, -.06f, 0, .2f, -.39f, .6f, -.2f, -.39f, .6f, .6f, .21f, -.06f, 0, 0, -.2f, .16f, 0, 0},
+        {1.1f, 0, .025f, .04f, 0, -.22f, -.52f, 0, 0, -.39f, 0, .21f, -.19f, .65f, -.21f, -.19f, .65f, .6f, .21f, -.06f, 0, 0, -.2f, .16f, 0, 0},
+        {1.32f, 0, .14f, -.04f, 0, -.66f, -1.14f, -.04f, -.09f, -.84f, 0, .26f, .28f, .49f, -.26f, .28f, .49f, .6f, .21f, -.06f, 0, 0, -.2f, .16f, 0, 0},
+        {1.49f, 0, .39f, -.17f, 0, -1.08f, -1.72f, -.12f, -.15f, -1.24f, 0, .32f, .62f, .13f, -.32f, .62f, .13f, .6f, .21f, .17f, 0, 0, -.2f, .34f, 0, 0},
+        {1.65f, 0, .695f, -.23f, 0, -1.33f, -1.73f, -.09f, -.09f, -1.24f, 0, .72f, .61f, -.17f, -.72f, .61f, -.17f, .6f, .21f, .4f, 0, 0, -.2f, .51f, 0, 0},
+        {1.82f, 0, .75f, -.23f, 0, -1.45f, -1.45f, 0, 0, -1, 0, .88f, .36f, -.06f, -.88f, .36f, -.06f, .6f, .21f, .44f, 0, 0, -.2f, .52f, 0, 0},
+        {2.06f, 0, .73f, -.23f, 0, -1.23f, -.97f, 0, 0, -.34f, 0, .79f, -.29f, .18f, -.79f, -.29f, .18f, .6f, .21f, .46f, 0, 0, -.2f, .52f, 0, 0},
+        {2.32f, 0, .69f, -.19f, 0, -.53f, -.13f, .19f, 0, .26f, 0, .67f, -.8f, -.1f, -.67f, -.8f, -.1f, .6f, .21f, .39f, 0, 0, -.2f, .46f, 0, 0},
+        {2.52f, 0, .56f, -.11f, 0, -.12f, .47f, .12f, 0, .51f, 0, .58f, -.74f, .21f, -.58f, -.74f, .21f, .6f, .21f, -.06f, 0, .03f, -.2f, .35f, 0, 0},
+        {2.73f, 0, .31f, -.04f, 0, .15f, .57f, 0, 0, .34f, 0, .44f, -.73f, .36f, -.44f, -.73f, .36f, .6f, .21f, -.16f, 0, 0, -.2f, .16f, 0, 0},
+        {3.1f, 0, .04f, 0, 0, .05f, .1f, 0, 0, .1f, 0, .3f, -.3f, .5f, -.3f, -.3f, .5f, .6f, .21f, -.16f, 0, 0, -.2f, .16f, 0, 0}}},
 };
 // The path of the zombie: the middle of its hips, seen from the player and in metres of a player of common size. The
 // roll is towards the left of the player, the tilt towards its own front, the turn around itself.
@@ -148,6 +164,18 @@ constexpr Path paths[finishCount] = {
         {2.14f, 0, .83f, .78f, 0, .26f, 0, .8f, .6f, 0, 0, 0},
         {2.26f, 0, .86f, .84f, 0, .06f, 0, .8f, .7f, 0, 0, 0},
         {2.42f, 0, .92f, 1.46f, 0, -.75f, 0, .8f, .8f, 0, 0, 0}}},
+    {11, { // Over one shoulder. The waist keeps moving past the head after impact.
+        {.48f, 0, .92f, .45f, 0, .06f, 0, 0, 0, 0, 0, 0},
+        {.62f, 0, .89f, .37f, 0, .11f, 0, .56f, .56f, .43f, 0, 0},
+        {.8f, 0, .8f, .29f, 0, .18f, 0, .81f, .81f, .62f, 0, 0},
+        {.94f, 0, .91f, .32f, 0, .05f, 0, .85f, .85f, .65f, 0, 0},
+        {1.1f, .02f, 1.13f, .24f, 0, -.42f, 0, .85f, .85f, .65f, 0, 0},
+        {1.32f, .09f, 1.18f, -.07f, 0, -.99f, 0, .86f, .86f, .65f, 0, 0},
+        {1.49f, .2f, .96f, -.43f, 0, -1.59f, 0, .9f, .9f, .68f, 0, 0},
+        {1.59f, .27f, .79f, -.65f, 0, -2.1f, 0, .91f, .91f, .69f, 0, 0},
+        {1.65f, .32f, .67f, -.81f, 0, -2.46f, 0, .96f, .96f, .73f, 0, 0},
+        {1.71f, .37f, .69f, -.96f, 0, -2.73f, 0, .74f, .74f, .56f, 0, 0},
+        {1.78f, .44f, .72f, -1.12f, 0, -2.97f, 0, 0, 0, 0, 0, 0}}},
 };
 // The legs of the one that is slammed: they lag behind the trunk, fly up and over, and kick the air. Tilt and pull.
 constexpr float slamLegs[][3] = {{.85f, .05f, 0}, {1.10f, .95f, .35f}, {1.30f, 2.70f, .40f}, {1.44f, 3.30f, .35f}, {1.61f, 2.95f, .35f}, {1.76f, 3.14f, .35f}, {1.88f, 3.0f, 0}};
@@ -203,7 +231,7 @@ static void shape(const float *k, float angle, float turned, float whole, const 
         const V root = hip + socket * sign;
         const V line = ankles[j] - root, axis = Vector3Normalize(line);
         const float distance = std::min(Vector3Length(line), rig.thigh + rig.shin - .001f);
-        V bend = forward(headings[j] + sign * .10f);
+        V bend = forward(headings[j] + sign * .10f) + up * smooth((-k[Pitch] - .5f) / .6f);
         bend = Vector3Normalize(bend - axis * Vector3DotProduct(bend, axis));
         const float along = (rig.thigh * rig.thigh - rig.shin * rig.shin + distance * distance) / (2 * distance);
         const V knee = root + axis * along + bend * sqrtf(std::max(0.f, rig.thigh * rig.thigh - along * along));
@@ -296,10 +324,13 @@ Lead leadOf(const Player &zombie, const Rig &rig, const Vector3 *rest, float tim
     const float angle = g.angle + spun(g.by, time);
     const V ahead = forward(angle), right = forward(angle - pi / 2);
     auto toBody = [&](V v) { return (V{g.x, 0, g.z} + v - V{zombie.x, 0, zombie.z}) / own; };
-    const float face = move.behind ? 1.f : -1.f, upside = smooth((g.by == BodySlam ? k[Tilt] : k[Roll]) / pi);
+    const float face = move.behind ? 1.f : -1.f, upside = smooth((g.by == Suplex ? -k[Tilt] : g.by == BodySlam ? k[Tilt] : k[Roll]) / pi);
     const float hips = rig.hip.y * own, head = (rest[R::Top].y + .05f - rig.hip.y) * own;
     // Standing, the feet of a tall one are still on the floor. Upside down, it is its head that touches it.
     float high = k[Y] * hips / (.937f * bodyScale);
+    // The waist follows the lifter through the arch, even when the two are very different heights.
+    if (g.by == Suplex)
+        high += (k[Y] * ratio - high) * inside(time, .81f, .33f, .23f, 1.64f);
     high += upside * (k[Y] + head - .80f - high);
     const V centre = right * (k[X] * ratio) + ahead * (k[Z] * ratio) + up * high;
     const V front = forward(angle + (face > 0 ? 0 : pi) + k[Turn]);
@@ -323,7 +354,15 @@ Lead leadOf(const Player &zombie, const Rig &rig, const Vector3 *rest, float tim
     const V floor[2] = {right * (face > 0 ? .11f : -.11f), right * (face > 0 ? -.11f : .11f)};
     for (int j : {0, 1}) {
         auto foot = [&](float z, float pull) { lead(R::Ankle + j, toBody((floor[j] + ahead * z) * ratio + up * (rig.ankle.y * own)), pull); };
-        if (g.by == BodySlam) {
+        if (g.by == Suplex) {
+            if (time < .9f)
+                foot(.42f, .5f * inside(time, move.grab, .08f, .1f, .9f));
+            else {
+                const float tilt = .82f * k[Tilt] + (j ? .16f : -.16f), pull = .38f * inside(time, .9f, .2f, .14f, move.loose);
+                lead(R::Knee + j, place(R::Knee + j, tilt - .23f), pull);
+                lead(R::Ankle + j, place(R::Ankle + j, tilt), .6f * pull);
+            }
+        } else if (g.by == BodySlam) {
             float legs[3];
             between(slamLegs, int(std::size(slamLegs)), time, legs);
             const float kick = (j ? .30f : -.30f) * sinf((time - 1.15f) * 13) * inside(time, 1.15f, .2f, .06f, move.kill), apart = j ? .14f : -.14f;
@@ -402,6 +441,13 @@ void takeHold(const Player &p, const Rig &rig, Frame *bones, const Player &zombi
     const float t = zombie.grasp.time;
     auto hand = [&](int j, V to, float weight) { lay(rig, bones, j, across(to, zombie, p), weight); };
     switch (zombie.grasp.by) {
+    case Suplex:
+        for (int j : {0, 1}) {
+            const float x = j ? 1.f : -1.f;
+            hand(j, body[Spine].point({.18f * x, other.shoulder.y + .05f, .02f}), inside(t, .08f, .10f, .15f, .60f));
+            hand(j, body[Pelvis].point({.11f * x, other.hip.y + .15f, .09f}), inside(t, .45f, .21f, .16f, 1.61f));
+        }
+        break;
     case BodySlam: // Both shoulders, and then the arms around the waist, until it is pushed away.
         for (int j : {0, 1}) {
             const float x = j ? -1.f : 1.f;

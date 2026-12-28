@@ -2,7 +2,7 @@
 #include "motion.h"
 #include "sounds.h"
 
-// The four finishing moves on a zombie that is stunned and nearly dead: when each thing happens, for the simulation and for
+// The five finishing moves on a zombie that is stunned and nearly dead: when each thing happens, for the simulation and for
 // the drawing. How the two bodies move is in src/grapple.cpp, and the blood in src/gore.cpp. No Raylib.
 struct Finisher {
     struct Cue {
@@ -40,6 +40,10 @@ constexpr Finisher finishTable[finishCount] = {
       {1.08f, sound::GutStab, .8f}, {1.20f, sound::GutPull, 1}, {1.32f, sound::GutSplat, 1}, {1.50f, sound::GutDig, .6f}, {1.80f, sound::GutPull, .8f},
       {2.18f, sound::SwingHeavy, .8f}, {2.27f, sound::HitBlunt, 1}, {2.42f, sound::GutStab, .9f}, {2.80f, sound::Fall, 1}, {3.20f, sound::GutSplat, .9f}},
      {{.28f, sound::Effort, .9f}, {.42f, sound::Hurt, 1}, {.86f, sound::Choke, .9f}, {1.06f, sound::Shout, 1}, {1.34f, sound::Death, .9f}, {2.10f, sound::Effort, 1}}},
+    {"German suplex", .45f, true, .48f, 1.65f, 1.78f, 1.65f,
+     {{.12f, sound::Cloth, .9f}, {.68f, sound::Cloth, .8f}, {1.28f, sound::SwingHeavy, .9f}, {1.55f, sound::NeckSnap, 1},
+      {1.65f, sound::HitSkull, 1}, {1.66f, sound::Fall, 1}, {2.12f, sound::Fall, .75f}, {2.55f, sound::Cloth, .7f}},
+     {{.16f, sound::Hurt, .9f}, {.62f, sound::Effort, 1}, {.88f, sound::Groan, .9f}, {1.18f, sound::Shout, 1}, {2.45f, sound::Effort, .7f}}},
 };
 constexpr const Finisher &finishOf(int action) { return finishTable[action - BodySlam]; }
 constexpr float finishLife = 45;     // Percent of the life. Under it a stunned zombie can be finished.

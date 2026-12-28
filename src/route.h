@@ -26,7 +26,7 @@ struct Command {
 //   1.5s sd 200 run     time, keys ("-" for none), aim in degrees, with @metres for a near point
 //                          (200@1.5), and optional words:
 //                          run, sprint, a hold (onehand, otherhand, twoweapons, bothhands or longgun), lift N (the storey, inside a lift), guard (combat stance), light (switch), use (door or curtain), call (a zombie),
-//                          a stance (crouch) or an action (wave, swing, jab, cross, hook, frontkick, lowkick, and the finishing moves bodyslam, headjob, hammerspin or disembowel)
+//                          a stance (crouch) or an action (wave, swing, jab, cross, hook, frontkick, lowkick, and the finishing moves bodyslam, headjob, hammerspin, disembowel or suplex)
 // Time without "s" counts simulation steps of 1/120 s.
 struct Route {
     struct Leg {

@@ -14,7 +14,7 @@ constexpr float readyPace = .80f; // Walking speed in the combat stance.
 // How fast the legs are asked to go. The speed of each pace belongs to the character: see Stats.
 enum Pace { Walking, Running, Sprinting };
 // From Jab on, the blows without a weapon, in the order of src/bare.h, and after them the finishing moves of src/finish.h.
-enum Action { NoAction, Waving, Swinging, Jab, Cross, Hook, FrontKick, LowKick, BodySlam, HeadJob, HammerSpin, Disembowel, Actions };
+enum Action { NoAction, Waving, Swinging, Jab, Cross, Hook, FrontKick, LowKick, BodySlam, HeadJob, HammerSpin, Disembowel, Suplex, Actions };
 constexpr bool isBare(int action) { return action >= Jab && action <= LowKick; }
 constexpr bool isFinish(int action) { return action >= BodySlam && action < Actions; }
 struct ActionInfo {
@@ -27,7 +27,7 @@ struct ActionInfo {
 // a weapon in the hands.
 constexpr ActionInfo actionTable[Actions] = {{"", 0, false}, {"wave", 2.2f, false}, {"swing", 1, false, true},
     {"jab", .46f, false, true}, {"cross", .60f, false, true}, {"hook", .66f, false, true}, {"frontkick", .92f, true}, {"lowkick", .90f, true},
-    {"bodyslam", 3.1f, true}, {"headjob", 3.8f, true}, {"hammerspin", 3.1f, true}, {"disembowel", 3.7f, true}};
+    {"bodyslam", 3.1f, true}, {"headjob", 3.8f, true}, {"hammerspin", 3.1f, true}, {"disembowel", 3.7f, true}, {"suplex", 3.1f, true}};
 constexpr float punchPace = .7f; // Of the speed, while punching.
 constexpr float swingPace = .55f; // Of the speed, in the middle of a blow.
 // What the character is asked to do besides moving.

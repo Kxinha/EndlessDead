@@ -810,7 +810,7 @@ static void calledZombies() {
     game.start(4.8f, 0, 0); // On top of the place it comes from.
     assert(game.caller() < 0);
 }
-// The four finishing moves: only on a zombie that is stunned and nearly dead, one at a time, and they always kill.
+// The five finishing moves: only on a zombie that is stunned and nearly dead, one at a time, and they always kill.
 static void finishers() {
     const std::string room = "room -800 -800 800 800\nstart 0 0 0\n";
     Simulation game;
@@ -895,7 +895,7 @@ static void finishers() {
     assert(!game.spills.empty() && game.spills.size() <= 64);
     open("zombie 0 100 180\nwall -100 -300 -100 300\n");
     weaken(game.dummies[0], 30);
-    assert(!game.roomFor(HammerSpin) && game.roomFor(HeadJob));
+    assert(!game.roomFor(HammerSpin) && !game.roomFor(Suplex) && game.roomFor(HeadJob));
     c.action = HammerSpin;
     run(1);
     assert(game.player.action == BodySlam);

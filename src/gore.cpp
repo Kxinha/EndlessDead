@@ -244,6 +244,13 @@ void Gore::finish(int move, float before, float t, Avatar &zombie, const Player 
             player.soak(p, handOf(player, p, j), .30f, amount);
     };
     switch (move) {
+    case Suplex:
+        if (now(finishOf(Suplex).kill)) {
+            burst({head.x, .06f, head.z}, up * .6f - ahead * .6f, 180, 3.8f, .9f);
+            pool(head.x, head.z, .46f, .8f);
+            zombie.soak(z, head, .42f, 1), zombie.soak(z, neck, .36f, .9f);
+        }
+        break;
     case BodySlam: {
         const float kill = finishOf(BodySlam).kill;
         if (now(.44f)) // The knee: it spits.

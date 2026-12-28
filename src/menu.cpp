@@ -119,7 +119,7 @@ bool Menu::draw(Screen &screen, Options &live) {
         };
         const bool maps = screen != Home, tower = resume.rfind("building:", 0) == 0;
         static const Choice places[] = {
-            {"Empty Tiles", "Test room with every weapon on the floor.", "debug.txt"},
+            {"Empty Tiles", "Test room with every weapon and dummies to hit.", "debug.txt"},
             {"House", "Press E at doors. Walk onto the stairs to change floors.", "house.txt"},
             {"Random House", "A new house: one or two floors, sometimes a basement.", "random"},
             {"Buildings", "30 to 40 storeys with garages, stairs and lifts. Choose what kind.", nullptr},
@@ -208,7 +208,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         }
         if (!maps)
-            c.label("BUILD 0.12.1", 95, 660, 16, faint);
+            c.label("BUILD 0.12.2", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;

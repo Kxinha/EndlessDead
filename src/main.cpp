@@ -93,7 +93,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         hud.inventory.toggle(launch.screen == "health" ? Inventory::BodyPage : launch.screen == "inventory" ? Inventory::ItemsPage : Inventory::SkillsPage);
     const bool holding = hud.inventory.open || launch.screen == "panels";
     Screen screen = launch.screen == "game" || holding ? Debug : launch.screen == "start" ? Home :
-                    launch.screen == "character" ? Creation : launch.screen == "maps" ? Maps : launch.screen == "buildings" ? Buildings : Settings;
+                    launch.screen == "character" ? Creation : launch.screen == "maps" ? Maps : launch.screen == "buildings" ? Buildings : launch.screen == "zombies" ? Zombies : Settings;
     for (int i = 0; i < TabCount; i++)
         if (launch.screen == tabs[i])
             menu.open(Tab(i), opts);

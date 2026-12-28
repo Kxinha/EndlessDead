@@ -3,7 +3,7 @@
 #include "people.h"
 #include "raylib.h"
 #include "updater.h"
-enum Screen { Home, Creation, Maps, Buildings, Loading, Settings, Debug };
+enum Screen { Home, Creation, Maps, Buildings, Zombies, Loading, Settings, Debug };
 struct Menu {
     Font title, ui;
     // What the player chose: a file of assets ("house.txt") or a generated map (src/maps.h). Empty means to go on

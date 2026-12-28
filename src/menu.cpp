@@ -113,7 +113,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             screen = answer == People::Next ? Maps : Home;
             selected = 0;
         }
-    } else if (screen == Home || screen == Maps || screen == Buildings) {
+    } else if (screen == Home || screen == Maps || screen == Buildings || screen == Zombies) {
         struct Choice {
             const char *name, *about, *map; // map: what opens, or null for another page.
         };
@@ -123,7 +123,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             {"House", "Press E at doors. Walk onto the stairs to change floors.", "house.txt"},
             {"Random House", "A new house: one or two floors, sometimes a basement.", "random"},
             {"Buildings", "30 to 40 storeys with garages, stairs and lifts. Choose what kind.", nullptr},
-            {"Zombie", "One comes for you: punch and kick it. When it dies, another one comes.", "zombie.txt"},
+            {"Zombie Room", "Punch and kick them, one at a time. Choose how they come.", nullptr},
             {"Showroom", "Inspect every piece of furniture, floor and wood finish.", "showroom.txt"}};
         static const Choice towers[] = {
             {"Commercial", "Offices, meeting rooms, a canteen, and a café or a bank in the lobby.", "building:commercial"},
@@ -131,10 +131,15 @@ bool Menu::draw(Screen &screen, Options &live) {
             {"Government", "Public counters, courts, police, archives and departments.", "building:government"},
             {"Under Construction", "Finished below, bare slabs and formwork at the top.", "building:construction"},
             {"Showroom", "Every piece, floor and window made for the buildings.", "showroom_buildings.txt"}};
+        static const Choice deads[] = {
+            {"One After Another", "It walks out of the back room. When it dies, another one comes.", "zombie.txt"},
+            {"When You Call", "The room is empty. Press Z and a zombie comes.", "zombie_call.txt"}};
         std::vector<Choice> pages;
         if (maps) {
-            screen == Maps ? pages.assign(places, std::end(places)) : pages.assign(towers, std::end(towers));
-            if (!resume.empty() && (screen == Maps) != tower)
+            screen == Maps      ? pages.assign(places, std::end(places))
+            : screen == Zombies ? pages.assign(deads, std::end(deads))
+                                : pages.assign(towers, std::end(towers));
+            if (!resume.empty() && screen == (tower ? Buildings : Maps))
                 pages.push_back({tower ? "Resume Building" : "Resume House", nullptr, ""});
             pages.push_back({"Back", nullptr, nullptr});
         }
@@ -151,7 +156,7 @@ bool Menu::draw(Screen &screen, Options &live) {
         const char *home[] = {"Play", "Settings", update, "Quit"};
         const int itemCount = maps ? int(pages.size()) : 4;
         if (maps) {
-            c.label(screen == Maps ? "CHOOSE A MAP" : "CHOOSE A BUILDING", 95, 322 - offset, 19, c.accent);
+            c.label(screen == Maps ? "CHOOSE A MAP" : screen == Zombies ? "HOW DO THEY COME?" : "CHOOSE A BUILDING", 95, 322 - offset, 19, c.accent);
             if (people.chosen())
                 c.label(TextFormat("Playing as %s", people.name()), 440, 322 - offset, 19, muted);
             for (int i = 0; i < itemCount; ++i) {
@@ -185,9 +190,9 @@ bool Menu::draw(Screen &screen, Options &live) {
         if (maps && (esc || chosen)) {
             const bool page = !esc && selected < itemCount - 1 && !pages[selected].map;
             if (esc || selected == itemCount - 1)
-                screen = screen == Buildings ? Maps : Creation;
+                screen = screen == Maps ? Creation : Maps;
             else if (page)
-                screen = Buildings;
+                screen = selected == 3 ? Buildings : Zombies;
             else {
                 wanted = *pages[selected].map ? pages[selected].map : resume;
                 screen = Debug;
@@ -210,7 +215,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         }
         if (!maps)
-            c.label("BUILD 0.12.2", 95, 660, 16, faint);
+            c.label("BUILD 0.13", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;
@@ -430,12 +435,13 @@ bool Menu::draw(Screen &screen, Options &live) {
                                      {keyName(o.keySkills), "Skills, levels and XP"},
                                      {"1 to 9, 0", "Quick bar, draw or stow"},
                                      {"G", "Wave"}, {"P", "Switch character (test)"},
+                                     {"Z", "Call a zombie, in its room"},
                                      {"Wheel", "Zoom"}, {"Esc", "Return to menu"},
                                      {"F3", "Performance panel"}};
             c.group("Controls", right, y, col, 460);
-            for (int i = 0; i < 20; i++) {
-                c.label(keys[i][0], b, y + 11 + i * 22.3f, 19, paper);
-                c.label(keys[i][1], b + 190, y + 11 + i * 22.3f, 19, muted);
+            for (int i = 0; i < 21; i++) {
+                c.label(keys[i][0], b, y + 10 + i * 21.3f, 19, paper);
+                c.label(keys[i][1], b + 190, y + 10 + i * 21.3f, 19, muted);
             }
         } else if (tab == Audio) {
             c.group("Sound", left, y, col, 214);

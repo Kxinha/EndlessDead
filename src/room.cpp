@@ -96,7 +96,7 @@ std::string Room::open(const std::string &scene) {
             c = ColorLerp(Color{176, 146, 98, 255}, c, .18f);
     }
     looks.assign(figures.size(), 0);
-    switching = lightPressed = pressing = usePressed = false;
+    switching = lightPressed = pressing = usePressed = callPressed = false;
     loadDecor();
     marked = 0;
     outlined[0] = outlined[1] = 0;
@@ -366,6 +366,8 @@ void Room::frame(float elapsed, const Options &options) {
         lightPressed = true;
     if (hit(KEY_E))
         usePressed = true;
+    if (hit(KEY_Z))
+        callPressed = true;
     int action = ready && IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? Swinging : held(KEY_G) ? Waving : NoAction;
     if (!covered && held(KEY_SPACE)) // In any stance, also with a weapon in the hands.
         action = run ? LowKick : FrontKick;
@@ -373,7 +375,10 @@ void Room::frame(float elapsed, const Options &options) {
     if (hit(KEY_P))
         for (size_t i = 0; i < cast.characters.size(); i++)
             if (cast.characters[i].name == who) {
-                std::string error = become(cast.characters[(i + 1) % cast.characters.size()]);
+                do
+                    i = (i + 1) % cast.characters.size();
+                while (cast.characters[i].group == Character::Undead && cast.characters[i].name != who);
+                std::string error = become(cast.characters[i]);
                 if (!error.empty())
                     TraceLog(LOG_WARNING, "%s", error.c_str());
                 break;
@@ -397,6 +402,7 @@ void Room::frame(float elapsed, const Options &options) {
         Command c{inputX, inputZ, heldAim, pace, crouching ? Crouching : Standing, action, heldReach, ready, lightPressed};
         c.lift = liftOrder;
         c.use = held(KEY_E) || usePressed;
+        c.call = callPressed;
         liftOrder = Lifts::nowhere;
         lightPressed = false;
         if (replay && !replay->next(c))
@@ -404,7 +410,7 @@ void Room::frame(float elapsed, const Options &options) {
         if (record)
             record->add(c);
         int level = world.level;
-        usePressed = false;
+        usePressed = callPressed = false;
         step(c);
         if (world.level != level) {
             // The stairs moved the body to the same point of the flight on the other floor: so does the camera.

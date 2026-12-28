@@ -57,6 +57,8 @@ std::string Route::parse(const std::string &text) {
                 }
             if (last == "light")
                 item.command.light = known = true;
+            if (last == "call")
+                item.command.call = known = true;
             if (last == "use")
                 item.command.use = known = true;
             if (last == "lift")
@@ -106,6 +108,8 @@ std::string Route::write() const {
             out += std::string(" ") + holdTable[c.hold].name;
         if (c.light)
             out += " light";
+        if (c.call)
+            out += " call";
         if (c.use)
             out += " use";
         if (c.lift != Command().lift)

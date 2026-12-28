@@ -13,18 +13,19 @@ struct Command {
     float reach = 0;    // Metres to the pointer. Zero is far away.
     bool ready = false; // Combat stance.
     bool light = false; // Toggle the nearest room switch.
+    bool call = false;  // A zombie, where the scene has a caller and none is standing.
     bool use = false;   // Door, curtain or lift within reach. Nothing happens away from them.
     int lift = -1000;   // Lifts::nowhere, or the storey asked for inside a lift, counted from the ground.
     int hold = FreeHands;
     bool operator==(const Command &o) const { return x == o.x && z == o.z && aim == o.aim && pace == o.pace &&
-                                                  stance == o.stance && action == o.action && reach == o.reach && ready == o.ready && light == o.light && use == o.use &&
+                                                  stance == o.stance && action == o.action && reach == o.reach && ready == o.ready && light == o.light && call == o.call && use == o.use &&
                                                   lift == o.lift && hold == o.hold; }
 };
 // A recorded or handwritten walk, the same every time it runs. One item per line or ";":
 //   start -3.5 0 90       start in metres and where to look (optional)
 //   1.5s sd 200 run     time, keys ("-" for none), aim in degrees, with @metres for a near point
 //                          (200@1.5), and optional words:
-//                          run, sprint, a hold (onehand, otherhand, twoweapons, bothhands or longgun), lift N (the storey, inside a lift), guard (combat stance), light (switch), use (door or curtain),
+//                          run, sprint, a hold (onehand, otherhand, twoweapons, bothhands or longgun), lift N (the storey, inside a lift), guard (combat stance), light (switch), use (door or curtain), call (a zombie),
 //                          a stance (crouch) or an action (wave, swing, jab, cross, hook, frontkick or lowkick)
 // Time without "s" counts simulation steps of 1/120 s.
 struct Route {

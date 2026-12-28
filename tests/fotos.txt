@@ -335,3 +335,5 @@ socos --scene debug --route "start 0 2 45; .5s - 45@2 guard; .7s - 45@2 guard ja
 chutes --scene debug --route "start 0 2 45; .4s - 45@2 guard; 1.2s - 45@2 guard frontkick; 1.2s - 45@2 guard lowkick" --photos 24 --zoom 260 --size 300x400
 zumbi-anda --scene zombie --route "start -2.5 0 90; 5s - 90" --photos 6 --zoom 150 --size 640x480
 zumbi-apanha --scene zombie --route "start 1 0 90; 4.2s - 90@1 guard; 1.4s - 90@1 guard cross; 1.6s - 90@1 guard frontkick" --photos 16 --zoom 200 --size 480x400
+menu-zumbi --screen zombies
+zumbi-chamado --scene zombie_call --route "start 0.5 0 90; 1.2s - 90; .1s - 90 call; 4s - 90 guard" --photos 6 --zoom 130 --size 640x480

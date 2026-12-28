@@ -782,6 +782,32 @@ static void bareHands() {
         fprintf(stderr, "only %u zombies in four minutes\n", room.risen);
     assert(room.risen >= 7);
 }
+// They come only when called, one at a time, and the bodies do not pile up for ever.
+static void calledZombies() {
+    Simulation game;
+    Start start;
+    assert(readScene(file("assets/zombie_call.txt"), game.world, start, &game.items).empty());
+    game.raiseDummies();
+    game.start(start.x, start.z, start.aim);
+    Command c, call;
+    call.call = true;
+    for (int k = 0; k < 1200; k++)
+        game.step(c);
+    assert(game.dummies.empty() && game.caller() == 0);
+    for (unsigned n = 1; n <= 8; n++) {
+        for (int k = 0; k < 240; k++) // Held, or pressed again: still one.
+            game.step(k % 60 < 30 ? call : c);
+        assert(game.risen == n && game.caller() < 0);
+        for (Dummy &d : game.dummies)
+            if (d.player.daze.dead < 0)
+                d.zombie.hit(d.player, 1, 0, .5f, .3f, Zombie::HighBlow, true);
+        for (int k = 0; k < 120 * 7; k++)
+            game.step(c);
+        assert(game.risen == n && game.dummies.size() == std::min(n, 5u) && game.caller() == 0);
+    }
+    game.start(4.8f, 0, 0); // On top of the place it comes from.
+    assert(game.caller() < 0);
+}
 // A blow hurts what is ahead, within the reach of the weapon and with nothing in between.
 static void blows() {
     const std::string room = "room -1000 -800 1000 800\nstart 0 0 0\nwall 300 -800 300 800\n";
@@ -880,6 +906,7 @@ int main(int count, char **arguments) {
     showrooms();
     weapons();
     bareHands();
+    calledZombies();
     blows();
     { // Loot added later, on lines starting with a space, does not repaint the house.
         unsigned style[3];

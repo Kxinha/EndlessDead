@@ -28,7 +28,7 @@ static const char help[] = R"(EndlessDead test options
   --photo FILE.png      replay the route, save an image and exit
   --photos N            combine N frames into one image
   --size WxH            photo size, default 1280x720
-  --screen NAME         game, panels, inventory, health, skills, start, maps, buildings, general, hud, video, controls, sound or debug
+  --screen NAME         game, panels, inventory, health, skills, start, maps, buildings, zombies, general, hud, video, controls, sound or debug
   --mouse T             scripted input for panels, inventory, health or skills
                         e.g. "0.2s 300,200; 0.3s 700,300 left" (left, right, ctrl, shift, wheel+, wheel-)
   --hold ITEM           start with this item in the main hand, e.g. fire_axe (src/items.cpp)
@@ -220,7 +220,7 @@ Launch::Launch(int count, char **args) {
         } else
             fail("Unknown option: " + name);
     }
-    const char *screens[] = {"game", "panels", "inventory", "health", "skills", "start", "character", "maps", "buildings", "general", "hud", "video", "controls", "sound", "debug"};
+    const char *screens[] = {"game", "panels", "inventory", "health", "skills", "start", "character", "maps", "buildings", "zombies", "general", "hud", "video", "controls", "sound", "debug"};
     bool known = false;
     for (auto name : screens)
         known = known || screen == name;

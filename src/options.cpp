@@ -287,7 +287,7 @@ const char *keyName(int key) {
     return "That key";
 }
 bool keyFree(int key) {
-    if (key == KEY_F3 || key == KEY_SPACE || (key < 128 && strchr("WASDCEGP0123456789", key)))
+    if (key == KEY_F3 || key == KEY_SPACE || (key < 128 && strchr("WASDCEGPZ0123456789", key)))
         return false;
     return strcmp(keyName(key), "That key") != 0;
 }

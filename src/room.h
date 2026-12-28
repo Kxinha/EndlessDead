@@ -71,7 +71,7 @@ struct Room : Simulation {
     void prompt(const Options &options, Font font) const;
     std::vector<ObjectId> visible; // Reused between frames.
     bool sprinting = false; // Only for the Shift toggle.
-    bool crouching = false, usePressed = false;
+    bool crouching = false, usePressed = false, callPressed = false;
     // Set by the inventory window: the mouse is over it, or the keyboard is writing in it.
     bool covered = false, typing = false;
     int liftOrder = Lifts::nowhere; // Storey chosen on the panel of a lift, for the next step.

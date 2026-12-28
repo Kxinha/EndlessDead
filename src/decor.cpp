@@ -20,6 +20,8 @@ void Room::prompt(const Options &options, Font font) const {
     ObjectId id = interaction();
     if (int room = nearbySwitch()) // Always above the row of E, so the two never meet nor jump.
         keyHint(options, font, "F", rooms[world.level].lamps[room].on ? "Turn light off" : "Turn light on", 1);
+    if (!id && caller() >= 0)
+        keyHint(options, font, "Z", "Call a zombie", 0);
     if (!id && world.showroom) {
         const float x = player.x, z = player.z;
         float distance = 1.8f;

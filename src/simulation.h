@@ -189,6 +189,8 @@ struct Simulation {
     void raiseDummies() {
         dummies.clear();
         for (const World::Post &p : world.posts) {
+            if (p.called)
+                continue;
             dummies.emplace_back();
             dummies.back().player = standing({}, p.x, p.z, p.aim);
             if (p.undead)
@@ -203,24 +205,38 @@ struct Simulation {
         d.undead = true, d.post = post, d.look = ++risen;
         d.zombie.rise(d.player);
     }
-    // Another zombie comes some seconds after one dies. The bodies stay, up to a few of each post: then the oldest goes.
-    void refill() {
+    // One more from this post. The bodies stay, up to a few of each post: then the oldest goes.
+    void send(int post) {
         constexpr int bodies = 5;
+        int count = 0;
+        Dummy *oldest = nullptr;
+        for (Dummy &o : dummies)
+            if (o.undead && o.post == post && ++count && (!oldest || o.look < oldest->look))
+                oldest = &o;
+        if (count < bodies)
+            oldest = &dummies.emplace_back();
+        raise(*oldest, post);
+    }
+    bool crowded(int post) const { return hypotf(player.x - world.posts[post].x, player.z - world.posts[post].z) < 1.5f; }
+    // The post that would send a zombie if the player called now, or -1: one at a time, and never on top of the player.
+    int caller() const {
+        for (const Dummy &d : dummies)
+            if (d.undead && d.player.daze.dead < 0)
+                return -1;
+        for (size_t i = 0; i < world.posts.size(); i++)
+            if (world.posts[i].called && world.level == Street && !crowded(int(i)))
+                return int(i);
+        return -1;
+    }
+    // Another zombie comes some seconds after one dies, except where they are called.
+    void refill() {
         for (size_t i = 0; i < dummies.size(); i++) {
             const Dummy &d = dummies[i];
             const int post = d.post;
-            if (!d.undead || d.zombie.followed || d.player.daze.dead < Zombie::rest ||
-                hypotf(player.x - world.posts[post].x, player.z - world.posts[post].z) < 1.5f)
+            if (!d.undead || d.zombie.followed || d.player.daze.dead < Zombie::rest || world.posts[post].called || crowded(post))
                 continue;
             dummies[i].zombie.followed = true;
-            int count = 0;
-            Dummy *oldest = nullptr;
-            for (Dummy &o : dummies)
-                if (o.undead && o.post == post && ++count && (!oldest || o.look < oldest->look))
-                    oldest = &o;
-            if (count < bodies)
-                oldest = &dummies.emplace_back();
-            raise(*oldest, post);
+            send(post);
         }
     }
     void takeHold() {
@@ -382,6 +398,9 @@ struct Simulation {
             if (ObjectId target = interaction())
                 interact(target);
         pressing = c.use;
+        if (c.call)
+            if (const int post = caller(); post >= 0)
+                send(post);
         before = player.speed;
         takeHold();
         Intent intent{c.stance, c.action, c.reach, c.ready, hands.hold, hands.held, hands.other, {hands.tempo[0], hands.tempo[1]},

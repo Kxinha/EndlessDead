@@ -208,7 +208,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         }
         if (!maps)
-            c.label("BUILD 0.9.2", 95, 660, 16, faint);
+            c.label("BUILD 0.9.3", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;
@@ -420,6 +420,7 @@ bool Menu::draw(Screen &screen, Options &live) {
                                      {"Right mouse", "Hold for combat stance"},
                                      {"Left mouse", "Hit, in the combat stance"},
                                      {"C", "Toggle crouch"}, {"E", "Use doors, curtains and lifts"},
+                                     {"F", "Turn the light of the room on or off"},
                                      {keyName(o.keyQuick), "Quick inventory panels"},
                                      {keyName(o.keyInventory), "Full inventory"},
                                      {keyName(o.keyHealth), "Health, wounds and treatment"},
@@ -429,9 +430,9 @@ bool Menu::draw(Screen &screen, Options &live) {
                                      {"Wheel", "Zoom"}, {"Esc", "Return to menu"},
                                      {"F3", "Performance panel"}};
             c.group("Controls", right, y, col, 460);
-            for (int i = 0; i < 18; i++) {
-                c.label(keys[i][0], b, y + 12 + i * 24.6f, 19, paper);
-                c.label(keys[i][1], b + 190, y + 12 + i * 24.6f, 19, muted);
+            for (int i = 0; i < 19; i++) {
+                c.label(keys[i][0], b, y + 12 + i * 23.4f, 19, paper);
+                c.label(keys[i][1], b + 190, y + 12 + i * 23.4f, 19, muted);
             }
         } else if (tab == Audio) {
             c.group("Volume", left, y, col, 276);

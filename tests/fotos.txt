@@ -217,6 +217,7 @@ luz-rica --scene house --route "start 3 5.3 180; 1 - 180 light; 29 - 180" --zoom
 guilhotina --scene house --pos -.5,-4.9 --aim 180 --zoom 209
 guilhotina-fechada --scene house --route "start -.5 -4.9 180; 1 - 180 use; 30 - 180" --zoom 209
 peitoril --scene house --pos 4.5,-4.6 --aim 180 --zoom 175
+avisos-porta-luz --scene house --route "start 3 5.3 180; 0.5s - 180" --screen panels --size 1920x1080
 interruptor --scene house --route "start 3 5.3 0; 1 - 0 light; 29 - 0" --zoom 200 --screen panels
 interruptor-quarto --scene house --route "start -2.8 -1.8 90; 1 - 90 light; 29 - 90" --zoom 180
 interruptor-banho --scene house --route "start -.5 -3.2 0; 1 - 0 light; 29 - 0" --zoom 195

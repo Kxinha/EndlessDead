@@ -9,7 +9,7 @@
 # doorway X Z [WIDTH]            framed passage without a door, 60 to 600 cm, 120 by default
 # basement X Z X Z               the lower floor, a region at least 2 m to the right of the previous one
 # upper X Z X Z                  the upper floor, same rule. See the stairs in AGENTS.md
-# dummy X Z AIM                  training dummy, can be hit
+ # dummy X Z AIM                  training dummy, can be hit
 # paint X Z WIDTH DEPTH NAME     wall finish inside this area, names in src/paints.h
 # furniture NAME X Z [TURN [WIDTH DEPTH]]   minimum corner, 0-3 quarter turns from +Z
 # style N                        color variant of the preceding furniture, 0-255

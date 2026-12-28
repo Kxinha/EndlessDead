@@ -101,6 +101,7 @@ void Listener::leave() {
         m = {};
     for (Mouth &m : mouths)
         m = {};
+    rain = pain = said = beat = breath = 0;
     ride = 0, lid = 0, arrived = false, measured = false, level = -1, look = 0, effort = 0, wait = 8;
 }
 
@@ -268,7 +269,10 @@ int Listener::play(sound::Id id, Hearing h, float volume, bool interface) {
 }
 
 void Listener::speak(const Frame &now, const Noise &n) {
-    const bool mine = n.id == sound::Effort || n.id == sound::Shout;
+    const bool mine = n.id >= sound::Effort && n.id <= sound::Dying;
+    // A bite and the extra infection damage can kill in the same audio frame.
+    if (mine && now.game->dead() && n.id != sound::Dying)
+        return;
     if (mine ? n.id == sound::Effort && said > 0 : !n.look || !now.undead || now.undead->empty())
         return;
     const Voice &voice = mine ? now.voice : (*now.undead)[(n.look - 1) % now.undead->size()];
@@ -281,19 +285,33 @@ void Listener::speak(const Frame &now, const Noise &n) {
     }
     if (mouth->voice)
         mixer.stop(mouth->voice, .06f);
-    sound::Id id = n.id == sound::Choke ? sound::UndeadChoke : sound::Id(voice.first + n.id - (mine ? sound::Effort : sound::Groan));
+    sound::Id id = n.id == sound::Choke ? sound::UndeadChoke
+                   : n.id == sound::Pain ? voice.woman() ? sound::PainWoman : sound::PainMan
+                   : n.id == sound::Cough ? voice.woman() ? sound::CoughWoman : sound::CoughMan
+                   : n.id == sound::Dying ? voice.woman() ? sound::DyingWoman : sound::DyingMan
+                                          : sound::Id(voice.first + n.id - (mine ? sound::Effort : sound::Groan));
     Hearing h = mine ? Hearing{} : hear(*now.game, n.x, n.z, 5);
     h.pitch = voice.pitch;
-    h.gain *= n.power * (mine ? n.id == sound::Shout ? .8f : .5f : n.id == sound::Groan ? .6f : .9f);
-    if (mine)
-        said = n.id == sound::Shout ? 1.f : .45f, breath = std::max(breath, .8f);
+    h.gain *= n.power * (mine ? n.id == sound::Effort ? .5f : n.id == sound::Cough ? .6f : .8f : n.id == sound::Groan ? .6f : .9f);
     *mouth = {n.look, play(id, h, mine ? volume.voice : volume.undead)};
+    if (mine) {
+        said = n.id == sound::Effort ? .45f : 1.f;
+        // Leave a small gap after this particular take, including the pitch variation in play().
+        if (pain > 0 && mouth->voice)
+            said = mixer.seconds(id, last[id] - 1) / (.96f * h.pitch) + .08f;
+        breath = std::max(breath, std::max(said, .8f));
+    }
 }
 void Listener::noises(const Frame &now) {
     Simulation &game = *now.game;
     said -= now.elapsed;
     for (const Noise &n : game.noises) {
         const sound::Id id = n.id;
+        if (id == sound::Pain) {
+            // A bite also has the character's own shout. Let it finish before the gasp.
+            pain = std::max(pain, n.power);
+            continue;
+        }
         if (id > sound::Count) {
             speak(now, n);
             continue;
@@ -313,6 +331,8 @@ void Listener::noises(const Frame &now) {
             const bool wood = id == sound::StepWood || id == sound::RunWood;
             if (wood && !game.world.tower() && chance() < (game.flight ? .3f : .06f))
                 play(sound::StairCreak, {.4f * n.power + .08f}, volume.steps);
+        } else if (id == sound::Bite || id == sound::Chew) {
+            volumeOf = volume.combat, base = .9f;
         } else if (id >= sound::SwingLight && id <= sound::Fall) {
             volumeOf = volume.combat, base = id <= sound::SwingBlade ? .55f : 1, reach = 7;
             // Not at every blow. The finishing moves say when.
@@ -331,6 +351,12 @@ void Listener::noises(const Frame &now) {
         play(id, hear(game, n.x, n.z, reach), base * n.power * volumeOf);
     }
     game.noises.clear();
+    if (game.dead())
+        pain = 0;
+    if (pain > 0 && said <= 0) {
+        speak(now, {sound::Pain, game.player.x, game.player.z, pain});
+        pain = 0;
+    }
     // The lid of what is being looked into, and of what was left.
     if (now.opened != lid) {
         if (lid)
@@ -349,6 +375,8 @@ void Listener::body(const Frame &now) {
     const bool fast = p.speed > p.stats.walk + .3f;
     effort = std::clamp(effort + now.elapsed * (!fast ? -.7f : p.speed > p.stats.run + .3f ? 1.6f : 1.f), 0.f, 22.f);
     breath -= now.elapsed;
+    if (now.game->dead())
+        return;
     if (effort > 7 && breath <= 0) {
         const float tired = (effort - 7) / 15;
         play(now.voice.woman() ? sound::BreathWoman : sound::BreathMan, {.2f + .3f * tired, 0, 20000, now.voice.pitch}, volume.voice);
@@ -356,8 +384,11 @@ void Listener::body(const Frame &now) {
     }
     // After a long run the heart is heard, and slows down with the character.
     beat -= now.elapsed;
-    if (effort > 11 && beat <= 0) {
-        const float hard = (effort - 11) / 11;
+    // And in the arms of a zombie, and with the fever.
+    const Simulation &game = *now.game;
+    const float fear = std::max(game.held() ? .6f + .4f * std::max(0.f, game.teeth) : 0.f, 1.2f * (game.infection.progress - .35f));
+    if ((effort > 11 || fear > 0) && beat <= 0) {
+        const float hard = std::max((effort - 11) / 11, std::min(fear, 1.f));
         play(sound::Heart, {.12f + .3f * hard, 0, 20000, 1, 0}, volume.voice);
         beat = 60 / (95 + 45 * hard);
     }
@@ -459,6 +490,7 @@ void Listener::machines(const Frame &now) {
 }
 // Now and then something, somewhere near. Never the same three in a row, and never at a fixed time.
 void Listener::scare(const Frame &now) {
+    rain = std::max(0.f, rain - now.elapsed);
     if ((wait -= now.elapsed) > 0)
         return;
     const auto &list = scares[place.kind];
@@ -493,7 +525,17 @@ void Listener::scare(const Frame &now) {
                 break;
             }
         }
-        play(s.id, h, volume.horror);
+        // Keep the same cooldown for a near and a distant version of the same event.
+        sound::Id id = s.id;
+        if (id == sound::FarThunder)
+            rain = 35 + 40 * chance();
+        if ((id == sound::FarShot || id == sound::FarGlass) && chance() < .4f) {
+            id = id == sound::FarShot ? sound::NearShot : sound::Shatter;
+            const bool outside = place.kind >= Scenery::Outside;
+            h.gain *= outside ? 2.f : 1.7f;
+            h.cutoff = outside ? 18000 : 4500 + 3500 * air.door;
+        }
+        play(id, h, volume.horror);
         break;
     }
 }
@@ -550,7 +592,11 @@ void Listener::frame(const Frame &now, const Options &o) {
             const float in = std::min(1.f, place.outside + .6f * air.glass + air.door);
             // The street under the windows, and only the wind behind the high ones.
             const bool high = now.game->world.tower() && now.game->world.heights[now.game->world.level] >= 3;
-            if (i == place.bed)
+            if (i == bed::Rain && rain > 0 && place.outside > 0) {
+                // The roof muffles the shower. A door or an open window lets it in.
+                gain = inside ? .32f * in : .37f;
+                cutoff = inside ? 950 + 4300 * in : 16000;
+            } else if (i == place.bed)
                 gain = i == bed::Night ? .42f : i == bed::Cellar ? .27f : i == bed::Machinery || i == bed::Corridor ? .4f : .5f; // Crickets pierce, and so do drops.
             else if (i == (inside && high ? bed::HighWind : bed::ForestWind) && in > 0) {
                 gain = .45f * in; // Through the walls only the low part comes.
@@ -562,7 +608,8 @@ void Listener::frame(const Frame &now, const Options &o) {
         }
         if (!live && sample > 0 && i == bed::House)
             gain = .5f;
-        mixer.ambience(bed::Id(i), gain * volume.ambience, cutoff, live ? 1.6f : .5f);
+        const float fade = !live ? .5f : i == bed::Rain ? 3.f : 1.6f;
+        mixer.ambience(bed::Id(i), gain * volume.ambience, cutoff, fade);
     }
     mixer.ambience(bed::Music, now.menu ? 1.8f * volume.music : 0, 20000, now.menu ? 2.5f : 1.5f);
 }

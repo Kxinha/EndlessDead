@@ -83,6 +83,24 @@ std::string Room::open(const std::string &scene) {
     visible.reserve(world.countObjects());
     items = std::move(things);
     carrier = {};
+    gather();
+    loadDecor();
+    marked = 0;
+    outlined[0] = outlined[1] = 0;
+    aroundCount = 0;
+    if (vision.shader.id)
+        vision.resize(world.limits);
+    this->entry = entry;
+    start(entry.x, entry.z, entry.aim);
+    return {};
+}
+void Room::restart() {
+    health = {}, condition = {}, infection = {};
+    crouching = sprinting = false;
+    gather();
+    start(entry.x, entry.z, entry.aim);
+}
+void Room::gather() {
     raiseDummies();
     closeFigures();
     if (!dummies.empty() && !mannequin.material.maps)
@@ -99,14 +117,6 @@ std::string Room::open(const std::string &scene) {
     gore.clear();
     avatar.wash();
     switching = lightPressed = finishPressed = pressing = usePressed = callPressed = false;
-    loadDecor();
-    marked = 0;
-    outlined[0] = outlined[1] = 0;
-    aroundCount = 0;
-    if (vision.shader.id)
-        vision.resize(world.limits);
-    start(entry.x, entry.z, entry.aim);
-    return {};
 }
 // Each zombie that comes has the next look of the ones on file, one after the other.
 void Room::dressDead() {
@@ -460,12 +470,24 @@ void Room::frame(float elapsed, const Options &options) {
     float x = previousX + (cameraX - previousX) * alpha, z = previousZ + (cameraZ - previousZ) * alpha;
     float y = previousY + (cameraY - previousY) * alpha;
     // Two bodies that hold each other are shown at the same moment.
-    Player p = victim >= 0 ? player : sample(previous, player, alpha);
+    const int holder = holders[0];
+    Player p = victim >= 0 || holder >= 0 ? player : sample(previous, player, alpha);
     view = diagonal(x, z, height, y + liftSway());
     dressDead();
     if (victim >= 0)
         figures[victim].update(dummies[victim].player, &world);
-    Vector3 head = victim >= 0 ? avatar.update(p, nullptr, &dummies[victim].player, &figures[victim]) : avatar.update(p);
+    int stainMouth = -1;
+    if (holder >= 0) // Its bones first: the hands of the player go to them, and then its own to the player.
+        figures[holder].arrange(dummies[holder].player, &world, nullptr, nullptr);
+    const int other = victim >= 0 ? victim : holder;
+    Vector3 head = other >= 0 ? avatar.update(p, nullptr, &dummies[other].player, &figures[other]) : avatar.update(p, &world);
+    for (const Spill &s : spills)
+        if (s.who < 0) { // The teeth: blood on both.
+            const Vector3 at = avatar.bones[Spine].point({.10f * p.clutch.side, avatar.body->rig.shoulder.y + .03f, .05f}) * p.scale + Vector3{p.x, p.lift, p.z};
+            gore.hit(avatar, p, at, {s.goX, 0, s.goZ}, s.force, false);
+            gore.hit(avatar, p, at, {-s.goX, 0, -s.goZ}, .5f * s.force, false);
+            stainMouth = -1 - s.who;
+        }
     gore.step(elapsed, world);
     if (victim >= 0) {
         const float now = p.actionTime;
@@ -544,7 +566,7 @@ void Room::frame(float elapsed, const Options &options) {
         rlDisableDepthMask();
     }
     rlDisableDepthTest();
-    if (fabsf(p.lift) < .05f)
+    if (fabsf(p.lift) < .05f && p.daze.dead < .3f)
         for (int i = 0; i < 4; ++i)
             DrawCircleV({p.x + .03f, p.z + .03f}, (.36f - .05f * i) * p.scale / bodyScale, {10, 8, 8, 26});
     for (size_t k = 0; k < figures.size(); ++k) {
@@ -877,7 +899,10 @@ void Room::frame(float elapsed, const Options &options) {
         if (!world.showroom && !seesActor(world, {eyes.x, head.y, eyes.z, gaze}, {qx, 1.6f, qz, q.angle}, vision.look.sight))
             continue;
         if (int(i) != victim)
-            figures[i].update(q, &world);
+            d.zombie.holding ? figures[i].update(q, &world, &p, &avatar) : figures[i].update(q, &world);
+        if (int(i) == stainMouth) // From the mouth down to the chest.
+            for (const Vector3 m : {figures[i].body->rig.eyes + Vector3{0, -.09f, 0}, figures[i].body->rig.neck + Vector3{0, -.08f, .10f}})
+                figures[i].soak(q, figures[i].bones[m.y > figures[i].body->rig.neck.y ? Head : Spine].point(m) * q.scale + Vector3{q.x, q.lift, q.z}, .13f, .8f);
         // Around the feet, towards where it falls, and up by half the thickness of the body.
         for (const Spill &s : spills)
             if (s.who == int(i))
@@ -953,4 +978,5 @@ void Room::frame(float elapsed, const Options &options) {
         EndShaderMode();
     }
     drawLives(options);
+    fever.draw(int(w), int(h), {infection.progress, holder >= 0 ? std::max(0.f, p.clutch.teeth) : 0, p.clutch.bite, p.daze.dead}, elapsed);
 }

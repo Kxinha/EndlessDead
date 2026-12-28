@@ -44,6 +44,8 @@
     X(UndeadBigHurt, "undead_big_hurt") X(UndeadBigDeath, "undead_big_death") X(UndeadOldGroan, "undead_old_groan") X(UndeadOldHurt, "undead_old_hurt") \
     X(UndeadOldDeath, "undead_old_death") X(UndeadWomanGroan, "undead_woman_groan") X(UndeadWomanHurt, "undead_woman_hurt") X(UndeadWomanDeath, "undead_woman_death") \
     X(UndeadChoke, "undead_choke") \
+    X(CoughMan, "cough_man") X(CoughWoman, "cough_woman") X(DyingMan, "dying_man") X(DyingWoman, "dying_woman") X(Bite, "bite") \
+    X(PainMan, "pain_man") X(PainWoman, "pain_woman") X(Chew, "chew") X(NearShot, "near_shot") X(Shatter, "shatter") \
     X(Fridge, "fridge") X(Clock, "clock") X(GrandfatherClock, "grandfather_clock") \
     X(Vending, "vending") X(Server, "server") X(Generator, "generator") X(Pump, "pump") X(Heating, "heating") \
     X(AirUnit, "air_unit") X(Drip, "drip") X(LiftRide, "lift_ride")
@@ -56,7 +58,8 @@ enum Id : uint8_t {
     Count,
     None = Count,
     // What somebody says, without telling whose voice it is: src/listener.cpp knows who the player and the zombies are.
-    Effort, Shout,       // The player: a blow, and a blow with everything.
+    Effort, Shout,       // The player: a blow, and a blow with everything or a bite.
+    Pain, Cough, Dying, // A new wound, infection and the last breath.
     Groan, Hurt, Death,  // A zombie, by Noise::look.
     Choke
 };

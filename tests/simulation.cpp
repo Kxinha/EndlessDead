@@ -751,6 +751,7 @@ static void bareHands() {
     for (size_t i = 0; i < made.size(); i++)
         assert(made[i] == int(Jab + i % 3));
     Simulation room;
+    room.tame = true;
     assert(readScene(file("assets/zombie.txt"), room.world, start, &room.items).empty());
     room.raiseDummies();
     room.start(start.x, start.z, start.aim);
@@ -788,6 +789,7 @@ static void calledZombies() {
     Start start;
     assert(readScene(file("assets/zombie_call.txt"), game.world, start, &game.items).empty());
     game.raiseDummies();
+    game.tame = true;
     game.start(start.x, start.z, start.aim);
     Command c, call;
     call.call = true;
@@ -816,6 +818,7 @@ static void finishers() {
     Command c;
     auto open = [&](const std::string &things) {
         game = Simulation();
+        game.tame = true;
         assert(readScene(room + things, game.world, start, &game.items).empty());
         game.raiseDummies();
         game.start(0, 0, 0);
@@ -1003,6 +1006,152 @@ static void blows() {
     }
     assert(most == 1 && d.fallen == 0 && d.solid() && d.health.life == 100);
 }
+// The attack of the zombies: they grab and bite, the player breaks free by pressing many times, a bite infects and the infection kills.
+static void clinches() {
+    const std::string room = "room -800 -800 800 800\nstart 0 0 0\n";
+    Simulation game;
+    Start start;
+    Command c;
+    auto open = [&](const std::string &things) {
+        game = Simulation();
+        assert(readScene(room + things, game.world, start, &game.items).empty());
+        game.raiseDummies();
+        game.start(0, 0, 0);
+        c = {};
+    };
+    // Steps until something happens, or -1. Presses per second of the kick key, if any.
+    auto until = [&](auto done, float seconds, float presses = 0) {
+        for (int k = 0; k < int(seconds * 120); k++) {
+            if (done())
+                return k;
+            c.action = presses > 0 && fmodf(k * dt * presses, 1) < .5f ? int(FrontKick) : int(NoAction);
+            game.step(c);
+            const std::string wrong = game.check();
+            if (!wrong.empty())
+                fprintf(stderr, "clinch: %s\n", wrong.c_str()), assert(false);
+        }
+        return -1;
+    };
+    auto held = [&] { return game.held() > 0; };
+    auto loose = [&] { return game.held() == 0; };
+    auto bitten = [&] { return game.infection.caught; };
+    auto dead = [&] { return game.dead(); };
+    const std::string one = "zombie 0 110 180\n";
+    // It warns for a while, holds and, with nobody fighting it, bites after some three seconds.
+    open(one);
+    int wait = until(held, 5);
+    assert(wait > int(clinch::windup * 120) && wait < 120 * 3 && game.health.life == 100);
+    const float x = game.player.x, z = game.player.z;
+    c.x = 1; // Walking does not take the player out of it.
+    wait = until(bitten, 6);
+    assert(wait > 120 * 2 && wait < 120 * 5 && hypotf(game.player.x - x, game.player.z - z) < .05f);
+    assert(game.health.wounds.size() == 1);
+    const Wound first = game.health.wounds.front();
+    assert(first.layer == SkinLayer && (first.place == part::Neck || (first.place >= part::UpperArm && first.place < part::Thigh)));
+    assert(first.severity >= .28f && first.severity <= .50f);
+    const float loss = first.severity * (first.place == part::Neck ? 40 : 20);
+    assert(fabsf(game.health.life + game.health.sickness + loss - 100) < .001f);
+    printf("first bite: %s, %.1f life lost\n", placeName(first.layer, first.place), loss);
+    // Escape after a real bite. It leaves a wound and a fatal infection even if the zombie never returns.
+    c = {};
+    assert(until(loose, 4, 7) > 0);
+    game.tame = true;
+    assert(game.health.wounds.size() == 1 && bitten());
+    wait = until(dead, Infection::course);
+    assert(wait > 120 * 190 && game.cause == Simulation::Infected && game.health.life == 0);
+    assert(game.health.wounds.size() == 1 && game.condition.level[need::Feverless] < 20);
+    printf("death after a single bite: %.1f s after escape\n", wait * dt);
+    // Five presses a second let go before the first bite. Holding the key is worth one press only.
+    for (float presses : {5.f, 7.f}) {
+        open(one);
+        assert(until(held, 5) > 0);
+        wait = until(loose, 5, presses);
+        printf("%.0f presses a second: free in %.1f s\n", presses, wait * dt);
+        assert(wait > 60 && !game.infection.caught && game.health.life == 100);
+        assert(game.dummies[0].zombie.stun > 0 && hypotf(game.dummies[0].player.x - game.player.x, game.dummies[0].player.z - game.player.z) < 1.2f);
+        assert(until(held, clinch::grace) < 0);
+    }
+    open(one);
+    assert(until(held, 5) > 0);
+    for (int k = 0; k < 120 * 6 && !bitten(); k++)
+        c.action = FrontKick, game.step(c);
+    assert(bitten());
+    // A blow while it gets ready, or two steps back, spoils it.
+    open(one);
+    c.ready = true;
+    assert(until([&] { return game.dummies[0].zombie.ready > .3f; }, 5) >= 0);
+    c.action = Cross;
+    for (int k = 0; k < 60; k++)
+        game.step(c);
+    assert(!game.held() && game.dummies[0].zombie.stun > 0);
+    open(one);
+    assert(until([&] { return game.dummies[0].zombie.ready > .3f; }, 5) >= 0);
+    c.z = -1, c.pace = Running;
+    assert(until(held, 1.5f) < 0);
+    // From behind the teeth arrive sooner.
+    open("zombie 0 -110 0\n");
+    assert(until(held, 5) > 0 && game.teeth >= clinch::surprise);
+    wait = until(bitten, 6);
+    assert(wait > 60 && wait < 120 * 3);
+    // Not through a wall, and never by one that is tame.
+    open("wall -300 50 300 50\nzombie 0 110 180\n");
+    assert(until(held, 6) < 0);
+    open(one);
+    game.tame = true;
+    assert(until(held, 6) < 0);
+    // A crowd: three at most, on different sides, and nobody inside anybody. Then it eats the player, who stays there.
+    std::string crowd;
+    for (int k = 0; k < 8; k++)
+        crowd += "zombie " + std::to_string(-140 + 40 * k) + " " + std::to_string(300 + 60 * (k % 2)) + " 180\n";
+    open(crowd);
+    assert(until([&] { return game.held() == clinch::most; }, 20) > 0);
+    float nearest = 9;
+    for (int k = 0; k < 60; k++) {
+        game.step(c);
+        for (const Dummy &a : game.dummies)
+            for (const Dummy &b : game.dummies)
+                if (&a < &b)
+                    nearest = std::min(nearest, hypotf(a.player.x - b.player.x, a.player.z - b.player.z));
+    }
+    printf("eight zombies, three holding: the two nearest are %.2f m apart\n", nearest);
+    assert(nearest > .30f && game.held() == clinch::most);
+    wait = until(dead, 60);
+    printf("eaten in %.0f s, %d wounds\n", wait * dt, int(game.health.wounds.size()));
+    assert(wait > 120 * 4 && game.cause == Simulation::Eaten && !game.held() && game.health.life == 0);
+    const float gone = game.player.daze.dead, lieX = game.player.x, lieZ = game.player.z;
+    const size_t wounds = game.health.wounds.size();
+    c.x = 1, c.ready = true, c.use = true;
+    until([] { return false; }, 5, 5);
+    assert(game.player.daze.dead > gone + 4 && !game.held() && game.health.wounds.size() == wounds);
+    assert(hypotf(game.player.x - lieX, game.player.z - lieZ) < .3f);
+    int eating = 0; // Six kneel around the body, and the others stay near.
+    for (const Dummy &d : game.dummies)
+        eating += d.player.daze.feed > .9f;
+    until([] { return false; }, 6);
+    int after = 0;
+    for (const Dummy &d : game.dummies)
+        after += d.player.daze.feed > .9f;
+    printf("%d eating five seconds later, %d after eleven\n", eating, after);
+    assert(after == 6);
+    game.raiseDummies(); // And a new start forgets it.
+    assert(!game.held() && game.dummies[0].player.daze.feed == 0 && game.noises.empty() && game.chew == 0);
+    // The infection alone takes some four minutes, slowly at first, and only then kills.
+    open("");
+    game.infection.bitten();
+    float last = 100;
+    for (int k = 0; k < 120 * int(Infection::course) + 240 && !dead(); k++) {
+        game.step(c);
+        assert(game.health.life <= last + .001f);
+        last = game.health.life;
+        if (k == 120 * 60)
+            assert(last > 80);
+    }
+    assert(dead() && game.cause == Simulation::Infected && game.infection.progress > .99f);
+    // Every other bite brings it closer.
+    Infection worse;
+    worse.bitten(), worse.bitten(), worse.bitten();
+    assert(fabsf(worse.progress - 2 * Infection::again) < .001f);
+}
 // Without arguments, everything. ctest runs the generated houses apart, at the same time (CMakeLists.txt).
 int main(int count, char **arguments) {
     const std::string part = count > 1 ? arguments[1] : "";
@@ -1024,6 +1173,7 @@ int main(int count, char **arguments) {
     bareHands();
     calledZombies();
     finishers();
+    clinches();
     blows();
     { // Loot added later, on lines starting with a space, does not repaint the house.
         unsigned style[3];

@@ -188,9 +188,231 @@ struct Simulation {
                 say(o, sound::Death);
             }
     }
+    // The zombies that have the player (src/clinch.h). The first one is face to face with it.
+    int holders[clinch::most] = {-1, -1, -1};
+    int turn = 0;           // Of the one that bites next.
+    float freedom = 0, teeth = 0, grace = 0;
+    bool kicking = false;   // The key was down in the step before: holding it is not enough.
+    float chew = 0;         // Seconds until the next sound of them eating the dead player.
+    bool tame = false;      // For the tests of everything else: the zombies only walk.
+    Infection infection;
+    enum Cause { Alive, Eaten, Infected } cause = Alive;
+    bool dead() const { return player.daze.dead >= 0; }
+    int held() const { return (holders[0] >= 0) + (holders[1] >= 0) + (holders[2] >= 0); }
+    void release() {
+        for (int &h : holders) {
+            if (h >= 0)
+                dummies[h].zombie.holding = false, dummies[h].zombie.rests = clinch::missed;
+            h = -1;
+        }
+        freedom = teeth = 0;
+    }
+    void die(Cause why, float pushX, float pushZ, float kick) {
+        cause = why;
+        Player::Daze &d = player.daze;
+        d.dead = 0, d.kickX = pushX, d.kickZ = pushZ, d.kick = kick, d.zone = Zombie::HighBlow;
+        release();
+        carrier.cancel();
+        noise(sound::Dying);
+    }
+    void grabbed(int i) {
+        const int n = held();
+        Dummy &d = dummies[i];
+        if (n == clinch::most || dead() || victim >= 0 || grace > 0)
+            return;
+        holders[n] = i;
+        d.zombie.holding = true;
+        d.player.clutch = {};
+        d.player.clutch.mouth = true;
+        if (!n) {
+            const bool behind = fabsf(wrap(atan2f(d.player.x - player.x, d.player.z - player.z) - player.angle)) > 1.9f;
+            freedom = 0, teeth = behind ? clinch::surprise : 0, turn = 0;
+            player.clutch = {};
+            player.clutch.side = dice.roll() < .5f ? 1.f : -1.f;
+            player.vx = player.vz = 0;
+            player.action = wish = NoAction; // Whatever it was doing ends here.
+            player.stroke[0] = player.stroke[1] = 1;
+            carrier.cancel();
+        }
+        d.player.clutch.side = player.clutch.side;
+        noise(sound::Cloth, d.player.x, d.player.z);
+        say(d, sound::Groan);
+        d.zombie.quiet = 1.4f;
+    }
+    void injure(Layer layer, int place, float severity) {
+        health.hurt(layer, place, severity);
+        if (health.life > 0)
+            noise(sound::Pain, .55f + .45f * severity);
+    }
+    void bite() {
+        Dummy &d = dummies[holders[turn]];
+        // Where: the neck, or what is in the way of the mouth. The left side has odd numbers.
+        const float at = dice.roll();
+        const int side = player.clutch.side > 0;
+        const int place = at < .30f ? int(part::Neck) : at < .62f ? part::UpperArm + side : at < .84f ? part::Forearm + side : part::Hand + side;
+        injure(SkinLayer, place, .28f + .22f * dice.roll());
+        infection.bitten();
+        teeth = -clinch::chewing;
+        player.clutch.bite = d.player.clutch.bite = 0;
+        const float dx = d.player.x - player.x, dz = d.player.z - player.z, far = std::max(hypotf(dx, dz), .01f);
+        if (spills.size() < 64)
+            spills.push_back({-1 - holders[turn], 1.42f, dx / far, dz / far, .8f, false});
+        noise(sound::Bite, d.player.x, d.player.z), noise(sound::GutPull, player.x, player.z, .7f);
+        turn = (turn + 1) % held();
+        if (health.life <= 0)
+            die(Eaten, -dx / far, -dz / far, .35f);
+        else
+            noise(sound::Shout);
+    }
+    void breakFree() {
+        for (int h : holders)
+            if (h >= 0) {
+                Player &z = dummies[h].player;
+                const float dx = z.x - player.x, dz = z.z - player.z, far = std::max(hypotf(dx, dz), .01f);
+                dummies[h].zombie.holding = false;
+                dummies[h].zombie.hit(z, dx / far, dz / far, .5f, .85f, Zombie::BellyBlow, false);
+                z.clutch.shove = 0;
+                say(dummies[h], sound::Hurt, .8f);
+            }
+        release();
+        grace = clinch::grace;
+        player.clutch.shove = 0;
+        noise(sound::HitBlunt, .5f), noise(sound::Shout, .7f);
+    }
+    // One step in their arms. Pushed: the key went down in this one.
+    void struggle(bool pushed) {
+        const int n = held();
+        Player::Clutch &c = player.clutch;
+        auto fade = [&](Player::Clutch &k, bool on) {
+            k.time += dt, k.bite += dt, k.shove += dt;
+            k.push = std::max(0.f, k.push - 5 * dt);
+            k.hold = std::clamp(k.hold + dt * (on ? 7.f : k.shove < .22f ? 0.f : -4.f), 0.f, 1.f);
+        };
+        grace = std::max(0.f, grace - dt);
+        fade(c, n > 0);
+        for (Dummy &d : dummies)
+            if (d.undead && (d.zombie.holding || d.player.clutch.hold > 0))
+                fade(d.player.clutch, d.zombie.holding);
+        if (!n)
+            return;
+        if (pushed) {
+            const float weak = (1 - .35f * player.effort) * (1 - .3f * infection.progress);
+            freedom += clinch::press * clinch::strength[n] * weak;
+            teeth = std::max(std::min(teeth, 0.f), teeth - clinch::back);
+            c.push = 1;
+            for (int h : holders)
+                if (h >= 0)
+                    dummies[h].player.clutch.push = 1;
+            noise(sound::Effort, .8f);
+        }
+        if (freedom >= 1) {
+            breakFree();
+            return;
+        }
+        freedom = std::max(0.f, freedom - clinch::tires * dt);
+        teeth += clinch::hunger[n] * dt;
+        // While it chews the mouth stays there.
+        for (int i = 0; i < n; i++) {
+            Player::Clutch &k = dummies[holders[i]].player.clutch;
+            const float near = i != turn && n > 1 ? .25f : k.bite < .4f ? 1.f : std::max(0.f, teeth);
+            k.teeth += .12f * (near - k.teeth);
+            if (i == 0)
+                c.teeth += .12f * ((c.bite < .4f ? 1.f : std::max(0.f, teeth)) - c.teeth);
+        }
+        if (teeth >= 1)
+            bite();
+    }
+    // The place of each one around the player. The first one keeps its side, and the others go to the shoulders.
+    Ground besides(int i) const {
+        const Player &first = dummies[holders[0]].player, &z = dummies[holders[i]].player;
+        const float main = atan2f(first.x - player.x, first.z - player.z);
+        float a = atan2f(z.x - player.x, z.z - player.z);
+        if (i) {
+            const float to = i == 1 ? wrap(a - main) : -wrap(atan2f(dummies[holders[1]].player.x - player.x, dummies[holders[1]].player.z - player.z) - main);
+            a = main + copysignf(1.45f, to);
+        }
+        const float away = (i ? 1.12f : 1.f) * clinch::away * player.scale / bodyScale;
+        const Ground at{player.x + sinf(a) * away, player.z + cosf(a) * away};
+        return world.fits(at.x, at.z, .2f, world.limits) ? at : Ground{z.x, z.z};
+    }
+    // Where the zombies go: the player, and the middle of the body once it lies there.
+    Ground prey() const {
+        const float lies = dead() ? .75f * std::min(1.f, player.daze.dead) : 0;
+        return {player.x + player.daze.kickX * lies, player.z + player.daze.kickZ * lies};
+    }
+    // The nearest ones kneel around the dead player, three on each side.
+    void serve() {
+        if (!dead() || player.daze.dead < .8f)
+            return;
+        const Ground body = prey();
+        const float ax = player.daze.kickX, az = player.daze.kickZ;
+        for (int plate = 0; plate < 6; plate++) {
+            const float along = .55f * (plate / 2 - 1) + .10f, out = plate % 2 ? .52f : -.52f;
+            const Ground place{body.x + ax * along - az * out, body.z + az * along + ax * out};
+            Dummy *nearest = nullptr;
+            float best = 9;
+            for (Dummy &d : dummies) {
+                if (d.zombie.plate == plate) {
+                    nearest = nullptr;
+                    break;
+                }
+                const float far = hypotf(d.player.x - place.x, d.player.z - place.z);
+                if (d.undead && d.solid() && d.zombie.plate < 0 && far < best)
+                    nearest = &d, best = far;
+            }
+            if (nearest && world.fits(place.x, place.z, bodyRadius, world.limits) && world.clearReach(body.x, body.z, place.x, place.z))
+                nearest->zombie.plate = plate, nearest->zombie.place = place;
+        }
+    }
+    // The living dead do not walk into each other: the one behind goes around, so they end up on every side.
+    void spread() {
+        const Ground to = prey();
+        for (Dummy &d : dummies) {
+            d.zombie.feeding = dead();
+            if (!d.undead || !d.solid() || d.zombie.holding)
+                continue;
+            Player &a = d.player;
+            const float dx = to.x - a.x, dz = to.z - a.z, far = std::max(hypotf(dx, dz), .001f);
+            float aside = 0;
+            for (Dummy &o : dummies) {
+                if (&o == &d || !o.undead || !o.solid())
+                    continue;
+                float ex = o.player.x - a.x, ez = o.player.z - a.z, apart = hypotf(ex, ez);
+                if (apart < .001f)
+                    ex = d.look > o.look ? .001f : -.001f, apart = .001f;
+                constexpr float room = .56f;
+                if (apart < room) {
+                    const float back = (o.zombie.holding ? .30f : .15f) * (room - apart) / apart;
+                    if (world.fits(a.x - ex * back, a.z - ez * back, bodyRadius, world.limits))
+                        a.shift(-ex * back, -ez * back);
+                }
+                // In the way, and nearer: to the side where there is more room.
+                const float ahead = (ex * dx + ez * dz) / far, across = (ex * dz - ez * dx) / far;
+                if (ahead > 0 && ahead < far && apart < 1.1f && fabsf(across) < .5f)
+                    aside = across > 0 || (across == 0 && d.look & 1) ? -1.f : 1.f;
+            }
+            d.zombie.aside += .03f * (aside * 1.1f - d.zombie.aside);
+        }
+    }
+    void sicken() {
+        const bool coughs = infection.step(dt, infection.cough > dt ? 0 : dice.roll());
+        if (!infection.caught)
+            return;
+        health.sicken(infection.taken());
+        condition.level[need::Immunity] = 100 * (1 - infection.progress);
+        condition.level[need::Feverless] = 100 - 90 * infection.fever();
+        std::fill(condition.celsius, condition.celsius + region::Count, Condition::normal + 4.2f * infection.fever());
+        player.effort = std::max(player.effort, .8f * infection.progress); // Short of breath.
+        if (coughs) {
+            noise(sound::Cough);
+            player.sink.rate += .9f, player.tiltX.rate += 1.3f * sinf(player.angle), player.tiltZ.rate += 1.3f * cosf(player.angle);
+        }
+        if (health.life <= 0 && !dead())
+            held() ? die(Eaten, -sinf(player.angle), -cosf(player.angle), .30f) : die(Infected, sinf(player.angle), cosf(player.angle), .12f);
+    }
     // Blood that a blow took out since the last picture, for src/gore.cpp, which empties it.
     struct Spill {
-        int who;
+        int who; // Of the dummies. Below zero, of the player, bitten by number -1 - who.
         float y, goX, goZ, force;
         bool dies;
     };
@@ -266,7 +488,7 @@ struct Simulation {
         for (const Dummy &d : dummies) {
             const float dx = player.x - d.player.x, dz = player.z - d.player.z, far = hypotf(dx, dz);
             const float most = player.stance(&StanceInfo::radius) + bodyRadius;
-            if (!d.solid() || far >= most || far < .001f)
+            if (!d.solid() || d.zombie.holding || far >= most || far < .001f)
                 continue;
             const float nx = dx / far, nz = dz / far, into = std::min(0.f, player.vx * nx + player.vz * nz);
             player.x = d.player.x + nx * most, player.z = d.player.z + nz * most;
@@ -280,6 +502,12 @@ struct Simulation {
         dummies.clear();
         spills.clear();
         victim = -1, wish = NoAction;
+        for (int &h : holders)
+            h = -1;
+        freedom = teeth = grace = chew = 0;
+        noises.clear();
+        cause = Alive;
+        kicking = false;
         for (const World::Post &p : world.posts) {
             if (p.called)
                 continue;
@@ -476,7 +704,21 @@ struct Simulation {
             lifts.find(world);
         climb();
     }
-    void step(const Command &c) {
+    void step(const Command &asked) {
+        Command c = asked;
+        const bool kick = c.action == FrontKick || c.action == LowKick, pushed = kick && !kicking;
+        kicking = kick;
+        if (dead() || held()) { // Nothing to do but push, and the dead do not even do that.
+            c = {};
+            c.aim = player.angle * 180 / pi;
+            c.reach = 1;
+            if (!dead()) {
+                const Player &z = dummies[holders[0]].player;
+                c.aim = atan2f(z.x - player.x, z.z - player.z) * 180 / pi;
+            } else
+                player.daze.dead += dt;
+        } else if (infection.progress > .6f) // The legs give in at the end.
+            c.pace = std::min(c.pace, infection.progress > .85f ? int(Walking) : int(Running));
         if (c.light && !switching) {
             auto &floor = rooms[world.level];
             if (int room = nearbySwitch()) {
@@ -498,6 +740,8 @@ struct Simulation {
         takeHold();
         Intent intent{c.stance, c.action, c.reach, c.ready, hands.hold, hands.held, hands.other, {hands.tempo[0], hands.tempo[1]},
                       {hands.blows[0], hands.blows[1]}};
+        if (held()) // Both hands on it. What they held goes away for a moment.
+            intent.hold = FreeHands, intent.held = intent.other = 0;
         if (c.hold) // Asked for by a route: only the pose.
             intent.hold = c.hold, intent.tempo[0] = intent.tempo[1] = 1;
         // A finishing move waits for the end of a punch.
@@ -513,9 +757,13 @@ struct Simulation {
         const float stroke[2] = {player.stroke[0], player.stroke[1]};
         const bool planted[2] = {player.feet[0].planted, player.feet[1].planted};
         player.step(c.x, c.z, c.aim * pi / 180, c.pace, &world, intent);
-        if (victim < 0)
+        if (held())
+            player.shift(was.x - player.x, was.z - player.z), player.vx = player.vz = 0;
+        else if (victim < 0 && !dead())
             keepApart(was);
         finishing();
+        if (!dead())
+            struggle(pushed);
         if (player.action == Swinging && !c.hold)
             for (int j : {0, 1}) {
                 constexpr float air = swingHit - .1f; // The weapon is at its fastest just before it lands.
@@ -538,7 +786,19 @@ struct Simulation {
         }
         for (Dummy &d : dummies) {
             const bool falling = d.fallen < 1 && !d.undead;
-            d.step(player, &world);
+            int seat = -1;
+            for (int i = 0; i < clinch::most; i++)
+                seat = holders[i] == int(&d - dummies.data()) ? i : seat;
+            if (seat >= 0)
+                d.since += dt, d.zombie.cling(d.player, player, besides(seat), &world);
+            else {
+                const float was = d.zombie.ready;
+                d.step(prey(), &world, !tame && !dead() && victim < 0 && grace <= 0 && held() < clinch::most);
+                if (d.zombie.ready > 0 && was == 0 && d.zombie.quiet < 1.6f) // It tells what it is about to do.
+                    say(d, sound::Groan), d.zombie.quiet = 2.2f;
+                if (d.zombie.grabs)
+                    grabbed(int(&d - dummies.data()));
+            }
             if (d.undead && d.solid())
                 if (const float far = hypotf(d.player.x - player.x, d.player.z - player.z); d.zombie.groans(far))
                     say(d, sound::Groan, far < 3 ? .9f : .7f);
@@ -546,6 +806,18 @@ struct Simulation {
                 noise(sound::Fall, d.player.x, d.player.z);
             if (falling && d.fallen >= 1)
                 noise(sound::Fall, d.player.x, d.player.z);
+        }
+        spread();
+        if (!dead())
+            sicken();
+        else if (serve(); (chew -= dt) <= 0) {
+            chew = .5f + .9f * dice.roll();
+            const Ground body = prey();
+            for (const Dummy &d : dummies)
+                if (d.player.daze.feed > .8f && d.solid()) {
+                    noise(dice.roll() < .5f ? sound::GutDig : sound::Chew, body.x, body.z, .45f);
+                    break;
+                }
         }
         refill();
         climb();

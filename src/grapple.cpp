@@ -153,17 +153,14 @@ constexpr Path paths[finishCount] = {
 constexpr float slamLegs[][3] = {{.85f, .05f, 0}, {1.10f, .95f, .35f}, {1.30f, 2.70f, .40f}, {1.44f, 3.30f, .35f}, {1.61f, 2.95f, .35f}, {1.76f, 3.14f, .35f}, {1.88f, 3.0f, 0}};
 float inside(float t, float from, float in, float out, float to) { return smooth(std::min((t - from) / in, (to - t) / out)); }
 } // namespace
-void act(int move, float time, float angle, const Rig &rig, Frame *bones) {
-    const Act &way = acts[move - BodySlam];
-    float k[Parts];
-    between(way.keys, way.count, time, k);
+// A body from its numbers. Turned: how much of a spin of so much in all, with the feet stepping around.
+static void shape(const float *k, float angle, float turned, float whole, const Rig &rig, Frame *bones) {
     const float leg = (rig.thigh + rig.shin) / (.435f + .418f), size = rig.upper + rig.fore, sole = rig.ankle.y;
     const V ahead = forward(angle), right = forward(angle - pi / 2);
     V hip = right * k[HipX] + ahead * k[HipZ] + up * ((.925f - k[Drop]) * leg);
     // The feet: on their places, and stepping around while the body spins.
     V ankles[2];
     float headings[2], pitches[2];
-    const float turned = spun(move, time), whole = spun(move, 9);
     for (int j : {0, 1}) {
         const int f = j ? LFX : RFX;
         float x = k[f], z = k[f + 1], pitch = k[f + 2], lift = k[f + 3], swing = 0;
@@ -232,6 +229,56 @@ void act(int move, float time, float angle, const Rig &rig, Frame *bones) {
         bones[Forearm + i] = placed(elbowRest, handRest, elbow, wrist, lateral);
         bones[LeftHand + j] = placed(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + Vector3Normalize(wrist - elbow), lateral);
     }
+}
+void act(int move, float time, float angle, const Rig &rig, Frame *bones) {
+    const Act &way = acts[move - BodySlam];
+    float k[Parts];
+    between(way.keys, way.count, time, k);
+    shape(k, angle, spun(move, time), spun(move, 9), rig, bones);
+}
+void feast(const Player &p, const Rig &rig, Frame *bones) {
+    // It tears with both hands and takes them to the mouth, each one at its own time.
+    const float t = p.time * (.9f + .1f * cosf(p.scale * 90)), c = fmodf(t, 2.6f) / 2.6f;
+    const float up = smooth(c / .22f) * smooth((.80f - c) / .25f), tug = sinf(9 * t) * (1 - up), chew = sinf(15 * t) * up;
+    float k[Parts] = {};
+    k[HipX] = .02f * tug, k[HipZ] = -.04f, k[Drop] = .50f, k[Pitch] = .30f - .10f * up;
+    k[Bend] = 1.02f - .50f * up + .05f * tug, k[Twist] = .12f * tug, k[Side] = .05f * sinf(1.3f * t);
+    k[Nod] = 1.10f - .38f * up + .06f * chew + .08f * tug, k[Look] = .12f * tug;
+    k[RX] = .16f - .06f * up, k[RY] = -.72f + .70f * up + .06f * tug, k[RZ] = .42f - .02f * up;
+    k[LX] = -.18f + .08f * up, k[LY] = -.74f + .66f * up - .06f * tug, k[LZ] = .40f, k[Open] = .5f;
+    k[RFX] = .19f, k[RFZ] = -.40f, k[RFP] = 1.12f, k[LFX] = -.22f, k[LFZ] = .14f;
+    shape(k, p.angle, 0, 0, rig, bones);
+}
+void clutch(const Player &p, const Rig &rig, Frame *bones) {
+    const Player::Clutch &c = p.clutch;
+    const float sway = sinf(5.3f * c.time), quick = sinf(8.7f * c.time + 1), push = smooth(c.push), teeth = smooth(c.teeth);
+    const float tear = c.bite < .7f ? sinf(34 * c.bite) * (1 - c.bite / .7f) : 0; // The mouth pulls from side to side.
+    const float off = c.shove < .6f ? smooth(c.shove / .10f) : 0;                 // Pushed away with both hands.
+    float k[Parts] = {};
+    auto feet = [&](float rx, float rz, float rp, float lx, float lz, float lp) {
+        k[RFX] = rx, k[RFZ] = rz, k[RFP] = rp, k[LFX] = lx, k[LFZ] = lz, k[LFP] = lp;
+    };
+    if (c.mouth) { // All its weight on the other one, and the head goes for the neck.
+        const float snap = .07f * sinf(11 * c.time) * (1 - .5f * teeth);
+        k[HipX] = .045f * sway, k[HipZ] = .02f + .14f * teeth - .12f * push, k[Drop] = .07f + (1.1f * std::max(0.f, c.over) - .01f) * teeth;
+        k[Yaw] = .11f * sway, k[Pitch] = .06f + .10f * teeth;
+        k[Bend] = .20f + (.27f + 1.6f * c.over) * teeth - .30f * push, k[Twist] = .10f * quick + .10f * tear;
+        // To the other side of its own: they are face to face.
+        k[Side] = c.side * (.05f + .20f * teeth), k[Look] = c.side * -.45f * teeth + .18f * tear;
+        k[Nod] = .22f + .66f * teeth + snap + .06f * tear - .36f * push;
+        k[RX] = .24f, k[RY] = -.06f, k[RZ] = .62f, k[LX] = -.24f, k[LY] = -.06f, k[LZ] = .62f, k[Open] = .55f;
+        feet(.13f, -.24f, .45f, -.13f, .10f, 0);
+    } else { // The trunk away, a foot behind, and both hands on it.
+        k[HipX] = .045f * sway, k[HipZ] = -.05f - .02f * teeth + .10f * push + .08f * off, k[Drop] = .11f + .03f * teeth;
+        k[Yaw] = .11f * sway, k[Pitch] = -.03f + .06f * off;
+        k[Bend] = -.06f - .10f * teeth + .24f * push + .30f * off, k[Twist] = .14f * sway + .06f * quick + .14f * tear;
+        k[Side] = c.side * (.05f + .16f * teeth), k[Look] = -c.side * .30f * teeth;
+        k[Nod] = -.02f - .20f * teeth - (c.bite < .5f ? .16f : 0) + .15f * off;
+        const float out = .58f + .10f * push + .32f * off;
+        k[RX] = .15f, k[RY] = .02f, k[RZ] = out, k[LX] = -.15f, k[LY] = -.06f, k[LZ] = out, k[Open] = .45f;
+        feet(.17f, -.30f, .60f, -.15f, .14f, 0);
+    }
+    shape(k, p.angle, 0, 0, rig, bones);
 }
 Lead leadOf(const Player &zombie, const Rig &rig, const Vector3 *rest, float time) {
     using R = Ragdoll;
@@ -319,22 +366,41 @@ Lead leadOf(const Player &zombie, const Rig &rig, const Vector3 *rest, float tim
     }
     return out;
 }
+// The hand j to a point of the space of the body, as far as the weight says.
+static void lay(const Rig &rig, Frame *bones, int j, V to, float weight) {
+    if (weight <= 0)
+        return;
+    const float sign = j ? 1.f : -1.f;
+    const int i = 5 * j;
+    const V shoulderRest = mirror(rig.shoulder, sign), elbowRest = mirror(rig.elbow, sign), handRest = mirror(rig.wrist, sign);
+    const V shoulder = bones[Arm + i].point(shoulderRest), old = bones[Forearm + i].point(elbowRest), lateral = bones[Arm + i].x;
+    V elbow, wrist = bones[Forearm + i].point(handRest);
+    reachFor(rig, shoulder, Vector3Lerp(wrist, to, weight), Vector3Normalize(old - shoulder), elbow, wrist);
+    bones[Arm + i] = placed(shoulderRest, elbowRest, shoulder, elbow, lateral);
+    bones[Forearm + i] = placed(elbowRest, handRest, elbow, wrist, lateral);
+    bones[LeftHand + j] = placed(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + Vector3Normalize(wrist - elbow), lateral);
+}
+// A point of the space of one body, in the space of another.
+static V across(V v, const Player &from, const Player &to) {
+    return (v * from.scale + V{from.x - to.x, from.lift - to.lift, from.z - to.z}) / to.scale;
+}
+void clutchHands(const Player &p, const Rig &rig, Frame *bones, const Player &other, const Rig &otherRig, const Frame *body) {
+    const Player::Clutch &c = p.clutch;
+    const float w = smooth(c.hold);
+    for (int j : {0, 1}) {
+        const float x = j ? -1.f : 1.f; // Face to face, the right hand meets the left side.
+        if (c.mouth) // The shoulders of the other one, from above.
+            lay(rig, bones, j, across(body[Spine].point({.17f * x, otherRig.shoulder.y + .05f, .03f}), other, p), w);
+        else if (j == (c.side > 0 ? 1 : 0)) // Under the jaw, on the side it comes from. With the teeth in, it slips.
+            lay(rig, bones, j, across(Vector3Lerp(body[Head].point({.05f * x, otherRig.neck.y + .05f, otherRig.eyes.z - .01f}),
+                                                  body[Spine].point({.13f * x, otherRig.shoulder.y + .02f, .10f}), smooth((c.teeth - .75f) / .25f)), other, p), w);
+        else // And the chest.
+            lay(rig, bones, j, across(body[Spine].point({.11f * x, otherRig.shoulder.y - .08f, .12f}), other, p), w);
+    }
+}
 void takeHold(const Player &p, const Rig &rig, Frame *bones, const Player &zombie, const Rig &other, const Frame *body) {
     const float t = zombie.grasp.time;
-    auto seen = [&](V v) { return (v * zombie.scale + V{zombie.x - p.x, zombie.lift - p.lift, zombie.z - p.z}) / p.scale; };
-    auto hand = [&](int j, V to, float weight) {
-        if (weight <= 0)
-            return;
-        const float sign = j ? 1.f : -1.f;
-        const int i = 5 * j;
-        const V shoulderRest = mirror(rig.shoulder, sign), elbowRest = mirror(rig.elbow, sign), handRest = mirror(rig.wrist, sign);
-        const V shoulder = bones[Arm + i].point(shoulderRest), old = bones[Forearm + i].point(elbowRest), lateral = bones[Arm + i].x;
-        V elbow, wrist = bones[Forearm + i].point(handRest);
-        reachFor(rig, shoulder, Vector3Lerp(wrist, seen(to), weight), Vector3Normalize(old - shoulder), elbow, wrist);
-        bones[Arm + i] = placed(shoulderRest, elbowRest, shoulder, elbow, lateral);
-        bones[Forearm + i] = placed(elbowRest, handRest, elbow, wrist, lateral);
-        bones[LeftHand + j] = placed(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + Vector3Normalize(wrist - elbow), lateral);
-    };
+    auto hand = [&](int j, V to, float weight) { lay(rig, bones, j, across(to, zombie, p), weight); };
     switch (zombie.grasp.by) {
     case BodySlam: // Both shoulders, and then the arms around the waist, until it is pushed away.
         for (int j : {0, 1}) {

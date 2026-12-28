@@ -15,7 +15,7 @@ Só CC0 ou domínio público, conferido por gravação pelo script. A exceção 
 ### Como chegam ao jogo
 1. `scripts/sons.txt` é a receita: cada som, as gravações dele e onde cortar. As opções estão no topo do arquivo.
 2. `python3 -I scripts/sons.py PASTA_DE_CACHE [nome...]` lê a receita e escreve `assets/snd_*.ogg`, `assets/sounds.txt` e `assets/LICENSE-sounds`. Precisa de ffmpeg e numpy. Com nomes, só confere aqueles, sem gravar.
-3. `src/mixer.cpp` (`SoundMixer`) lê e soma. Os efeitos ficam na memória (45 MB) e os ambientes são lidos do arquivo aos poucos. Custa 0,3% de um núcleo.
+3. `src/mixer.cpp` (`SoundMixer`) lê e soma. Os efeitos ficam na memória (cerca de 48 MiB) e os ambientes são lidos do arquivo aos poucos. Custa 0,3% de um núcleo.
 4. `src/listener.cpp` (`Listener`) decide o que se ouve: ambiente de cada lugar, distância, lado, paredes, máquinas por perto, respiração e os barulhos distantes.
 
 A simulação não toca nada. Ela só anota em `Simulation::noises` o que fez barulho, onde e com que força. Um zumbi que ouve, ou um servidor, lê a mesma lista (hoje quem ouve a esvazia, então quem vier depois precisa ler antes).
@@ -28,14 +28,22 @@ A simulação não toca nada. Ela só anota em `Simulation::noises` o que fez ba
 - **Corpo:** mochila cheia bate ao andar, e o coração aparece depois de correr muito. Agachado, passos e portas fazem menos barulho.
 - **Goteira** e água do porão ficam baixas de propósito: os donos acharam altas na primeira versão.
 
+### Chuva e sons fora de cena
+- Depois de um trovão, a chuva entra aos poucos e dura de 35 a 75 segundos. A gravação de chuva no telhado (`snd_rain.ogg`) toca com o volume de ambiente. Dentro, portas e janelas abertas deixam passar mais som. No subsolo a chuva some.
+- Em 40% das vezes que o jogo escolhe um tiro ou vidro quebrando, toca a versão próxima (`near_shot` ou `shatter`). As duas distâncias compartilham o intervalo entre repetições e o volume **Distant noises**. São acontecimentos fora de cena. Bater numa janela intacta continua tocando `hit_glass`.
+
 ### Vozes
 Pedido dos donos: cada personagem tem a sua, e os zumbis também.
 - **Quem fala com qual:** a linha `voice NOME [VELOCIDADE]` em `assets/characters.txt`. 1.05 sai mais aguda, 0.95 mais grave. Um personagem novo pode usar uma voz que já existe em outra velocidade.
 - **Gente** (`snd_voices.ogg`): `NOME_effort`, o esforço de um golpe comum, e `NOME_shout`, o grito da hora forte. São 12 vozes. Ana e Bia são a mesma pessoa em gravações bem diferentes, e Yumi e Marta saem da mesma fita, uma da parte aguda e outra da grave: esforço de mulher em CC0 é raro. A respiração é uma por sexo, na velocidade da voz.
 - **Zumbis** (`snd_undead.ogg`): quatro vozes (`man`, `big`, `old`, `woman`), cada uma com `groan`, `hurt` e `death`, e um `undead_choke` para todos. As oito aparências dividem as quatro em velocidades diferentes.
-- **Quando:** a simulação anota `Effort`, `Shout`, `Groan`, `Hurt`, `Death` ou `Choke` sem saber de quem é a voz, e `Listener::speak` escolhe a gravação. Nos golpes de finalização a hora está em `voices`, na `finishTable`. O gemido vem de `Zombie::groans`: mais vezes perto de alguém ou atordoado. Morto não fala.
+- **Quando:** a simulação anota `Effort`, `Shout`, `Groan`, `Hurt`, `Death` ou `Choke` (e `Pain`, `Cough` e `Dying`, do jogador) sem saber de quem é a voz, e `Listener::speak` escolhe a gravação. Nos golpes de finalização a hora está em `voices`, na `finishTable`. O gemido vem de `Zombie::groans`: mais vezes perto de alguém ou atordoado. Morto não fala.
 - **Uma boca só:** quem começa a falar corta o que estava dizendo (`Listener::mouths`).
 - **Volumes:** a voz do jogador vai com a respiração e o coração, e os zumbis têm um só deles.
+
+- **Dor** — `Simulation::injure` registra uma reação por ferida. Na mordida, o grito do personagem toca primeiro. O gemido curto (`pain_man` ou `pain_woman`) espera o fim da gravação, conforme a voz e a velocidade. A perda gradual de vida pela infecção não dispara mais gemidos. Na hora da morte, o último suspiro tem prioridade.
+- **Mastigação** — `chew` e `gut_dig` alternam ao acaso depois da morte. Só `bite` acompanha uma mordida no jogador vivo. Os três usam o volume de combate.
+- **Todos os homens, e todas as mulheres:** `cough_man`, `cough_woman`, `dying_man` e `dying_woman` (a tosse da infecção e o último suspiro), na velocidade da voz de cada um. `bite` é a dentada, de comida de verdade, e vai com o volume do combate.
 
 ### Receitas
 - **Voz nova:** `nome_effort` (quatro gravações ou mais) e `nome_shout` (duas ou mais) na receita, os dois seguidos em `SOUND_LIST`, junto das outras vozes, e a linha `voice` do personagem. Sem gemidos de conotação sexual.
@@ -48,5 +56,5 @@ Pedido dos donos: cada personagem tem a sua, e os zumbis também.
 ### Cuidados
 - Os golpes de finalização têm sons próprios, em `snd_gore.ogg`: `GutStab`, `GutDig`, `GutPull` e `GutSplat` para carne e tripas, `NeckCrack` e `NeckSnap` para ossos do pescoço (pedido dos donos). São gravações de alguém comendo carne, melancia, mãos ensaboadas e ossos quebrando. A hora de cada um está em `finishTable` (`src/finish.h`). As de estalo começam baixo, então entram um pouco antes da pancada.
 - Socos e chutes usam `SwingLight`, `SwingHeavy`, `HitBlunt` e `Fall`, que já existiam.
-- No máximo 28 arquivos `snd_`: as versões até a 0.9.3 baixam no máximo 32 arquivos por atualização. O teste confere. Por isso os efeitos ficam juntos em 10 arquivos, e hoje são 24.
+- No máximo 28 arquivos `snd_`: as versões até a 0.9.3 baixam no máximo 32 arquivos por atualização. O teste confere. Por isso os efeitos ficam juntos em 12 arquivos. Com os ambientes e a música, são 26.
 - Ao testar o jogo com janela, isole a saída de som (`PULSE_SERVER`), ou ele toca nas caixas do dono. Fotos (`--photo`) e `--headless` não abrem o áudio.

@@ -32,6 +32,7 @@ struct Player : Gait {
     // The slack body of a zombie, and what blows do to it: see src/zombie.h. Everything is zero for the living.
     struct Daze {
         float undead = 0, reach = 0, stun = 0; // How much of each, from 0 to 1. Reach raises the arms.
+        float feed = 0;                        // On its knees, eating somebody.
         Spring back, roll, twist, neck, neckRoll, buckle; // Radians, positive to the back and to the left.
         float side = 1;                                  // The knee that gives in.
         float dead = -1;                                 // Seconds since it died.
@@ -43,6 +44,17 @@ struct Player : Gait {
         int by = NoAction;
         float time = 0, x = 0, z = 0, angle = 0, scale = 1;
     } grasp;
+    // Someone in the arms of a zombie, and a zombie that has someone in them: see src/clinch.h. All of it only to be seen.
+    struct Clutch {
+        float hold = 0;           // How much of it, from 0 to 1.
+        float time = 0;           // Seconds, for the swaying.
+        float teeth = 0;          // How near the mouth is, from 0 to 1.
+        float push = 0;           // The last effort of the one who is held, fading.
+        float bite = 9, shove = 9; // Seconds since the last bite, and since it was pushed off.
+        float side = 1;           // Of the neck: 1 is the left of the one who is held.
+        float over = 0;           // How much taller this one is, as a part of the other.
+        bool mouth = false;       // This one is the zombie.
+    } clutch;
     float ease = 0; // Standing still for a while, from 0 to 1.
     float effort = 0, breath = 0; // Out of breath after running, from 0 to 1, and the phase of the breathing.
     float lift = 0;  // Height of the feet above the floor, in metres: stairs. Set by the simulation.

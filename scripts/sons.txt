@@ -257,6 +257,25 @@ undead_woman_death
     fs 402861 all=1 max=1.4 out=.3
 undead_choke
     usc Red_Library_Voices_Men_1/R15-46 cut=4.78-5.17,6.74-7.54,7.73-8.14,10.27-11.07 dn=12
+# A infecção e o fim: a tosse e o último suspiro servem a todos os homens e a todas as mulheres. A dentada é de comida mesmo.
+cough_man
+    fs 184871 cut=.13-1.23,6.53-7.55
+    fs 319363 cut=.13-.90
+    fs 146873 cut=.10-1.28
+cough_woman
+    fs 87412 cut=.24-1.55 out=.15
+    fs 343986 cut=.11-1.06
+    fs 326096 cut=.05-.78
+    fs 426271 cut=1.0-1.62
+dying_man
+    usc SSE_Library_VOICES/Wheezing cut=4.23-6.04 dn=10 out=.4
+    fs 169931 cut=.00-1.46 out=.3
+dying_woman
+    fs 333623 cut=2.02-3.92,7.34-8.72 out=.5 in=.05
+bite
+    fs 275015 cut=.13-.70
+    fs 234237 cut=.24-1.0,5.47-6.25 out=.15
+    fs 250106 cut=.30-1.0
 
 @bank doors
 door_open
@@ -563,6 +582,26 @@ forest_wind
 @stream high_wind
 high_wind
     usc SSE_Library_WIND/Whistling|wind;|good loop=5-54 join=4 even=.5 hp=85
+
+@bank close
+pain_man
+    usc Red_Library_Fights/R15-29 cut=5.67-6.14,13.51-14.16,17.27-17.83 hp=105 dn=10
+pain_woman
+    fs 346213 cut=.39-1.24,2.44-3.08 hp=145
+    fs 318078 cut=.38-.96 hp=145
+chew
+    fs 234237 cut=1.17-1.72,6.46-7.04,13.71-14.34 out=.10 hp=95
+    fs 382650 cut=2.91-3.38,7.27-7.79 hp=95
+near_shot
+    fs 159706 cut=.18-1.85 out=.22 hp=50
+    fs 329716 cut=1.29-2.36 out=.19 hp=55
+shatter
+    usc SSE_Library_GLASS/Small|glass|breaks cut=8.28-9.42,9.89-11.28 dn=9 hp=120
+    fs 378321 cut=.99-2.29 hp=95 out=.21
+
+@stream rain
+rain
+    fs 415236 loop=0-10 join=.75 hp=90
 
 @stream music
 music

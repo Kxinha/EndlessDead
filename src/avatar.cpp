@@ -70,16 +70,16 @@ bool Avatar::paint(const std::string &part, Color color) {
         }
     return false;
 }
-Vector3 Avatar::update(const Player &p, const World *world, const Player *zombie, const Avatar *caught) {
+void Avatar::arrange(const Player &p, const World *world, const Player *zombie, const Avatar *caught) {
     Frame (&frames)[Bones] = bones;
     pose(p, body->rig, frames, &held[0], &held[1]);
     const Frame hands[2] = {frames[LeftHand], frames[RightHand]};
     // A hand closes to run, to fight and around what it holds. The first of the pair is the main hand.
     const float grappling = isFinish(p.action) && !p.daze.undead ? p.actionBlend() : 0;
-    const float closed = std::max({p.run, 1 - p.posture[Standing], p.ready, .85f * grappling});
+    const float clutching = p.daze.dead < 0 ? smooth(p.clutch.hold) : 0;
+    const float closed = std::max({p.run, 1 - p.posture[Standing], p.ready, .85f * grappling, .7f * clutching});
     // The one that has nothing is in guard, half closed.
     const HoldInfo &hold = holdTable[p.hold];
-    float fist[2];
     for (int j : {0, 1})
         fist[j] = std::max(closed, p.grip * (hold.span || hold.hands >> j & 1 ? 1.f : .75f));
     for (int i = Crouching; i < Stances; i++) {
@@ -104,8 +104,22 @@ Vector3 Avatar::update(const Player &p, const World *world, const Player *zombie
         look(ahead, body->rig, frames);
         if (zombie && caught)
             takeHold(p, body->rig, frames, *zombie, caught->body->rig, caught->bones);
+    } else if (clutching > 0) {
+        Frame goal[Bones];
+        clutch(p, body->rig, goal);
+        blend(goal, clutching, p.angle, body->rig, frames);
+        Player ahead = p;
+        ahead.lookTurn *= 1 - clutching, ahead.lookDrop *= 1 - clutching;
+        look(ahead, body->rig, frames);
+        if (zombie && caught)
+            clutchHands(p, body->rig, frames, *zombie, caught->body->rig, caught->bones);
     } else
         look(p, body->rig, frames);
+    if (const float feed = p.daze.dead < 0 ? smooth(p.daze.feed) : 0; feed > 0) {
+        Frame goal[Bones];
+        feast(p, body->rig, goal);
+        blend(goal, feed, p.angle, body->rig, frames);
+    }
     if (p.daze.dead >= 0 || p.grasp.by)
         corpse.fall(p, body->rig, world, frames);
     else
@@ -117,6 +131,10 @@ Vector3 Avatar::update(const Player &p, const World *world, const Player *zombie
             const V away = w.offset - hands[j].offset;
             w = {moved.rotate(w.x), moved.rotate(w.y), moved.rotate(w.z), moved.rotate(away) + frames[LeftHand + j].offset};
         }
+}
+Vector3 Avatar::update(const Player &p, const World *world, const Player *zombie, const Avatar *caught) {
+    arrange(p, world, zombie, caught);
+    const Frame (&frames)[Bones] = bones;
     const V stump = frames[Spine].point(body->rig.neck + V{0, .025f, 0});
     for (int i = 0; i < mesh.vertexCount; i++) {
         const auto &v = body->points[i];

@@ -144,10 +144,10 @@ struct Dummy {
         if (health.life <= 0)
             fallX = px, fallZ = pz, falling = .8f + blow.force;
     }
-    void step(const Player &near, const World *world = nullptr) {
+    void step(Ground near, const World *world = nullptr, bool hungry = false) {
         since += dt;
         if (undead) {
-            zombie.step(player, near, world);
+            zombie.step(player, near, world, hungry);
             return;
         }
         player.tiltX.follow(0, 11, .22f); // On a post: it swings a few times.

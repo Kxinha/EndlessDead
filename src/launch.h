@@ -18,6 +18,8 @@ struct Launch {
     bool dummy = false;
     float dummyX = 0, dummyZ = 0;
     bool reveal = false;
+    float infected = 0; // How far the infection is, from 0 to 1.
+    bool tame = false;  // Zombies that do not attack.
     float weak = 100; // Life of the zombies when the scene opens, in percent.
     bool headless = false, planOnly = false, seeded = false;
     unsigned seed = 0;

@@ -333,11 +333,20 @@ sala-boneco --scene debug --hold screwdriver --route "start 4.1 2.5 90; .8s - 90
 menu-mapas-sala --screen maps
 socos --scene debug --route "start 0 2 45; .5s - 45@2 guard; .7s - 45@2 guard jab; .8s - 45@2 guard cross; .9s - 45@2 guard hook" --photos 24 --zoom 260 --size 300x400
 chutes --scene debug --route "start 0 2 45; .4s - 45@2 guard; 1.2s - 45@2 guard frontkick; 1.2s - 45@2 guard lowkick" --photos 24 --zoom 260 --size 300x400
-zumbi-anda --scene zombie --route "start -2.5 0 90; 5s - 90" --photos 6 --zoom 150 --size 640x480
-zumbi-apanha --scene zombie --route "start 1 0 90; 4.2s - 90@1 guard; 1.4s - 90@1 guard cross; 1.6s - 90@1 guard frontkick" --photos 16 --zoom 200 --size 480x400
+zumbi-anda --tame --scene zombie --route "start -2.5 0 90; 5s - 90" --photos 6 --zoom 150 --size 640x480
+zumbi-apanha --tame --scene zombie --route "start 1 0 90; 4.2s - 90@1 guard; 1.4s - 90@1 guard cross; 1.6s - 90@1 guard frontkick" --photos 16 --zoom 200 --size 480x400
 menu-zumbi --screen zombies
-zumbi-chamado --scene zombie_call --route "start 0.5 0 90; 1.2s - 90; .1s - 90 call; 4s - 90 guard" --photos 6 --zoom 130 --size 640x480
-golpe-corpo --scene zombie --weak 44 --character beto --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 bodyslam; 4s - 90@1" --zoom 170 --size 480x400 --photos 25
-golpe-cabeca --scene zombie --weak 44 --character ana --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 headjob; 4.5s - 90@1" --zoom 170 --size 480x400 --photos 25
-golpe-giro --scene zombie --weak 44 --character davi --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 hammerspin; 4s - 90@1" --zoom 170 --size 480x400 --photos 25
-golpe-tripas --scene zombie --weak 44 --character yumi --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 disembowel; 4.6s - 90@1" --zoom 170 --size 480x400 --photos 25
+zumbi-chamado --tame --scene zombie_call --route "start 0.5 0 90; 1.2s - 90; .1s - 90 call; 4s - 90 guard" --photos 6 --zoom 130 --size 640x480
+golpe-corpo --tame --scene zombie --weak 44 --character beto --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 bodyslam; 4s - 90@1" --zoom 170 --size 480x400 --photos 25
+golpe-cabeca --tame --scene zombie --weak 44 --character ana --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 headjob; 4.5s - 90@1" --zoom 170 --size 480x400 --photos 25
+golpe-giro --tame --scene zombie --weak 44 --character davi --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 hammerspin; 4s - 90@1" --zoom 170 --size 480x400 --photos 25
+golpe-tripas --tame --scene zombie --weak 44 --character yumi --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 disembowel; 4.6s - 90@1" --zoom 170 --size 480x400 --photos 25
+# O ataque: agarra, morde, solta, infecta, mata e come.
+agarrao-mordida --scene zombie --route "start 2.5 0 90; 9s - 90@1" --photos 24 --zoom 240 --size 420x420
+agarrao-solta --scene zombie --route "start 2.5 0 90; 3.6s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 0.1s - 90@1 frontkick; 0.1s - 90@1; 1.5s - 90@1" --photos 25 --zoom 240 --size 420x420
+agarrao-aviso --scene zombie --route "start 2.5 0 90; 4.4s - 90@1; .1s - 90@1 frontkick; .1s - 90@1; .1s - 90@1 frontkick" --screen panels --size 960x540
+agarrao-horda --scene tests/cenas/horda.txt --character ana --route "start 0 0 135; 24s - 135@1" --photos 24 --zoom 220 --size 480x360
+infectado-30 --scene zombie --tame --infected 0.3 --route "start 1 0 90; .5s - 90" --size 960x540
+infectado-65 --scene zombie --tame --infected 0.65 --route "start 1 0 90; .5s - 90" --size 960x540
+infectado-93 --scene zombie --tame --infected 0.93 --screen panels --route "start 1 0 90; .5s - 90" --size 960x540
+infectado-morre --scene zombie --tame --infected 0.985 --character rosa --screen panels --route "start 1 0 90; 9s - 90" --photos 9 --size 960x540

@@ -147,8 +147,8 @@ void HealthPage::draw(Simulation &game, const Canvas &c, const Anatomy &anatomy,
     DrawRectangleRec({a.x + left + 2, a.y, c.line, a.height}, edge);
     drawWounds(game, c, mouse, {a.x + left + 8, a.y, a.width - left - 8, a.height}, scale);
 }
-// Until something in the game hurts, this is how the screens are tried.
-void HealthPage::drawMenu(Health &health, const Canvas &c, const Pointer &mouse, float scale) {
+// The debug menu uses the same injury response as a real wound.
+void HealthPage::drawMenu(Simulation &game, const Canvas &c, const Pointer &mouse, float scale) {
     if (!menu)
         return;
     constexpr const char *verbs[Layers] = {"Injure: ", "Break: ", "Damage: "}, *title = "TEST · ADD WOUND";
@@ -173,7 +173,7 @@ void HealthPage::drawMenu(Health &health, const Canvas &c, const Pointer &mouse,
         c.label(placeName(Layer(l), choices[l]), r.x + 12 + c.width(verbs[l], 17), r.y + 5, 17, over ? c.onAccent() : paper);
         if (over && mouse.pressed) {
             constexpr float levels[] = {.45f, .2f, .9f, .65f}; // One of each, to try the order of the list.
-            health.hurt(Layer(l), choices[l], levels[health.wounds.size() % 4]);
+            game.injure(Layer(l), choices[l], levels[game.health.wounds.size() % 4]);
         }
         top += row;
     }

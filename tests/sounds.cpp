@@ -73,7 +73,9 @@ void recordings() {
         // What happens all the time needs variety. What is heard once in a while, only to exist.
         if (n < (id <= sound::RunMetal ? 7 : id <= sound::DoorClose || (id >= sound::ItemCloth && id <= sound::ItemFloor) ? 4
                  : id >= sound::BetoEffort && id < sound::UndeadManGroan ? id % 2 == sound::BetoEffort % 2 ? 4 : 2
-                 : id >= sound::UndeadManGroan && id <= sound::UndeadChoke ? (id - sound::UndeadManGroan) % 3 == 2 ? 2 : 4 : 1))
+                 : id >= sound::UndeadManGroan && id <= sound::UndeadChoke ? (id - sound::UndeadManGroan) % 3 == 2 ? 2 : 4
+                 : id > sound::UndeadChoke && id <= sound::Bite ? id == sound::DyingMan || id == sound::DyingWoman ? 2 : 4
+                 : id >= sound::PainMan && id <= sound::Shatter ? 2 : 1))
             fault(std::string(sound::names[id]) + ": too few recordings");
         for (int k = 0; k < n; ++k) {
             m.play(sound::Id(id), k, {1}, true);
@@ -245,9 +247,10 @@ void voices() {
         g.step(c);
         for (const Noise &n : g.noises)
             if (n.id > sound::Count)
-                ++said[n.id], assert((n.id <= sound::Shout) == !n.look);
+                ++said[n.id], assert((n.id <= sound::Dying) == !n.look);
     };
     Heard room(scene);
+    room.tame = true;
     assert(room.dummies.size() == 1 && room.dummies[0].undead);
     for (int i = 0; i < 120 * 30; ++i)
         listen(room, {});
@@ -271,6 +274,7 @@ void voices() {
     // Each finishing move: what is said, by whom, and never by a dead one.
     for (int move = BodySlam; move < Actions; ++move) {
         Heard g(scene);
+        g.tame = true;
         g.dummies[0].weaken(40);
         g.dummies[0].zombie.stun = 5;
         said.clear();
@@ -288,10 +292,67 @@ void voices() {
         assert(dead && silent && said[sound::Effort] && said[sound::Shout] == 1 && said[sound::Hurt]);
     }
 
+    // Left alone in the arms of a zombie: it bites, the player shouts, falls ill, coughs and dies, and then nobody speaks for it.
+    {
+        Heard g(scene);
+        said.clear();
+        int bites = 0, chews = 0;
+        for (int i = 0; i < 120 * 150; ++i) {
+            const bool dead = g.dead();
+            if (bites >= 2) // Two are enough: the rest is the infection.
+                g.tame = true, g.release(), g.infection.progress = std::max(g.infection.progress, .4f);
+            listen(g, {});
+            for (const Noise &n : g.noises) {
+                if (dead)
+                    assert(n.id < sound::Effort || n.id > sound::Dying);
+                if (n.id == sound::Bite) {
+                    ++bites;
+                    assert(!dead);
+                }
+                if (n.id == sound::Chew) {
+                    ++chews;
+                    assert(dead);
+                }
+            }
+        }
+        printf("bitten %d times: %d shouts, %d coughs, %d last breaths\n", bites, said[sound::Shout], said[sound::Cough], said[sound::Dying]);
+        assert(bites == 2 && said[sound::Pain] == bites && said[sound::Shout] == bites && chews > 0);
+        assert(said[sound::Cough] >= 3 && said[sound::Dying] == 1 && g.cause == Simulation::Infected);
+    }
+
+    // A wound is audible once, through the player slider. The infection draining life is not a new wound.
+    for (const char *who : {"beto", "rosa"}) {
+        Heard g("room -500 -500 500 500\nstart 0 0 90\n");
+        Options &o = g.options;
+        o.ambient = o.horror = o.steps = o.doors = o.items = o.combat = o.undead = o.echo = 0;
+        g.now.voice = people.at(who);
+        for (int percent : {0, 80}) {
+            o.character = percent;
+            g.injure(SkinLayer, part::Hand, .4f);
+            float loud = 0;
+            for (int i = 0; i < 100; ++i)
+                loud = std::max(loud, g.frame({}, {}).peak);
+            assert(percent ? loud > .04f : loud == 0);
+        }
+        g.infection.bitten();
+        for (int i = 0; i < 120; ++i)
+            assert(g.frame({}, {}).peak == 0);
+        // The mixer sees two simulation steps together. Only the last breath gets through.
+        g.injure(SkinLayer, part::Neck, .4f);
+        g.noise(sound::Shout);
+        g.die(Simulation::Eaten, 0, 1, .3f);
+        g.frame({}, {});
+        assert(g.ears.mixer.busy() == 1);
+        for (int i = 0; i < 180; ++i)
+            g.frame({}, {});
+        assert(g.ears.mixer.busy() == 0);
+    }
+
     // They reach the ears, each under its own volume. Nothing else is on.
     for (bool mine : {true, false})
         for (int percent : {80, 0}) {
             Heard g(scene);
+            g.tame = true;
             Options &o = g.options;
             o.ambient = o.horror = o.steps = o.doors = o.items = o.combat = o.character = o.undead = 0;
             (mine ? o.character : o.undead) = percent;
@@ -346,7 +407,7 @@ void places() {
         });
     }
     for (int b = 0; b < bed::Music; ++b)
-        if (!beds.count(b) && b != bed::ForestWind) // Always under another one.
+        if (!beds.count(b) && b != bed::ForestWind && b != bed::Rain) // Layers over a place.
             fault(std::string("no place has the ambience ") + bed::names[b]);
 }
 void playing() {

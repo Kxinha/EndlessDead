@@ -432,6 +432,22 @@ clip undead_choke undead 2189336 17199
 clip undead_choke undead 2207559 35280
 clip undead_choke undead 2243863 18081
 clip undead_choke undead 2262968 35280
+clip cough_man undead 2299272 48510
+clip cough_man undead 2348806 44982
+clip cough_man undead 2394812 33957
+clip cough_man undead 2429793 52038
+clip cough_woman undead 2482855 57771
+clip cough_woman undead 2541650 41895
+clip cough_woman undead 2584569 32193
+clip cough_woman undead 2617786 27342
+clip dying_man undead 2646152 79821
+clip dying_man undead 2726997 64386
+clip dying_woman undead 2792407 83790
+clip dying_woman undead 2877221 60858
+clip bite undead 2939103 25136
+clip bite undead 2965263 33516
+clip bite undead 2999803 34398
+clip bite undead 3035225 30870
 clip door_open doors 0 44100
 clip door_open doors 45124 55125
 clip door_open doors 101273 65268
@@ -754,4 +770,21 @@ stream machinery machinery
 stream night night
 stream forest_wind forest_wind
 stream high_wind high_wind
+clip pain_man close 0 20727
+clip pain_man close 21751 28665
+clip pain_man close 51440 24695
+clip pain_woman close 77159 37485
+clip pain_woman close 115668 28224
+clip pain_woman close 144916 25578
+clip chew close 171518 24255
+clip chew close 196797 25578
+clip chew close 223399 27783
+clip chew close 252206 20727
+clip chew close 273957 22932
+clip near_shot close 297913 73647
+clip near_shot close 372584 47187
+clip shatter close 420795 50274
+clip shatter close 472093 61299
+clip shatter close 534416 57330
+stream rain rain
 stream music music

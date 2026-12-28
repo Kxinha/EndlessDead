@@ -3,6 +3,7 @@
 #include "dummy.h"
 #include "wallcuts.h"
 #include "cast.h"
+#include "fever.h"
 #include "gore.h"
 #include "options.h"
 #include "scene.h"
@@ -39,6 +40,11 @@ struct Room : Simulation {
     std::vector<unsigned> looks; // Which zombie each one is dressed as.
     void dressDead();
     Gore gore;
+    Fever fever;
+    Start entry; // Of the scene, where a new life begins.
+    void gather();  // The dummies and the zombies of the scene, as when it opened.
+    void restart(); // After dying: whole again, in the same place.
+    void drawDeath(const Options &options, Font font) const;
     float bledTo = 0; // Of a finishing move: up to where its blood has been drawn.
     void drawSmears() const;
     void closeFigures();

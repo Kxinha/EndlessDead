@@ -1001,7 +1001,7 @@ void Inventory::draw(Simulation &game, Avatar &avatar, const Anatomy &anatomy, O
             selection.forgetParts();
     }
     if (open && taken)
-        health.drawMenu(game.health, c, mouse, scale);
+        health.drawMenu(game, c, mouse, scale);
     if (open && dragging)
         drawDrag(game, c, scale);
     if (open && mouse.released)

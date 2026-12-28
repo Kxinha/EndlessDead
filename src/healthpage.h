@@ -10,7 +10,7 @@ struct HealthPage {
     // Options: what the small windows of src/statushud.h show. changed: one of them must be saved.
     void draw(Simulation &game, const Canvas &c, const Anatomy &anatomy, const Pointer &mouse, Rectangle area, float scale,
               Options &options, bool &changed);
-    void drawMenu(Health &health, const Canvas &c, const Pointer &mouse, float scale); // Over everything.
+    void drawMenu(Simulation &game, const Canvas &c, const Pointer &mouse, float scale); // Over everything.
     bool asking() const { return menu; } // The menu takes the next click.
     void leave() { menu = false; }
     const char *hint() const; // For the bottom of the window.

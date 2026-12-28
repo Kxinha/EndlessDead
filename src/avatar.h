@@ -15,7 +15,9 @@ struct Avatar {
     bool paint(const std::string &part, Color color); // False when the body has no such part.
     // Poses the body. Returns the point between the eyes, in world metres.
     // The world stops a body that falls dead. The zombie is the one in the hands of this character, already posed.
+    // Or the other one of the two that hold each other (Player::clutch).
     Vector3 update(const Player &p, const World *world = nullptr, const Player *zombie = nullptr, const Avatar *caught = nullptr);
+    void arrange(const Player &p, const World *world, const Player *zombie, const Avatar *caught); // Only the bones.
     Frame bones[Bones]; // As they are now, in body units from the feet.
     Ragdoll corpse;
     // Blood on the skin and the clothes, one number for each vertex. It stays until the next look (src/gore.cpp).
@@ -40,5 +42,6 @@ struct Avatar {
     const Body *library = nullptr;
     const Clip *stances[Stances][2] = {}; // Still and moving.
     const Clip *actions[Actions] = {};
+    float fist[2] = {}; // How closed each hand is.
     void dress();
 };

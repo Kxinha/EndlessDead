@@ -120,7 +120,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
             diagnostics.draw(menu.ui, opts, &room);
         }
         if (holding) {
-            hud.draw(room, opts, menu.ui);
+            room.dead() ? room.drawDeath(opts, menu.ui) : hud.draw(room, opts, menu.ui);
             if (mouse.at.x >= 0) { // The photo has no cursor of its own.
                 DrawCircleV(mouse.at, 5, mouse.down ? ORANGE : WHITE);
                 DrawCircleLinesV(mouse.at, 5, BLACK);
@@ -208,6 +208,8 @@ int main(int count, char **args) {
             room.items.add(type, 1, Place::worn(slot));
         }
     room.health = launch.health;
+    room.tame = launch.tame;
+    room.infection = {launch.infected > 0, launch.infected};
     room.condition = launch.condition;
     room.skills = launch.skills;
     Hud hud;
@@ -279,6 +281,7 @@ int main(int count, char **args) {
         listener.leave();
         room.health = {};
         room.condition = {};
+        room.infection = {};
         room.skills = {};
         room.practice = 0;
         room.crouching = room.sprinting = false;
@@ -310,13 +313,19 @@ int main(int count, char **args) {
         }
         if (playing) {
             bool run = focused || !opts.pauseAway;
-            if (hud.input(room, opts, Pointer::read(), GetFrameTime(), true)) {
+            const bool over = room.dead();
+            if (over) { // Only the end is on the screen, and nothing takes the mouse nor the keys.
+                hud.inventory.open = false;
+                room.covered = room.typing = true;
+                if (room.player.daze.dead > 1.8f && IsKeyPressed(KEY_ENTER))
+                    room.restart(), listener.leave(), hud.close(), hud = Hud{};
+            } else if (hud.inventory.open = hud.inventory.open && !room.held(); hud.input(room, opts, Pointer::read(), GetFrameTime(), true)) {
                 opts.save();
                 active = opts;
             }
             room.frame(run ? std::min(.1f, GetFrameTime()) : 0, opts);
             diagnostics.draw(menu.ui, opts, &room); // Under the inventories.
-            hud.draw(room, opts, menu.ui);
+            over ? room.drawDeath(opts, menu.ui) : hud.draw(room, opts, menu.ui);
             if (IsKeyPressed(KEY_ESCAPE) && !hud.inventory.escape() && !hud.panels.escape()) {
                 if (room.carrier.orders().empty())
                     screen = Home;
@@ -395,6 +404,7 @@ int main(int count, char **args) {
     room.closeImage();
     room.solids.close();
     room.gore.close();
+    room.fever.close();
     room.weapons.close();
     if (room.cutout.id)
         UnloadShader(room.cutout);

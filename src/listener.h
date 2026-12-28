@@ -87,6 +87,8 @@ struct Listener {
     Scenery place;
     bool arrived = false;
     float look = 0, effort = 0, breath = 0, beat = 0, wait = 8; // Seconds until the next look, breath, heartbeat and scary sound.
+    float rain = 0; // Seconds left in the shower following a thunderclap.
+    float pain = 0; // A short intake of breath once the initial shout has passed.
     int recent[4] = {-1, -1, -1, -1};
     float load = 0; // What the character carries, in kg, for this version of the items.
     unsigned loaded = ~0u;

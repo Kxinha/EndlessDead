@@ -11,9 +11,9 @@ struct stb_vorbis;
 // The places with an ambience of their own, and the music: long recordings, played straight from the compressed file.
 namespace bed {
 enum Id : uint8_t { House, Upstairs, Cellar, Apartment, Office, Corridor, Hall, Garage, Machinery, Night, ForestWind,
-                    HighWind, Music, Count, None = Count };
+                    HighWind, Rain, Music, Count, None = Count };
 constexpr const char *names[Count] = {"house", "upstairs", "cellar", "apartment", "office", "corridor", "hall", "garage",
-                                      "machinery", "night", "forest_wind", "high_wind", "music"};
+                                      "machinery", "night", "forest_wind", "high_wind", "rain", "music"};
 }
 // How something is heard now.
 struct Hearing {

@@ -26,11 +26,13 @@ struct Wound {
 };
 struct Health {
     float life = 100; // Percent.
+    float sickness = 0; // What an infection took of it (src/clinch.h).
     std::vector<Wound> wounds; // Oldest first.
 
     // A bone or an organ has one wound, which gets worse. The skin can have many.
     void hurt(Layer layer, int place, float severity);
     void heal(size_t wound);
+    void sicken(float percent) { sickness = percent, recount(); }
     float worst(Layer layer, int place) const; // Zero when whole.
 
   private:

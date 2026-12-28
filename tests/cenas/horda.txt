@@ -1,0 +1,11 @@
+room -800 -800 800 800
+start 0 0 135
+floor -800 -800 1600 1600 concrete
+ zombie 190 -150 315
+ zombie 60 -330 340
+ zombie 330 -30 290
+ zombie 300 -300 315
+ zombie -140 -260 20
+ zombie 260 160 240
+ zombie 430 -200 300
+ zombie 180 -450 340

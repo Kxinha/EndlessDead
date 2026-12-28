@@ -34,6 +34,8 @@ static const char help[] = R"(EndlessDead test options
   --hold ITEM           start with this item in the main hand, e.g. fire_axe (src/items.cpp)
   --offhand ITEM        the same in the other hand
   --weak PERCENT        the life the zombies start with, e.g. 40 to try the finishing moves
+  --infected N          bitten already, from 0 to 1, where 1 is death
+  --tame                the zombies do not attack
   --wound PLACE=N       severity from 0 to 1, e.g. "Left femur=0.8" (src/health.cpp)
   --effect NAME=N       status bar percentage, e.g. Hunger=30 (src/condition.h)
   --temperature NAME=N  temperature in degrees Celsius, e.g. "Right hand=30" (src/regions.h)
@@ -59,6 +61,10 @@ Launch::Launch(int count, char **args) {
             fputs(help, stdout);
             stop = true;
             return;
+        }
+        if (name == "--tame") {
+            tame = true;
+            continue;
         }
         if (name == "--reveal") {
             reveal = true;
@@ -168,6 +174,8 @@ Launch::Launch(int count, char **args) {
             std::string error = pointer.parse(value);
             if (!error.empty())
                 fail(error);
+        } else if (name == "--infected") {
+            infected = std::clamp(float(atof(value.c_str())), .001f, 1.f);
         } else if (name == "--weak") {
             weak = std::clamp(float(atof(value.c_str())), 1.f, 100.f);
         } else if (name == "--wound") {

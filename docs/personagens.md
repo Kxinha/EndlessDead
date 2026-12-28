@@ -76,12 +76,12 @@ O sangue (`src/gore.cpp`) também é só para os olhos. Cada gota sabe ao sair o
 ### Modificações que ainda serão necessárias
 Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.
 
-- **Regras:** a vida e os ferimentos existem (`Health`), mas só os bonecos de treino e os zumbis se ferem, e isso não muda o personagem. Não há lista de traits na criação do personagem: só aparência e nome. O personagem sabe mancar, mas nada o faz mancar. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
+- **Regras:** a vida e os ferimentos existem (`Health`), mas os ferimentos não mudam o jeito de andar: só tiram vida. Não há lista de traits na criação do personagem: só aparência e nome. O personagem sabe mancar, mas nada o faz mancar. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
 - **Outro jeito de andar em pé:** andar e correr são calculados em `gait.h` e `pose.cpp`, iguais para todos. O zumbi usa o mesmo andar, lento e mancando, e só a postura muda (`Player::Daze`, em `src/pose.cpp`). `Avatar::update` só procura clipes a partir de `Crouching`. A extensão é permitir clipes de andar em pé por personagem, presos a `phase`, como já ocorre no agachar.
 - **Ações simultâneas:** cada personagem toca uma por vez (`Player::action`), e ela não pode ser interrompida. Um golpe recebido durante outra ação vai precisar de prioridade.
 - **Armas:** as das duas mãos aparecem e seguem cada mão (`Avatar::held`). Faltam a arma guardada nas costas, os itens que não são arma na mão (lanterna, garrafa) e a arma no retrato do inventário.
 - **Roupas e mochilas separadas:** cada personagem é um modelo inteiro, com uma malha e uma textura. Hoje só a cor das partes muda (`Avatar::paint`). Peças rígidas podem seguir a transformação de um osso, que `Avatar::update` calcula e ainda não guarda. Roupas precisam de outra malha com os mesmos ossos.
-- **Vários personagens na tela:** `Cast` e `Avatar` já aceitam muitos, com o corpo compartilhado, e `bench_avatar` mede 40. Mas `Room` e `Simulation` têm um `Player` só, e só os bonecos de treino e os zumbis (`Simulation::dummies`) têm colisão com o jogador (`keepApart`). Entre dois zumbis ela não existe.
+- **Vários personagens na tela:** `Cast` e `Avatar` já aceitam muitos, com o corpo compartilhado, e `bench_avatar` mede 40. Mas `Room` e `Simulation` têm um `Player` só, e só os bonecos de treino e os zumbis (`Simulation::dummies`) têm colisão com o jogador (`keepApart`). Entre dois zumbis quem cuida é `Simulation::spread`: eles se afastam e o de trás dá a volta.
 - **Agachar e visão.** A máscara de iluminação do piso ainda é 2D. Entre personagens, a linha de visão considera a altura dos olhos, dos obstáculos e das aberturas.
 
 ### Limites atuais

@@ -675,7 +675,7 @@ static void checkFalls() {
                     const Zombie::Zone zone = m.low ? Zombie::LegBlow : blow == FrontKick ? Zombie::BellyBlow : Zombie::HighBlow;
                     if (i == 200 || i == 320)
                         zombie.hit(p, cosf(.4f * turn), sinf(.4f * turn), m.force, m.push, zone, i == 320);
-                    zombie.step(p, prey, &world);
+                    zombie.step(p, {prey.x, prey.z}, &world);
                     assert((p.daze.dead >= 0) == (i >= 320) && p.x < .95f);
                     if (p.daze.dead < 0) {
                         pose(p, rig, f);

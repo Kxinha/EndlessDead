@@ -1,4 +1,5 @@
 #pragma once
+#include "clinch.h"
 #include "finish.h"
 
 // A zombie: how it walks, and what a blow does to it. It only moves its Player, the same body as everybody's. What is
@@ -21,6 +22,13 @@ struct Zombie {
         p.stats.walk = p.stats.side = pace;
         p.stats.limp = p.limp = .4f;
     }
+    // The attack: it gets ready, throws itself forward and, if it arrives, holds.
+    float ready = 0, lunging = 0, rests = 0; // Seconds: of getting ready so far, left of the jump and until the next one.
+    float aside = 0;                         // Radians off the straight way, to go around another zombie.
+    bool grabs = false, holding = false;     // Its hands have arrived, and it has the player.
+    bool feeding = false;                    // There is a dead body to eat.
+    int plate = -1;                          // Its place beside the body, or none: then it only stands near.
+    Ground place{};                          // Where that is.
     // Does it groan now? More often when it is close to someone, and when it does not know where it is.
     bool groans(float far) {
         if ((quiet -= dt) > 0)
@@ -77,7 +85,24 @@ struct Zombie {
         p.step(0, 0, g.angle + (move.behind ? 0 : pi), Walking, world);
         p.shift(goX * part, goZ * part);
     }
-    void step(Player &p, const Player &prey, const World *world) {
+    // Holding someone. To is its place beside the prey.
+    void cling(Player &p, const Player &prey, Ground to, const World *world) {
+        Player::Daze &d = p.daze;
+        for (auto spring : {&Player::Daze::back, &Player::Daze::roll, &Player::Daze::twist, &Player::Daze::neck, &Player::Daze::neckRoll,
+                            &Player::Daze::buckle})
+            (d.*spring).follow(0, 9, .5f);
+        d.reach += .05f * (1 - d.reach), d.stun -= .1f * d.stun;
+        stun = shove = 0;
+        p.clutch.over = p.scale / prey.scale - 1;
+        p.stats.walk = p.stats.side = pace;
+        p.vx = p.vz = 0;
+        p.step(0, 0, atan2f(prey.x - p.x, prey.z - p.z), Walking, world);
+        const float part = std::min(1.f, 14 * dt);
+        p.shift((to.x - p.x) * part, (to.z - p.z) * part);
+    }
+    // Hungry: it may attack now.
+    void step(Player &p, Ground prey, const World *world, bool hungry = false) {
+        grabs = false;
         if (p.grasp.by) {
             caught(p, world);
             return;
@@ -87,8 +112,12 @@ struct Zombie {
             d.dead += dt;
             return;
         }
-        d.back.follow(0, 7.5f, .42f), d.roll.follow(0, 7, .4f), d.twist.follow(0, 9, .45f);
+        // It draws back a little before the jump, and goes head first.
+        d.back.follow(lunging > 0 ? -.34f : .24f * smooth(ready / .3f), 7.5f, .42f), d.roll.follow(0, 7, .4f), d.twist.follow(0, 9, .45f);
         d.neck.follow(0, 12, .30f), d.neckRoll.follow(0, 11, .30f), d.buckle.follow(0, 5.5f, .7f);
+        const float left = hypotf(place.x - p.x, place.z - p.z);
+        const bool eats = feeding && plate >= 0 && stun == 0 && left < (d.feed > .1f ? .25f : .10f);
+        d.feed += .025f * (eats - d.feed);
         stun = std::max(0.f, stun - dt), shove = std::max(0.f, shove - dt);
         d.stun += (stun > 0 ? .10f : .022f) * ((stun > 0) - d.stun);
         const float dx = prey.x - p.x, dz = prey.z - p.z, far = std::max(hypotf(dx, dz), .001f);
@@ -100,22 +129,43 @@ struct Zombie {
         if (stumbling) {
             const float fade = .35f + .65f * std::min(1.f, shove / .25f);
             goX = shoveX * fade, goZ = shoveZ * fade;
+        } else if (lunging > 0) {
+            lunging -= dt;
+            p.stats.walk = clinch::speed, p.stats.limp = 0;
+            goX = sinf(p.angle), goZ = cosf(p.angle);
+            aim = p.angle + std::clamp(wrap(atan2f(dx, dz) - p.angle), -.02f, .02f); // It cannot turn after someone who dodges.
+            if (hungry && far < clinch::reach && fabsf(wrap(atan2f(dx, dz) - p.angle)) < .9f)
+                grabs = true, lunging = 0;
+            else if (lunging <= 0)
+                rests = clinch::missed;
         } else if (stun == 0) {
             const bool hidden = world && leave > 0 && !world->clearReach(p.x, p.z, prey.x, prey.z);
-            if (!hidden)
-                aim = p.angle + std::clamp(wrap(atan2f(dx, dz) - p.angle), -.085f, .085f);
-            if (hidden || far > near) { // In lurches, not at an even pace.
+            const bool goes = feeding && plate >= 0 && !eats;
+            if (!hidden || goes)
+                aim = p.angle + std::clamp(wrap((goes && left > .3f ? atan2f(place.x - p.x, place.z - p.z) : atan2f(dx, dz) + aside) - p.angle), -.085f, .085f);
+            if (goes)
+                goX = (place.x - p.x) / left, goZ = (place.z - p.z) / left;
+            else if (feeding ? far > 1.35f : hidden || far > near || fabsf(aside) > .3f) { // In lurches, not at an even pace.
                 const float lurch = .72f + .28f * sinf(2.6f * p.time);
                 goX = sinf(p.angle) * lurch, goZ = cosf(p.angle) * lurch;
                 leave -= hidden ? p.speed * dt : 0;
             }
         }
+        // A blow, a push or a step back spoils it.
+        rests -= dt;
+        const bool set = hungry && stun == 0 && !stumbling && lunging <= 0 && rests <= 0 && far < clinch::from &&
+                         fabsf(wrap(atan2f(dx, dz) - p.angle)) < .6f && (!world || world->clearReach(p.x, p.z, prey.x, prey.z));
+        if (stun > 0 || stumbling)
+            ready = lunging = 0;
+        ready = set ? ready + dt : std::max(0.f, ready - 2 * dt);
+        if (ready >= clinch::windup)
+            ready = 0, lunging = clinch::lunge;
         Intent intent;
         intent.reach = far;
         const float wasX = p.x, wasZ = p.z;
         p.step(goX, goZ, aim, Walking, world, intent);
         const float nx = p.x - prey.x, nz = p.z - prey.z, gap = hypotf(nx, nz);
-        if (gap < .5f && gap < hypotf(wasX - prey.x, wasZ - prey.z)) // Never into the other body.
+        if (!feeding && gap < .5f && gap < hypotf(wasX - prey.x, wasZ - prey.z)) // Never into the other body.
             p.shift(wasX - p.x, wasZ - p.z);
     }
 };

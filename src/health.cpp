@@ -50,7 +50,7 @@ static float vital(const Wound &w) {
 }
 // Provisional: there is no bleeding yet. Each wound takes a slice of the life. Zero is dead.
 void Health::recount() {
-    life = 100;
+    life = 100 - sickness;
     for (const Wound &w : wounds)
         life -= w.severity * 20 * vital(w);
     life = std::max(life, 0.f);

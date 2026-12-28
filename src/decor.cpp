@@ -22,8 +22,28 @@ static void keyHint(const Options &options, Font font, const char *key, const ch
 }
 // What the character can do right here, at the bottom of the screen.
 void Room::prompt(const Options &options, Font font) const {
-    if (victim >= 0)
+    if (victim >= 0 || dead())
         return;
+    if (held()) { // One key, again and again: how free the arms are, and how near the teeth.
+        const float s = canvasScale(options), x = GetScreenWidth() / s / 2, y = GetScreenHeight() / s - 172, w = 300;
+        const float knock = .5f + .5f * sinf(20 * player.clutch.time);
+        int *drag = nullptr;
+        Canvas c{font, {}, false, true, drag, 1, accentOf(options)};
+        BeginMode2D({{}, {}, 0, s});
+        DrawRectangleRec({x - w / 2, y, w, 72}, Fade(BLACK, .9f));
+        const float in = 2 * knock; // The key goes down.
+        DrawRectangleRec({x - w / 2 + 10 + in, y + 9 + in, 84 - 2 * in, 28 - 2 * in}, c.accent);
+        c.centered("SPACE", x - w / 2 + 52, y + 13, 19, c.onAccent());
+        c.label("Again and again!", x - w / 2 + 108, y + 13, 19, paper);
+        auto bar = [&](float top, float part, Color color) {
+            DrawRectangleRec({x - w / 2 + 10, top, w - 20, 7}, fill);
+            DrawRectangleRec({x - w / 2 + 10, top, (w - 20) * std::clamp(part, 0.f, 1.f), 7}, color);
+        };
+        bar(y + 45, freedom, c.accent);
+        bar(y + 57, teeth, {176, 24, 24, 255});
+        EndMode2D();
+        return;
+    }
     if (broken() >= 0) { // A stunned zombie that is nearly dead: the four ways to finish it.
         static constexpr const char *keys[finishCount] = {"F", "AF", "DF", "SF"};
         for (int i = 0, row = finishCount - 1; i < finishCount; i++)
@@ -85,4 +105,19 @@ void Room::prompt(const Options &options, Font font) const {
                        : inDoor(o)          ? "Step back to close"
                                             : "Close door";
     keyHint(options, font, "E", text, 0);
+}
+// Over everything, once the body lies still.
+void Room::drawDeath(const Options &options, Font font) const {
+    const float alpha = std::clamp((player.daze.dead - 1.6f) / .8f, 0.f, 1.f);
+    if (alpha <= 0)
+        return;
+    // On the two black halves that the eyelids leave (src/fever.cpp), never over the bodies.
+    const float s = canvasScale(options), x = GetScreenWidth() / s / 2, high = GetScreenHeight() / s;
+    int *drag = nullptr;
+    Canvas c{font, {}, false, true, drag, 1, accentOf(options)};
+    BeginMode2D({{}, {}, 0, s});
+    c.centered("YOU DIED", x, high * .10f - 32, 64, Fade({196, 28, 28, 255}, alpha));
+    c.centered(cause == Infected ? "The infection got to your heart." : "The dead ate you alive.", x, high * .10f + 36, 22, Fade(paper, alpha));
+    c.centered("ENTER   Try again          ESC   Menu", x, high * .90f - 11, 22, Fade(paper, alpha));
+    EndMode2D();
 }

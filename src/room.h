@@ -35,6 +35,8 @@ struct Room : Simulation {
     // The training dummies on show: one shape, and the pose of each.
     Body mannequin;
     std::vector<Avatar> figures;
+    std::vector<unsigned> looks; // Which zombie each one is dressed as.
+    void dressDead();
     void closeFigures();
     std::string who; // Name of the character.
     float cameraX = 0, cameraZ = 0, previousX = 0, previousZ = 0, zoom = 1, target = 1, acc = 0;

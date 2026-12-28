@@ -13,7 +13,8 @@ constexpr StanceInfo stanceTable[Stances] = {{"standing", 1, .25f}, {"crouch", .
 constexpr float readyPace = .80f; // Walking speed in the combat stance.
 // How fast the legs are asked to go. The speed of each pace belongs to the character: see Stats.
 enum Pace { Walking, Running, Sprinting };
-enum Action { NoAction, Waving, Swinging, Actions };
+// From Jab on, the blows without a weapon, in the order of src/bare.h.
+enum Action { NoAction, Waving, Swinging, Jab, Cross, Hook, FrontKick, LowKick, Actions };
 struct ActionInfo {
     const char *name;
     float seconds;
@@ -22,7 +23,9 @@ struct ActionInfo {
 };
 // A blow lasts a second at tempo 1 (Intent::tempo) and follows swingKeys. It only starts in the combat stance, with
 // a weapon in the hands.
-constexpr ActionInfo actionTable[Actions] = {{"", 0, false}, {"wave", 2.2f, false}, {"swing", 1, false, true}};
+constexpr ActionInfo actionTable[Actions] = {{"", 0, false}, {"wave", 2.2f, false}, {"swing", 1, false, true},
+    {"jab", .46f, false, true}, {"cross", .60f, false, true}, {"hook", .66f, false, true}, {"frontkick", .92f, true}, {"lowkick", .90f, true}};
+constexpr float punchPace = .7f; // Of the speed, while punching.
 constexpr float swingPace = .55f; // Of the speed, in the middle of a blow.
 // What the character is asked to do besides moving.
 struct Intent {

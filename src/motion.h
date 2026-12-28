@@ -29,6 +29,15 @@ struct Player : Gait {
         }
     };
     Spring tiltX, tiltZ, sink, drag;
+    // The slack body of a zombie, and what blows do to it: see src/zombie.h. Everything is zero for the living.
+    struct Daze {
+        float undead = 0, reach = 0, stun = 0; // How much of each, from 0 to 1. Reach raises the arms.
+        Spring back, roll, twist, neck, neckRoll, buckle; // Radians, positive to the back and to the left.
+        float side = 1;                                  // The knee that gives in.
+        float dead = -1;                                 // Seconds since it died.
+        float kickX = 0, kickZ = 0, kick = 0;            // The last blow: where to, and how hard.
+        int zone = 0;
+    } daze;
     float ease = 0; // Standing still for a while, from 0 to 1.
     float effort = 0, breath = 0; // Out of breath after running, from 0 to 1, and the phase of the breathing.
     float lift = 0;  // Height of the feet above the floor, in metres: stairs. Set by the simulation.
@@ -41,6 +50,8 @@ struct Player : Gait {
     int path[2] = {}; // SideBlow of each hand, with a weapon in one hand.
     int swing = 0, sameSwing = 0;    // The last blow (Swing in hold.h), and how many in a row were like it.
     unsigned swingDice = 5;
+    int punch = Hook;      // The last one: they follow each other, jab, cross and hook.
+    float punched = 9;     // Seconds since it.
 
     // Average of a number of the stance table.
     float stance(float StanceInfo::*value) const {
@@ -104,13 +115,19 @@ struct Player : Gait {
             stroke[j] = std::min(stroke[j] + dt * tempo[j], 1.f);
         if (action && (actionTime += dt * (action == Swinging ? tempo[arm] : 1)) >= actionTable[action].seconds)
             action = NoAction;
+        // Empty hands hit too. After a pause the series starts again.
+        punched = action >= Jab && action <= Hook ? 0 : punched + dt;
+        if (intent.action == Swinging && !intent.hold && !hold && grip == 0)
+            intent.action = action >= Jab && action <= Hook ? action : punched > .8f || punch == Hook ? int(Jab) : punch + 1;
         const bool same = intent.hold == hold && intent.held == held && intent.other == other;
         const bool busy = grip > 0 && (holdTable[hold].span != 0 || holdTable[hold].hands == 3); // No free hand to wave with.
         // The hands take turns, if both can hit.
         auto strikes = [&](int j) { return holdTable[hold].handle && holdTable[hold].hands >> j & 1 && intent.tempo[j] > 0; };
         const int next = strikes(1 - arm) ? 1 - arm : arm;
         const bool able = intent.action == Swinging ? ready > .6f && grip == 1 && same && strikes(next)
-                                                    : intent.action != Waving || !busy;
+                          : intent.action >= FrontKick ? posture[Standing] > .9f && speed < 2.4f
+                          : intent.action >= Jab       ? ready > .6f && grip == 0
+                                                       : intent.action != Waving || !busy;
         const bool chained = action == Swinging && intent.action == Swinging && next != arm && actionTime >= swingChain;
         if (intent.action && (!action || chained) && able && (intent.action != asked || actionTable[intent.action].repeats)) {
             action = intent.action;
@@ -139,6 +156,11 @@ struct Player : Gait {
                 action = NoAction, stroke[0] = stroke[1] = 1; // The weapon left the hands: the blow fades with the grip.
             else
                 intent.ready = true; // A blow is always finished.
+        }
+        if (action >= Jab) {
+            intent.ready = true;
+            if (action <= Hook)
+                punch = action;
         }
         asked = intent.action;
         if (actionTable[action].whole) {
@@ -248,6 +270,8 @@ struct Player : Gait {
             share *= 1 - (1 - readyPace) * ready * posture[Standing]; // Crouching is already slow.
         if (action == Swinging && !running)
             share *= 1 - (1 - swingPace) * std::max(effortOf(stroke[0]), effortOf(stroke[1]));
+        if (action >= Jab && action <= Hook)
+            share *= punchPace;
         // Sideways: a quick shuffle with a short flight phase. See README for the sources.
         float lateral = smooth((fabsf(dx * cosf(angle) - dz * sinf(angle)) - .72f) / .25f);
         top += lateral * (stats.side - top);

@@ -1,3 +1,4 @@
+#include "bare.h"
 #include "pose.h"
 #include <array>
 namespace {
@@ -228,6 +229,16 @@ void carry(const Player &p, const Rig &rig, const Frame *bones, int j, float rai
     handDir = Vector3Normalize(Vector3Lerp(handDir, hand, ease));
     lateral = Vector3Normalize(Vector3Lerp(lateral, grip, ease));
 }
+// The feet of the guard stand apart, and turn with a blow.
+void boxer(StepFoot &foot, int j, float planted, const BareKey &now) {
+    foot.heading += planted * (j ? -.12f : -.55f);
+    if (now.kick > 0 || now.hipX < -.045f)
+        foot.heading += j ? .75f * now.pivot : 0;
+    else if (!j) {
+        foot.heading += .70f * now.pivot;
+        foot.pitch += .55f * now.pivot;
+    }
+}
 } // namespace
 void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *other) {
     const HoldInfo &hold = holdTable[p.hold];
@@ -241,6 +252,10 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
             const float share = j == p.arm ? 1 : 1 - smooth(p.stroke[p.arm] / .3f);
             strike.turn += share * s.turn, strike.lean += share * s.lean;
         }
+    const bool bare = p.action >= Jab;
+    const BareMove &move = bareMoves[bare ? p.action - Jab : 0];
+    BareKey now = bareAt(move, bare ? p.actionTime / actionTable[p.action].seconds : 0);
+    strike.turn += now.turn + p.daze.twist.at, strike.lean += now.lean;
     if (hold.turn) // Side on. The combat stance alone turns to the right (below).
         strike.turn += (hold.turn + .20f * smooth(p.ready) * (1 - p.low)) * smooth(p.grip) * (1 - p.run);
     // Heights were authored for the built-in legs.
@@ -310,12 +325,19 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
     hip += side * (shuffle * .009f * sinf(t));
     // The weight goes back with the weapon and is thrown behind the blow.
     const V aim = forward(p.angle);
-    hip += aim * (.40f * strike.lean);
+    hip += aim * (.40f * strike.lean + now.hipZ) + Vector3CrossProduct(aim, up) * now.hipX;
+    const Player::Daze &daze = p.daze;
+    const float undead = daze.undead, stun = daze.stun * undead;
+    hip.y -= (.05f + .03f * stun) * undead + .20f * std::max(0.f, daze.buckle.at);
+    hip += Vector3CrossProduct(up, aim) * (.10f * daze.side * daze.buckle.at) + aim * (.16f * std::min(0.f, daze.back.at)); // Folded, the hips go back.
+    const float planted = p.hold ? 0 : ready * (1 - m) * (1 - p.daze.undead); // Feet of a boxer: the left one ahead.
     V socket = bone({}, up, {}, pelvisUp, hips).x * rig.hip.x;
     V ankles[2];
     for (int j = 0; j < 2; j++) {
-        const auto &foot = p.feet[j];
+        auto foot = p.feet[j];
+        boxer(foot, j, planted, now);
         V delta = {foot.x - p.x / p.scale, 0, foot.z - p.z / p.scale};
+        delta += aim * ((j ? .15f : -.17f) * planted) + Vector3CrossProduct(aim, up) * ((j ? -.02f : .03f) * planted);
         // Roll about the heel or the ball of the foot, which stay fixed on the ground.
         float pitch = foot.pitch, sine = sinf(pitch), drop = 1 - cosf(pitch);
         float lever = pitch > 0 ? ballZ : heelZ; // Same pivots as ankleShift.
@@ -347,6 +369,9 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
         if (distance > limit)
             ankles[j] -= offset * ((distance - limit) / distance);
     }
+    V struck = hip + (aim * now.kz + up * now.ky + Vector3CrossProduct(aim, up) * now.kx) * (rig.thigh + rig.shin);
+    if (now.kick > 0)
+        ankles[0] = Vector3Lerp(ankles[0], struck, now.kick);
     // Keep the pelvis within reach of both planted feet.
     float extension = (.852f - .002f * m) * leg;
     for (int j = 0; j < 2; j++) {
@@ -358,6 +383,8 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
         float over = hip.y - maxHeight + .0015f * m;
         float excess = .5f * (over + sqrtf(over * over + .00001f + .00002f * m));
         float recovery = r * freedom(p.feet[j]);
+        if (!j)
+            excess *= 1 - smooth(now.kick * 2);
         hip.y -= excess * (1 - recovery);
         ankles[j].y += excess * recovery;
     }
@@ -371,6 +398,11 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
     lean += f * (.055f * s);
     // The spine bends forward and back. Sideways it gives very little, and never past a natural angle.
     auto soft = [](float bend, float most) { return bend / sqrtf(1 + bend * bend / (most * most)); };
+    if (undead > 0) { // Bent ahead, it never stops swaying. Struck, the trunk goes with the blow. Dazed, it circles.
+        const V to = Vector3CrossProduct(up, aim); // Its left.
+        lean += aim * ((.13f + .03f * stun + .10f * stun * sinf(3.7f * p.time)) * undead - .85f * soft(daze.back.at, .75f)) +
+                to * ((.05f + .035f * sinf(.9f * p.time) + .13f * stun * cosf(3.7f * p.time)) * undead + .5f * soft(daze.roll.at, .6f));
+    }
     lean += f * (.5f * soft(p.tiltX.at * f.x + p.tiltZ.at * f.z, .30f)) +
             side * (.03f * soft(p.tiltX.at * side.x + p.tiltZ.at * side.z, .20f));
     lean += side * (.018f * rest);
@@ -399,12 +431,27 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
     V neck = bones[Spine].point(rig.neck);
     bones[Head] = bone(rig.neck, rig.neck + up, neck, neck + up + f * (.028f + .043f * r),
                        forward(p.angle + lead(p) + pi / 2));
+    if (undead > 0) { // The head hangs to a side, and whips with the blows.
+        const V to = Vector3CrossProduct(up, aim), trunk = Vector3Normalize(spine + f * hunch);
+        const V tilt = Vector3Lerp(up, trunk, .45f) + aim * ((.10f + .16f * stun + .24f * stun * sinf(3.7f * p.time)) * undead - 1.5f * soft(daze.neck.at, .8f)) +
+                       to * ((.26f + .06f * sinf(1.3f * p.time) + .30f * stun * cosf(3.7f * p.time)) * undead + 1.0f * soft(daze.neckRoll.at, .7f));
+        bones[Head] = bone(rig.neck, rig.neck + up, neck, neck + Vector3Normalize(tilt), forward(p.angle + lead(p) + .5f * daze.twist.at + pi / 2));
+    }
     Line lines[2]; // Of what the hands hold: the main one first, for the other one to follow.
     for (int j = 0; j < 2; j++) {
         float sign = j ? 1.f : -1.f;
         int i = 5 * j;
-        const auto &foot = p.feet[j];
+        auto foot = p.feet[j];
+        boxer(foot, j, planted, now);
         V root = hip + socket * sign, ankle = ankles[j];
+        const float away = j ? 0 : now.kick;
+        if (away > 0) {
+            const V line = ankle - root;
+            const float most = (rig.thigh + rig.shin) * .985f, size = Vector3Length(line);
+            if (size > most)
+                ankle = root + line * (most / size);
+            foot.pitch += (now.toe - foot.pitch) * away;
+        }
         V axis = Vector3Normalize(ankle - root);
         float distance = Vector3Distance(root, ankle);
         // Pelvic rotation moves the sockets, but the knees track the line of travel.
@@ -412,6 +459,8 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
         float kneeYaw = yaw + outward + wrap(foot.heading - yaw) * (.22f + .21f * shuffle);
         kneeYaw += straight * wrap(legs - sign * .012f - kneeYaw);
         V pole = forward(kneeYaw);
+        if (away > 0)
+            pole = Vector3Normalize(Vector3Lerp(pole, aim * .8f + up * .35f + Vector3CrossProduct(aim, up) * (1.3f * now.knee), away));
         V bend = Vector3Normalize(pole - axis * Vector3DotProduct(pole, axis));
         const float thigh = rig.thigh, shin = rig.shin;
         float projection = (thigh * thigh - shin * shin + distance * distance) / (2 * distance);
@@ -475,6 +524,21 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
             const float blow = inBlow(p.stroke[1 - j], .15f, .17f), crossed = p.swing == (j ? FromLeft : FromRight) ? 1.f : .75f;
             guard(p, rig, bones, j, cover, weight, shoulder, elbow, wrist, spare, 1 - smooth(raised), spare * blow * crossed);
         }
+        if (undead > 0) { // They hang, and rise towards what is near, one higher. In a blow they lag behind the trunk.
+            const V ahead = bones[Spine].z, out = right * sign;
+            const float want = daze.reach * (1 - daze.stun), sway = sinf(1.1f * p.time + 2 * j), whip = daze.back.at + .5f * daze.neck.at;
+            const float high = -.90f + want * (j ? .86f : .62f) + .05f * sway + .30f * fabsf(whip), far = .16f + want * .66f + .05f * m * stride * sign + .55f * whip;
+            const V goal = shoulder + (ahead * far + up * high + out * (.10f + .05f * daze.stun + .28f * fabsf(whip) + .20f * sign * daze.roll.at - .06f * want)) * (rig.upper + rig.fore);
+            reachFor(rig, shoulder, Vector3Lerp(wrist, goal, undead), Vector3Normalize(up * -.75f + out * .5f - ahead * .55f), elbow, wrist);
+        }
+        float rolled = 0; // The palm turns down as the arm stretches.
+        if (now.fist > 0 && j == move.hand && p.grip == 0) { // What holds a weapon keeps it.
+            const V middle = bones[Spine].point({0, rig.shoulder.y, rig.shoulder.z}), over = Vector3CrossProduct(aim, up);
+            const V goal = middle + (over * now.fx + up * now.fy + aim * now.fz) * (rig.upper + rig.fore);
+            const V pole = Vector3Normalize(Vector3Lerp(up * -.95f + over * (-sign * .30f), over * (-sign) + up * -.10f, now.open));
+            reachFor(rig, shoulder, Vector3Lerp(wrist, goal, now.fist), pole, elbow, wrist);
+            rolled = bare && p.action < FrontKick ? now.fist * smooth((Vector3Distance(shoulder, wrist) / (rig.upper + rig.fore) - .55f) / .4f) : 0;
+        }
         // Let the hand follow the forearm with a small relaxed wrist bend: the palm trails the swing.
         float trail = m * drive * (1 - .7f * r) * (1 - std::max(low, ready)) *
                       (curve(phase - .7f, {.225f, .12f, -.095f, -.365f, -.482f, -.39f, -.18f, .094f}) - walk);
@@ -482,6 +546,8 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
             return Vector3Normalize(Vector3Normalize(wrist - elbow) + plane * (.32f * trail) - right * (sign * .035f * r) - up * (.024f * r));
         };
         V handDir = relaxed(), lateral = right;
+        if (rolled > 0)
+            lateral = Vector3RotateByAxisAngle(right, Vector3Normalize(wrist - elbow), sign * 1.35f * rolled);
         if (p.grip > 0) {
             if (mine)
                 carry(p, rig, bones, j, raised, weight, shoulder, elbow, wrist, handDir, lateral, strikes[hold.span ? 0 : j],

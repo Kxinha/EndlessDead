@@ -436,6 +436,36 @@ for k, name in enumerate(names):
     g = lambda i, j: a[j % a.shape[0], i % a.shape[1], :3]
     paint[ys[m], xs[m]] = (g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy
     done[ys[m], xs[m]] = True
+if os.path.exists(OUT + NAME + '_marks.json'):  # Blood, wounds and dirt, thrown from the front or from the back.
+    import json
+    worn = np.isin(which, [names.index(q) for q in ('clothes', 'shoes', 'hat') if q in names])
+    grunge = [picture(os.environ['ZUMBI'] + f'/leak/Leaking{q}/Leaking{q}_1K-PNG_Opacity.png')[..., 0] for q in ('003', '001')]
+    def over(g, sx, sy, shift):  # Around the body, repeated in a mirror so that there is no border.
+        u = np.arctan2(point[:, 0], point[:, 2]) * .5 * sx + point[:, 0] * .8 + shift
+        v = point[:, 1] * sy + shift
+        u, v = abs((u % 2) - 1), abs((v % 2) - 1)
+        return g[(v * (g.shape[0] - 1)).astype(int), (u * (g.shape[1] - 1)).astype(int)]
+    seed = sum(map(ord, NAME)) * .37
+    dirt = .55 * over(grunge[0], .5, .75, seed) + .45 * over(grunge[1], 1.1, 1.5, seed * 1.7)
+    feet = np.clip(1 - point[:, 1] / .75, 0, 1)
+    old = paint[ys, xs]
+    grey = old.mean(1, keepdims=True)
+    cloth = (grey + (old - grey) * .58) * .74 * np.array([1, .96, .86])
+    k = np.clip(.12 + .75 * dirt + .45 * feet * (.4 + dirt), 0, .82)[:, None]
+    cloth = cloth * (1 - k) + (cloth * .45 + np.array([.10, .078, .05]) * .55) * k
+    paint[ys, xs] = np.where(worn[:, None], cloth, old)
+    if 'hair' in names:
+        h = which == names.index('hair')
+        paint[ys[h], xs[h]] *= (.55 + .4 * (1 - dirt[h]))[:, None]
+    for i, (cx, cy, w, h, to, cloth) in enumerate(json.load(open(OUT + NAME + '_marks.json'))):
+        a = picture(OUT + f'{NAME}_mark{i}.png')
+        u, v = (point[:, 0] - cx) / w + .5, (point[:, 1] - cy) / h + .5
+        m = (u > 0) & (u < .999) & (v > 0) & (v < .999) & (look[:, 2] * to > .05) & done[ys, xs]
+        if h > .45 or not cloth:
+            m &= abs(point[:, 0]) < waist + .04  # Not on the arms.
+        c = a[(v[m] * a.shape[0]).astype(int), (u[m] * a.shape[1]).astype(int)]
+        k = c[:, 3:] * np.clip(look[m, 2] * to * 2.5, 0, 1)[:, None] * (.9 if cloth else 1)
+        paint[ys[m], xs[m]] = paint[ys[m], xs[m]] * (1 - k) + c[:, :3] * k
 cell = lambda a: a.reshape(SIZE, FINE, SIZE, FINE, -1).sum((1, 3))
 n = cell(done.astype(float))
 col = cell(paint * done[..., None]) / np.maximum(n, 1)

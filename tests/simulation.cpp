@@ -697,6 +697,91 @@ static void weapons() {
         assert(p.grip == 0 && p.hold == FreeHands);
     }
 }
+// Punches and kicks, and the zombie of the menu: it comes, stops at arm's length, is stunned, dies and is followed.
+static void bareHands() {
+    Simulation game;
+    Start start;
+    assert(readScene("room -800 -800 800 800\nstart 0 0 0\ndummy 0 100 180\n", game.world, start, &game.items).empty());
+    auto fresh = [&] {
+        game.raiseDummies();
+        game.start(0, 0, 0);
+    };
+    Command c;
+    auto run = [&](int steps) {
+        for (int k = 0; k < steps; k++)
+            game.step(c);
+    };
+    for (int blow = Jab; blow <= LowKick; blow++) {
+        fresh();
+        c = {};
+        c.ready = true;
+        run(120);
+        assert(game.dummies[0].health.life == 100);
+        c.action = blow;
+        run(120);
+        assert(game.player.action != blow || blow <= Hook);
+        assert(game.dummies[0].health.life < 100 && game.health.life == 100);
+        for (const Wound &w : game.dummies[0].health.wounds)
+            assert((partOf(w.layer, w.place) >= part::Thigh || partOf(w.layer, w.place) == part::Belly) == (blow >= FrontKick) ||
+                   partOf(w.layer, w.place) == part::Chest);
+        fresh(); // Out of reach, or behind.
+        c = {};
+        c.aim = 180, c.ready = true;
+        run(160);
+        c.action = blow;
+        run(120);
+        assert(game.dummies[0].health.life == 100);
+    }
+    // The left button: jab, cross and hook in turn. Not outside the stance.
+    fresh();
+    c = {};
+    c.action = Swinging;
+    run(120);
+    assert(!game.player.action);
+    c.ready = true;
+    std::vector<int> made;
+    for (int k = 0; k < 480; k++) {
+        const int was = game.player.action;
+        const float at = game.player.actionTime;
+        game.step(c);
+        if (game.player.action && (game.player.action != was || game.player.actionTime < at))
+            made.push_back(game.player.action);
+    }
+    assert(made.size() >= 6);
+    for (size_t i = 0; i < made.size(); i++)
+        assert(made[i] == int(Jab + i % 3));
+    Simulation room;
+    assert(readScene(file("assets/zombie.txt"), room.world, start, &room.items).empty());
+    room.raiseDummies();
+    room.start(start.x, start.z, start.aim);
+    assert(room.dummies.size() == 1 && room.dummies[0].undead);
+    for (int k = 0; k < 120 * 240; k++) {
+        const Dummy *alive = nullptr;
+        for (const Dummy &d : room.dummies)
+            if (d.health.life > 0)
+                assert(!alive), alive = &d;
+        c = {};
+        if (alive) {
+            const float dx = alive->player.x - room.player.x, dz = alive->player.z - room.player.z, away = hypotf(dx, dz);
+            assert(away > .45f && room.world.fits(alive->player.x, alive->player.z, .2f, room.world.limits));
+            c.aim = atan2f(dx, dz) * 180 / pi, c.reach = away, c.ready = true;
+            // The first one is only waited for.
+            if (k == 120 * 14)
+                assert(away < 1.1f && alive->player.speed < .1f && alive->player.daze.reach > .9f);
+            if (k > 120 * 14 && away > 1 && !room.player.action) // Follows it, as a player would.
+                c.x = dx / away, c.z = dz / away;
+            if (k > 120 * 14 && away < 1.05f)
+                c.action = k % 1200 < 900 ? Swinging : k % 1200 < 1050 ? FrontKick : LowKick;
+        }
+        else // Back to the middle: nobody comes out right on top of the player.
+            c.x = room.player.x > start.x, c.x = -c.x, c.z = 0;
+        room.step(c);
+        assert(room.dummies.size() <= 5 && room.health.life == 100);
+    }
+    if (room.risen < 7)
+        fprintf(stderr, "only %u zombies in four minutes\n", room.risen);
+    assert(room.risen >= 7);
+}
 // A blow hurts what is ahead, within the reach of the weapon and with nothing in between.
 static void blows() {
     const std::string room = "room -1000 -800 1000 800\nstart 0 0 0\nwall 300 -800 300 800\n";
@@ -794,6 +879,7 @@ int main(int count, char **arguments) {
         return 0;
     showrooms();
     weapons();
+    bareHands();
     blows();
     { // Loot added later, on lines starting with a space, does not repaint the house.
         unsigned style[3];

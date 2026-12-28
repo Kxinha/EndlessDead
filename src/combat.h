@@ -1,7 +1,9 @@
 #pragma once
+#include "bare.h"
 #include "health.h"
 #include "items.h"
 #include "motion.h"
+#include "zombie.h"
 
 // What a blow does to the body it reaches. No Raylib, so a server can decide it too.
 struct Hurt {
@@ -10,7 +12,8 @@ struct Hurt {
     float force = 0; // From 0 to 1, see ItemType::force.
     int path = -1;   // SideBlow of a weapon in one hand. Minus one: the sweep of a weapon in both.
     bool fromRight = true; // Side of the attacker it comes from.
-    bool low = false;      // Given crouching: at the legs.
+    bool low = false;      // Given crouching, or a low kick: at the legs.
+    int bare = -1;         // Without a weapon: which of bareMoves.
 };
 constexpr float bodyRadius = .25f;
 // The fists end about 75 cm ahead of the body, with the trunk leaning. Of the longest weapons only a part counts, as in
@@ -21,6 +24,15 @@ inline float blowReach(const ItemType &type, float scale) {
 }
 // How far from straight ahead it still hits, in radians. A stab is narrow.
 inline float blowWidth(int path) { return path == KnifeThrust ? .38f : stabs(path) ? .5f : .85f; }
+
+// The blow of an action from Jab on.
+inline Hurt bareHurt(int action, float scale) {
+    const int i = action - Jab;
+    Hurt blow;
+    blow.reach = (action >= FrontKick ? 1.28f : action == Hook ? 1.0f : 1.12f) * scale / bodyScale;
+    blow.force = bareMoves[i].force, blow.fromRight = bareMoves[i].fromRight, blow.low = bareMoves[i].low, blow.bare = i;
+    return blow;
+}
 
 // Fixed seed: the same orders always give the same wounds.
 struct Dice {
@@ -44,8 +56,10 @@ inline int struckPart(const Hurt &blow, bool rightSide, Dice &dice) {
         {{part::Belly, 25}, {part::Thigh, 50}, {part::Shin, 25}, {}, {}},                                       // Crouched.
         {{part::Head, 15}, {part::Neck, 25}, {part::Chest, 45}, {part::UpperArm, 15}, {}},                      // Spike, from above.
         {{part::Belly, 65}, {part::Chest, 25}, {part::Forearm, 10}, {}, {}},                                    // Spike, from the hip.
+        {{part::Head, 65}, {part::Neck, 10}, {part::Chest, 25}, {}, {}},                                        // Punch.
+        {{part::Belly, 70}, {part::Chest, 30}, {}, {}, {}},                                                     // Front kick.
     };
-    const int row = blow.low ? 4 : blow.path < 0 ? 0 : blow.path == KnifeThrust ? 3 : blow.path == SpikeDown ? 5 : blow.path == SpikeUp ? 6 : blow.path >= KnifeSlash ? 2 : 1;
+    const int row = blow.low ? 4 : blow.bare == FrontKick - Jab ? 8 : blow.bare >= 0 ? 7 : blow.path < 0 ? 0 : blow.path == KnifeThrust ? 3 : blow.path == SpikeDown ? 5 : blow.path == SpikeUp ? 6 : blow.path >= KnifeSlash ? 2 : 1;
     float at = dice.roll() * 100;
     for (const Share &s : tables[row]) {
         if (at < s.share)
@@ -76,8 +90,8 @@ inline void wound(Health &health, const Hurt &blow, bool rightSide, Dice &dice) 
         health.hurt(OrganLayer, organ, deep);
 }
 
-// A training dummy: it sways with each blow, falls when its life ends and gets up whole a while later. There are no
-// zombies yet, so it is the only thing that can be hit.
+// A training dummy: it sways with each blow, falls when its life ends and gets up whole a while later. An undead one is a
+// zombie: it walks, and what it does and how it dies is in src/zombie.h.
 struct Dummy {
     static constexpr float rest = 4; // Seconds on the floor.
     Player player;
@@ -86,6 +100,10 @@ struct Dummy {
     float fallX = 0, fallZ = 1;    // Where to.
     float down = 0;                // Seconds on the floor.
     float since = 99;              // Seconds after the last blow.
+    bool undead = false;
+    Zombie zombie;
+    int post = 0;      // Where it comes from, in World::posts.
+    unsigned look = 0; // Which of the zombies on file it looks like. Another number is another body.
     bool solid() const { return fallen == 0 && health.life > 0; }
     void take(const Hurt &blow, float fromX, float fromZ, Dice &dice) {
         const float dx = player.x - fromX, dz = player.z - fromZ, far = std::max(hypotf(dx, dz), .001f);
@@ -95,10 +113,16 @@ struct Dummy {
         wound(health, blow, mine >= 0, dice);
         since = 0;
         // Pushed away and to the side the weapon was going.
-        const float push = stabs(blow.path) ? 0.f : .8f;
+        const float push = stabs(blow.path) || blow.bare == FrontKick - Jab ? 0.f : blow.bare >= 0 && blow.bare < Hook - Jab ? .25f : .8f;
         float px = dx / far - rightX * push, pz = dz / far - rightZ * push;
         const float size = hypotf(px, pz);
         px /= size, pz /= size;
+        if (undead) {
+            const bool belly = blow.bare == FrontKick - Jab || blow.path == SpikeUp;
+            zombie.hit(player, px, pz, blow.force, blow.bare >= 0 ? bareMoves[blow.bare].push : .08f + .45f * blow.force,
+                       blow.low ? Zombie::LegBlow : belly ? Zombie::BellyBlow : Zombie::HighBlow, health.life <= 0);
+            return;
+        }
         const float kick = 1.6f + 2.6f * blow.force;
         player.tiltX.rate += px * kick;
         player.tiltZ.rate += pz * kick;
@@ -106,8 +130,12 @@ struct Dummy {
         if (health.life <= 0)
             fallX = px, fallZ = pz, falling = .8f + blow.force;
     }
-    void step(const Player &near) {
+    void step(const Player &near, const World *world = nullptr) {
         since += dt;
+        if (undead) {
+            zombie.step(player, near, world);
+            return;
+        }
         player.tiltX.follow(0, 11, .22f); // On a post: it swings a few times.
         player.tiltZ.follow(0, 11, .22f);
         player.sink.follow(0, 15, .5f);

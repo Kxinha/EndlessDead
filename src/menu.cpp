@@ -123,6 +123,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             {"House", "Press E at doors. Walk onto the stairs to change floors.", "house.txt"},
             {"Random House", "A new house: one or two floors, sometimes a basement.", "random"},
             {"Buildings", "30 to 40 storeys with garages, stairs and lifts. Choose what kind.", nullptr},
+            {"Zombie", "One comes for you: punch and kick it. When it dies, another one comes.", "zombie.txt"},
             {"Showroom", "Inspect every piece of furniture, floor and wood finish.", "showroom.txt"}};
         static const Choice towers[] = {
             {"Commercial", "Offices, meeting rooms, a canteen, and a café or a bank in the lobby.", "building:commercial"},
@@ -137,7 +138,8 @@ bool Menu::draw(Screen &screen, Options &live) {
                 pages.push_back({tower ? "Resume Building" : "Resume House", nullptr, ""});
             pages.push_back({"Back", nullptr, nullptr});
         }
-        float offset = maps ? 48.f + 64 * std::max(0, int(pages.size()) - 5) : 0;
+        const int row = pages.size() > 7 ? 56 : 64; // A long list is tighter, or the title would leave the screen.
+        float offset = maps ? 48.f + 64 * std::clamp(int(pages.size()) - 5, 0, 2) : 0;
         DrawTextEx(title, "ENDLESS", {87, 205 - offset}, 112, -3, paper);
         float split = 87 + MeasureTextEx(title, "ENDLESS", 112, -3).x;
         DrawTextEx(title, "DEAD", {split, 205 - offset}, 112, -3, c.accent);
@@ -156,15 +158,15 @@ bool Menu::draw(Screen &screen, Options &live) {
                 const Choice &p = pages[i];
                 const char *about = p.map && !*p.map ? TextFormat("Go on exploring it (seed %s).", resume.substr(resume.rfind(':') + 1).c_str()) : p.about;
                 if (about)
-                    c.label(about, 440, 384 + 64 * i - offset, 20, muted);
+                    c.label(about, 440, 384 + row * i - offset, 20, muted);
             }
-            c.label(mapError.c_str(), 440, 384 + 64 * (itemCount - 1) - offset, 19, c.accent);
+            c.label(mapError.c_str(), 440, 384 + row * (itemCount - 1) - offset, 19, c.accent);
         }
         bool chosen = !asking && IsKeyPressed(KEY_ENTER);
         if (!asking)
             selected = (selected + IsKeyPressed(KEY_DOWN) - IsKeyPressed(KEY_UP) + itemCount) % itemCount;
         for (int i = 0; i < itemCount; i++) {
-            float y = 368 + 64 * i - offset;
+            float y = 368 + row * i - offset;
             bool over = c.hover(94, y, 325, 54);
             if (over && (GetMouseDelta().x || GetMouseDelta().y || c.click))
                 selected = i;
@@ -418,7 +420,8 @@ bool Menu::draw(Screen &screen, Options &live) {
                 c.label(TextFormat("%s is already in use.", keyName(taken)), a + 160, y + 434, 19, c.accent);
             const char *keys[][2] = {{"W A S D", "Walk"},     {"Shift", "Run"},    {"Left Alt", "Hold to sprint"}, {"Mouse", "Look"},
                                      {"Right mouse", "Hold for combat stance"},
-                                     {"Left mouse", "Hit, in the combat stance"},
+                                     {"Left mouse", "Hit or punch, in the combat stance"},
+                                     {"Space", "Kick. With Shift, at the legs"},
                                      {"C", "Toggle crouch"}, {"E", "Use doors, curtains and lifts"},
                                      {"F", "Turn the light of the room on or off"},
                                      {keyName(o.keyQuick), "Quick inventory panels"},
@@ -430,9 +433,9 @@ bool Menu::draw(Screen &screen, Options &live) {
                                      {"Wheel", "Zoom"}, {"Esc", "Return to menu"},
                                      {"F3", "Performance panel"}};
             c.group("Controls", right, y, col, 460);
-            for (int i = 0; i < 19; i++) {
-                c.label(keys[i][0], b, y + 12 + i * 23.4f, 19, paper);
-                c.label(keys[i][1], b + 190, y + 12 + i * 23.4f, 19, muted);
+            for (int i = 0; i < 20; i++) {
+                c.label(keys[i][0], b, y + 11 + i * 22.3f, 19, paper);
+                c.label(keys[i][1], b + 190, y + 11 + i * 22.3f, 19, muted);
             }
         } else if (tab == Audio) {
             c.group("Sound", left, y, col, 214);

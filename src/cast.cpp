@@ -31,6 +31,8 @@ std::string readCharacters(const std::string &text, std::vector<Character> &out)
             if (!(in >> group >> list.back().title) || (group != "male" && group != "female"))
                 return fail("use person male NAME or person female NAME");
             list.back().group = group == "male" ? Character::Man : Character::Woman;
+        } else if (word == "undead") {
+            list.back().group = Character::Undead;
         } else if (word == "color") {
             Tint t;
             int r, g, b;

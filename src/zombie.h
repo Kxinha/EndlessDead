@@ -1,0 +1,87 @@
+#pragma once
+#include "motion.h"
+
+// A zombie: how it walks, and what a blow does to it. It only moves its Player, the same body as everybody's. What is
+// seen comes from Player::daze, in src/pose.cpp while it stands and in src/ragdoll.cpp when it falls. No Raylib.
+struct Zombie {
+    enum Zone { HighBlow, BellyBlow, LegBlow };
+    static constexpr float rest = 5;       // Seconds on the floor before another one comes.
+    static constexpr float near = 1.0f;    // As close as it walks.
+    static constexpr float pace = .78f, stumble = 2.1f; // Metres per second: on its own, and pushed.
+    float stun = 0;                        // Seconds left without knowing where it is.
+    float shove = 0, shoveX = 0, shoveZ = 0; // Seconds stumbling, and where to.
+    float leave = 2.6f;                    // Metres it still walks straight ahead when a wall hides whom it wants.
+    bool followed = false;                 // Another one already came in its place.
+
+    void rise(Player &p) {
+        p.daze = {};
+        p.daze.undead = 1;
+        p.stats.walk = p.stats.side = pace;
+        p.stats.limp = p.limp = .4f;
+    }
+    // Along is where the blow pushes, a unit vector. Push in metres, force from 0 to 1.
+    void hit(Player &p, float alongX, float alongZ, float force, float push, Zone zone, bool dies) {
+        Player::Daze &d = p.daze;
+        const float s = std::clamp(.35f + 1.6f * force, 0.f, 1.f);
+        const float back = -(alongX * sinf(p.angle) + alongZ * cosf(p.angle)), left = alongX * cosf(p.angle) - alongZ * sinf(p.angle);
+        const float to = left < 0 ? -1.f : 1.f;
+        if (zone == HighBlow) { // The head goes first, and the trunk after it.
+            d.neck.rate += 21 * s * back;
+            d.neckRoll.rate += 17 * s * left;
+            d.back.rate += 5.5f * s * back;
+            d.twist.rate += to * (5 + 7 * fabsf(left)) * s;
+        } else if (zone == BellyBlow) { // It folds over the foot.
+            d.back.rate -= 7.5f * s * back;
+            d.neck.rate -= 10 * s * back;
+            d.neckRoll.rate += 4 * to * s;
+        } else { // The knee gives in.
+            d.buckle.rate += 4.6f * s;
+            d.side = to;
+            d.roll.rate += 3.4f * s * to;
+            d.neckRoll.rate -= 7 * s * to;
+        }
+        stun = std::max(stun, .45f + 1.15f * s);
+        shove = push > .5f ? .10f + .55f * push : .45f * push, shoveX = alongX, shoveZ = alongZ;
+        const float speed = zone == LegBlow ? .6f : .5f + 2.8f * push;
+        p.vx += alongX * speed, p.vz += alongZ * speed;
+        if (dies)
+            d.dead = 0, d.kickX = alongX, d.kickZ = alongZ, d.kick = s, d.zone = zone;
+    }
+    void step(Player &p, const Player &prey, const World *world) {
+        Player::Daze &d = p.daze;
+        if (d.dead >= 0) {
+            d.dead += dt;
+            return;
+        }
+        d.back.follow(0, 7.5f, .42f), d.roll.follow(0, 7, .4f), d.twist.follow(0, 9, .45f);
+        d.neck.follow(0, 12, .30f), d.neckRoll.follow(0, 11, .30f), d.buckle.follow(0, 5.5f, .7f);
+        stun = std::max(0.f, stun - dt), shove = std::max(0.f, shove - dt);
+        d.stun += (stun > 0 ? .10f : .022f) * ((stun > 0) - d.stun);
+        const float dx = prey.x - p.x, dz = prey.z - p.z, far = std::max(hypotf(dx, dz), .001f);
+        d.reach += .02f * ((far < 2.4f && stun == 0) - d.reach);
+        float goX = 0, goZ = 0, aim = p.angle;
+        const bool stumbling = shove > 0;
+        p.stats.walk = p.stats.side = stumbling ? stumble : pace;
+        p.stats.limp = stumbling ? 0.f : .4f;
+        if (stumbling) {
+            const float fade = .35f + .65f * std::min(1.f, shove / .25f);
+            goX = shoveX * fade, goZ = shoveZ * fade;
+        } else if (stun == 0) {
+            const bool hidden = world && leave > 0 && !world->clearReach(p.x, p.z, prey.x, prey.z);
+            if (!hidden)
+                aim = p.angle + std::clamp(wrap(atan2f(dx, dz) - p.angle), -.085f, .085f);
+            if (hidden || far > near) { // In lurches, not at an even pace.
+                const float lurch = .72f + .28f * sinf(2.6f * p.time);
+                goX = sinf(p.angle) * lurch, goZ = cosf(p.angle) * lurch;
+                leave -= hidden ? p.speed * dt : 0;
+            }
+        }
+        Intent intent;
+        intent.reach = far;
+        const float wasX = p.x, wasZ = p.z;
+        p.step(goX, goZ, aim, Walking, world, intent);
+        const float nx = p.x - prey.x, nz = p.z - prey.z, gap = hypotf(nx, nz);
+        if (gap < .5f && gap < hypotf(wasX - prey.x, wasZ - prey.z)) // Never into the other body.
+            p.shift(wasX - p.x, wasZ - p.z);
+    }
+};

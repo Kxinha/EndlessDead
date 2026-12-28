@@ -2,6 +2,7 @@
 #include "body.h"
 #include "motion.h"
 #include "pose.h"
+#include "ragdoll.h"
 // What one character on screen owns: its colours and its posed vertices. The body is shared.
 struct Avatar {
     const Body *body = nullptr;
@@ -12,7 +13,8 @@ struct Avatar {
     void wear(const Body &shape, const Body *shared = nullptr);
     bool paint(const std::string &part, Color color); // False when the body has no such part.
     // Poses the body. Returns the point between the eyes, in world metres.
-    Vector3 update(const Player &p);
+    Vector3 update(const Player &p, const World *world = nullptr); // The world stops a body that falls dead.
+    Ragdoll corpse;
     void draw(const Player &p, Matrix tumble = MatrixIdentity()) const; // Turned around the feet first: a fall.
     void drawVisible(const Player &p, Shader silhouette) const;
     void close();

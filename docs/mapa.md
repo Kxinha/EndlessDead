@@ -33,7 +33,7 @@
 | O que se ouve: ambiente de cada lugar, máquinas, respiração, barulhos distantes, música do menu | `src/listener.h`, `src/listener.cpp`, regras em `docs/sons.md` |
 | Gravações: de onde vêm e onde são cortadas | `scripts/sons.txt`, lido por `scripts/sons.py` |
 | Números da bolha e da visão | `src/look.def` |
-| Mapas, pisos, móveis e ponto inicial | `assets/debug.txt`, `assets/house.txt`, `assets/showroom.txt` e `assets/showroom_buildings.txt`, lidos por `src/scene.cpp` |
+| Mapas, pisos, móveis e ponto inicial | `assets/debug.txt`, `assets/house.txt`, `assets/zombie.txt`, `assets/showroom.txt` e `assets/showroom_buildings.txt`, lidos por `src/scene.cpp` |
 | Lista de mapas do menu e geração em segundo plano, com barra de progresso | `src/maps.h`, `src/maps.cpp`, desenho em `src/menu.cpp` |
 | Trabalho dividido entre os núcleos do processador (leia as regras no topo) | `src/jobs.h`, `src/jobs.cpp` |
 | Forma 3D de paredes, portas, janelas e escada, e quem chama as formas dos móveis | `src/props.cpp` |
@@ -106,6 +106,10 @@
 | Trechos de parede encostados em outra parede, que pegam a luz do lado para não ficarem pretos, e o rodapé de cada cômodo | `src/joints.h`, `src/joints.cpp` |
 | Trechos de parede abertos pelo recorte (em volta do personagem e do ponto olhado) e a espera para fechar | `src/wallcuts.h` |
 | Quem vê quem (olhos, cone, vidro), igual para jogador e inimigos | `src/actor_sight.h` |
+| Socos e chutes: tempos, força, empurrão e o caminho de cada mão e pé | `src/bare.h`. Quem escolhe o próximo soco: `Player::step`, em `src/motion.h`. Desenho em `src/pose.cpp` |
+| Zumbi: como anda, persegue, cambaleia e fica atordoado | `src/zombie.h`. Quem o põe no mapa e traz o próximo: `raise` e `refill` em `src/simulation.h`. Postura e balanço (`Player::Daze`): `src/pose.cpp` |
+| Queda de quem morre, com o corpo solto | `src/ragdoll.h`, `src/ragdoll.cpp` |
+| Aparência dos zumbis | tabela em `modelos/pessoas.py`, lista em `assets/characters.txt` (`undead`), escolha em `Room::dressDead` |
 | Boneco parado para testar visão e contorno (`--dummy`) | `src/dummy.h` |
 | Dano dos golpes: alcance, parte atingida, ferimentos, e os bonecos de treino | `src/combat.h`. Quem é atingido: `Simulation::land` em `src/simulation.h`. Força de cada arma: `hits` em `src/items.cpp` |
 | Planta em texto de cada andar (`--plan`) | `src/plantext.h` |

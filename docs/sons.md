@@ -36,5 +36,6 @@ A simulação não toca nada. Ela só anota em `Simulation::noises` o que fez ba
 - **Ouvir sem placa de som:** `build/check_sounds listen assets/house.txt rota.txt saida.wav` faz o trajeto e grava o que se ouviria. Aceita `building:commercial:42` no lugar da cena.
 
 ### Cuidados
+- Socos e chutes usam `SwingLight`, `SwingHeavy`, `HitBlunt` e `Fall`, que já existiam. O zumbi ainda não tem voz: falta gravação de verdade.
 - No máximo 28 arquivos `snd_`: as versões até a 0.9.3 baixam no máximo 32 arquivos por atualização. O teste confere. Por isso os efeitos ficam juntos em 8 arquivos.
 - Ao testar o jogo com janela, isole a saída de som (`PULSE_SERVER`), ou ele toca nas caixas do dono. Fotos (`--photo`) e `--headless` não abrem o áudio.

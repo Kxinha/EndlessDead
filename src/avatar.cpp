@@ -45,7 +45,7 @@ bool Avatar::paint(const std::string &part, Color color) {
         }
     return false;
 }
-Vector3 Avatar::update(const Player &p) {
+Vector3 Avatar::update(const Player &p, const World *world) {
     Frame frames[Bones];
     pose(p, body->rig, frames, &held[0], &held[1]);
     const Frame hands[2] = {frames[LeftHand], frames[RightHand]};
@@ -70,6 +70,10 @@ Vector3 Avatar::update(const Player &p) {
         play(sample(*clip, p.actionTime / actionTable[p.action].seconds), *clip, actionTable[p.action].whole,
              p.actionBlend(), p.angle, body->rig, frames);
     look(p, body->rig, frames);
+    if (p.daze.dead >= 0)
+        corpse.fall(p, body->rig, world, frames);
+    else
+        corpse.steps = -1;
     for (int j : {0, 1})
         if (p.grip > 0 && hold.hands >> j & 1) {
             Frame &w = held[j];

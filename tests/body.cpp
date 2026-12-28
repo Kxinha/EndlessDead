@@ -17,7 +17,7 @@ static float far(Vector3 a, Vector3 b) { return Vector3Distance(a, b); }
 static Vector3 left(Vector3 v, int j) { return {j ? v.x : -v.x, v.y, v.z}; }
 // Every limb stays in one piece, with its own length, and nothing goes through the floor.
 // The arms of the built-in body were always a few millimetres off their joints.
-static void checkBody(const Rig &r, const Frame *f, float slack) {
+static void checkBody(const Rig &r, const Frame *f, float slack, bool lying = false) {
     assert(far(f[Spine].point(r.neck), f[Head].point(r.neck)) < .001f);
     for (int j : {0, 1}) {
         int i = 5 * j;
@@ -28,7 +28,7 @@ static void checkBody(const Rig &r, const Frame *f, float slack) {
         assert(far(f[Spine].point(left(r.shoulder, j)), f[Arm + i].point(left(r.shoulder, j))) < .001f);
         assert(far(f[Arm + i].point(left(r.elbow, j)), f[Forearm + i].point(left(r.elbow, j))) < .008f);
         assert(far(f[Forearm + i].point(left(r.wrist, j)), f[LeftHand + j].point(left(r.wrist, j))) < .012f);
-        assert(f[Foot + i].point(left(r.ankle, j)).y > r.ankle.y - .03f);
+        assert(f[Foot + i].point(left(r.ankle, j)).y > (lying ? -.02f : r.ankle.y - .03f)); // A foot on its side is lower, and may sink for one step.
     }
     for (int i = 0; i < Bones; i++)
         for (auto v : {f[i].x, f[i].y, f[i].z})
@@ -631,11 +631,11 @@ static void checkCharacters() {
     std::vector<Character> list;
     assert(readText(asset("assets/characters.txt"), text) && readCharacters(text, list).empty());
     assert(list.size() >= 2 && list[0].file.empty() && list[1].stats.height == 1.65f);
-    int people[3] = {};
+    int people[4] = {};
     for (auto &who : list) {
         people[who.group]++;
         // Looks never change how a person plays.
-        assert(who.group == Character::Nobody || (who.stats.walk == Stats{}.walk && who.stats.run == Stats{}.run && who.stats.sprint == Stats{}.sprint));
+        assert(who.group == Character::Nobody || who.group == Character::Undead || (who.stats.walk == Stats{}.walk && who.stats.run == Stats{}.run && who.stats.sprint == Stats{}.sprint));
         if (who.group != Character::Nobody) {
             Body body;
             assert(body.load(asset("assets/" + who.file)).empty());
@@ -643,7 +643,7 @@ static void checkCharacters() {
             UnloadImage(body.image);
         }
     }
-    assert(people[Character::Man] >= 3 && people[Character::Woman] >= 3);
+    assert(people[Character::Undead] >= 1 && people[Character::Man] >= 3 && people[Character::Woman] >= 3);
     assert(readCharacters("character a b.glb\ncolor shirt 1 2 3\nheight 1.9 # note", list).empty());
     assert(list.size() == 1 && list[0].colors[0].color.b == 3 && list[0].stats.height == 1.9f);
     assert(list[0].group == Character::Nobody);
@@ -652,6 +652,65 @@ static void checkCharacters() {
                      "character a\nheight 9", "character a\nheight", "character a\nweight 3", "character a\ncolor skin 1 2",
                      "character a\ncolor skin 1 2 300", "character a\nperson", "character a\nperson robot X", "character a\nperson male", "character a b.glb c"})
         assert(!readCharacters(bad, list).empty() && list.size() == 1);
+}
+// The blows without a weapon and what they do to a zombie: limbs in one piece while it walks, is struck and stumbles, and
+// a body that falls whole, stays over the floor, does not go through a wall and comes to rest.
+static void checkFalls() {
+    Body own;
+    own.geometry();
+    const Rig rigs[] = {own.rig, stretched(own.rig, .8f, .85f), stretched(own.rig, 1.2f, 1.15f)};
+    for (const Rig &rig : rigs)
+        for (int blow = Jab; blow <= LowKick; blow++)
+            for (int turn = 0; turn < 8; turn++) {
+                World world;
+                world.limits = {-3, -3, 3, 3};
+                assert(addWall(world, Wall, 100, -300, 100, 300, 0));
+                Player prey = standing({}, -2, 0, 90), p = standing({}, .2f, 0, 270.f + 11 * turn);
+                Zombie zombie;
+                zombie.rise(p);
+                Frame f[Bones], old[Bones];
+                for (int i = 0; i < 700; i++) {
+                    const BareMove &m = bareMoves[blow - Jab];
+                    const Zombie::Zone zone = m.low ? Zombie::LegBlow : blow == FrontKick ? Zombie::BellyBlow : Zombie::HighBlow;
+                    if (i == 200 || i == 320)
+                        zombie.hit(p, cosf(.4f * turn), sinf(.4f * turn), m.force, m.push, zone, i == 320);
+                    zombie.step(p, prey, &world);
+                    assert((p.daze.dead >= 0) == (i >= 320) && p.x < .95f);
+                    if (p.daze.dead < 0) {
+                        pose(p, rig, f);
+                        checkBody(rig, f, 0);
+                    }
+                    if (i > 1 && i < 320)
+                        assert(far(f[Head].point(rig.eyes), old[Head].point(rig.eyes)) < .09f);
+                    std::copy(f, f + Bones, old);
+                }
+                Ragdoll body, slow;
+                Frame dead[Bones];
+                pose(p, rig, f);
+                p.daze.dead = 0;
+                std::copy(f, f + Bones, dead);
+                slow.fall(p, rig, &world, dead);
+                for (int i = 1; i <= 720; i++) {
+                    p.daze.dead = i * dt;
+                    std::copy(f, f + Bones, dead);
+                    slow.fall(p, rig, &world, dead);
+                    checkBody(rig, dead, .01f, true);
+                    for (const Vector3 &at : slow.at)
+                        assert(std::isfinite(at.x + at.y + at.z) && at.y > .02f && p.x + at.x * p.scale < .953f);
+                }
+                float wall = 0; // Only a wall keeps a dead trunk up.
+                for (int i : {int(Ragdoll::Top), int(Ragdoll::Shoulder), Ragdoll::Shoulder + 1})
+                    wall = std::max(wall, p.x + slow.at[i].x * p.scale);
+                assert(slow.asleep && slow.at[Ragdoll::Hip].y < .3f && slow.at[Ragdoll::Top].y < (wall > .80f ? .75f : .45f));
+                for (int j : {0, 1}) { // Nor folded in two.
+                    const float leg = far(slow.at[Ragdoll::Hip + j], slow.at[Ragdoll::Knee + j]) + far(slow.at[Ragdoll::Knee + j], slow.at[Ragdoll::Ankle + j]);
+                    const float all = leg + far(slow.at[Ragdoll::Shoulder + j], slow.at[Ragdoll::Hip + j]);
+                    assert(far(slow.at[Ragdoll::Shoulder + j], slow.at[Ragdoll::Ankle + j]) > .46f * all);
+                }
+                body.fall(p, rig, &world, f); // The same at any frame rate.
+                for (int i = 0; i < Ragdoll::Joints; i++)
+                    assert(far(body.at[i], slow.at[i]) < .0001f);
+            }
 }
 int main() {
     checkModels();
@@ -664,6 +723,7 @@ int main() {
     checkGoods();
     checkWeapons();
     checkCharacters();
+    checkFalls();
     Body body;
     auto faces = body.geometry();
     assert(faces.size() <= 4500 && !faces.empty());

@@ -89,10 +89,13 @@ std::string Room::open(const std::string &scene) {
         mannequin.init();
     for (size_t i = 0; i < dummies.size(); i++) {
         figures.emplace_back();
+        if (dummies[i].undead)
+            continue; // Dressed when it is seen, see dressDead.
         figures.back().wear(mannequin);
         for (Color &c : figures.back().palette) // Sackcloth, a little darker where the clothes would be.
             c = ColorLerp(Color{176, 146, 98, 255}, c, .18f);
     }
+    looks.assign(figures.size(), 0);
     switching = lightPressed = pressing = usePressed = false;
     loadDecor();
     marked = 0;
@@ -103,6 +106,28 @@ std::string Room::open(const std::string &scene) {
     start(entry.x, entry.z, entry.aim);
     return {};
 }
+// Each zombie that comes has the next look of the ones on file, one after the other.
+void Room::dressDead() {
+    figures.resize(dummies.size());
+    looks.resize(dummies.size());
+    for (size_t i = 0; i < dummies.size(); i++) {
+        if (!dummies[i].undead || looks[i] == dummies[i].look)
+            continue;
+        looks[i] = dummies[i].look;
+        std::vector<const Character *> dead;
+        for (const Character &c : cast.characters)
+            if (c.group == Character::Undead)
+                dead.push_back(&c);
+        const std::string error = dead.empty() ? "no zombies in characters.txt" : cast.dress(figures[i], *dead[(looks[i] - 1) % dead.size()]);
+        if (!error.empty()) {
+            TraceLog(LOG_WARNING, "%s", error.c_str());
+            if (!mannequin.material.maps)
+                mannequin.init();
+            figures[i].wear(mannequin);
+        }
+        figures[i].corpse = {};
+    }
+}
 void Room::closeFigures() {
     for (Avatar &a : figures)
         a.close();
@@ -112,7 +137,7 @@ void Room::drawLives(const Options &options) const {
     const float s = canvasScale(options);
     for (const Dummy &d : dummies) {
         const float alpha = std::clamp((3 - d.since) / .5f, 0.f, 1.f);
-        if (alpha <= 0)
+        if (alpha <= 0 || d.player.daze.dead > .25f)
             continue;
         const Vector2 at = GetWorldToScreen({d.player.x, 1.95f * (1 - .8f * d.fallen), d.player.z}, view);
         lifeBar({at.x - 50 * s, at.y - 6 * s, 100 * s, 12 * s}, d.health.life, s, alpha);
@@ -342,6 +367,8 @@ void Room::frame(float elapsed, const Options &options) {
     if (hit(KEY_E))
         usePressed = true;
     int action = ready && IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? Swinging : held(KEY_G) ? Waving : NoAction;
+    if (!covered && held(KEY_SPACE)) // In any stance, also with a weapon in the hands.
+        action = run ? LowKick : FrontKick;
     // Test key: the next character of the list.
     if (hit(KEY_P))
         for (size_t i = 0; i < cast.characters.size(); i++)
@@ -485,7 +512,7 @@ void Room::frame(float elapsed, const Options &options) {
         for (int i = 0; i < 4; ++i)
             DrawCircleV({p.x + .03f, p.z + .03f}, (.36f - .05f * i) * p.scale / bodyScale, {10, 8, 8, 26});
     for (const Dummy &d : dummies)
-        if (d.fallen < .5f && shown.overlaps({d.player.x, d.player.z, d.player.x, d.player.z}))
+        if (d.fallen < .5f && d.player.daze.dead < .3f && shown.overlaps({d.player.x, d.player.z, d.player.x, d.player.z}))
             for (int i = 0; i < 4; ++i)
                 DrawCircleV({d.player.x + .03f, d.player.z + .03f}, .36f - .05f * i, {10, 8, 8, 26});
     drawItems(shown, accentOf(options)); // Under the darkness, like the floor.
@@ -787,6 +814,7 @@ void Room::frame(float elapsed, const Options &options) {
     for (int j : {0, 1}) // In real size: a short character holds the same bat.
         if (const int type = j ? p.other : p.held; type && p.grip > .1f)
             weapons.drawHeld(type - 1, avatar.held[j].offset * p.scale + Vector3{p.x, p.lift, p.z}, avatar.held[j].y, avatar.held[j].z);
+    dressDead();
     for (size_t i = 0; i < figures.size(); i++) {
         const Dummy &d = dummies[i];
         const Player &q = d.player;
@@ -794,7 +822,7 @@ void Room::frame(float elapsed, const Options &options) {
             continue;
         if (!world.showroom && !seesActor(world, {eyes.x, head.y, eyes.z, gaze}, {q.x, 1.6f, q.z, q.angle}, vision.look.sight))
             continue;
-        figures[i].update(q);
+        figures[i].update(q, &world);
         // Around the feet, towards where it falls, and up by half the thickness of the body.
         figures[i].draw(q, MatrixMultiply(MatrixRotate({d.fallZ, 0, -d.fallX}, d.fallen * pi / 2), MatrixTranslate(0, .13f * d.fallen, 0)));
     }

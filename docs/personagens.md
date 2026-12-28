@@ -57,15 +57,22 @@ Uso de duas armas não tem referência nele. Nos nossos a lâmina passa mais lon
 
 A mão livre faz a guarda (`guard`, com `spare`, `lowered` e `tucked`) e desce para as costelas enquanto a lâmina passa. Com duas armas, cada mão tem o seu relógio (`Player::stroke`): o tronco segue o golpe mais novo e larga o anterior aos poucos. `checkWeapons` mede também a distância da lâmina ao outro braço e entre as duas armas, e quanto o cotovelo anda e cada osso do braço gira por passo. Um cotovelo salta de lado quando a mão passa rente ao ombro ou quando a linha do ombro à mão coincide com a direção para onde ele aponta (`open`): ao criar um golpe, recolha a mão junto às costelas ou à frente do ombro, e só abra o cotovelo depois. O punho segue o lado do fio da arma (`carry`), porque com a arma em linha com o antebraço não há outra referência.
 
+### Socos, chutes e quedas
+Os cinco golpes de mãos vazias estão em `src/bare.h`, como momentos (`BareKey`) com o lugar do punho em comprimentos de braço e o do pé em comprimentos de perna: valem para qualquer altura. As pernas continuam apoiadas no chão pelo mesmo cálculo de sempre, e só o pé que chuta sai dele.
+
+Quem apanha tem seis molas em `Player::Daze` (tronco para trás e para o lado, giro, pescoço nos dois eixos e joelho). O golpe só dá um impulso (`Zombie::hit`) e a mola faz o resto, então dois golpes seguidos se somam sozinhos.
+
+A queda (`Ragdoll`) troca o corpo por 16 pontos presos por hastes, que caem, batem no piso e nas paredes e se puxam. Joelho e cotovelo só dobram para um lado, as pernas perdem a força aos poucos, uma antes da outra, o quadril só dobra até certo ponto e o tronco nunca para sentado, a não ser encostado numa parede. Sai da última pose e do último golpe, anda em passos fixos de 1/120 s (igual em qualquer taxa de quadros) e para de custar quando o corpo descansa. `checkFalls` (`tests/body.cpp`) testa 120 quedas em três corpos, ao lado de uma parede.
+
 ### Modificações que ainda serão necessárias
 Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.
 
-- **Regras:** a vida e os ferimentos existem (`Health`), mas só os bonecos de treino se ferem e isso não muda o personagem. Não há lista de traits na criação do personagem: só aparência e nome. O personagem sabe mancar, mas nada o faz mancar. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
-- **Outro jeito de andar em pé (zumbi):** andar e correr são calculados em `gait.h` e `pose.cpp`, iguais para todos. `Avatar::update` só procura clipes a partir de `Crouching`. A extensão é permitir clipes de andar em pé por personagem, presos a `phase`, como já ocorre no agachar.
+- **Regras:** a vida e os ferimentos existem (`Health`), mas só os bonecos de treino e os zumbis se ferem, e isso não muda o personagem. Não há lista de traits na criação do personagem: só aparência e nome. O personagem sabe mancar, mas nada o faz mancar. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
+- **Outro jeito de andar em pé:** andar e correr são calculados em `gait.h` e `pose.cpp`, iguais para todos. O zumbi usa o mesmo andar, lento e mancando, e só a postura muda (`Player::Daze`, em `src/pose.cpp`). `Avatar::update` só procura clipes a partir de `Crouching`. A extensão é permitir clipes de andar em pé por personagem, presos a `phase`, como já ocorre no agachar.
 - **Ações simultâneas:** cada personagem toca uma por vez (`Player::action`), e ela não pode ser interrompida. Um golpe recebido durante outra ação vai precisar de prioridade.
 - **Armas:** as das duas mãos aparecem e seguem cada mão (`Avatar::held`). Faltam a arma guardada nas costas, os itens que não são arma na mão (lanterna, garrafa) e a arma no retrato do inventário.
 - **Roupas e mochilas separadas:** cada personagem é um modelo inteiro, com uma malha e uma textura. Hoje só a cor das partes muda (`Avatar::paint`). Peças rígidas podem seguir a transformação de um osso, que `Avatar::update` calcula e ainda não guarda. Roupas precisam de outra malha com os mesmos ossos.
-- **Vários personagens na tela:** `Cast` e `Avatar` já aceitam muitos, com o corpo compartilhado, e `bench_avatar` mede 40. Mas `Room` e `Simulation` têm um `Player` só, e só os bonecos de treino (`Simulation::dummies`) têm colisão com o jogador (`keepApart`). Entre dois personagens que andam ela não existe.
+- **Vários personagens na tela:** `Cast` e `Avatar` já aceitam muitos, com o corpo compartilhado, e `bench_avatar` mede 40. Mas `Room` e `Simulation` têm um `Player` só, e só os bonecos de treino e os zumbis (`Simulation::dummies`) têm colisão com o jogador (`keepApart`). Entre dois zumbis ela não existe.
 - **Agachar e visão.** A máscara de iluminação do piso ainda é 2D. Entre personagens, a linha de visão considera a altura dos olhos, dos obstáculos e das aberturas.
 
 ### Limites atuais

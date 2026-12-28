@@ -234,6 +234,7 @@ template <int Tiles = grid::chunkTiles> class Grid {
     };
     struct Post { // Of a training dummy: metres and degrees.
         float x, z, aim;
+        bool undead = false; // A zombie, which walks away from it.
     };
     std::vector<Post> posts;
     std::vector<PaintArea> paintAreas;

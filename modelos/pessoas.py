@@ -10,6 +10,7 @@ modelos/reduzir.py, which lowers the detail, and ends in assets/NAME.glb. The ga
 import glob,io,json,os,re,struct,subprocess,sys
 import numpy as np
 from PIL import Image
+CLOSED=1
 BONES=["pelvis","spine","head","thigh.R","shin.R","foot.R","arm.R","forearm.R","thigh.L","shin.L","foot.L","arm.L","forearm.L","hand.R","hand.L","toe.R","toe.L"]
 HERE=os.path.dirname(os.path.abspath(__file__)); MH=(sys.argv[1] if len(sys.argv)>1 else '.')+'/'; D=MH+'src/makehuman/data/'; T=D+'targets/'; A=MH+'a/'; OUT=HERE+'/../build/pessoas/'
 def obj(path):
@@ -71,6 +72,8 @@ def cloth(name,look):
         for b in((215,55,312,105),(98,55,148,85),(365,75,378,90)): x0,y0,x1,y1=r(*b); q=k[y0:y1,x0:x1]; g=q.min(-1); m=(q.max(-1)-g>.03)|(g<.80); q[m]=np.array([.845,.845,.84])
         if c: a[...,:3]=k; k=recolor(a,yy<215,c,.845)
     if name=='male_casualsuit03' and c: k=recolor(a,(k[...,0]>k[...,2]*1.05)|(k.max(-1)<.25),c,.30)
+    if name in('male_casualsuit04','female_sportsuit01'): # No logo and no team colours.
+        m=(yy<212)|((xx>345)&(yy>270)&(name[0]=='f')); blue=(k[...,2]>k[...,0]*1.9)&(k[...,2]<.72)&(k[...,2]>.45); base=np.median(k[m&blue],0); k[m&~blue]=base*(1+.10*(np.random.default_rng(3).random((n,n))[m&~blue][:,None]-.5)); k=recolor(k,m,c,base.mean())
     if name=='male_elegantsuit01': k=spread(k,a[...,3])
     if name=='male_worksuit01': k=np.where((k[...,2]>k[...,0]*1.15)[...,None],k*np.array([.62,.72,.70]),k*.93)
     ao=A+f'clothes/{name}/{name}_ao.png'
@@ -84,6 +87,29 @@ def hair(name,c,ref=.28):
 W0=json.load(open(D+'rigs/default_weights.mhw'))['weights']; J0=json.load(open(D+'rigs/default.mhskel'))['joints']
 def about(axis,deg):
     a=np.radians(deg); x,y,z=axis/(np.linalg.norm(axis)+1e-12); K=np.array([[0,-z,y],[z,0,-x],[-y,x,0]]); return np.eye(3)+np.sin(a)*K+(1-np.cos(a))*K@K
+# ---- zombies. The wounds are the art of "sohh" and "naim_abbassi" (CC0), the runs are ambientCG photos (CC0).
+Z=os.environ.get('ZUMBI','')+'/'
+def crop(im,x0,y0,x1,y1): h,w=im.shape[:2]; return im[int(y0*h):int(y1*h),int(x0*w):int(x1*w)]
+def feather(h,w,p=2.4): y,x=np.mgrid[-1:1:h*1j,-1:1:w*1j]; return np.clip(2.2*(1-(abs(x)**p+abs(y)**p)),0,1)
+def decals():
+    s=np.asarray(Image.open(Z+'mhz/s3/skins/sohh_female_zombie_skin/sohh_Zombie_Female_diffuse.png').convert('RGB'))/255.; n=np.asarray(Image.open(Z+'mhz/s3/skins/naim_abbassi_zombie_skin/Zombie.png').convert('RGB'))/255.; out={}
+    def wound(k,im,low,high):
+        far=np.sqrt(((im-np.median(im,(0,1)))**2).sum(-1)); red=im[...,0]-im[...,1:].mean(-1); a=np.clip((np.maximum(far,red)-low)/(high-low),0,1)*feather(*far.shape); a=a*np.clip((.52-im[...,1])/.16,0,1) if k=='claw' else a; out[k]=np.dstack([im*np.array([.62,.45,.45]),a])
+    wound('hole',crop(s,.365,.27,.505,.53),.20,.40); wound('slash',crop(s,.205,.555,.335,.70),.18,.38); wound('gut',crop(n,.245,.365,.505,.535),.10,.25); wound('claw',crop(n,.325,.08,.51,.28),.42,.66)
+    for k,f in(('run','001'),('grime','003')):
+        a=np.asarray(Image.open(Z+f'leak/Leaking{f}/Leaking{f}_1K-PNG_Opacity.png').convert('L'))/255.; out[k]=a
+    return out
+def stain(a,c,part,power=.8):
+    b=a[:,int(part*a.shape[1]):int((part+.4)*a.shape[1])]; h,w=b.shape; y,x=np.mgrid[0:1:h*1j,-1:1:w*1j]; low=np.asarray(Image.fromarray((b*255).astype(np.uint8)).resize((12,9),Image.BOX).resize((w,h),Image.BICUBIC))/255.
+    edge=1-(abs(x)/(.92-.45*np.clip(y-.25,0,1)))**2.2-np.where(y<.28,((.28-y)/.26)**2,((y-.28)/.72)**2)  # A drop: round above, long below.
+    k=np.clip(1.5*edge+1.1*(b-.55)+.7*(low-.4),0,1)*np.clip(edge*4+.6,0,1); wet=np.clip(1.4*edge*b,0,1)[...,None]
+    return np.dstack([np.array(c)*(.62+.55*wet),np.clip(k,0,1)*.93])
+def rot(sk,L):
+    q=L['zombie']; r=lambda p:np.asarray(Image.open(p).convert('RGB').resize((2048,2048),Image.LANCZOS))/255.
+    base=r(glob.glob(A+'skins/young_caucasian_female/*diffuse*.png')[0]); dead=r(Z+'mhz/s3/skins/sohh_female_zombie_skin/sohh_Zombie_Female_diffuse.png'); ratio=np.clip((dead+.03)/(base+.03),.05,1.5)
+    if q.get('flip'): # The sheet mirrors the face top to bottom and the trunk left to right.
+        m=ratio.copy(); y0,y1=int(.18*2048),int(.855*2048); m[y0:y1,1310:]=ratio[y0:y1,1310:][::-1]; ratio=m
+    k=sk*ratio**q['rot']; g=k.mean(-1,keepdims=True); k=g+(k-g)*q.get('sat',.75); k=k*(1-q.get('pale',0))+q.get('pale',0)*np.array([.50,.51,.46])*(.55+1.1*g); k=np.clip(k*np.array(q['tint']),0,1); k[1751:,1536:1915]=k[1751:,1536:1915]*.12+np.array([.075,.018,.018]); k[738:942,:328]=np.array([.13,.035,.035]); return k  # Dark inside of the mouth.
 def close_hands(V):
     """Hands closed in a loose fist: they hold a handle, and look at rest without one."""
     for sd in'LR':
@@ -96,10 +122,12 @@ def close_hands(V):
                 d=(heads[1]-heads[0])/np.linalg.norm(heads[1]-heads[0]); axis=across; s=min((1,-1),key=lambda q:np.linalg.norm(about(across,40*q)@(tip-heads[0])+heads[0]-thumb)); side=about(np.cross(d,ahead),.8*np.degrees(np.arccos(np.clip(d@ahead,-1,1))))
             M=np.eye(4)
             for k in range(3):
-                R=np.eye(4); R[:3,:3]=about(axis,s*turns[k])@(side if k==0 else np.eye(3)); R[:3,3]=heads[k]-R[:3,:3]@heads[k]; M=M@R
+                R=np.eye(4); R[:3,:3]=about(axis,s*turns[k]*CLOSED)@(side if k==0 else np.eye(3)); R[:3,3]=heads[k]-R[:3,:3]@heads[k]; M=M@R
                 rows=np.array(W0[f'finger{f}-{k+1}.{sd}']); n=rows[:,0].astype(int); w=rows[:,1]; moved[n]+=w[:,None]*(V[n]@M[:3,:3].T+M[:3,3]-V[n])
         V[:]=moved
 def person(name,L):
+    global CLOSED
+    CLOSED=.42 if 'zombie' in L else 1
     os.makedirs(OUT,exist_ok=True); V,VT,F,G=obj(D+'3dobjs/base.obj'); V=V.copy(); g=L['sex']; old=L.get('old',0)
     for eth,e in L['race'].items():
         for age,w in(('young',1-old),('old',old)):
@@ -138,13 +166,30 @@ def person(name,L):
     if L.get('hair'): wear('hair','hair/'+L['hair'],hair(L['hair'],L['haircolor']))
     if L.get('hat'): wear('hat','clothes/fedora01',load(A+'clothes/fedora01/fedora_diffuse.png')[...,:3]*hx(L['hat'])*1.6)
     q=glob.glob(A+f"eyebrows/{L['brow']}/*.png")[0]; e=load(q,512); wear('brow','eyebrows/'+L['brow'],np.broadcast_to(hx(L.get('browcolor',L['haircolor']))*.8,(512,512,3))); e=e.copy(); e[...,3]*=L.get('browsoft',1); Image.fromarray((e[...,3]*255).astype(np.uint8)).save(OUT+f'{name}_browalpha.png')
-    v,I,w,_=fit(D+'eyes/low-poly/low-poly.mhclo',V); _,vt,f,_=obj(D+'eyes/low-poly/low-poly.obj'); part('eyes',v,vt,tris(f),np.eye(17)[np.full(len(v),2)],load(D+'eyes/materials/brown_eye.png',512)[...,:3])
+    v,I,w,_=fit(D+'eyes/low-poly/low-poly.mhclo',V); _,vt,f,_=obj(D+'eyes/low-poly/low-poly.obj'); part('eyes',v,vt,tris(f),np.eye(17)[np.full(len(v),2)],load(D+'eyes/materials/brown_eye.png',512)[...,:3]*(.35 if 'zombie' in L else 1)+(np.array([.50,.49,.42]) if 'zombie' in L else 0))
     bf=tris([c for c,k in zip(F,G) if k=='body']); sk=load(glob.glob(A+f"skins/{L['skin']}/*diffuse*.png")[0],2048)[...,:3]*np.array(L.get('skintint',(1,1,1)))
+    if 'zombie' in L:
+        sk=rot(sk,L); D0=decals(); y={k:J[k][1]*.1 for k in J}; todo=[]
+        for i,(kind,x,yy,w,h,side,*c) in enumerate(L['zombie']['marks']):
+            im=stain(D0[kind],c[0],c[1]) if kind in('run','grime') else D0[kind]; Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8),'RGBA').save(OUT+f'{name}_mark{i}.png'); todo.append([x,yy*V[:13380,1].max()*.1+(1-yy)*V[:13380,1].min()*.1,w,h,side,int(kind in('run','grime'))])
+        json.dump(todo,open(OUT+name+'_marks.json','w'))
     part('body',V,VT,bf,B,sk); out['covered']=np.isin(np.arange(len(V)),list(gone))
     out['parts']=np.array(parts); out['jn']=np.array(list(J)); out['jv']=np.array([J[k] for k in J]); np.savez(OUT+name+'.npz',**out); print(name,'ok',flush=True)
 av='average'
 soft={'chin/chin-width-decr':.5,'nose/nose-scale-horiz-decr':.4,'nose/nose-scale-vert-decr':.3,'mouth/mouth-upperlip-volume-incr':.5,'mouth/mouth-lowerlip-volume-incr':.5}
+DRY,WET,MUD=(.17,.035,.028),(.27,.028,.022),(.13,.10,.065)
+slack={'expression/units/caucasian/mouth-open':.55,'cheek/*-cheek-volume-decr':.7,'eyes/*-eye-push1-in':.5}
+gaunt={**slack,'expression/units/caucasian/mouth-open':.8,'cheek/*-cheek-volume-decr':1,'cheek/*-cheek-inner-decr':.6,'head/head-fat-decr':.8}
+def Zb(rot,tint,*marks,**k): return dict(rot=rot,tint=tint,marks=list(marks),**k)
 G={
+'zombie1':dict(sex='male',race={'caucasian':1},old=.1,build={(av,av):.8,(av,'max'):.2},face={**slack,'head/head-oval':.5},clothes='male_casualsuit04',shirt='9a968a',shoes='shoes01',hair='short04',haircolor='3b2a1d',brow='eyebrow001',skin='young_caucasian_male',zombie=Zb(.85,(.90,.97,.88),('run',-.10,.74,.20,.42,1,WET,.05),('run',-.10,.74,.18,.30,-1,WET,.4),('hole',-.11,.80,.13,.17,1),sat=.55)),
+'zombie2':dict(sex='male',race={'caucasian':.6,'asian':.4},old=.4,build={('min',av):.6,(av,av):.4},face={**gaunt},clothes='male_elegantsuit01',shoes='shoes04',hair='short01',haircolor='2a2522',brow='eyebrow004',skin='middleage_caucasian_male',zombie=Zb(1,(.90,.95,.86),('run',0,.70,.26,.46,1,DRY,.02),('slash',.10,.62,.20,.22,1),sat=.6)),
+'zombie3':dict(sex='male',race={'caucasian':.9,'african':.1},old=.4,build={('min','max'):.8,(av,'max'):.2},face={**slack,'head/head-round':.6,'head/head-fat-incr':.7},clothes='male_worksuit01',shoes='shoes04',haircolor='2b211b',brow='eyebrow002',skin='middleage_caucasian_male',zombie=Zb(1,(.90,.96,.82),('run',0,.55,.42,.52,1,WET,.1),('hole',.02,.60,.22,.34,1),('run',0,.76,.22,.26,1,DRY,.3))),
+'zombie4':dict(sex='male',race={'caucasian':1},old=.9,build={('min','min'):.7,('min',av):.3},face={**gaunt,'nose/nose-scale-vert-decr':.4},clothes='male_casualsuit01',shoes='shoes06',haircolor='6b675f',brow='eyebrow004',browsoft=.4,skin='old_caucasian_male',zombie=Zb(1.5,(.74,.80,.62),('run',0,.70,.30,.40,1,DRY,.3),('claw',.03,.68,.26,.28,1),sat=.5)),
+'zombie5':dict(sex='female',race={'caucasian':1},old=.05,browsoft=.5,build={('min',av):.8,(av,av):.2},face={**slack,'head/head-oval':.5},clothes='female_sportsuit01',shirt='7d8a92',shoes='shoes05',hair='long01',hairlength=.6,haircolor='3a2c20',brow='eyebrow009',skin='young_caucasian_female',zombie=Zb(1,(.95,.97,.92),('run',.02,.72,.20,.36,1,WET,.3),('hole',.05,.60,.13,.20,1))),
+'zombie6':dict(sex='female',race={'caucasian':1},old=.85,browsoft=.4,build={('min',av):.6,('min','max'):.4},face={**gaunt},clothes='female_elegantsuit01',shoes='shoes04',hair='ponytail01',haircolor='5f5b53',brow='eyebrow009',skin='old_caucasian_female',zombie=Zb(1.2,(.84,.90,.76),('run',0,.70,.24,.40,1,DRY,.5),('slash',-.08,.60,.18,.2,1),sat=.55)),
+'zombie7':dict(sex='male',race={'african':1},old=.1,build={(av,av):.6,('max',av):.4},face={**slack,'head/head-oval':.4},clothes='male_casualsuit06',shirt='8d8a80',shoes='shoes05',hair='afro01',haircolor='1b1613',brow='eyebrow003',skin='young_african_male',zombie=Zb(.9,(.92,.96,.92),('run',.06,.68,.26,.40,1,WET,.15),('claw',.05,.71,.22,.24,1),('run',0,.64,.36,.42,-1,WET,.3),('claw',0,.70,.26,.28,-1),sat=.45,pale=.34)),
+'zombie8':dict(sex='female',race={'african':.4,'caucasian':.6},old=.3,browsoft=.5,build={(av,'max'):.6,(av,av):.4},face={**slack,'head/head-round':.4},clothes='female_casualsuit02',shirt='7a6f5c',shoes='shoes06',hair='ponytail01',haircolor='2a1d16',brow='eyebrow009',skin='middleage_african_female',zombie=Zb(1,(1.02,1.05,.95),('run',0,.56,.28,.36,1,WET,.45),('gut',.01,.64,.24,.18,1),('run',0,.73,.14,.18,1,WET,.0),sat=.5,pale=.34)),
 'beto':dict(sex='male',race={'caucasian':1},old=.18,build={(av,av):.8,(av,'max'):.2},face={'head/head-oval':.5,'nose/nose-scale-horiz-incr':.3},clothes='male_casualsuit03',shirt='8a5a4a',shoes='shoes01',hair='short02',haircolor='4a3220',brow='eyebrow001',skin='young_caucasian_male2'),
 'carlos':dict(sex='male',race={'caucasian':.8,'african':.2},old=.35,build={('min','max'):.75,(av,'max'):.25},face={'head/head-round':.7,'head/head-fat-incr':.6,'nose/nose-volume-incr':.5},clothes='male_worksuit01',shoes='shoes04',hair='short01',haircolor='2b211b',brow='eyebrow002',skin='middleage_caucasian_male',skintint=(.93,.88,.84)),
 'davi':dict(sex='male',race={'african':1},old=0,build={('min','min'):.55,(av,av):.45},face={'head/head-oval':.4},clothes='male_casualsuit06',shirt='c9b26a',shoes='shoes05',hair='afro01',haircolor='1d1714',brow='eyebrow003',skin='young_african_male'),

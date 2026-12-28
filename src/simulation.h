@@ -79,6 +79,9 @@ struct Simulation {
             blow.path = player.path[hand];
             blow.fromRight = (blow.path == ClubBack || blow.path == KnifeBack) == bool(hand);
         }
+        deliver(blow);
+    }
+    void deliver(const Hurt &blow) {
         Dummy *struck = nullptr;
         float nearest = blow.reach;
         for (Dummy &d : dummies) {
@@ -188,6 +191,36 @@ struct Simulation {
         for (const World::Post &p : world.posts) {
             dummies.emplace_back();
             dummies.back().player = standing({}, p.x, p.z, p.aim);
+            if (p.undead)
+                raise(dummies.back(), int(&p - world.posts.data()));
+        }
+    }
+    unsigned risen = 0; // Zombies so far.
+    void raise(Dummy &d, int post) {
+        const World::Post &p = world.posts[post];
+        d = {};
+        d.player = standing({}, p.x, p.z, p.aim);
+        d.undead = true, d.post = post, d.look = ++risen;
+        d.zombie.rise(d.player);
+    }
+    // Another zombie comes some seconds after one dies. The bodies stay, up to a few of each post: then the oldest goes.
+    void refill() {
+        constexpr int bodies = 5;
+        for (size_t i = 0; i < dummies.size(); i++) {
+            const Dummy &d = dummies[i];
+            const int post = d.post;
+            if (!d.undead || d.zombie.followed || d.player.daze.dead < Zombie::rest ||
+                hypotf(player.x - world.posts[post].x, player.z - world.posts[post].z) < 1.5f)
+                continue;
+            dummies[i].zombie.followed = true;
+            int count = 0;
+            Dummy *oldest = nullptr;
+            for (Dummy &o : dummies)
+                if (o.undead && o.post == post && ++count && (!oldest || o.look < oldest->look))
+                    oldest = &o;
+            if (count < bodies)
+                oldest = &dummies.emplace_back();
+            raise(*oldest, post);
         }
     }
     void takeHold() {
@@ -372,12 +405,23 @@ struct Simulation {
                 if (stroke[j] < swingHit && player.stroke[j] >= swingHit && player.stroke[j] < 1)
                     land(j);
             }
+        if (player.action >= Jab) {
+            const float all = actionTable[player.action].seconds, hit = bareMoves[player.action - Jab].hit * all, at = player.actionTime;
+            const bool kick = player.action >= FrontKick;
+            if (at >= hit - .07f && at - dt < hit - .07f)
+                noise(kick ? sound::SwingHeavy : sound::SwingLight, kick ? .55f : .4f);
+            if (at >= hit && at - dt < hit)
+                deliver(bareHurt(player.action, player.scale));
+        }
         for (Dummy &d : dummies) {
-            const bool falling = d.fallen < 1;
-            d.step(player);
+            const bool falling = d.fallen < 1 && !d.undead;
+            d.step(player, &world);
+            if (d.undead && d.player.daze.dead >= .5f && d.player.daze.dead - dt < .5f)
+                noise(sound::Fall, d.player.x, d.player.z);
             if (falling && d.fallen >= 1)
                 noise(sound::Fall, d.player.x, d.player.z);
         }
+        refill();
         climb();
         soundSteps(planted);
         if (!lifts.all.empty()) {

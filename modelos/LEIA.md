@@ -37,6 +37,7 @@ No jogo comum, a tecla **P** troca de personagem no modo de jogo.
 - Ao mudar alguém, olhe de perto e dos quatro lados: parado, correndo, agachado, em guarda e no meio de um golpe.
 - Os braços são alongados para a medida do jogo (`check_body` reprova braço curto) e as mãos já nascem fechadas, porque o jogo não anima dedos.
 - Pessoa nova: além da linha em `G`, `character`, `person male|female Nome` e `height` em `assets/characters.txt`.
+- **Zumbis:** `zombie1` a `zombie8` estão na mesma tabela e saem do mesmo jeito, com a variável `ZUMBI` apontando uma pasta com `mhz/` (o pacote de peles `skins03` da comunidade do MakeHuman) e `leak/` (`Leaking001` e `Leaking003` do ambientCG, para as manchas), todos em CC0: `ZUMBI=PASTA python3 modelos/pessoas.py PASTA_MAKEHUMAN BLENDER zombie1`. No jogo levam `undead` em vez de `person`.
 - Use só peças CC0 e não pinte rostos por código (veja `docs/decisoes.md`).
 
 ## Novas animações

@@ -274,7 +274,7 @@ void Listener::speak(const Frame &now, const Noise &n) {
     const Voice &voice = mine ? now.voice : (*now.undead)[(n.look - 1) % now.undead->size()];
     Mouth *mouth = &mouths[0];
     if (!mine) {
-        constexpr int others = int(std::size(mouths)) - 1;
+        constexpr int others = sizeof mouths / sizeof *mouths - 1;
         mouth = std::find_if(mouths + 1, std::end(mouths), [&](const Mouth &m) { return m.who == n.look; });
         if (mouth == std::end(mouths))
             mouth = &mouths[1 + (turn = (turn + 1) % others)];

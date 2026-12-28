@@ -3,10 +3,12 @@
 # height 1.75, walk 1.85, side 1.5, run 4.6, sprint 6.05, limp 0 (one entry per line)
 # color MATERIAL R G B        material name in Blender, channels from 0 to 255
 # person male|female TITLE    shown on the page that opens after Play, under this title
+# voice NAME [SPEED]          whose recordings it speaks with (scripts/sons.txt), and how fast: 1.05 is higher, 0.95 deeper
 
 character default
 
 character woman mulher.glb
+  voice ana
   height 1.65
   walk 1.8
   run 4.4
@@ -15,63 +17,83 @@ character woman mulher.glb
 # People made by modelos/pessoas.py. They differ only in looks and height, never in speed.
 character beto beto.glb
   person male Beto
+  voice beto
   height 1.75
 character carlos carlos.glb
   person male Carlos
+  voice carlos 0.96
   height 1.76
 character davi davi.glb
   person male Davi
+  voice davi
   height 1.78
 character nelson nelson.glb
   person male Nelson
+  voice nelson 0.94
   height 1.71
 character kenji kenji.glb
   person male Kenji
+  voice kenji 1.03
   height 1.72
 character leo leo.glb
   person male Léo
+  voice leo 1.04
   height 1.73
 character ana ana.glb
   person female Ana
+  voice ana 1.06
   height 1.66
 character rosa rosa.glb
   person female Rosa
+  voice rosa 0.9
   height 1.65
 character yumi yumi.glb
   person female Yumi
+  voice yumi 1.06
   height 1.62
 character marta marta.glb
   person female Marta
+  voice marta 0.95
   height 1.62
 character carla carla.glb
   person female Carla
+  voice carla
   height 1.68
 character bia bia.glb
   person female Bia
+  voice bia 0.94
   height 1.69
 
 # The zombies, also made by modelos/pessoas.py. They come one after the other, in this order.
 character zombie1 zombie1.glb
   undead
+  voice man 1.04
   height 1.76
 character zombie2 zombie2.glb
   undead
+  voice man 0.92
   height 1.74
 character zombie3 zombie3.glb
   undead
+  voice big 0.95
   height 1.77
 character zombie4 zombie4.glb
   undead
+  voice old
   height 1.7
 character zombie5 zombie5.glb
   undead
+  voice woman 1.05
   height 1.66
 character zombie6 zombie6.glb
   undead
+  voice woman 0.84
   height 1.6
 character zombie7 zombie7.glb
   undead
+  voice big 1.06
   height 1.8
 character zombie8 zombie8.glb
   undead
+  voice woman 0.94
   height 1.65

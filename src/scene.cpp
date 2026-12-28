@@ -328,8 +328,17 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
     Items unused;
     Items &things = items ? *items : unused;
     world.style = 2166136261u;
-    for (char c : text)
-        world.style = (world.style ^ (unsigned char)c) * 16777619u;
+    // The text picks the colours of the house. Lines starting with a space are left out: loot added to the generator
+    // after a seed was already known (stock, in src/house_place.cpp) must not repaint its house.
+    bool counts = true;
+    char before = '\n';
+    for (char c : text) {
+        if (before == '\n')
+            counts = c != ' ';
+        if (counts)
+            world.style = (world.style ^ (unsigned char)c) * 16777619u;
+        before = c;
+    }
     // The storeys of a tall building, each from its own line to the next one.
     std::vector<size_t> cuts;
     for (size_t p = text.find("\nstorey "); p != std::string::npos; p = text.find("\nstorey ", p + 1))

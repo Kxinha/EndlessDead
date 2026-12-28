@@ -1,3 +1,4 @@
+#include <cstring>
 #include "house.h"
 // Generated houses: placing one piece, undoing it, reachability and the cheapest free spot.
 
@@ -198,13 +199,39 @@ void stock(Rng &rng, Kind kind, Use use, const std::function<void(const std::str
         if (type < 0 || itemTypes[type].length > catalog[kind].opening)
             continue;
         const auto &item = itemTypes[type];
-        int units = item.stacks() ? 1 + rng.below(table[i].most) : 1;
+        // The crowbar once stacked: it still takes its draw, so a seed keeps giving the same house.
+        int units = item.stacks() || !strcmp(item.id, "crowbar") ? 1 + rng.below(table[i].most) : 1;
         if (item.litres * units > left)
             continue;
         line("inside " + std::string(item.id) + " " + std::to_string(units));
         left -= item.litres * units;
         if (item.capacity)
-            break; // The next "inside" would put loot in the bag.
+            return; // The next "inside" would put loot in the bag.
+    }
+    // Weapons come last and from their own dice, for the same reason.
+    static const Loot sport[] = {{"bat", 1, 7}, {"aluminum_bat", 1, 5}, {"golf_club", 1, 5}};
+    static const Loot shed[] = {{"sledgehammer", 1, 9}, {"iron_bar", 1, 12}, {"timber", 1, 10}, {"pickaxe", 1, 6}};
+    static const Loot yard[] = {{"pointed_shovel", 1, 10}, {"square_shovel", 1, 8}, {"pickaxe", 1, 7}, {"timber", 1, 14}, {"sledgehammer", 1, 6}};
+    static const Loot boot[] = {{"golf_club", 1, 5}, {"bat", 1, 6}, {"iron_bar", 1, 6}, {"pointed_shovel", 1, 5}, {"axe", 1, 4}};
+    static const Loot rescue[] = {{"halligan", 1, 6}, {"fire_axe", 1, 6}, {"aluminum_bat", 1, 4}};
+    switch (kind) {
+    case Wardrobe: case Wardrobe2: case Wardrobe4: case Wardrobe6: take(sport, 3); break;
+    case Bench: case ToolChest: take(shed, 4); break;
+    case Crate: take(yard, 5); break;
+    case Car: take(boot, 5); break;
+    case Lockers: take(rescue, use == FirstAid ? 0 : 3); break;
+    case Shelf: case Shelves: take(shed, use == Storage ? 4 : 0); break;
+    default: return;
+    }
+    Rng dice = rng;
+    dice.s = (dice.s ^ 0x5bd1e995u) | 1u;
+    dice.next();
+    for (int i = 0; i < count; i++) {
+        const ItemType &item = itemTypes[findItemType(table[i].item)];
+        if (!dice.chance(table[i].chance) || item.length > catalog[kind].opening || item.litres > left)
+            continue;
+        line(" inside " + std::string(item.id) + " 1"); // The space keeps the colours of the house, see readScene.
+        return; // One is enough of a find.
     }
 }
 // Asked for every piece, so it starts from what it learnt the last time (Reach): the grid only changes around the

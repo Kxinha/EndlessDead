@@ -15,7 +15,7 @@ std::string moved(const std::string &line, int dx, int dz) {
         skip = 1;
     else if (word == "wall" || word == "facade")
         pairs = 2;
-    else if (word == "inside" || word == "style" || word == "cladding" || word == "wear")
+    else if (word.empty() || word == "inside" || word == "style" || word == "cladding" || word == "wear")
         return line;
     std::string out = word;
     size_t at = space;

@@ -15,7 +15,7 @@ struct Player : Gait {
     float lookTurn = 0, lookDrop = 0;
     float ready = 0; // Combat stance, from 0 to 1.
     // What the arms carry and how settled they are on it, from 0 to 1. To change weapons the arms let go first.
-    int hold = FreeHands;
+    int hold = FreeHands, held = 0; // How, and which weapon: its item type plus one, zero with none to show.
     float grip = 0;
     // Weight of the body, only seen in the pose. Each one follows its cause with some delay and overshoot:
     // the trunk leans into an acceleration, the knees give under it and loose arms trail a turn.
@@ -32,7 +32,7 @@ struct Player : Gait {
     float effort = 0, breath = 0; // Out of breath after running, from 0 to 1, and the phase of the breathing.
     float lift = 0;  // Height of the feet above the floor, in metres: stairs. Set by the simulation.
     int action = NoAction, asked = NoAction;
-    float actionTime = 0;
+    float actionTime = 0, tempo = 1; // Tempo of the blow under way.
 
     // Average of a number of the stance table.
     float stance(float StanceInfo::*value) const {
@@ -89,11 +89,22 @@ struct Player : Gait {
     void step(float dx, float dz, float aim, int pace, const World *world = nullptr, Intent intent = {}) {
         time += dt;
         const float pointer = aim;
-        if (action && (actionTime += dt) >= actionTable[action].seconds)
+        if (action && (actionTime += dt * (action == Swinging ? tempo : 1)) >= actionTable[action].seconds)
             action = NoAction;
-        if (intent.action != asked && intent.action && !action) {
+        const bool busy = grip > 0 && holdTable[hold].span != 0; // No free hand to wave with.
+        const bool able = intent.action == Swinging ? ready > .6f && grip == 1 && hold == BothHands &&
+                                                          intent.hold == hold && intent.held == held
+                                                    : intent.action != Waving || !busy;
+        if (intent.action && !action && able && (intent.action != asked || actionTable[intent.action].repeats)) {
             action = intent.action;
             actionTime = 0;
+            tempo = intent.tempo;
+        }
+        if (action == Swinging) {
+            if (intent.hold != BothHands)
+                action = NoAction; // The weapon left the hands.
+            else
+                intent.ready = true; // A blow is always finished.
         }
         asked = intent.action;
         if (actionTable[action].whole) {
@@ -104,8 +115,10 @@ struct Player : Gait {
         pace = intent.ready ? int(Walking) : std::min(pace, stats.fastest);
         bool hurry = pace != Walking;
         if (grip == 0)
-            hold = intent.hold;
-        grip = std::clamp(grip + dt * (hold == intent.hold && hold ? 5.f : -5.f), 0.f, 1.f);
+            hold = intent.hold, held = intent.held;
+        if (!intent.held)
+            held = 0; // Put away or dropped: it is already somewhere else.
+        grip = std::clamp(grip + dt * (hold == intent.hold && held == intent.held && hold ? 5.f : -5.f), 0.f, 1.f);
         ready += .055f * (intent.ready - ready);
         if (fabsf(intent.ready - ready) < .0005f)
             ready = intent.ready;
@@ -190,6 +203,8 @@ struct Player : Gait {
         turnLoad += (strain - turnLoad) * (strain > turnLoad ? .115f : .044f);
         float top = stats.walk, share = stance(&StanceInfo::speed);
         share *= 1 - (1 - readyPace) * ready * posture[Standing]; // Crouching is already slow.
+        if (action == Swinging)
+            share *= 1 - (1 - swingPace) * smooth(std::min(actionTime / .2f, (1 - actionTime) / .3f));
         // Sideways: a quick shuffle with a short flight phase. See README for the sources.
         float lateral = smooth((fabsf(dx * cosf(angle) - dz * sinf(angle)) - .72f) / .25f);
         top += lateral * (stats.side - top);

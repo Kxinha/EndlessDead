@@ -10,6 +10,7 @@
 - Os quatro volumes são salvos, mas não há áudio.
 - Em alguns lugares, uma parede no limite da vista sobe ou desce com milímetros de diferença na posição dos olhos (`hides` em `src/room.cpp`). Por isso uma mudança só de postura altera paredes em fotos como `peitoril-quarto` e `casa-banho`.
 - O que falta nos personagens está em `docs/personagens.md`.
+- O golpe das armas é só animação: não acerta nada, não gasta fôlego nem a arma. O galho só existe no Showroom. `--dev` não recarrega o shader das armas.
 - MSAA só muda ao reiniciar.
 - Falta testar em Intel HD 4000 real e trocar a resolução em tela cheia em monitores variados.
 - Ideias oferecidas e ainda sem resposta: pôr móveis na sala de teste e um trote de costas a cerca de 2,1 m/s.

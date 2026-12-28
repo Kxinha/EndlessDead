@@ -1,4 +1,5 @@
 #pragma once
+#include "hold.h"
 #include "regions.h"
 #include <algorithm>
 #include <cstdint>
@@ -56,8 +57,9 @@ struct ItemType {
     uint8_t guards[guard::Count] = {};
     Slot alt = NoSlot;       // A second way to wear it: a shemagh on the neck or over the face.
     bool twoHanded = false;  // Rifles, axes: both hands unless the other one holds something.
+    uint8_t hold = FreeHands; // How the arms carry it (hold.h). FreeHands: it has no model yet, so nothing shows.
     bool mounts = false;     // Has a rail or straps where the places of slotNeeds hang.
-    bool stacks() const { return wear == NoSlot && !capacity; }
+    bool stacks() const { return wear == NoSlot && !capacity && !hold; }
     bool fits(int slot) const {
         return slot != NoSlot && (inHand(slot) || slotKind(slot) == slotKind(wear) || slotKind(slot) == slotKind(alt));
     }

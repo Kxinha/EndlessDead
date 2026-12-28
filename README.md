@@ -30,7 +30,7 @@ Tudo segue uma grade de 10 cm (`src/grid.h`), com tiles de piso de 50 cm e chunk
 
 Cada andar lembra o que você já viu. Você leva seus itens ao mudar de andar. Voltar ao menu e escolher o mesmo mapa fixo retoma a partida. Trocar de mapa ou sair do jogo descarta a partida atual.
 
-Use **WASD** para se mover, **Shift** para correr, **Alt esquerdo** para o sprint e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. Segurar o **botão direito** põe em postura de combate: guarda alta, corpo voltado para o mouse, passo mais lento, sem correr nem dar sprint. **C** agacha, **G** acena, **E** usa portas, cortinas e elevadores e **P** troca de personagem, para teste. Os **painéis no topo** da tela mostram seus itens e o que há em volta, **I** os esconde, **Tab** abre o inventário completo e **1 a 9 e 0** usam a barra rápida. **Esc** fecha o inventário ou volta ao menu. Para fechar, escolha **Quit** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
+Use **WASD** para se mover, **Shift** para correr, **Alt esquerdo** para o sprint e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. Segurar o **botão direito** põe em postura de combate: guarda alta, corpo voltado para o mouse, passo mais lento, sem correr nem dar sprint. Com uma arma de duas mãos equipada, o **botão esquerdo** nessa postura bate. **C** agacha, **G** acena, **E** usa portas, cortinas e elevadores e **P** troca de personagem, para teste. Os **painéis no topo** da tela mostram seus itens e o que há em volta, **I** os esconde, **Tab** abre o inventário completo e **1 a 9 e 0** usam a barra rápida. **Esc** fecha o inventário ou volta ao menu. Para fechar, escolha **Quit** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
 
 O campo de visão horizontal tem 190° e parte da posição dos olhos projetada no piso. Em repouso, uma meia-volta de 180° termina em cerca de 0,50 s, incluindo o reposicionamento dos pés.
 
@@ -204,7 +204,7 @@ Use `replace` para mudar uma caixa ou suas propriedades e `remove` para liberar 
 
 `trace` percorre os setores do segmento até 300 m e devolve a primeira caixa atingida (ID zero em caso de falha). `clearSight` testa distância e obstáculos. `GroundView` acrescenta o cone. A altura desenhada não simula balística vertical. A região gráfica de `Vision::init` deve ser local, como a sala de debug atual. Evite criar uma textura cobrindo os 600 m de diâmetro. Em um mundo maior, a janela gráfica deverá acompanhar a câmera e a exploração deverá ser persistida separadamente por chunk.
 
-As texturas de piso e os detalhes de materiais vêm do [ambientCG](https://ambientcg.com/) (CC0). As tábuas, os tacos, os ladrilhos e os azulejos são assentados peça por peça por esse script, sobre o grão das fotos. Os identificadores e o preparo estão em `scripts/texturas.py`. Para regenerar os PNGs, use `python3 scripts/texturas.py PASTA_DE_CACHE` com Pillow e numpy instalados. O jogo lê os arquivos prontos.
+As texturas das armas vêm da mesma fonte e são montadas por `scripts/armas.py`. As texturas de piso e os detalhes de materiais vêm do [ambientCG](https://ambientcg.com/) (CC0). As tábuas, os tacos, os ladrilhos e os azulejos são assentados peça por peça por esse script, sobre o grão das fotos. Os identificadores e o preparo estão em `scripts/texturas.py`. Para regenerar os PNGs, use `python3 scripts/texturas.py PASTA_DE_CACHE` com Pillow e numpy instalados. O jogo lê os arquivos prontos.
 
 ## Verificação adicional
 

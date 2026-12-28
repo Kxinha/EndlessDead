@@ -406,6 +406,7 @@ bool Menu::draw(Screen &screen, Options &live) {
                 c.label(TextFormat("%s is already in use.", keyName(taken)), a + 160, y + 434, 19, c.accent);
             const char *keys[][2] = {{"W A S D", "Walk"},     {"Shift", "Run"},    {"Left Alt", "Hold to sprint"}, {"Mouse", "Look"},
                                      {"Right mouse", "Hold for combat stance"},
+                                     {"Left mouse", "Hit, in the combat stance"},
                                      {"C", "Toggle crouch"}, {"E", "Use doors, curtains and lifts"},
                                      {keyName(o.keyQuick), "Quick inventory panels"},
                                      {keyName(o.keyInventory), "Full inventory"},
@@ -416,9 +417,9 @@ bool Menu::draw(Screen &screen, Options &live) {
                                      {"Wheel", "Zoom"}, {"Esc", "Return to menu"},
                                      {"F3", "Performance panel"}};
             c.group("Controls", right, y, col, 460);
-            for (int i = 0; i < 17; i++) {
-                c.label(keys[i][0], b, y + 14 + i * 26, 19, paper);
-                c.label(keys[i][1], b + 190, y + 14 + i * 26, 19, muted);
+            for (int i = 0; i < 18; i++) {
+                c.label(keys[i][0], b, y + 12 + i * 24.6f, 19, paper);
+                c.label(keys[i][1], b + 190, y + 12 + i * 24.6f, 19, muted);
             }
         } else if (tab == Audio) {
             c.group("Volume", left, y, col, 276);

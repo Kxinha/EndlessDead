@@ -1,4 +1,5 @@
 #undef NDEBUG
+#include "weapons.h"
 #include "cast.h"
 #include "pose.h"
 #include "route.h"
@@ -326,10 +327,105 @@ static void checkHolds() {
                         last[j] = place;
                     }
                     twist = p.twist;
-                    if (p.grip == 1 && holdTable[p.hold].span)
+                    if (p.grip == 1 && holdTable[p.hold].span && !holdTable[p.hold].handle)
                         assert(fabsf(far(wrist[0], wrist[1]) - fabsf(holdTable[p.hold].span) * (rig.upper + rig.fore)) < .03f);
                 }
             }
+}
+// The models of the weapons: whole, light, inside their strip of the texture and as long as the item says.
+static void checkShapes() {
+    int modelled = 0;
+    for (int i = 0; i < itemTypeCount; i++)
+        if (itemTypes[i].hold) {
+            const int model = weaponModel(i);
+            assert(model >= 0 && !itemTypes[i].stacks());
+            modelled++;
+            const WeaponShape s = weaponShape(model);
+            const size_t points = s.points.size() / 3;
+            assert(points < 1500 && s.faces.size() / 3 < 700 && s.normals.size() == s.points.size() && s.uvs.size() == 2 * points);
+            float low = 1, high = 0;
+            Vector3 sum{}; // Every piece is closed: its faces cancel.
+            auto at = [&](unsigned short k) { return Vector3{s.points[3 * k], s.points[3 * k + 1], s.points[3 * k + 2]}; };
+            for (size_t f = 0; f < s.faces.size(); f += 3) {
+                const Vector3 a = at(s.faces[f]), b = at(s.faces[f + 1]), c = at(s.faces[f + 2]);
+                const Vector3 n = Vector3CrossProduct(b - a, c - a);
+                sum = sum + n;
+                const unsigned short k = s.faces[f];
+                assert(Vector3DotProduct(n, {s.normals[3 * k], s.normals[3 * k + 1], s.normals[3 * k + 2]}) > 0);
+            }
+            assert(Vector3Length(sum) < 2e-4f);
+            for (size_t k = 0; k < points; k++) {
+                low = std::min(low, s.points[3 * k + 1]), high = std::max(high, s.points[3 * k + 1]);
+                assert(fabsf(Vector3Length({s.normals[3 * k], s.normals[3 * k + 1], s.normals[3 * k + 2]}) - 1) < .01f);
+                assert(s.uvs[2 * k] > 0 && s.uvs[2 * k] < 1 && s.uvs[2 * k + 1] > 0 && s.uvs[2 * k + 1] < 1);
+            }
+            assert(low > -.03f && fabsf(high - itemTypes[i].length * .01f) < .03f);
+            assert(weaponModels[model].grip > .19f && weaponModels[model].grip < high * .5f);
+        }
+    assert(modelled == weaponModelCount && weaponModelCount == 14);
+}
+// In both hands, in any movement and while hitting: the fists on the handle, the weapon out of the head and the trunk,
+// and no jumps.
+static void checkWeapons() {
+    Body own;
+    own.geometry();
+    float slip = 0, head = 1, trunk = 1, turn = 0, tip = 0;
+    int blows = 0;
+    for (const Rig &rig : {own.rig, stretched(own.rig, .8f, .85f), stretched(own.rig, 1.2f, 1.15f)})
+        for (int model = 0; model < weaponModelCount; model++) {
+            const int type = findItemType(weaponModels[model].item);
+            Simulation game;
+            game.world.limits = {-10, -8, 10, 8};
+            game.start(0, 0, 0);
+            game.items.add(type, 1, Place::worn(MainHand));
+            Route route = Route::random(unsigned(model + 1), 120 * 25);
+            Command c;
+            Frame last;
+            bool known = false;
+            for (int step = 0; route.next(c); step++) {
+                c.hold = FreeHands;
+                if (c.ready)
+                    c.action = Swinging;
+                const bool was = game.player.action == Swinging;
+                game.step(c);
+                const Player &p = game.player;
+                blows += p.action == Swinging && !was;
+                assert(p.action != Swinging || (p.hold == BothHands && p.held == type + 1));
+                if (p.grip < 1 || p.action == Waving) {
+                    known = false;
+                    continue;
+                }
+                Frame f[Bones], held;
+                pose(p, rig, f, &held);
+                look(p, rig, f);
+                checkBody(rig, f, 0);
+                for (int j : {0, 1}) {
+                    const Frame &hand = f[LeftHand + j];
+                    Vector3 way = rig.hand;
+                    way.x *= j ? 1 : -1;
+                    const Vector3 fist = hand.point(left(rig.wrist, j)) + hand.rotate(way) * ((rig.upper + rig.fore) * .122f) - held.offset;
+                    slip = std::max(slip, Vector3Length(fist - held.y * Vector3DotProduct(fist, held.y)));
+                }
+                const float grip = weaponModels[model].grip, length = itemTypes[type].length * .01f;
+                const Vector3 middle = f[Head].point({0, rig.eyes.y, 0}), top = f[Spine].point({0, rig.shoulder.y, 0}),
+                              waist = f[Pelvis].point({0, rig.hip.y + .05f, 0});
+                for (float at = -grip; at <= length - grip; at += .04f) {
+                    const Vector3 spot = held.offset + held.y * at;
+                    head = std::min(head, far(spot, middle));
+                    const Vector3 spine = top - waist;
+                    const float t = std::clamp(Vector3DotProduct(spot - waist, spine) / Vector3DotProduct(spine, spine), 0.f, 1.f);
+                    trunk = std::min(trunk, far(spot, waist + spine * t));
+                }
+                if (known) {
+                    turn = std::max(turn, acosf(std::clamp(Vector3DotProduct(held.y, last.y), -1.f, 1.f)));
+                    tip = std::max(tip, far(held.offset, last.offset));
+                }
+                last = held, known = true;
+            }
+        }
+    printf("weapons: %d blows, slip %.3f m, head %.3f m, trunk %.3f m, turn %.3f rad, fist %.3f m a step\n", blows, slip, head, trunk, turn, tip);
+    // Both fists on the handle, nothing through the head or the belly, and no jump from one step to the next.
+    assert(blows > 100 && slip < .01f && head > .14f && trunk > .085f && turn < .3f && tip < .1f);
 }
 static void checkCharacters() {
     std::string text;
@@ -350,6 +446,8 @@ int main() {
     checkWeight();
     checkSides();
     checkHolds();
+    checkShapes();
+    checkWeapons();
     checkCharacters();
     Body body;
     auto faces = body.geometry();

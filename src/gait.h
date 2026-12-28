@@ -59,6 +59,12 @@ struct Gait {
                 foot.*key *= scale / to;
         scale = to;
     }
+    // Between the feet. Stopping in the middle of a turn finds them apart: the pelvis gets there in a few steps.
+    void settle() {
+        float left = feet[0].heading + .065f;
+        float middle = left + .5f * wrap(feet[1].heading - .065f - left);
+        lowerYaw = wrap(lowerYaw + std::clamp(wrap(middle - lowerYaw), -.15f, .15f));
+    }
     // In place, small aim changes belong to the upper body. A larger turn
     // repositions one foot at a time around the centre of the stance.
     void pivot(float x, float z, float angle) {
@@ -82,6 +88,7 @@ struct Gait {
                 fastPivot = false;
                 braking = false;
                 pivotWeight *= .83f;
+                settle();
                 return;
             }
             auto &foot = feet[stepping];
@@ -125,8 +132,7 @@ struct Gait {
         foot.heading = a + sign * .065f;
         foot.lift = .018f * wave * wave;
         pivotWeight += .14f * (-sign * wave - pivotWeight);
-        float other = feet[1 - stepping].heading + sign * .065f;
-        lowerYaw = wrap(other + .5f * wrap(a - other));
+        settle();
         if (t >= 1) {
             foot.planted = true;
             foot.lift = 0;

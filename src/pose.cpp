@@ -73,31 +73,89 @@ void guard(const Player &p, const Rig &rig, const Frame *bones, int j, float rai
 }
 Grip mix(const Grip &a, const Grip &b, float t) {
     auto at = [t](float x, float y) { return x + (y - x) * t; };
-    return {at(a.x, b.x), at(a.y, b.y), at(a.z, b.z), at(a.alongX, b.alongX), at(a.alongY, b.alongY), at(a.alongZ, b.alongZ)};
+    return {at(a.x, b.x), at(a.y, b.y), at(a.z, b.z), at(a.alongX, b.alongX), at(a.alongY, b.alongY), at(a.alongZ, b.alongZ),
+            at(a.edgeX, b.edgeX), at(a.edgeY, b.edgeY), at(a.edgeZ, b.edgeZ)};
 }
-// The arms carry something (hold.h). The main hand goes to its place in front of the chest. The other one, when the
-// weapon asks for it, stays on the same rigid line, so the two never drift apart whatever the body is doing.
+// A moment of a blow, on a smooth curve through the keys.
+SwingKey blow(float at) {
+    int i = 0;
+    while (i + 2 < swingKeyCount && at >= swingKeys[i + 1].at)
+        i++;
+    const SwingKey &a = swingKeys[i], &b = swingKeys[i + 1], &before = swingKeys[std::max(i - 1, 0)],
+                   &after = swingKeys[std::min(i + 2, swingKeyCount - 1)];
+    const float span = b.at - a.at, t = std::clamp((at - a.at) / span, 0.f, 1.f);
+    SwingKey out{at, {}, 0, 0};
+    auto curve = [&](float p, float q, float r, float s) { // It rests at both ends.
+        const float in = i ? (r - p) * span / (b.at - before.at) : 0;
+        const float away = i + 2 < swingKeyCount ? (s - q) * span / (after.at - a.at) : 0;
+        const float u = t * t, w = u * t;
+        return (2 * w - 3 * u + 1) * q + (w - 2 * u + t) * in + (3 * u - 2 * w) * r + (w - u) * away;
+    };
+    for (auto part : {&Grip::x, &Grip::y, &Grip::z, &Grip::alongX, &Grip::alongY, &Grip::alongZ, &Grip::edgeX, &Grip::edgeY, &Grip::edgeZ})
+        out.grip.*part = curve(before.grip.*part, a.grip.*part, b.grip.*part, after.grip.*part);
+    out.turn = curve(before.turn, a.turn, b.turn, after.turn);
+    out.lean = curve(before.lean, a.lean, b.lean, after.lean);
+    return out;
+}
+// What the arms carry (hold.h): the place of the main fist in front of the chest and the line of the handle.
+struct Line {
+    V fist{}, along{}, edge{};
+};
+// The two fists stay on the same rigid line, so they never drift apart whatever the body is doing. Returns the
+// direction of the hand, and turns its lateral axis so that the fingers close around the handle.
 void carry(const Player &p, const Rig &rig, const Frame *bones, int j, float raised, float weight, V shoulder, V &elbow,
-           V &wrist, V &main) {
+           V &wrist, V &handDir, V &lateral, Line &line) {
     const HoldInfo &info = holdTable[p.hold];
     if (j && !info.span)
         return;
     const float size = rig.upper + rig.fore, ease = smooth(p.grip);
-    const Grip g = mix(mix(info.carry, info.run, p.run), info.ready, smooth(raised));
     const V front = Vector3Normalize(V{bones[Spine].z.x, 0, bones[Spine].z.z}), right = Vector3CrossProduct(front, up);
     auto place = [&](float x, float y, float z) { return right * x + up * y + front * z; };
-    V hand = bones[Spine].point({0, rig.shoulder.y, rig.shoulder.z}) + place(g.x, g.y, g.z) * size;
-    hand += front * (.055f * info.swing * weight) + up * (.012f * info.swing * fabsf(weight) + .003f * sinf(p.breath));
-    if (j)
-        hand = main + Vector3Normalize(place(g.alongX, g.alongY, g.alongZ)) * (info.span * size);
-    // Taking hold, the hands come around the hips.
-    hand = Vector3Lerp(wrist, hand, ease) + front * (.12f * ease * (1 - ease));
+    if (!j) {
+        Grip g = mix(mix(info.carry, info.run, p.run), info.ready, smooth(raised));
+        float rock = info.swing;
+        if (p.action == Swinging) {
+            const SwingKey now = blow(p.actionTime);
+            // The keys leave from the ready pose: what is left of the other one fades with it.
+            g = mix(g, now.grip, smooth(std::min(p.actionTime / .2f, (1 - p.actionTime) / .2f)));
+            rock *= 1 - p.actionBlend();
+        }
+        line.fist = bones[Spine].point({0, rig.shoulder.y, rig.shoulder.z}) + place(g.x, g.y, g.z) * size;
+        line.fist += front * (.055f * rock * weight) + up * (.012f * rock * fabsf(weight) + .003f * sinf(p.breath));
+        line.along = Vector3Normalize(place(g.alongX, g.alongY, g.alongZ));
+        const V edge = place(g.edgeX, g.edgeY, g.edgeZ);
+        line.edge = Vector3Normalize(edge - line.along * Vector3DotProduct(edge, line.along));
+    }
+    const V free = wrist;
     V pole = Vector3Lerp(Vector3Normalize(elbow - shoulder), up * -.80f + right * (j ? -.30f : .30f) - front * .42f, ease);
-    reachFor(rig, shoulder, hand, pole, elbow, wrist);
-    main = j ? main : wrist;
+    const V fist = line.fist + line.along * (j ? info.span * size : 0);
+    // Taking hold, the hands come around the hips.
+    const V around = front * (.12f * ease * (1 - ease));
+    if (!info.handle) {
+        reachFor(rig, shoulder, Vector3Lerp(free, fist, ease) + around, pole, elbow, wrist);
+        line.fist = j ? line.fist : wrist;
+        return;
+    }
+    // The middle of the closed fist, ahead of the wrist, is what must be on the handle. The hand crosses it, but
+    // keeps a part of the direction of the forearm: a wrist does not bend at a right angle.
+    const float palm = size * .122f;
+    V hand = handDir;
+    for (int pass = 0; pass < 3; pass++) {
+        const V fore = pass ? Vector3Normalize(wrist - elbow) : Vector3Normalize(fist - shoulder);
+        hand = Vector3Normalize(fore - line.along * (.72f * Vector3DotProduct(fore, line.along)));
+        reachFor(rig, shoulder, Vector3Lerp(free, fist - hand * palm, ease) + around, pole, elbow, wrist);
+    }
+    // Out of reach, the handle goes where the main fist really is, and the other one follows it.
+    if (!j)
+        line.fist = line.fist + (wrist + hand * palm - line.fist) * (ease == 1 ? 1.f : ease);
+    const V grip = Vector3Normalize(Vector3CrossProduct(line.along, hand));
+    handDir = Vector3Normalize(Vector3Lerp(handDir, hand, ease));
+    lateral = Vector3Normalize(Vector3Lerp(lateral, grip, ease));
 }
 } // namespace
-void pose(const Player &p, const Rig &rig, Frame *bones) {
+void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held) {
+    const bool striking = p.action == Swinging && p.grip > 0;
+    const SwingKey strike = striking ? blow(p.actionTime) : SwingKey{0, {}, 0, 0};
     // Heights were authored for the built-in legs.
     const float leg = (rig.thigh + rig.shin) / (.435f + .418f), sole = rig.ankle.y;
     const float ballZ = rig.ball.z - rig.ankle.z, heelZ = rig.heel;
@@ -117,6 +175,8 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
     float running = straight * driveIn;
     float pelvicTurn = curve(t, {-.079f, -.105f, -.045f, .014f, .079f, .105f, .045f, -.014f});
     yaw += running * (pelvicTurn - .135f * stride);
+    const float above = std::clamp(wrap(p.angle - yaw), -.64f, .64f); // The chest over the hips.
+    yaw += .38f * strike.turn;
     V hips = forward(yaw + pi / 2);
     // Walking vaults over a planted leg. Running compresses it at mid-stance.
     // The running arc matches free fall during flight at three steps per second.
@@ -214,7 +274,7 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
              side * (across * (.021f * m + .058f * r)) + V{p.leanX, 0, p.leanZ} * .06f;
     // Compression follows contact. Keep the waist mobile without bobbing the head.
     lean += f * (running * (.009f * sinf(2 * t - .35f) - .012f));
-    lean += f * (.045f * ready);
+    lean += f * (.045f * ready + strike.lean);
     // The trunk nods over each new contact, more so when crouched.
     lean += f * (m * (1 - r) * (.011f + .010f * low) * cosf(2 * t - .35f));
     lean += f * (.055f * s);
@@ -231,9 +291,10 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
     V spine = Vector3Normalize(up * .5f + lean + side * (cut * .061f * m - chestShift));
     V chest = hip + spine * ((rig.chest.y - rig.hip.y) + .004f * breath) + side * (.013f * weight * (1 - .68f * running));
     float chestYaw =
-        yaw + std::clamp(wrap(p.angle - yaw), -.64f, .64f) + p.twist * .32f - .12f * stride * along;
+        yaw + above + p.twist * .32f - .12f * stride * along;
     chestYaw += running * (.12f * stride - .180f * cosf(t + .08f));
     chestYaw -= .20f * ready;
+    chestYaw += .62f * strike.turn;
     chestYaw += .05f * rest;
     V right = forward(chestYaw + pi / 2);
     right.y = -.042f * weight - .038f * cut * m - .034f * rest;
@@ -247,7 +308,7 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
     V neck = bones[Spine].point(rig.neck);
     bones[Head] = bone(rig.neck, rig.neck + up, neck, neck + up + f * (.028f + .043f * r),
                        forward(p.angle + lead(p) + pi / 2));
-    V main{}; // Wrist of the main hand, for the other one to follow.
+    Line line; // Of what the hands hold: the main one first, for the other one to follow.
     for (int j = 0; j < 2; j++) {
         float sign = j ? 1.f : -1.f;
         int i = 5 * j;
@@ -318,17 +379,25 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
         const float raised = std::max(low, p.ready);
         if (raised > 0)
             guard(p, rig, bones, j, raised, weight, shoulder, elbow, wrist);
-        if (p.grip > 0)
-            carry(p, rig, bones, j, raised, weight, shoulder, elbow, wrist, main);
-        bones[Arm + i] = bone(shoulderRest, elbowRest, shoulder, elbow, right);
-        bones[Forearm + i] = bone(elbowRest, handRest, elbow, wrist, right);
         // Let the hand follow the forearm with a small relaxed wrist bend: the palm trails the swing.
         float trail = m * drive * (1 - .7f * r) * (1 - std::max(low, ready)) *
                       (curve(phase - .7f, {.225f, .12f, -.095f, -.365f, -.482f, -.39f, -.18f, .094f}) - walk);
-        V handDir = Vector3Normalize(Vector3Normalize(wrist - elbow) + plane * (.32f * trail) -
-                                     right * (sign * .035f * r) - up * (.024f * r));
-        bones[j ? RightHand : LeftHand] = bone(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + handDir, right);
+        auto relaxed = [&] {
+            return Vector3Normalize(Vector3Normalize(wrist - elbow) + plane * (.32f * trail) - right * (sign * .035f * r) - up * (.024f * r));
+        };
+        V handDir = relaxed(), lateral = right;
+        if (p.grip > 0) {
+            carry(p, rig, bones, j, raised, weight, shoulder, elbow, wrist, handDir, lateral, line);
+            if (!holdTable[p.hold].handle || (j && !holdTable[p.hold].span))
+                handDir = relaxed();
+        }
+        bones[Arm + i] = bone(shoulderRest, elbowRest, shoulder, elbow, right);
+        // The forearm shares the turn of the hand, as its two bones do.
+        bones[Forearm + i] = bone(elbowRest, handRest, elbow, wrist, Vector3Lerp(right, lateral, .5f));
+        bones[j ? RightHand : LeftHand] = bone(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + handDir, lateral);
     }
+    if (held && p.grip > 0)
+        *held = {Vector3CrossProduct(line.along, line.edge), line.along, line.edge, line.fist};
 }
 void look(const Player &p, const Rig &rig, Frame *bones) {
     Frame &head = bones[Head];

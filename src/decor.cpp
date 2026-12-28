@@ -31,7 +31,14 @@ void Room::prompt(const Options &options, Font font) const {
         const char *floor = tone >= Lawn ? surfaceNames[tone - Lawn] : TextFormat("grey %d", tone);
         const char *piece = near ? catalog[near->piece - 1].name : "";
         int sample = near && near->piece == Dresser + 1 ? near->visual >> 8 : 0;
-        const char *text = sample ? TextFormat("Wood %d/%d   %s", sample, timberCount, finishes[sample - 1].name)
+        const char *lying = nullptr; // An item on the floor says more than the floor.
+        float close = 1;
+        items.eachIn(Place::Floor, 0, [&](ItemId, const Item &item) {
+            const float d = hypotf(item.place.x - x, item.place.z - z);
+            if (d < close)
+                close = d, lying = itemTypes[item.type].name;
+        });
+        const char *text = lying ? lying : sample ? TextFormat("Wood %d/%d   %s", sample, timberCount, finishes[sample - 1].name)
                                   : TextFormat("Floor   %s%s%s", floor, near ? "     /     " : "", piece);
         float scale = canvasScale(options);
         float cx = GetScreenWidth() / scale / 2, y = GetScreenHeight() / scale - 126;

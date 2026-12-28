@@ -47,7 +47,8 @@ bool Avatar::paint(const std::string &part, Color color) {
 }
 Vector3 Avatar::update(const Player &p) {
     Frame frames[Bones];
-    pose(p, body->rig, frames);
+    pose(p, body->rig, frames, &held);
+    const Frame hand = frames[LeftHand];
     // A hand closes to run, to fight and around what it holds. The first of the pair is the main hand.
     const float closed = std::max({p.run, 1 - p.posture[Standing], p.ready});
     const float fist[2] = {std::max(closed, p.grip), holdTable[p.hold].span ? std::max(closed, p.grip) : closed};
@@ -65,6 +66,11 @@ Vector3 Avatar::update(const Player &p) {
         play(sample(*clip, p.actionTime / actionTable[p.action].seconds), *clip, actionTable[p.action].whole,
              p.actionBlend(), p.angle, body->rig, frames);
     look(p, body->rig, frames);
+    if (p.grip > 0) {
+        const Frame moved = turned(frames[LeftHand], inverse(hand));
+        const V fist = held.offset - hand.offset;
+        held = {moved.rotate(held.x), moved.rotate(held.y), moved.rotate(held.z), moved.rotate(fist) + frames[LeftHand].offset};
+    }
     for (int i = 0; i < mesh.vertexCount; i++) {
         const auto &v = body->points[i];
         auto &a = frames[v.a];

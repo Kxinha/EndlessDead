@@ -13,13 +13,17 @@ constexpr StanceInfo stanceTable[Stances] = {{"standing", 1, .25f}, {"crouch", .
 constexpr float readyPace = .80f; // Walking speed in the combat stance.
 // How fast the legs are asked to go. The speed of each pace belongs to the character: see Stats.
 enum Pace { Walking, Running, Sprinting };
-enum Action { NoAction, Waving, Actions };
+enum Action { NoAction, Waving, Swinging, Actions };
 struct ActionInfo {
     const char *name;
     float seconds;
     bool whole; // Uses the legs, so the character stops. Otherwise only the torso and the arms.
+    bool repeats = false; // Starts again while it is asked for.
 };
-constexpr ActionInfo actionTable[Actions] = {{"", 0, false}, {"wave", 2.2f, false}};
+// A blow lasts a second at tempo 1 (Intent::tempo) and follows swingKeys. It only starts in the combat stance, with
+// both hands on a weapon.
+constexpr ActionInfo actionTable[Actions] = {{"", 0, false}, {"wave", 2.2f, false}, {"swing", 1, false, true}};
+constexpr float swingPace = .55f; // Of the speed, in the middle of a blow.
 // What the character is asked to do besides moving.
 struct Intent {
     Stance stance = Standing;
@@ -27,4 +31,6 @@ struct Intent {
     float reach = 0;       // Metres to the point being looked at. Zero is far away, level with the eyes.
     bool ready = false;    // Combat stance while held: faces the aim, guard up, no running.
     int hold = FreeHands;  // What the arms carry, see hold.h.
+    int held = 0;          // The weapon in them: its item type plus one.
+    float tempo = 1;       // Of a blow. A heavy weapon is slower.
 };

@@ -138,7 +138,7 @@ Route Route::random(unsigned seed, int steps) {
         item.command.hold = rest / 262144 % Holds;
         item.command.stance = Stance(std::max(0, int(rest / 8 % 8) - 5));
         const int act = int(rest / 64 % 8);
-        item.command.action = act == 6 ? Waving : NoAction;
+        item.command.action = act == 6 ? Waving : act == 5 ? Swinging : NoAction;
         item.command.use = act == 7;
         item.command.ready = rest / 512 % 4 == 0;
         item.command.reach = rest / 2048 % 5 * .8f;

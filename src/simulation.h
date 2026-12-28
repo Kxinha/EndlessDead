@@ -45,6 +45,24 @@ struct Simulation {
     bool sinking = false;
     Lifts lifts;
 
+    // What the hands show, from the items on them. Kept until the items change.
+    struct Hands {
+        unsigned version = 0;
+        int hold = FreeHands, held = 0;
+        float tempo = 1;
+    } hands;
+    void takeHold() {
+        if (hands.version == items.version())
+            return;
+        hands = {items.version()};
+        const Items::Grip grip = items.grip(carrier.who);
+        if (!grip.main || !items.type(grip.main).hold)
+            return;
+        const ItemType &type = items.type(grip.main);
+        hands.hold = grip.oneHanded ? int(OneHand) : type.hold;
+        hands.held = items.get(grip.main)->type + 1;
+        hands.tempo = 1 / (.90f + .09f * type.kg); // From 1 s, a bat, to 1.4 s, a sledgehammer.
+    }
     bool pressing = false;
     Ground moved{}; // How far the last floor change moved the character, for the camera.
     float movedUp = 0; // And how much higher its floor lies now than the one it left.
@@ -176,8 +194,11 @@ struct Simulation {
                 interact(target);
         pressing = c.use;
         before = player.speed;
-        player.step(c.x, c.z, c.aim * pi / 180, c.pace, &world,
-                    {c.stance, c.action, c.reach, c.ready, c.hold});
+        takeHold();
+        Intent intent{c.stance, c.action, c.reach, c.ready, hands.hold, hands.held, hands.tempo};
+        if (c.hold) // Asked for by a route: only the pose.
+            intent.hold = c.hold;
+        player.step(c.x, c.z, c.aim * pi / 180, c.pace, &world, intent);
         climb();
         if (!lifts.all.empty()) {
             if (c.lift != Lifts::nowhere && lifts.inside >= 0)

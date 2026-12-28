@@ -1,12 +1,12 @@
 # Furniture showroom. Central aisle: timber, floor finishes, then the grey reference chart.
-room -1700 -2100 1700 1500
+room -1700 -2100 1700 2050
 start 0 -100 180
-floor -1700 -2100 3400 3600 fitted_carpet
+floor -1700 -2100 3400 4150 fitted_carpet
 showroom -400 550
 wall -1700 -2100 1700 -2100
-wall -1700 -2100 -1700 1500
-facade 1700 -2100 1700 1500
-facade -1700 1500 1700 1500
+wall -1700 -2100 -1700 2050
+facade 1700 -2100 1700 2050
+facade -1700 2050 1700 2050
 window -1700 -450 180
 sash -1700 550 90
 door 0 -2100
@@ -191,6 +191,22 @@ furniture dumpster 230 480
 furniture gurney 460 480
 furniture dog_house 590 480
 furniture swing_set 720 480
+# The weapons, on the floor: walk up and pick them up. Two hands on each (src/weapons.cpp).
+floor -500 1550 1000 450 concrete
+item bat -360 1680
+item aluminum_bat -240 1680
+item axe -120 1680
+item fire_axe 0 1680
+item pickaxe 120 1680
+item sledgehammer 240 1680
+item crowbar 360 1680
+item halligan -360 1870
+item golf_club -240 1870
+item pointed_shovel -120 1870
+item square_shovel 0 1870
+item iron_bar 120 1870
+item timber 240 1870
+item branch 360 1870
 basement 2000 -400 2800 400
 floor 2000 -400 800 800 concrete
 furniture upstairs 2350 -300

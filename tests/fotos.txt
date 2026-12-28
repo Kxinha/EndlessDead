@@ -292,3 +292,8 @@ rodape-branco --scene building:government:42 --storey 6 --reveal --zoom 170 --si
 concreto-fachada --scene building:government:43 --storey 0 --pos 20,24 --zoom 60 --reveal --size 1300x700
 blocos-obra --scene building:construction:1 --storey 0 --pos 20,24 --zoom 60 --reveal --size 1300x700
 guarda-roupas --scene showroom --pos -12,-12 --aim 180 --reveal --zoom 110 --size 1400x800
+armas-chao --scene showroom --pos -1.2,17.7 --aim 180 --zoom 110 --size 1600x900
+armas-anda --scene debug --hold fire_axe --route "start -3 2 60; 1.6s d 60" --photos 8 --zoom 260 --size 420x520
+armas-corre --scene debug --hold bat --route "start -6 2 60; 1.6s d 60 run" --photos 8 --zoom 260 --size 420x520
+armas-golpe --scene debug --hold bat --route "start 0 2 45; .5s - 45@2 guard; .9s - 45@2 guard swing" --photos 16 --zoom 260 --size 420x520
+armas-machado --scene debug --hold fire_axe --route "start 0 2 -30; .5s - -30@2 guard; 1.1s - -30@2 guard swing" --photos 16 --zoom 260 --size 420x520

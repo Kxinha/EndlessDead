@@ -14,6 +14,9 @@
 | Passos, apoio dos pés, ritmo das pernas | `src/gait.h` (`animate`, `pivot`, `swingKey`) |
 | Posturas, ações e modos de andar (`Pace`): nomes, velocidade, raio, duração | `src/stance.h` |
 | Como os braços seguram cada tipo de arma | `src/hold.h` (tabela), `carry` em `src/pose.cpp` |
+| Armas na mão e no chão: modelos 3D (feitos em código), por onde se segura cada uma, desenho | `src/weapons.h`, `src/weapons.cpp`, shaders `weapon.glsl` e `weaponvertex.glsl` |
+| Textura única das armas | `scripts/armas.py` gera `assets/weapons.png` |
+| Golpe de duas mãos: caminho da arma e tempos | `swingKeys` em `src/hold.h`, `blow` em `src/pose.cpp` |
 | Pose dos ossos, agachar, mancar, mistura de animações | `src/pose.cpp` |
 | Malha e cores de cada personagem na tela | `src/avatar.cpp` |
 | Corpo padrão, medidas do esqueleto (`Rig`) | `src/body.cpp`, `src/body.h` |

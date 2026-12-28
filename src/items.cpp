@@ -27,6 +27,11 @@ static constexpr ItemType bothHands(ItemType type) {
     type.twoHanded = true;
     return type;
 }
+// With a model in src/weapons.cpp, for the animations of a weapon in both hands.
+static constexpr ItemType swung(ItemType type) {
+    type.hold = BothHands;
+    return bothHands(type);
+}
 static constexpr uint32_t trunk = region::bit(region::Chest) | region::bit(region::Belly),
                           shortSleeves = trunk | region::both(region::Shoulder) | region::both(region::UpperArm),
                           longSleeves = shortSleeves | region::both(region::Elbow) | region::both(region::Forearm),
@@ -85,10 +90,21 @@ const ItemType itemTypes[] = {
     {"saw", "Hand saw", Tool, .5f, 1.5f, 50},
     {"screwdriver", "Screwdriver", Tool, .15f, .2f, 22},
     {"flashlight", "Flashlight", Tool, .3f, .4f, 18, BeltLight},
-    {"crowbar", "Crowbar", Tool, 2, 1.5f, 60},
-    bothHands({"axe", "Axe", Weapon, 1.6f, 3, 70, BladeRight}),
+    swung({"crowbar", "Crowbar", Weapon, 2, 1.5f, 70, BladeRight}),
+    swung({"axe", "Felling axe", Weapon, 1.8f, 3, 80, BladeRight}),
     {"knife", "Knife", Weapon, .25f, .4f, 28, BladeRight},
-    bothHands({"bat", "Baseball bat", Weapon, .95f, 2.5f, 84}),
+    swung({"bat", "Wooden baseball bat", Weapon, .95f, 2.5f, 84, BackWeapon}),
+    swung({"aluminum_bat", "Aluminum baseball bat", Weapon, .85f, 2.6f, 84, BackWeapon}),
+    swung({"fire_axe", "Fire axe", Weapon, 2.7f, 4, 90, BackWeapon}),
+    swung({"pickaxe", "Pickaxe", Weapon, 3.2f, 5, 93, BackWeapon}),
+    swung({"halligan", "Halligan bar", Weapon, 3.9f, 3, 77, BladeRight}),
+    swung({"golf_club", "Golf club", Weapon, .42f, 1.5f, 95, BackWeapon}),
+    swung({"pointed_shovel", "Round point shovel", Weapon, 1.9f, 6, 112, BackWeapon}),
+    swung({"square_shovel", "Square shovel", Weapon, 2.2f, 7, 103, BackWeapon}),
+    swung({"iron_bar", "Iron bar", Weapon, 3.4f, 1, 80, BladeRight}),
+    swung({"timber", "Timber", Weapon, 1.1f, 2.4f, 90, BackWeapon}),
+    swung({"sledgehammer", "Sledgehammer", Weapon, 5.2f, 4, 90, BackWeapon}),
+    swung({"branch", "Tree branch", Weapon, .8f, 2, 95, BackWeapon}),
     bothHands({"shotgun", "Shotgun", Weapon, 3.4f, 6, 115, BackWeapon}),
     {"pistol", "Pistol", Weapon, .9f, .6f, 20, Holster},
     {"shell", "12-gauge shell", Ammo, .045f, .03f, 7},

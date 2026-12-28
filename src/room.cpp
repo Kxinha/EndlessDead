@@ -44,7 +44,7 @@ Player sample(const Player &a, const Player &b, float t) {
     v.lift = mix(a.lift, b.lift);
     for (int i = 0; i < Stances; i++)
         v.posture[i] = mix(a.posture[i], b.posture[i]);
-    if (a.action == b.action)
+    if (a.action == b.action && a.actionTime < b.actionTime) // Not when it has just started again.
         v.actionTime = mix(a.actionTime, b.actionTime);
     for (auto key : {&Player::tiltX, &Player::tiltZ, &Player::sink, &Player::drag})
         (v.*key).at = mix((a.*key).at, (b.*key).at);
@@ -137,6 +137,8 @@ void Room::drawItems(const Box &area, Color accent) const {
         float length = std::max(.12f, t.length * .01f);
         if (id == marked)
             DrawCircleV({p.x, p.z}, length * .62f, Fade(accent, .55f));
+        if (weaponModel(item.type) >= 0 && weapons.ready())
+            return;
         if (world.house) {
             drawIcon(item.type, p.x - length / 2, p.z - length / 2, length);
             return;
@@ -151,6 +153,16 @@ void Room::drawItems(const Box &area, Color accent) const {
         };
         box(.04f, {12, 14, 15, 190});
         box(0, tones[t.category]);
+    });
+}
+void Room::drawWeapons(const Box &area) const {
+    items.eachIn(Place::Floor, 0, [&](ItemId id, const Item &item) {
+        const Place &p = item.place;
+        if (weaponModel(item.type) < 0 || p.x < area.x - 1 || p.x > area.right + 1 || p.z < area.z - 1 || p.z > area.front + 1)
+            return;
+        // The ID picks an angle that never changes while the item lies there. On show they lie side by side.
+        const float turn = world.showroom ? -90 : float(id % 1024 * 47 % 360);
+        weapons.drawLying(item.type, p.x, p.z, turn * DEG2RAD);
     });
 }
 // Lowered height of a piece in the cutaway, or its full height.
@@ -289,7 +301,7 @@ void Room::frame(float elapsed, const Options &options) {
         lightPressed = true;
     if (hit(KEY_E))
         usePressed = true;
-    int action = held(KEY_G) ? Waving : NoAction;
+    int action = ready && IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? Swinging : held(KEY_G) ? Waving : NoAction;
     // Test key: the next character of the list.
     if (hit(KEY_P))
         for (size_t i = 0; i < cast.characters.size(); i++)
@@ -425,6 +437,19 @@ void Room::frame(float elapsed, const Options &options) {
         for (int i = 0; i < 4; ++i)
             DrawCircleV({p.x + .03f, p.z + .03f}, (.36f - .05f * i) * p.scale / bodyScale, {10, 8, 8, 26});
     drawItems(shown, accentOf(options)); // Under the darkness, like the floor.
+    if (weapons.ready()) {
+        // The transform above is only for what is flat.
+        rlDrawRenderBatchActive();
+        rlPopMatrix();
+        rlEnableDepthTest();
+        rlEnableDepthMask();
+        drawWeapons(shown);
+        rlDisableDepthMask();
+        rlDisableDepthTest();
+        rlPushMatrix();
+        rlRotatef(90, 1, 0, 0);
+        rlTranslatef(0, 0, 1);
+    }
     vision.draw(room);
     rlDrawRenderBatchActive();
     rlEnableDepthTest();
@@ -707,6 +732,8 @@ void Room::frame(float elapsed, const Options &options) {
         avatar.drawVisible(p, sunken);
     } else
         avatar.draw(p);
+    if (p.held && p.grip > .1f) // In real size: a short character holds the same bat.
+        weapons.drawHeld(p.held - 1, avatar.held.offset * p.scale + Vector3{p.x, p.lift, p.z}, avatar.held.y, avatar.held.z);
     if (targetVisible)
         dummy.avatar.drawVisible(dummy.player, dummy.silhouette);
     // Furniture, doors and windows: their depth first, then only the nearest face of each pixel is blended, once.

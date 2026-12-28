@@ -604,6 +604,55 @@ static void showrooms() {
     for (bool present : wood)
         assert(present);
 }
+// What the hands hold comes from the inventory, and only a weapon in both hands, in the stance, gives a blow.
+static void weapons() {
+    std::string shown = file("assets/showroom.txt");
+    for (int i = 0; i < itemTypeCount; i++) {
+        if (!itemTypes[i].hold)
+            continue;
+        assert(shown.find(std::string("item ") + itemTypes[i].id + " ") != std::string::npos);
+        Simulation game;
+        game.world.limits = {-10, -8, 10, 8};
+        game.start(0, 0, 0);
+        const ItemId item = game.items.add(i, 1, Place::worn(MainHand));
+        const Player &p = game.player;
+        Command c;
+        auto run = [&](int steps) {
+            int blows = 0;
+            for (int k = 0; k < steps; k++) {
+                const float before = p.action == Swinging ? p.actionTime : 1;
+                game.step(c);
+                blows += p.action == Swinging && p.actionTime < before;
+            }
+            return blows;
+        };
+        run(60);
+        assert(p.hold == BothHands && p.held == i + 1 && p.grip == 1);
+        c.action = Swinging;
+        assert(run(120) == 0); // Not in the stance.
+        c.ready = true;
+        assert(run(480) >= 2); // Held down, one after the other.
+        c.ready = false, c.action = 0;
+        run(30);
+        c = {};
+        run(240);
+        assert(!p.action && p.ready < .01f);
+        const ItemId torch = game.items.add(findItemType("flashlight"), 1, Place::worn(OffHand));
+        run(120);
+        assert(p.hold == OneHand && p.held == i + 1);
+        c.ready = true, c.action = Swinging;
+        assert(run(240) == 0); // The other hand is busy.
+        c = {};
+        game.items.put(torch, 0, Place::floor(5, 5));
+        run(120);
+        assert(p.hold == BothHands);
+        game.items.put(item, 0, Place::floor(5, 5));
+        run(1);
+        assert(!p.held);
+        run(60);
+        assert(p.grip == 0 && p.hold == FreeHands);
+    }
+}
 // Without arguments, everything. ctest runs the generated houses apart, at the same time (CMakeLists.txt).
 int main(int count, char **arguments) {
     const std::string part = count > 1 ? arguments[1] : "";
@@ -621,6 +670,18 @@ int main(int count, char **arguments) {
     if (part == "plans" || part == "houses")
         return 0;
     showrooms();
+    weapons();
+    { // Loot added later, on lines starting with a space, does not repaint the house.
+        unsigned style[3];
+        const char *more[] = {"\n", "\n # more\n", "\n# more\n"};
+        for (int i = 0; i < 3; i++) {
+            World world;
+            Start start;
+            assert(readScene(file("assets/house.txt") + more[i], world, start).empty());
+            style[i] = world.style;
+        }
+        assert(style[0] == style[1] && style[0] != style[2]);
+    }
     { // Every source file has a line in the code map, so an AI finds it without searching.
         std::string map = file("docs/mapa.md");
         for (const auto &entry : std::filesystem::directory_iterator(std::string(SOURCE_DIR) + "/src")) {

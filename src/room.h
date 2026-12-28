@@ -8,6 +8,7 @@
 #include "simulation.h"
 #include "solids.h"
 #include "vision.h"
+#include "weapons.h"
 struct Room : Simulation {
     Player previous;
     bool lightPressed = false;
@@ -26,6 +27,7 @@ struct Room : Simulation {
     float seeThrough = .5f; // Opacity of furniture, doors and windows in the cutaway.
     std::vector<Layer> layers;
     Solids solids;
+    Weapons weapons;
     std::vector<char> noticed; // Of the visible pieces: seen for the first time in this frame.
     Cast cast;
     Avatar avatar;
@@ -71,7 +73,7 @@ struct Room : Simulation {
     ObjectId outlined[2] = {}; // Furniture: the container on show and the one under the mouse.
     ObjectId around[16] = {};  // Also lit: every container in reach, while the tab of all of them is on show.
     int aroundCount = 0;
-    bool aiming = false;       // Right button held over the game: clicks do not open containers.
+    bool aiming = false;       // Right button held over the game: clicks do not open containers, they hit.
     Route *replay = nullptr, *record = nullptr; // Non-owning. Replay replaces the live input until it ends.
     // Replaces the world with a scene. On error keeps the current one and returns the reason.
     std::string open(const std::string &scene);
@@ -90,4 +92,5 @@ struct Room : Simulation {
     float cutHeight(const Fixture &o) const;
     void drawOutlines(Color accent) const;
     void drawItems(const Box &view, Color accent) const;
+    void drawWeapons(const Box &view) const; // Lying on the floor.
 };

@@ -98,6 +98,10 @@ item leg_pouch -300 -100
  item hunting_knife 170 350
  item screwdriver 250 350
  item ice_pick 330 350
+ # Training dummies: they take the blows of the weapons.
+ dummy 500 250 270
+ dummy 650 250 270
+ dummy 800 250 270
 
 item hammer -300 60
 item nail -270 85 60

@@ -60,7 +60,7 @@ struct ItemType {
     Slot alt = NoSlot;       // A second way to wear it: a shemagh on the neck or over the face.
     bool twoHanded = false;  // Rifles, axes: both hands unless the other one holds something.
     uint8_t hold = FreeHands; // How the arms carry it (hold.h). FreeHands: it has no model yet, so nothing shows.
-    bool knife = false;      // Its blows are cuts and thrusts (SideBlow in hold.h).
+    uint8_t blows = ClubBlows; // In one hand: how it moves (Blows in hold.h).
     uint8_t harm = Blunt;    // What its blows do, and how hard, from 0 to 1. See wound() in combat.h.
     float force = 0;
     bool mounts = false;     // Has a rail or straps where the places of slotNeeds hang.

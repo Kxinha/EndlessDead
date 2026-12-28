@@ -369,7 +369,7 @@ static void checkShapes() {
             assert(low > -.03f && fabsf(high - itemTypes[i].length * .01f) < .03f);
             assert(weaponModels[model].grip > (itemTypes[i].twoHanded ? .19f : .05f) && weaponModels[model].grip < high * .5f);
         }
-    assert(modelled == weaponModelCount && weaponModelCount == 32);
+    assert(modelled == weaponModelCount && weaponModelCount == 34);
 }
 // Every other item: a model of its own, closed, light, on the floor and as big as the item says.
 static void checkGoods() {
@@ -451,7 +451,7 @@ static void swingAround(const Rig &rig, Armed with, unsigned seed, Worst &w) {
         if (p.action == Swinging && p.actionTime < before) {
             w.blows++, w.sides[p.swing]++, w.hands[p.arm]++, w.rushed += p.speed > 3;
             row = p.swing == from ? row + 1 : 1, from = p.swing;
-            assert(row <= 2 && types[p.arm] >= 0 && (p.swing != Thrust || itemTypes[types[p.arm]].knife));
+            assert(row <= 2 && types[p.arm] >= 0 && (p.swing != Thrust || itemTypes[types[p.arm]].blows != ClubBlows));
         }
         assert(p.action != Swinging || (p.held == types[0] + 1 && p.other == types[1] + 1));
         if (p.grip < 1 || p.action == Waving) {
@@ -543,8 +543,8 @@ static void checkWeapons() {
     float reach = 9, high = 9, low = 9;
     for (size_t k = 0; k < ways.size(); k++)
         for (int swing : {int(FromRight), int(FromLeft), int(Thrust)}) {
-            auto knife = [](int model) { return model >= 0 && itemTypes[typeOf(model)].knife; };
-            if (swing == Thrust && !knife(ways[k].main) && !knife(ways[k].off))
+            auto point = [](int model) { return model >= 0 && itemTypes[typeOf(model)].blows != ClubBlows; };
+            if (swing == Thrust && !point(ways[k].main) && !point(ways[k].off))
                 continue;
             Simulation game;
             arm(game, ways[k]);
@@ -562,6 +562,14 @@ static void checkWeapons() {
             const Vector3 head = h.offset * p.scale + h.y * std::min(itemTypes[typeOf(model)].length * .01f - weaponModels[model].grip, 1.25f);
             const float eyes = f[Head].point(own.rig.eyes).y * p.scale;
             reach = std::min(reach, (h.offset - middle).z / (own.rig.upper + own.rig.fore));
+            if (ways[k].main < 0 || ways[k].off < 0 || !p.arm) {
+                const int blows = itemTypes[typeOf(model)].blows;
+                assert(p.hold == BothHands || (p.path[p.arm] == KnifeThrust ? blows != ClubBlows : p.path[p.arm] / 2 * 2 == blows));
+            }
+            if (p.hold != BothHands && p.path[p.arm] == SpikeUp) { // This one goes to the belly.
+                assert(head.y < middle.y * p.scale && head.y > f[Pelvis].point({0, own.rig.hip.y, 0}).y * p.scale);
+                continue;
+            }
             high = std::min(high, eyes + .15f - head.y), low = std::min(low, head.y - (middle.y * p.scale + .10f));
         }
     printf("swing: fists %.2f arms ahead, %.2f m below the top of the head, %.2f m over the shoulders\n", reach, high, low);

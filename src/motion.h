@@ -118,18 +118,20 @@ struct Player : Gait {
             if (action == Swinging) { // By chance, never the same one three times in a row.
                 arm = next, stroke[arm] = 0, tempo[arm] = intent.tempo[arm];
                 swingDice = swingDice * 1664525u + 1013904223u;
-                const bool knife = intent.knife[arm] && hold != BothHands;
+                const int blows = hold == BothHands ? int(ClubBlows) : intent.blows[arm];
+                const bool point = blows != ClubBlows;
                 int side = int(swingDice >> 31);
                 if (hold == TwoWeapons) // Each hand from its own side, or the weapons would meet.
-                    side = knife && side && (swing != Thrust || sameSwing < 2) ? int(Thrust) : arm ? int(FromLeft) : int(FromRight);
-                else if (knife)
+                    side = point && side && (swing != Thrust || sameSwing < 2) ? int(Thrust) : arm ? int(FromLeft) : int(FromRight);
+                else if (point)
                     side = (swingDice >> 16) % 3, side = side == swing && sameSwing >= 2 ? (side + 1) % 3 : side;
                 else if (sameSwing >= 2)
                     side = swing == FromLeft ? FromRight : FromLeft;
                 sameSwing = side == swing ? sameSwing + 1 : 1;
                 swing = side;
-                const int across = side != (arm ? FromLeft : FromRight);
-                path[arm] = side == Thrust ? int(KnifeThrust) : (knife ? KnifeSlash : ClubDown) + across;
+                // The second blow comes from the other side, but both of a spike stay on their own.
+                const bool second = hold == TwoWeapons && blows == SpikeBlows ? swingDice >> 16 & 1 : side != (arm ? FromLeft : FromRight);
+                path[arm] = side == Thrust ? int(KnifeThrust) : blows + second;
             }
         }
         if (action == Swinging) {

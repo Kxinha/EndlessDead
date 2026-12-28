@@ -145,7 +145,8 @@ struct Path {
 Strike blow(const Player &p, int j) {
     static const Path both[Swings] = {Path(swingKeys[FromRight]), Path(swingKeys[FromLeft])},
                       one[SideBlows] = {Path(sideKeys[ClubDown]), Path(sideKeys[ClubBack]), Path(sideKeys[KnifeSlash]),
-                                        Path(sideKeys[KnifeBack]), Path(sideKeys[KnifeThrust])};
+                                        Path(sideKeys[KnifeBack]), Path(sideKeys[SpikeDown]), Path(sideKeys[SpikeUp]),
+                                        Path(sideKeys[KnifeThrust])};
     if (p.hold == BothHands)
         return both[p.swing].sample(p.stroke[0]);
     // The left hand has the mirror of the blows of the right one.

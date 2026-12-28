@@ -85,10 +85,10 @@ inline sound::Id itemSound(const ItemType &type) {
         {" bandage gauze wrap blanket towel rope ", sound::ItemCloth},
         {" tourniquet tape ", sound::ItemTape},
         {" antiseptic ", sound::ItemGlass},
-        {" splint plank bat timber branch hockey_stick canoe_paddle kayak_paddle crutch cane broom mop ", sound::ItemWood},
+        {" splint plank bat timber branch hockey_stick canoe_paddle kayak_paddle crutch cane broom mop club ", sound::ItemWood},
         {" nail ", sound::ItemAmmo},
         {" battery flashlight ", sound::ItemSmall},
-        {" knife katana longsword hunting_knife machete ", sound::ItemBlade}};
+        {" knife katana longsword hunting_knife machete ice_pick ", sound::ItemBlade}};
     const std::string id = " " + std::string(type.id) + " ";
     for (const Special &s : specials)
         if (std::string(s.ids).find(id) != std::string::npos)

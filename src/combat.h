@@ -19,8 +19,8 @@ inline float blowReach(const ItemType &type, float scale) {
     const float handle = type.twoHanded ? .30f : .12f;
     return .75f * scale / bodyScale + std::clamp(type.length * .01f - handle, 0.f, 1.25f) + bodyRadius * .8f;
 }
-// How far from straight ahead it still hits, in radians. A thrust is narrow.
-inline float blowWidth(int path) { return path == KnifeThrust ? .38f : .85f; }
+// How far from straight ahead it still hits, in radians. A stab is narrow.
+inline float blowWidth(int path) { return path == KnifeThrust ? .38f : stabs(path) ? .5f : .85f; }
 
 // Fixed seed: the same orders always give the same wounds.
 struct Dice {
@@ -42,8 +42,10 @@ inline int struckPart(const Hurt &blow, bool rightSide, Dice &dice) {
         {{part::Neck, 15}, {part::Chest, 35}, {part::Belly, 25}, {part::Forearm, 25}, {}},                      // Slash.
         {{part::Neck, 10}, {part::Chest, 50}, {part::Belly, 40}, {}, {}},                                       // Thrust.
         {{part::Belly, 25}, {part::Thigh, 50}, {part::Shin, 25}, {}, {}},                                       // Crouched.
+        {{part::Head, 15}, {part::Neck, 25}, {part::Chest, 45}, {part::UpperArm, 15}, {}},                      // Spike, from above.
+        {{part::Belly, 65}, {part::Chest, 25}, {part::Forearm, 10}, {}, {}},                                    // Spike, from the hip.
     };
-    const int row = blow.low ? 4 : blow.path < 0 ? 0 : blow.path == KnifeThrust ? 3 : blow.path >= KnifeSlash ? 2 : 1;
+    const int row = blow.low ? 4 : blow.path < 0 ? 0 : blow.path == KnifeThrust ? 3 : blow.path == SpikeDown ? 5 : blow.path == SpikeUp ? 6 : blow.path >= KnifeSlash ? 2 : 1;
     float at = dice.roll() * 100;
     for (const Share &s : tables[row]) {
         if (at < s.share)
@@ -66,7 +68,7 @@ inline void wound(Health &health, const Hurt &blow, bool rightSide, Dice &dice) 
     default: bone = (place < part::Forearm ? bone::Humerus : place < part::Hand ? bone::Ulna
                      : place < part::Shin ? bone::Femur : bone::Tibia) + side;
     }
-    const bool pierces = blow.harm == Pierce || blow.path == KnifeThrust;
+    const bool pierces = blow.harm == Pierce || stabs(blow.path);
     health.hurt(SkinLayer, place, force * (blow.harm == Blunt ? .6f : pierces ? 1.f : 1.3f));
     if (const float broken = blow.harm == Blunt ? force > .22f ? force * .9f : 0 : force - .5f; broken > 0)
         health.hurt(BoneLayer, bone, broken);
@@ -93,7 +95,7 @@ struct Dummy {
         wound(health, blow, mine >= 0, dice);
         since = 0;
         // Pushed away and to the side the weapon was going.
-        const float push = blow.path == KnifeThrust ? 0.f : .8f;
+        const float push = stabs(blow.path) ? 0.f : .8f;
         float px = dx / far - rightX * push, pz = dz / far - rightZ * push;
         const float size = hypotf(px, pz);
         px /= size, pz /= size;

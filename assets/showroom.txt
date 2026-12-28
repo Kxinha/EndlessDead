@@ -224,6 +224,8 @@ item branch 360 1870
  item hoe 1150 1775
  item hunting_knife -300 1590
  item machete -180 1590
+ item ice_pick -60 1590
+ item club 60 1590
  # Every other item (src/goods.cpp).
  floor -1650 1400 450 600 concrete
  item shotgun -1590 1430

@@ -33,7 +33,7 @@ Depois do golpe a arma volta pela frente do corpo e gira aos poucos, como na ref
 A cabeça da arma passa na frente entre os ombros e o alto da cabeça, em pé, com qualquer uma das 26 e dos dois lados (das mais compridas conta o trecho a 1,25 m das mãos, onde estaria o zumbi). `checkWeapons` (`tests/body.cpp`) reprova um golpe mais curto, mais baixo, com tranco, com giro brusco da arma ou que a passe pela cabeça. Agachado, tudo desce junto com o corpo.
 
 ### Os golpes de uma mão
-Cinco (`sideKeys`, em `src/hold.h`), com a mesma curva e o mesmo momento de passar na frente. A mão esquerda usa os mesmos em espelho. As referências são animações do Project Zomboid, só pelas medidas:
+Sete (`sideKeys`, em `src/hold.h`), com a mesma curva e o mesmo momento de passar na frente. A mão esquerda usa os mesmos em espelho. As referências são animações do Project Zomboid, só pelas medidas:
 
 | Golpe | Referência | Caminho da mão |
 |---|---|---|
@@ -42,6 +42,10 @@ Cinco (`sideKeys`, em `src/hold.h`), com a mesma curva e o mesmo momento de pass
 | `KnifeThrust` | `Bob_AttackKnife01_Hit` | recolhe ao lado do peito com o tronco virado, estica à altura do ombro e volta logo |
 | `KnifeSlash` | `Bob_AttackKnife_Miss` | corte curto da direita para a esquerda, à altura do pescoço |
 | `KnifeBack` | nenhuma: o corte anterior ao contrário | da esquerda para a direita |
+| `SpikeDown`: chave de fenda, picador de gelo | nenhuma | sobe ao lado da cabeça e crava de cima para baixo, no pescoço e no peito |
+| `SpikeUp`: os mesmos | nenhuma | desce ao quadril, recua e crava de baixo para cima, na barriga |
+
+Os perfurantes usam esses dois e a estocada (`KnifeThrust`), e nunca cortam: a ponta vai sempre na frente da mão. A arma segue na mesma pegada, sem virar na mão. `SpikeUp` é o único golpe que passa abaixo dos ombros de propósito, e `checkWeapons` o confere à parte.
 
 Uso de duas armas não tem referência nele. Nos nossos a lâmina passa mais longe da cabeça e das costas do que nos dele.
 

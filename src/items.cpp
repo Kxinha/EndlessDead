@@ -42,8 +42,13 @@ static constexpr ItemType oneHand(ItemType type) {
     type.hold = OneHand;
     return type;
 }
-static constexpr ItemType stabbing(ItemType type) {
-    type.knife = true;
+static constexpr ItemType bladed(ItemType type) {
+    type.blows = KnifeBlows;
+    return oneHand(type);
+}
+// A point and no edge: it never cuts.
+static constexpr ItemType spiked(ItemType type) {
+    type.blows = SpikeBlows;
     return oneHand(type);
 }
 // What a blow with it does: the kind of harm and its force, from 0 to 1.
@@ -108,11 +113,11 @@ const ItemType itemTypes[] = {
     treating({"towel", "Towel", Supply, .4f, 2, 30}, need::bit(need::Dryness)),
     hits(oneHand({"hammer", "Hammer", Tool, .9f, 1.2f, 33}), Blunt, .42f),
     {"saw", "Hand saw", Tool, .5f, 1.5f, 50},
-    hits(stabbing({"screwdriver", "Screwdriver", Tool, .15f, .2f, 22}), Pierce, .24f),
+    hits(spiked({"screwdriver", "Screwdriver", Tool, .15f, .2f, 22}), Pierce, .24f),
     {"flashlight", "Flashlight", Tool, .3f, .4f, 18, BeltLight},
     hits(swung({"crowbar", "Crowbar", Weapon, 2, 1.5f, 70, BladeRight}), Blunt, .48f),
     hits(swung({"axe", "Felling axe", Weapon, 1.8f, 3, 80, BladeRight}), Cut, .62f),
-    hits(stabbing({"knife", "Knife", Weapon, .25f, .4f, 28, BladeRight}), Cut, .32f),
+    hits(bladed({"knife", "Knife", Weapon, .25f, .4f, 28, BladeRight}), Cut, .32f),
     hits(swung({"bat", "Wooden baseball bat", Weapon, .95f, 2.5f, 84, BackWeapon}), Blunt, .40f),
     hits(swung({"aluminum_bat", "Aluminum baseball bat", Weapon, .85f, 2.6f, 84, BackWeapon}), Blunt, .38f),
     hits(swung({"fire_axe", "Fire axe", Weapon, 2.7f, 4, 90, BackWeapon}), Cut, .68f),
@@ -137,8 +142,10 @@ const ItemType itemTypes[] = {
     hits(swung({"long_wrench", "Long wrench", Weapon, 6.5f, 3, 80, BackWeapon}), Blunt, .85f),
     hits(swung({"rake", "Bow rake", Weapon, 1.6f, 7, 155, BackWeapon}), Blunt, .32f),
     hits(swung({"hoe", "Garden hoe", Weapon, 1.4f, 5, 145, BackWeapon}), Cut, .36f),
-    hits(stabbing({"hunting_knife", "Hunting knife", Weapon, .3f, .4f, 30, BladeRight}), Cut, .36f),
+    hits(bladed({"hunting_knife", "Hunting knife", Weapon, .3f, .4f, 30, BladeRight}), Cut, .36f),
     hits(oneHand({"machete", "Machete", Weapon, .6f, 1.2f, 60, BladeRight}), Cut, .50f),
+    hits(spiked({"ice_pick", "Ice pick", Weapon, .12f, .2f, 22, BladeRight}), Pierce, .28f),
+    hits(oneHand({"club", "Short club", Weapon, .6f, 1, 46, BladeRight}), Blunt, .36f),
     aimed({"shotgun", "Shotgun", Weapon, 3.4f, 6, 115, BackWeapon}),
     {"pistol", "Pistol", Weapon, .9f, .6f, 20, Holster},
     {"shell", "12-gauge shell", Ammo, .045f, .03f, 7},

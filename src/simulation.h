@@ -62,7 +62,7 @@ struct Simulation {
         unsigned version = 0;
         int hold = FreeHands, held = 0, other = 0;
         float tempo[2] = {}; // Zero has nothing to hit with.
-        bool knife[2] = {};
+        int blows[2] = {};
     } hands;
     // A blow lands when the head of the weapon passes in front, on the nearest one ahead with nothing in between.
     void land(int hand) {
@@ -90,7 +90,7 @@ struct Simulation {
         if (struck) {
             const float x = struck->player.x, z = struck->player.z;
             struck->take(blow, player.x, player.z, dice);
-            const bool deep = blow.harm == Pierce || blow.path == KnifeThrust;
+            const bool deep = blow.harm == Pierce || stabs(blow.path);
             noise(deep ? sound::HitStab : blow.harm == Cut ? sound::HitCut : sound::HitBlunt, x, z, .5f + .5f * blow.force);
             if (blow.harm == Blunt && blow.force > .45f)
                 noise(sound::Bone, x, z, blow.force);
@@ -203,7 +203,7 @@ struct Simulation {
                 continue;
             const ItemType &type = items.type(in[j]);
             const bool both = !j && grip.both; // What needs two hands and has one is only carried.
-            hands.knife[j] = type.knife;
+            hands.blows[j] = type.blows;
             const float kg = std::min(type.kg, 5.5f);
             // From .9 s, a cane, to 1.3 s, a sledgehammer. In one hand from .8 s, a knife. No slower.
             hands.tempo[j] = !type.force ? 0 : both ? 1 / (.86f + .08f * kg) : type.twoHanded ? 0 : 1 / (.80f + .08f * kg);
@@ -352,7 +352,7 @@ struct Simulation {
         before = player.speed;
         takeHold();
         Intent intent{c.stance, c.action, c.reach, c.ready, hands.hold, hands.held, hands.other, {hands.tempo[0], hands.tempo[1]},
-                      {hands.knife[0], hands.knife[1]}};
+                      {hands.blows[0], hands.blows[1]}};
         if (c.hold) // Asked for by a route: only the pose.
             intent.hold = c.hold, intent.tempo[0] = intent.tempo[1] = 1;
         const Ground was{player.x, player.z};
@@ -366,7 +366,7 @@ struct Simulation {
                 if (stroke[j] < air && player.stroke[j] >= air && player.stroke[j] < 1)
                     if (const int type = (player.hold == BothHands || !j ? player.held : player.other) - 1; type >= 0) {
                         const ItemType &t = itemTypes[type];
-                        noise(t.harm == Cut || t.knife ? sound::SwingBlade : t.kg > 2 ? sound::SwingHeavy : sound::SwingLight,
+                        noise(t.harm == Cut || t.blows != ClubBlows ? sound::SwingBlade : t.kg > 2 ? sound::SwingHeavy : sound::SwingLight,
                               .5f + .5f * std::min(1.f, t.kg / 4));
                     }
                 if (stroke[j] < swingHit && player.stroke[j] >= swingHit && player.stroke[j] < 1)

@@ -272,7 +272,8 @@ void playing() {
     }
     // The weapon cuts the air and then lands. Without somebody in front it only cuts the air.
     for (auto [weapon, air, blow] : {std::tuple{"bat", sound::SwingLight, sound::HitBlunt}, {"sledgehammer", sound::SwingHeavy, sound::HitBlunt},
-                                     {"machete", sound::SwingBlade, sound::HitCut}, {"knife", sound::SwingBlade, sound::HitStab}})
+                                     {"machete", sound::SwingBlade, sound::HitCut}, {"knife", sound::SwingBlade, sound::HitStab},
+                                     {"ice_pick", sound::SwingBlade, sound::HitStab}, {"club", sound::SwingLight, sound::HitBlunt}})
         for (bool alone : {false, true}) {
             Heard fight(std::string("room -500 -500 500 500\nstart 0 0 90\n") + (alone ? "" : "dummy 95 0 270\n"));
             fight.items.add(findItemType(weapon), 1, Place::worn(MainHand));

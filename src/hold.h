@@ -51,7 +51,7 @@ struct SwingKey {
     float lean; // Of the trunk, ahead. The hips go with it.
     float open; // The elbows leave the ribs, from 0 to 1.
 };
-enum Swing { FromRight, FromLeft, Swings, Thrust = Swings }; // Only a knife thrusts.
+enum Swing { FromRight, FromLeft, Swings, Thrust = Swings }; // Only a knife and a spike thrust.
 constexpr int swingKeyCount = 11;
 constexpr SwingKey swingKeys[Swings][swingKeyCount] = {
     {
@@ -84,8 +84,12 @@ constexpr SwingKey swingKeys[Swings][swingKeyCount] = {
 // With a weapon in one hand, the right one. The left hand has the mirror of them, and with one in each hand none crosses to
 // the other side. As in Project Zomboid, a knife has its own blows. Measured there, not copied: see docs/personagens.md.
 // From its own side, a club or a machete goes from behind the shoulder down to the other hip, and the way back is a
-// rising backhand. A knife cuts shorter and flatter, and thrusts.
-enum SideBlow { ClubDown, ClubBack, KnifeSlash, KnifeBack, KnifeThrust, SideBlows };
+// rising backhand. A knife cuts shorter and flatter, and thrusts. A spike (screwdriver, ice pick) has no edge, so it only
+// stabs: from over the shoulder down into the neck and the chest, from the hip up into the belly, or straight ahead.
+enum SideBlow { ClubDown, ClubBack, KnifeSlash, KnifeBack, SpikeDown, SpikeUp, KnifeThrust, SideBlows };
+constexpr bool stabs(int path) { return path >= SpikeDown; }
+// The blows of a weapon in one hand: the first of its two SideBlows, and the ones with a point also have KnifeThrust.
+enum Blows { ClubBlows = ClubDown, KnifeBlows = KnifeSlash, SpikeBlows = SpikeDown };
 constexpr SwingKey sideKeys[SideBlows][swingKeyCount] = {
     {
         {0, sideReady, 0, 0, 0},
@@ -137,6 +141,32 @@ constexpr SwingKey sideKeys[SideBlows][swingKeyCount] = {
         {.6f, {.88f, -.12f, .58f, .74f, .46f, .48f, .4f, 0, -.9f}, -.48f, .1f, .65f},
         {.72f, {.76f, -.3f, .32f, .44f, .78f, .44f, .8f, -.3f, -.3f}, -.34f, .04f, .4f},
         {.87f, {.56f, -.43f, .21f, .1f, .9f, .43f, .6f, -.3f, .7f}, -.1f, 0, .1f},
+        {1, sideReady, 0, 0, 0},
+    },
+    {
+        {0, sideReady, 0, 0, 0},
+        {.1f, {.54f, -.12f, .08f, -.05f, .91f, .41f, 0, -.41f, .91f}, -.25f, -.03f, .2f},
+        {.2f, {.57f, .32f, .02f, -.05f, .88f, .47f, 0, -.47f, .88f}, -.5f, -.05f, .5f},
+        {.29f, {.54f, .48f, .3f, -.05f, .59f, .81f, 0, -.81f, .59f}, -.28f, .05f, .6f},
+        {.37f, {.4f, .44f, .76f, -.05f, .07f, 1, 0, -1, .07f}, .12f, .15f, .55f},
+        {.44f, {.26f, .32f, 1.04f, -.05f, -.26f, .97f, 0, -.97f, -.26f}, .44f, .22f, .7f},
+        {.51f, {.22f, .02f, 1.02f, -.05f, -.42f, .91f, 0, -.91f, -.42f}, .48f, .24f, .65f},
+        {.6f, {.26f, -.26f, .8f, -.05f, -.34f, .94f, 0, -.94f, -.34f}, .36f, .16f, .4f},
+        {.72f, {.38f, -.4f, .48f, -.05f, .3f, .95f, 0, -.95f, .3f}, .12f, .05f, .12f},
+        {.86f, {.46f, -.45f, .25f, -.05f, .79f, .62f, 0, -.62f, .79f}, .01f, .01f, 0},
+        {1, sideReady, 0, 0, 0},
+    },
+    {
+        {0, sideReady, 0, 0, 0},
+        {.11f, {.52f, -.62f, .1f, -.05f, .64f, .77f, 0, -.77f, .64f}, -.3f, -.02f, 0},
+        {.22f, {.5f, -.7f, -.04f, -.05f, .24f, .97f, 0, -.97f, .24f}, -.52f, .03f, 0},
+        {.31f, {.46f, -.64f, .32f, -.05f, .21f, .98f, 0, -.98f, .21f}, -.24f, .12f, 0},
+        {.38f, {.36f, -.5f, .78f, -.05f, .31f, .95f, 0, -.95f, .31f}, .14f, .2f, 0},
+        {.44f, {.26f, -.34f, 1.03f, -.05f, .5f, .87f, 0, -.87f, .5f}, .42f, .25f, 0},
+        {.51f, {.25f, -.18f, .97f, -.05f, .64f, .77f, 0, -.77f, .64f}, .43f, .21f, 0},
+        {.6f, {.32f, -.24f, .68f, -.05f, .72f, .69f, 0, -.69f, .72f}, .25f, .12f, 0},
+        {.72f, {.42f, -.37f, .38f, -.05f, .81f, .59f, 0, -.59f, .81f}, .05f, .05f, 0},
+        {.86f, {.47f, -.45f, .23f, -.05f, .87f, .5f, 0, -.5f, .87f}, 0, .01f, 0},
         {1, sideReady, 0, 0, 0},
     },
     {

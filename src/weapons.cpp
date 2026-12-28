@@ -23,7 +23,8 @@ const WeaponModel weaponModels[] = {
     {"broom", .34f, 0, 90},        {"mop", .34f, 0, 90},         {"long_wrench", .29f, 0, 0},
     {"rake", .36f, 0, 90},         {"hoe", .35f, 0, 90},       {"hunting_knife", .066f, 0, 0},
     {"machete", .072f, 0, 0},      {"hammer", .085f, 0, 0},      {"knife", .058f, 0, 0},
-    {"screwdriver", .052f, 0, 0},  {"shotgun", .375f, 0, 0},
+    {"screwdriver", .052f, 0, 0},  {"shotgun", .375f, 0, 0},    {"ice_pick", .052f, 0, 0},
+    {"club", .080f, 0, 0},
 };
 const int weaponModelCount = sizeof weaponModels / sizeof *weaponModels;
 int weaponModel(int itemType) {
@@ -187,6 +188,13 @@ WeaponShape build(const std::string &item) {
         b.shaft({MacheteGrip, Box, 0, .42f}, {{0, .0100f, .0150f, .004f}, {.004f, .0125f, .0190f, .004f}, {.016f, .0130f, .0205f, .0045f}, {.032f, .0120f, .0172f, .001f}, {.060f, .0122f, .0165f, -.001f}, {.090f, .0118f, .0160f, -.0015f}, {.118f, .0122f, .0172f, 0}, {.134f, .0120f, .0188f, 0}, {.140f, .0098f, .0165f, 0}}, 0, .140f);
         for (float y : {.030f, .072f, .112f}) // Rivets, through the wood.
             b.loft({Brass, Round, 8}, {{{-.0138f, y, 0}, .0026f, .0026f, .2f}, {{-.0130f, y, 0}, .0036f, .0036f, .3f}, {{.0130f, y, 0}, .0036f, .0036f, .7f}, {{.0138f, y, 0}, .0026f, .0026f, .8f}});
+    } else if (item == "ice_pick") { // A turned handle, a brass collar and a round spike.
+        b.shaft({AxeHandle, Round, 10, 0, EndGrain}, {{0, .0085f, .0085f}, {.004f, .0130f, .0130f}, {.016f, .0148f, .0148f}, {.045f, .0132f, .0132f}, {.070f, .0142f, .0142f}, {.090f, .0112f, .0112f}, {.098f, .0092f, .0092f}}, 0, .098f);
+        b.shaft({Brass, Round, 10}, {{.088f, .0112f, .0112f}, {.090f, .0122f, .0122f}, {.102f, .0104f, .0104f}, {.106f, .0060f, .0060f}}, .08f, .11f);
+        b.shaft({Steel, Round, 8}, {{.103f, .0034f, .0034f}, {.165f, .0030f, .0030f}, {.200f, .0021f, .0021f}, {.220f, .0003f, .0003f}}, .1f, .22f);
+    } else if (item == "club") { // Thicker to the end, with a wrapped grip.
+        b.shaft({CaneWood, Round, 12, 0, EndGrain}, {{0, .0130f, .0130f}, {.005f, .0175f, .0175f}, {.016f, .0180f, .0180f}, {.026f, .0135f, .0135f}, {.140f, .0135f, .0135f}, {.200f, .0160f, .0160f}, {.330f, .0212f, .0212f}, {.430f, .0232f, .0232f}, {.452f, .0205f, .0205f}, {.460f, .0120f, .0120f}}, 0, .46f);
+        b.shaft({Tape, Round, 12}, {{.028f, .0138f, .0138f}, {.031f, .0150f, .0150f}, {.134f, .0150f, .0150f}, {.137f, .0138f, .0138f}}, 0, .2f);
     } else if (item == "longsword") {
         b.shaft({Steel, Round, 10}, {{0, .0060f, .0070f}, {.004f, .0120f, .0150f}, {.018f, .0165f, .0225f}, {.034f, .0150f, .0195f}, {.048f, .0095f, .0115f}, {.053f, .0085f, .0105f}}, -.10f, .06f);
         b.shaft({SwordGrip, Round, 10}, {{.05f, .0098f, .0122f}, {.1f, .0112f, .0145f}, {.156f, .0122f, .0162f}, {.1627f, .0136f, .0176f}, {.1694f, .0122f, .0162f}, {.2343f, .0118f, .0152f}, {.2813f, .0108f, .0140f}}, .05f, .2813f);

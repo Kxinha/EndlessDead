@@ -712,4 +712,7 @@ assets are made from MakeHuman parts, under CC0 1.0, as told in
 assets/LICENSE-people. The floor and
 detail textures in assets come from ambientCG, https://ambientcg.com/, under
 CC0 1.0. The sounds, assets/snd_*.ogg, are recordings under CC0 1.0 or in the
-public domain, as told in assets/LICENSE-sounds.
+public domain, as told in assets/LICENSE-sounds. The music of the menu,
+assets/snd_music.ogg, is "Oppressive Gloom" by Kevin MacLeod
+(incompetech.com), licensed under Creative Commons: By Attribution 4.0,
+https://creativecommons.org/licenses/by/4.0/, cut and levelled for the game.

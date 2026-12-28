@@ -124,7 +124,16 @@ struct Simulation {
             const Lifts::Lift &l = lifts.all[k];
             const Lifts::State before = liftWas[k];
             liftWas[k] = l.state;
-            if (l.state == before || k >= stops.size())
+            if (k >= stops.size())
+                continue;
+            // The bell first, and the doors when they really start to slide.
+            const bool parting = l.state == Lifts::Opening && l.at == world.heights[world.level] &&
+                                 (before == Lifts::Closing || (l.clock >= Lifts::settle && l.clock - dt < Lifts::settle));
+            if (parting) {
+                const Ground at = world.get(stops[k].door).center();
+                noise(sound::LiftOpen, at.x, at.z);
+            }
+            if (l.state == before)
                 continue;
             const bool aboard = int(k) == lifts.inside;
             const Ground at = world.get(stops[k].door).center();
@@ -132,11 +141,9 @@ struct Simulation {
                 noise(sound::LiftStart, at.x, at.z);
             if (l.at != world.heights[world.level])
                 continue;
-            if (l.state == Lifts::Opening) {
-                if (before == Lifts::Moving)
-                    noise(sound::LiftBell, at.x, at.z);
-                noise(sound::LiftOpen, at.x, at.z);
-            } else if (l.state == Lifts::Closing)
+            if (l.state == Lifts::Opening && before == Lifts::Moving)
+                noise(sound::LiftBell, at.x, at.z);
+            else if (l.state == Lifts::Closing)
                 noise(sound::LiftClose, at.x, at.z);
         }
     }

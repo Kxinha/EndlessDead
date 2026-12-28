@@ -95,6 +95,9 @@ struct Room : Simulation {
     float heldAim = 0, heldReach = 0; // Degrees and metres, kept while the mouse is covered.
     float cutHeight(const Fixture &o) const;
     void drawOutlines(Color accent) const;
+    float liftDark() const, liftSway() const; // Riding a lift: src/liftride.cpp.
+    void drawLiftLight() const;
+    void drawLiftShaft(float w, float h) const;
     void drawItems(const Box &view, Color accent) const;
     void drawLives(const Options &options) const; // Bar over the dummies that were just hit.
     void drawWeapons(const Box &view) const; // Lying on the floor.

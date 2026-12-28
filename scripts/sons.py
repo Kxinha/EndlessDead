@@ -11,6 +11,7 @@ import numpy as np
 
 RATE = 44100
 HERE = os.path.dirname(os.path.abspath(__file__))
+MUSIC_LICENCE = "https://creativecommons.org/licenses/by/4.0/"
 ASSETS = os.path.join(HERE, "..", "assets")
 
 
@@ -36,6 +37,12 @@ def source_file(cache, kind, key):
                     info = {"title": found["title"], "by": found["uploader"], "licence": found["license"],
                             "link": f"https://freesound.org/s/{key}/"}
                     data = fetch(base + f"clips/{part}/{key}.wav")
+        elif kind == "mac":  # A música do menu: Kevin MacLeod, com a licença dita no catálogo dele.
+            music = "https://incompetech.com/music/royalty-free/"
+            piece = next(p for p in json.loads(fetch(music + "pieces.json")) if p["title"] == key)
+            info = {"title": key, "by": "Kevin MacLeod (incompetech.com)", "licence": MUSIC_LICENCE,
+                    "link": music + "index.html?isrc=" + piece["isrc"]}
+            data = fetch(music + "mp3-royaltyfree/" + urllib.parse.quote(piece["filename"]))
         else:
             item, _, want = key.partition("/")
             item = "aporee_" + item if kind == "aporee" else item
@@ -48,7 +55,7 @@ def source_file(cache, kind, key):
                     "by": about.get("creator") or "USC Optical Sound Effects Library", "licence": about["licenseurl"],
                     "link": "https://archive.org/details/" + item}
             data = fetch(f"https://archive.org/download/{item}/" + urllib.parse.quote(files[0]))
-        if "publicdomain" not in info["licence"]:
+        if "publicdomain" not in info["licence"] and kind != "mac":
             raise SystemExit(f"{kind} {key}: licença {info['licence']}")
         open(name + ".bin", "wb").write(data)
         json.dump(info, open(name + ".json", "w"))
@@ -261,11 +268,19 @@ def main():
     open(os.path.join(ASSETS, "sounds.txt"), "w").write("\n".join(index) + "\n")
     with open(os.path.join(ASSETS, "LICENSE-sounds"), "w", encoding="utf-8") as out:
         out.write("Every sound of Endless Dead is a real recording, free of copyright (CC0 1.0 or public domain).\n"
+                  "Only the music of the menu is under another licence, told below: it asks for credit.\n"
                   "Nothing here was made by code: the recordings were only cut, levelled, filtered and joined, by\n"
                   "scripts/sons.py. Thank you to everyone who recorded them and gave them away.\n\n"
                   "CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/\n"
                   "Public domain: https://creativecommons.org/publicdomain/mark/1.0/\n")
+        for (link, title), (info, used) in credits.items():
+            if info["licence"] == MUSIC_LICENCE:
+                out.write(f'\nMusic of the menu: "{title}" by {info["by"]}\n  {link}\n'
+                          "  Licensed under Creative Commons: By Attribution 4.0 License\n"
+                          f"  {MUSIC_LICENCE}\n  Changes: cut to a part that repeats, joined, levelled and compressed.\n")
         for (link, title), (info, used) in sorted(credits.items(), key=lambda c: (c[1][0]["by"].lower(), c[0])):
+            if info["licence"] == MUSIC_LICENCE:
+                continue
             title = re.sub(r"\s+", " ", title).strip()
             out.write(f"\n{title}\n  by {info['by']}, {link}\n  used in: {', '.join(sorted(used))}\n")
     print(f"total {total / 1048576:.1f} MB, {sum(l[:4] in ('clip', 'loop') for l in index)} cortes, {len(credits)} gravações")

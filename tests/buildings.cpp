@@ -288,7 +288,30 @@ void building(int kind, unsigned seed) {
     }
 }
 } // namespace
+// A ride starts and stops gently, passes every storey once and ends exactly at the one asked for.
+static void rides() {
+    for (int to : {-3, 1, 2, 12, 39}) {
+        Lifts::Lift l;
+        l.state = Lifts::Moving;
+        l.to = to;
+        l.total = Lifts::rideTime(std::abs(to));
+        const float way = to > 0 ? 1.f : -1.f;
+        float before = 0, fastest = 0;
+        for (; l.clock < l.total; l.clock += 1 / 120.f) {
+            const float now = l.height() * way;
+            assert(now >= before - 1e-4f && now <= std::abs(to) + 1e-4f);
+            if (l.clock < .1f || l.total - l.clock < .1f)
+                assert(l.speed() < .05f);
+            fastest = std::max(fastest, l.speed());
+            before = now;
+        }
+        assert(fastest > .99f && std::abs(before - std::abs(to)) < .01f);
+        l.clock = l.total;
+        assert(l.passing() == to);
+    }
+}
 int main(int count, char **arguments) {
+    rides();
     for (int kind = 0; kind < BuildingKinds; ++kind) {
         if (count > 1 && arguments[1] != std::string(buildingNames[kind]))
             continue;

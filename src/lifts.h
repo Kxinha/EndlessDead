@@ -7,23 +7,37 @@
 // character changes storey with it. No input and no drawing here, so a server runs the same.
 struct Lifts {
     static constexpr int nowhere = -1000; // No order: heights are storeys above the ground.
-    static constexpr float slide = .7f, patience = 5; // Seconds: a door moving, and waiting open with nobody near.
+    static constexpr float slide = .95f, patience = 5; // Seconds: a door moving, and waiting open with nobody near.
+    static constexpr float pause = .35f, settle = .45f;  // Between the closed doors and the ride, and the other way round.
+    static constexpr float gather = 1.1f;                // To reach full speed, and to lose it.
+    static constexpr float smooth(float t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
     enum State : uint8_t { Closed, Opening, Open, Closing, Moving };
     struct Lift {
         State state = Closed;
         int at = 0, to = 0;         // Heights.
         float clock = 0, total = 0; // Seconds in this state, and of the whole ride.
         bool ordered = false;       // There is somewhere to go.
-        // Height it is passing now, for the panel.
-        int passing() const {
-            float t = state == Moving && total > 0 ? std::min(1.f, clock / total) : 0;
-            return at + int(std::lround((to - at) * t));
+        // Against full speed, from 0 to 1. It starts and stops gently.
+        float speed() const {
+            const float a = std::min(gather, total / 2);
+            return state == Moving && a > 0 ? smooth(std::min(clock, total - clock) / a) : 0;
         }
+        // Height it is at, in storeys. The integral of the speed above.
+        float height() const {
+            if (state != Moving || total <= 0)
+                return float(at);
+            const float a = std::min(gather, total / 2), t = std::min(clock, total), way = total - a;
+            auto start = [&](float s) { const float u = s / a; return a * u * u * u * (1 - u / 2); };
+            const float done = t < a ? start(t) : t > total - a ? way - start(total - t) : t - a / 2;
+            return at + (to - at) * done / way;
+        }
+        // Storey it is passing now, for the panel.
+        int passing() const { return int(std::lround(height())); }
     };
     std::vector<Lift> all;
     int inside = -1; // The one the character stands in.
 
-    static constexpr float rideTime(int storeys) { return std::min(7.f, 1.2f + .28f * storeys); }
+    static constexpr float rideTime(int storeys) { return std::min(7.5f, 2.2f + .28f * storeys); }
     void find(const World &world) {
         size_t most = 0;
         for (auto &s : world.stops)
@@ -46,8 +60,10 @@ struct Lifts {
         if (l.state == Moving || (l.ordered && int(k) == inside))
             return false; // One ride at a time.
         if (height == l.at) {
-            if (l.state == Closed || l.state == Closing)
-                turn(l, Opening);
+            if (l.state == Closing)
+                reopen(l);
+            else if (l.state == Closed)
+                turn(l, Opening), l.clock = settle; // It is already here: nothing to wait for.
             l.ordered = false;
             return true;
         }
@@ -90,12 +106,15 @@ struct Lifts {
             }
             switch (l.state) {
             case Closed:
+                if (l.clock < pause)
+                    break;
                 turn(l, Moving);
                 l.total = rideTime(std::abs(l.to - l.at));
                 break;
             case Opening:
-                paint(world, s, std::min(1.f, l.clock / slide));
-                if (l.clock >= slide)
+                if (l.clock > settle)
+                    paint(world, s, smooth((l.clock - settle) / slide));
+                if (l.clock >= settle + slide)
                     turn(l, Open);
                 break;
             case Open:
@@ -104,11 +123,10 @@ struct Lifts {
                 break;
             case Closing:
                 if (!clear) {
-                    l.clock = slide - std::min(slide, l.clock);
-                    l.state = Opening;
+                    reopen(l);
                     break;
                 }
-                paint(world, s, 1 - std::min(1.f, l.clock / slide));
+                paint(world, s, 1 - smooth(l.clock / slide));
                 if (l.clock >= slide)
                     turn(l, Closed);
                 break;
@@ -130,6 +148,11 @@ struct Lifts {
     static void turn(Lift &l, State s) {
         l.state = s;
         l.clock = 0;
+    }
+    // The leaves go back from where they are.
+    static void reopen(Lift &l) {
+        l.clock = settle + slide - std::min(slide, l.clock);
+        l.state = Opening;
     }
     // Moves the leaves. The way is free, for the body and for the eyes, as soon as they start to open.
     static void paint(World &world, const World::Stop *s, float open) {

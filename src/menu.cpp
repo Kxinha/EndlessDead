@@ -208,7 +208,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         }
         if (!maps)
-            c.label("BUILD 0.10", 95, 660, 16, faint);
+            c.label("BUILD 0.11", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;
@@ -451,7 +451,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.percent("Combat", b, y + 270, row, o.combat, 0, 100);
             c.group("Window", right, y + 368, col, 90);
             c.check("Mute in the background", b, y + 390, o.muteAway);
-            c.label("Every sound is a real recording.", b, y + 424, 19, muted);
+            c.label("Music: Oppressive Gloom, Kevin MacLeod, CC BY 4.0", b, y + 424, 17, muted); // Its licence asks for this.
         } else {
             c.group("Show on screen", left, y, col, 448);
             struct {

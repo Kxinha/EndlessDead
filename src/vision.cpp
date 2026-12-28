@@ -256,6 +256,15 @@ void Vision::update(const World &world, float x, float z, float angle) {
     passId = 0;
     SetShaderValue(shader, passLoc, &passId, SHADER_UNIFORM_INT);
 }
+void Vision::remember(Box place) {
+    BeginTextureMode(memory);
+    rlSetBlendFactors(RL_ONE, RL_ONE, RL_MAX);
+    BeginBlendMode(BLEND_CUSTOM);
+    DrawRectangleRec({(place.x - area.x) * density, (area.front - place.front) * density,
+                      (place.right - place.x) * density, (place.front - place.z) * density}, WHITE);
+    EndBlendMode();
+    EndTextureMode();
+}
 void Vision::draw(Box cover) const {
     Rectangle part = {(cover.x - area.x) * density, (cover.z - area.z) * density,
                       (cover.right - cover.x) * density, (cover.front - cover.z) * density};

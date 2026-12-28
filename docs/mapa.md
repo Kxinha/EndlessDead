@@ -65,6 +65,7 @@
 | Uma dessas partes: medidas, paredes, portas e janelas | `src/unit.h`, `src/unit.cpp` |
 | Uma dessas partes: o que cada cômodo recebe | `src/unit_rooms.cpp` |
 | Elevadores: chamar, portas, viagem | `src/lifts.h` |
+| Viagem de elevador na tela: poço escuro, luz dos andares, balanço | `src/liftride.cpp` |
 | Botões do elevador e aviso do andar na tela | `src/liftpanel.h`, `src/liftpanel.cpp` |
 | Texturas e acabamento | `scripts/texturas.py`, `src/decor.cpp`, `src/paints.h` e `src/furniture.cpp` |
 | Mundo e personagem sem janela, regras conferidas | `src/simulation.h` |

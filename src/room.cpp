@@ -407,7 +407,7 @@ void Room::frame(float elapsed, const Options &options) {
     float x = previousX + (cameraX - previousX) * alpha, z = previousZ + (cameraZ - previousZ) * alpha;
     float y = previousY + (cameraY - previousY) * alpha;
     Player p = sample(previous, player, alpha);
-    view = diagonal(x, z, height, y);
+    view = diagonal(x, z, height, y + liftSway());
     Vector3 head = avatar.update(p);
     float gaze = p.angle + p.twist;
     // The view starts at the eyes, but not at every sway of the head: shadows cast from a bobbing point
@@ -418,6 +418,14 @@ void Room::frame(float elapsed, const Options &options) {
     eyeReach += (ahead - eyeReach) * (1 - expf(-3 * elapsed));
     Ground eyes = sightOrigin(world, p.x, p.z, fx, fz, eyeReach);
     vision.update(world, eyes.x, eyes.z, gaze);
+    // With the doors shut only the cabin is drawn, the same on every storey.
+    const World::Stop *cabin = lifts.inside >= 0 ? &world.stops[world.level][lifts.inside] : nullptr;
+    const bool shut = cabin && liftDark() >= 1;
+    if (cabin && !(world.get(cabin->cabin).seen && world.get(cabin->door).seen && !freshView)) {
+        world.remember(cabin->cabin);
+        world.remember(cabin->door);
+        vision.remember(world.get(cabin->cabin).box);
+    }
     const bool targetVisible = dummy.avatar.body &&
         world.limits.overlaps({dummy.player.x, dummy.player.z, dummy.player.x, dummy.player.z}) &&
         seesActor(world, {eyes.x, head.y, eyes.z, gaze}, dummy.target, vision.look.sight);
@@ -461,7 +469,7 @@ void Room::frame(float elapsed, const Options &options) {
     // near +1 m: floor and fog would float above the walls' base. Shift it back to the ground.
     rlTranslatef(0, 0, 1);
     auto tile = decor[world.level].floor;
-    if (tile.id) {
+    if (tile.id && !shut) {
         // The floor alone writes depth: what lies below it (the stairwell, a body going down) only shows
         // through the hole of the stairs, where the texture is transparent.
         rlEnableDepthMask();
@@ -648,7 +656,7 @@ void Room::frame(float elapsed, const Options &options) {
     };
     float ease = slide && !options.wallMode && !freshView ? 1 - expf(-vision.look.cutRate * elapsed) : 1; // Off: straight to the stub.
     bool reset = freshView;
-    freshView = false;
+    freshView = shut; // What was left out has its place from the first frame it comes back.
     visible.clear();
     layers.clear();
     world.visit(sight, [&](ObjectId id, const Fixture &o) {
@@ -738,7 +746,7 @@ void Room::frame(float elapsed, const Options &options) {
                 solids.loose(plate);
             }
         }
-        if (!o.seen)
+        if (!o.seen || (shut && id != cabin->cabin && id != cabin->door))
             continue;
         near = joints.of(id);
         if (isWall(o.piece)) {
@@ -822,8 +830,10 @@ void Room::frame(float elapsed, const Options &options) {
     drawOutlines(accentOf(options));
     rlDrawRenderBatchActive();
     rlEnableDepthTest();
+    drawLiftLight();
     rlEnableBackfaceCulling();
     EndMode3D();
+    drawLiftShaft(w, h);
     // Fade briefly across the change of floor, but keep the stairs visible if the player stops.
     for (ObjectId id : {flight}) { // Stacked flights share a footprint: only the one the body is on.
         if (!id)
@@ -840,13 +850,6 @@ void Room::frame(float elapsed, const Options &options) {
         const float t = std::clamp(fabsf(at.x - .5f) / .3f, 0.f, 1.f);
         if (at.z < wellLanding + .1f)
             DrawRectangle(0, 0, int(w), int(h), Fade(BLACK, .6f * std::min(1.f, p.speed) * (1 - t * t * (3 - 2 * t))));
-    }
-    if (lifts.inside >= 0) { // And in a lift, while the doors of one storey become those of another.
-        const auto &l = lifts.all[lifts.inside];
-        const float t = l.state == Lifts::Moving && l.total > 0 ? l.clock / l.total : l.state == Lifts::Opening ? 1 : 0;
-        const float shade = std::clamp(std::min(t, 1 - t) * 5, 0.f, 1.f);
-        if (shade > 0)
-            DrawRectangle(0, 0, int(w), int(h), Fade(BLACK, .78f * shade));
     }
     if (rich) {
         EndTextureMode();

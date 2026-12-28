@@ -145,7 +145,7 @@ void SoundMixer::change(int voice, const Hearing &h) {
         if (v.clip && v.number == voice) {
             const float angle = (std::clamp(h.pan, -1.f, 1.f) + 1) * pi / 4;
             v.toLeft = h.gain * cosf(angle) * 1.4142f, v.toRight = h.gain * sinf(angle) * 1.4142f;
-            v.filter = filterOf(h.cutoff), v.echo = h.echo;
+            v.filter = filterOf(h.cutoff), v.echo = h.echo, v.pitch = h.pitch;
         }
 }
 void SoundMixer::stop(int voice, float seconds) {

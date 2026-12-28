@@ -86,6 +86,7 @@ struct Listener {
     Ground lidAt{};
     float over = 0;
     int ride = 0;
+    bool braked = false;
     struct Machine {
         ObjectId id = 0;
         int voice = 0;

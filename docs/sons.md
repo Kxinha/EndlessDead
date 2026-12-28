@@ -7,8 +7,9 @@
 - **Todo som tem um volume** na aba Sound.
 
 ### De onde vêm
-Só CC0 ou domínio público, conferido por gravação pelo script. `assets/LICENSE-sounds` (escrito por ele) tem título, autor e endereço de cada uma.
-- Freesound, pelo acervo aberto FSD50K; biblioteca de efeitos de cinema da USC, radio aporee (lugares de verdade, como casas abandonadas) e Musopen, pelo archive.org.
+Só CC0 ou domínio público, conferido por gravação pelo script. A exceção é a música do menu. `assets/LICENSE-sounds` (escrito por ele) tem título, autor e endereço de cada uma.
+- Freesound, pelo acervo aberto FSD50K; biblioteca de efeitos de cinema da USC, radio aporee (lugares de verdade, como casas abandonadas), pelo archive.org.
+- **Música do menu:** *Oppressive Gloom*, de Kevin MacLeod (incompetech.com), suspense para cordas, clarinete baixo e percussão, composta por uma pessoa. É CC BY 4.0: o crédito na aba Sound, em `assets/LICENSE-sounds` e no `LICENSE` é obrigatório. Se trocar a música, troque os três.
 - **Não use:** freesound.org, bigsoundbank.com e opengameart.org por programa (o robots.txt deles proíbe IA), nem coletâneas de estúdio reenviadas ao archive.org como "domínio público". Nada de gravação com pessoas reais identificáveis.
 
 ### Como chegam ao jogo

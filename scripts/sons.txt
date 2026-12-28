@@ -1,5 +1,5 @@
 # De onde sai cada som do jogo e onde ele é cortado. Lido por scripts/sons.py. Só entra gravação de verdade, CC0 ou
-# domínio público: nada feito por código, sintetizador ou IA. Cada linha recuada é uma gravação, e cada corte dela é
+# domínio público, menos a música: nada feito por código, sintetizador ou IA. Cada linha recuada é uma gravação, e cada corte dela é
 # uma variação do som de cima.
 #   @bank ARQUIVO     efeitos curtos, mono, todos em assets/snd_ARQUIVO.ogg (ajustes aqui valem para todos)
 #   @stream ARQUIVO   um ambiente ou a música, estéreo, tocado direto do arquivo
@@ -7,6 +7,7 @@
 #   usc ITEM/COMEÇO   biblioteca de cinema da USC (archive.org); | no lugar de espaço
 #   aporee NUMERO     radio aporee, gravações de lugares (archive.org)
 #   ia ITEM/PARTE     outro item do archive.org
+#   mac TITULO        Kevin MacLeod, só para a música do menu (CC BY 4.0: pede crédito, que também aparece no jogo)
 # Cortes: hits=N (acha N batidas parecidas), ev=0,3 (batidas pelo número), cut=1.2-1.9 (segundos), all=1 (inteiro),
 # no=1 (recusa a variação 1 das achadas),
 # loop=10-60 (sem emenda). Ajustes: max= tail= out= (segundos), gap= drop= (achar batidas), db= (força), hp= lp= (Hz),
@@ -444,4 +445,4 @@ high_wind
 
 @stream music
 music
-    ia MusopenCollectionAsFlac/02-AasesDeath loop=0-272 join=1 hp=30
+    mac Oppressive|Gloom loop=34-174.34 join=2 hp=30 # Volta 138,34 s depois, onde a música repete o mesmo trecho.

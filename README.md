@@ -208,7 +208,7 @@ As texturas das armas vêm da mesma fonte e são montadas por `scripts/armas.py`
 
 As 12 pessoas saem do [MakeHuman](http://www.makehumancommunity.org/) (corpo, rostos, cabelos e roupas, CC0), reduzidas para o jogo por `modelos/pessoas.py`. Os créditos estão em `assets/LICENSE-people`.
 
-Todos os sons são gravações reais, CC0 ou em domínio público: efeitos do Freesound (acervo FSD50K) e da biblioteca de cinema da USC, lugares gravados no radio aporee e, no menu, *A Morte de Åse*, de Grieg, pelo Musopen. São cortados e nivelados por `scripts/sons.py`. Os créditos de cada gravação estão em `assets/LICENSE-sounds` e as regras em `docs/sons.md`.
+Todos os sons são gravações reais, CC0 ou em domínio público: efeitos do Freesound (acervo FSD50K) e da biblioteca de cinema da USC e lugares gravados no radio aporee. A música do menu é [*Oppressive Gloom*](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100885), de Kevin MacLeod (incompetech.com), sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tudo é cortado e nivelado por `scripts/sons.py`. Os créditos de cada gravação estão em `assets/LICENSE-sounds` e as regras em `docs/sons.md`.
 
 ## Verificação adicional
 

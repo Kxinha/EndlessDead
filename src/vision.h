@@ -54,6 +54,8 @@ struct Vision {
     // Player preferences: bubble size and light left on explored places.
     void setLook(float bubble, float light);
     void update(const World &world, float x, float z, float angle);
+    // The whole place counts as explored: the cabin of a lift, seen at a glance.
+    void remember(Box place);
     // Darkens cover on the ground plane (x, y = world x, z). Call inside a matrix that lays it down.
     void draw(Box cover) const;
     // The shader, numbers and textures of walls and furniture, which take their light from the view (src/solids.cpp).

@@ -415,10 +415,16 @@ void Listener::machines(const Frame &now) {
     const int k = game.lifts.inside;
     const bool moving = k >= 0 && game.lifts.all[k].state == Lifts::Moving;
     if (moving && !ride)
-        ride = mixer.play(sound::LiftRide, 0, {.45f * volume.doors}, false, true);
+        ride = mixer.play(sound::LiftRide, 0, {.1f * volume.doors, 0, 20000, .8f}, false, true), braked = false;
+    else if (moving) { // The motor answers to the speed, and the brake is heard before the stop.
+        const Lifts::Lift &l = game.lifts.all[k];
+        const float speed = l.speed();
+        mixer.change(ride, {(.1f + .4f * speed) * volume.doors, 0, 20000, .8f + .2f * speed});
+        if (!braked && l.total - l.clock < Lifts::gather * .8f)
+            braked = true, play(sound::LiftStop, {.4f}, volume.doors);
+    }
     else if (!moving && ride) {
-        mixer.stop(ride, .6f), ride = 0;
-        play(sound::LiftStop, {.4f}, volume.doors);
+        mixer.stop(ride, .5f), ride = 0;
     }
 }
 // Now and then something, somewhere near. Never the same three in a row, and never at a fixed time.

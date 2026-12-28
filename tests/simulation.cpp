@@ -697,6 +697,85 @@ static void weapons() {
         assert(p.grip == 0 && p.hold == FreeHands);
     }
 }
+// A blow hurts what is ahead, within the reach of the weapon and with nothing in between.
+static void blows() {
+    const std::string room = "room -1000 -800 1000 800\nstart 0 0 0\nwall 300 -800 300 800\n";
+    // Blows until the dummy falls, or -1 after a minute.
+    auto fight = [&](const char *weapon, float ahead, float aim, const char *second = nullptr, bool low = false, float x = 0) {
+        Simulation game;
+        Start start;
+        const std::string post = "dummy " + std::to_string(int(x * 100)) + " " + std::to_string(int(ahead * 100)) + " 180\n";
+        assert(readScene(room + post, game.world, start, &game.items).empty());
+        game.raiseDummies();
+        game.start(x < 0 || x > 0 ? 2.6f : 0, 0, aim);
+        game.items.add(findItemType(weapon), 1, Place::worn(MainHand));
+        if (second)
+            game.items.add(findItemType(second), 1, Place::worn(OffHand));
+        Command c;
+        c.aim = aim, c.ready = true, c.stance = low ? Crouching : Standing;
+        for (int k = 0; k < 120; k++)
+            game.step(c);
+        assert(game.dummies[0].health.life == 100); // The stance alone hurts nobody.
+        c.action = Swinging;
+        int count = 0;
+        size_t wounds = 0;
+        for (int k = 0; k < 7200; k++) {
+            game.step(c);
+            const Health &h = game.dummies[0].health;
+            count += h.wounds.size() > wounds || (h.wounds.size() == wounds && game.dummies[0].since == dt);
+            wounds = h.wounds.size();
+            assert(game.health.life == 100); // Never the one who hits.
+            if (low)
+                for (const Wound &w : h.wounds)
+                    assert(partOf(w.layer, w.place) == part::Belly || partOf(w.layer, w.place) >= part::Thigh);
+            if (h.life <= 0)
+                return count;
+        }
+        return -1;
+    };
+    for (int i = 0; i < itemTypeCount; i++) {
+        const ItemType &t = itemTypes[i];
+        assert((t.force > 0) == (t.hold == OneHand || t.hold == BothHands) && t.force < 1);
+        if (!t.force)
+            continue;
+        const float reach = blowReach(t, bodyScale);
+        const int count = fight(t.id, 1, 0);
+        if (getenv("BLOWS"))
+            printf("%-16s %2d\n", t.id, count);
+        assert(count >= 2 && count <= 60);
+        assert(fight(t.id, reach - .03f, 0) > 0);
+        assert(fight(t.id, reach + .05f, 0) < 0); // Too far.
+        assert(fight(t.id, 1, 180) < 0);          // Behind.
+    }
+    const int sledge = fight("sledgehammer", 1, 0), bat = fight("bat", 1, 0), broom = fight("broom", 1, 0);
+    assert(sledge < bat && bat < broom);
+    assert(fight("machete", 1, 0, nullptr, true) > 0 && fight("machete", 1, 0, "machete") > 0);
+    assert(fight("bat", 0, 90, nullptr, false, 3.5f) < 0); // The wall is in between.
+
+    // Nobody walks through it, it falls out of the way and gets up whole.
+    Simulation game;
+    Start start;
+    assert(readScene(room + "dummy 0 200 180\n", game.world, start, &game.items).empty());
+    game.raiseDummies();
+    game.start(.05f, 0, 0);
+    Dummy &d = game.dummies[0];
+    Command c;
+    c.z = 1, c.pace = Running;
+    for (int k = 0; k < 40; k++) {
+        game.step(c);
+        assert(game.check().empty() && hypotf(game.player.x - d.player.x, game.player.z - d.player.z) > .49f);
+    }
+    game.start(0, 0, 0);
+    d.health.hurt(OrganLayer, organ::Brain, 1), d.health.hurt(BoneLayer, bone::Skull, 1);
+    assert(d.health.life <= 0 && !d.solid());
+    float most = 0;
+    c = {};
+    for (int k = 0; k < 1200; k++) {
+        game.step(c);
+        most = std::max(most, d.fallen);
+    }
+    assert(most == 1 && d.fallen == 0 && d.solid() && d.health.life == 100);
+}
 // Without arguments, everything. ctest runs the generated houses apart, at the same time (CMakeLists.txt).
 int main(int count, char **arguments) {
     const std::string part = count > 1 ? arguments[1] : "";
@@ -715,6 +794,7 @@ int main(int count, char **arguments) {
         return 0;
     showrooms();
     weapons();
+    blows();
     { // Loot added later, on lines starting with a space, does not repaint the house.
         unsigned style[3];
         const char *more[] = {"\n", "\n # more\n", "\n# more\n"};

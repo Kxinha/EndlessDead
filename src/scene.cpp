@@ -98,6 +98,13 @@ std::string Reader::read(const std::string &text) {
                 return fail("start outside room");
             start = {x * .01f, z * .01f, aim};
             entry = true;
+        } else if (word == "dummy") {
+            float x, z, aim;
+            if (!(in >> x >> z >> aim) || storey != Street || !room)
+                return fail("use dummy X Z AIM, on the ground floor");
+            if (!world.fits(x * .01f, z * .01f, .25f, world.limits))
+                return fail("space occupied");
+            world.posts.push_back({x * .01f, z * .01f, aim});
         } else if (word == "showroom") {
             // All 241 numeric tones, sixteen per row. The white end fills the last row.
             int x, z;

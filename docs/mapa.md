@@ -98,6 +98,7 @@
 | Trechos de parede abertos pelo recorte (em volta do personagem e do ponto olhado) e a espera para fechar | `src/wallcuts.h` |
 | Quem vê quem (olhos, cone, vidro), igual para jogador e inimigos | `src/actor_sight.h` |
 | Boneco parado para testar visão e contorno (`--dummy`) | `src/dummy.h` |
+| Dano dos golpes: alcance, parte atingida, ferimentos, e os bonecos de treino | `src/combat.h`. Quem é atingido: `Simulation::land` em `src/simulation.h`. Força de cada arma: `hits` em `src/items.cpp` |
 | Planta em texto de cada andar (`--plan`) | `src/plantext.h` |
 | Chunks, colisão, tiros (`trace`), consultas | `src/world.h` |
 | Grade de 10 cm, tiles, chunks e medidas da casa | `src/grid.h` |

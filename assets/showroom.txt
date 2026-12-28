@@ -224,6 +224,10 @@ item branch 360 1870
  item hoe 1150 1775
  item hunting_knife -300 1590
  item machete -180 1590
+ # Training dummies: they take the blows of the weapons.
+ dummy 660 1440 0
+ dummy 860 1440 0
+ dummy 1060 1440 0
 basement 2000 -400 2800 400
 floor 2000 -400 800 800 concrete
 furniture upstairs 2350 -300

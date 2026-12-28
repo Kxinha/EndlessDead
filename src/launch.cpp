@@ -14,7 +14,7 @@ static const char help[] = R"(EndlessDead test options
   --storey N            start on this storey of a building, at the lifts (0 is the street)
   --reveal              show the whole storey at once, to check a map. Allows --zoom from 10
   --threads N           threads to use, 1 to 64. By default, one per core
-  --dummy X,Z           stationary visibility test character in meters
+  --dummy X,Z           stationary visibility test character in meters, not hit by blows
   --pos X,Z             starting position in meters
   --aim DEGREES         0 faces +Z, 90 faces +X, 180 faces -Z, 270 faces -X
   --character NAME      character from assets/characters.txt

@@ -54,7 +54,7 @@ A mão livre faz a guarda (`guard`, com `spare`, `lowered` e `tucked`) e desce p
 ### Modificações que ainda serão necessárias
 Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.
 
-- **Regras:** a vida e os ferimentos existem (`Health`), mas nada no jogo os causa e eles não mudam o personagem. Não há dano, lista de traits nem escolha de personagem no menu. O personagem sabe mancar, mas nada o faz mancar. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
+- **Regras:** a vida e os ferimentos existem (`Health`), mas só os bonecos de treino se ferem e isso não muda o personagem. Não há lista de traits nem escolha de personagem no menu. O personagem sabe mancar, mas nada o faz mancar. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
 - **Outro jeito de andar em pé (zumbi):** andar e correr são calculados em `gait.h` e `pose.cpp`, iguais para todos. `Avatar::update` só procura clipes a partir de `Crouching`. A extensão é permitir clipes de andar em pé por personagem, presos a `phase`, como já ocorre no agachar.
 - **Ações simultâneas:** cada personagem toca uma por vez (`Player::action`), e ela não pode ser interrompida. Um golpe recebido durante outra ação vai precisar de prioridade.
 - **Armas:** as das duas mãos aparecem e seguem cada mão (`Avatar::held`). Faltam a arma guardada nas costas, os itens sem modelo (lanterna, martelo) e a arma no retrato do inventário.

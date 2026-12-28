@@ -232,6 +232,10 @@ template <int Tiles = grid::chunkTiles> class Grid {
         Box area;
         uint8_t paint;
     };
+    struct Post { // Of a training dummy: metres and degrees.
+        float x, z, aim;
+    };
+    std::vector<Post> posts;
     std::vector<PaintArea> paintAreas;
     std::vector<Box> passages; // Open doorways still separate lighting zones.
     void selectLevel(int n) {

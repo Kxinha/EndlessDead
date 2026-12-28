@@ -361,6 +361,9 @@ int main(int count, char **args) {
         UnloadShader(room.sunken);
     room.vision.close();
     room.dummy.close();
+    room.closeFigures();
+    if (room.mannequin.material.maps)
+        room.mannequin.close();
     room.avatar.close();
     room.cast.close();
     menu.close();

@@ -40,11 +40,15 @@ int main() {
     assert(h.wounds.size() == 3 && h.worst(SkinLayer, part::Chest) == .6f && h.life < 100);
     for (int i = 0; i < 20; i++)
         h.hurt(SkinLayer, part::Belly, 1);
-    assert(h.life == 1);
+    assert(h.life == 0);
     h.heal(999);
     while (!h.wounds.empty())
         h.heal(0);
     assert(h.life == 100);
+
+    Health head, arm; // The same wound is worse in the head.
+    head.hurt(OrganLayer, organ::Brain, .5f), arm.hurt(BoneLayer, bone::Humerus, .5f);
+    assert(head.life < arm.life && arm.life < 100);
 
     Condition c; // Each section lost makes the effect worse, and only below the first one.
     for (int i = 0; i < need::Count; i++)

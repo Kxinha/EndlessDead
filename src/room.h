@@ -31,7 +31,11 @@ struct Room : Simulation {
     std::vector<char> noticed; // Of the visible pieces: seen for the first time in this frame.
     Cast cast;
     Avatar avatar;
-    Dummy dummy;
+    Watcher dummy;
+    // The training dummies on show: one shape, and the pose of each.
+    Body mannequin;
+    std::vector<Avatar> figures;
+    void closeFigures();
     std::string who; // Name of the character.
     float cameraX = 0, cameraZ = 0, previousX = 0, previousZ = 0, zoom = 1, target = 1, acc = 0;
     float cameraY = 0, previousY = 0; // Follows the body up and down stairs.
@@ -92,5 +96,6 @@ struct Room : Simulation {
     float cutHeight(const Fixture &o) const;
     void drawOutlines(Color accent) const;
     void drawItems(const Box &view, Color accent) const;
+    void drawLives(const Options &options) const; // Bar over the dummies that were just hit.
     void drawWeapons(const Box &view) const; // Lying on the floor.
 };

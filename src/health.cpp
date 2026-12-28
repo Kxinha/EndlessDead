@@ -40,12 +40,20 @@ float Health::worst(Layer layer, int place) const {
             most = std::max(most, w.severity);
     return most;
 }
-// Provisional: there is no damage, bleeding or death yet. Each wound takes a fixed slice of the life.
+// How much more a wound here takes from the life than one in an arm.
+static float vital(const Wound &w) {
+    if (w.layer == OrganLayer)
+        return w.place == organ::Brain || w.place == organ::Heart || w.place == organ::Trachea ? 3 : 1;
+    if (w.layer == BoneLayer)
+        return w.place == bone::Skull || w.place == bone::Cervical ? 2 : 1;
+    return w.place == part::Neck ? 2 : 1;
+}
+// Provisional: there is no bleeding yet. Each wound takes a slice of the life. Zero is dead.
 void Health::recount() {
     life = 100;
     for (const Wound &w : wounds)
-        life -= w.severity * 20;
-    life = std::max(life, 1.f);
+        life -= w.severity * 20 * vital(w);
+    life = std::max(life, 0.f);
 }
 int placeCount(Layer layer) {
     return layer == SkinLayer ? int(part::Count) : layer == BoneLayer ? int(bone::Count) : int(organ::Count);

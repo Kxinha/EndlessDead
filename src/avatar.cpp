@@ -121,8 +121,8 @@ Vector3 Avatar::update(const Player &p) {
     // Midpoint between eyes on the front of the head, in world space.
     return frames[Head].point(body->rig.eyes) * p.scale + V{p.x, p.lift, p.z};
 }
-void Avatar::draw(const Player &p) const {
-    Matrix place = MatrixScale(p.scale, p.scale, p.scale);
+void Avatar::draw(const Player &p, Matrix tumble) const {
+    Matrix place = MatrixMultiply(MatrixScale(p.scale, p.scale, p.scale), tumble);
     DrawMesh(mesh, body->material, MatrixMultiply(place, MatrixTranslate(p.x, p.lift, p.z)));
 }
 // Draw the flat silhouette first, leaving scene depth intact. The normal pass replaces every

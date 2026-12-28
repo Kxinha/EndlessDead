@@ -1,4 +1,4 @@
-# EndlessDead · 0.5
+# EndlessDead · 0.7
 
 Vai desenvolver, com ou sem IA? Comece por [AGENTS.md](AGENTS.md), que é curto e aponta para os detalhes em `docs/`.
 
@@ -30,7 +30,7 @@ Tudo segue uma grade de 10 cm (`src/grid.h`), com tiles de piso de 50 cm e chunk
 
 Cada andar lembra o que você já viu. Você leva seus itens ao mudar de andar. Voltar ao menu e escolher o mesmo mapa fixo retoma a partida. Trocar de mapa ou sair do jogo descarta a partida atual.
 
-Use **WASD** para se mover, **Shift** para correr, **Alt esquerdo** para o sprint e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. Segurar o **botão direito** põe em postura de combate: guarda alta, corpo voltado para o mouse, passo mais lento, sem correr nem dar sprint. Com uma arma equipada, de uma ou de duas mãos, o **botão esquerdo** nessa postura bate, e com **Shift** o personagem corre e bate sem parar. Com o Alt, não. **Shift + número** da barra rápida põe a arma na outra mão: com uma em cada mão, os golpes alternam e são mais rápidos. **C** agacha, **G** acena, **E** usa portas, cortinas e elevadores e **P** troca de personagem, para teste. Os **painéis no topo** da tela mostram seus itens e o que há em volta, **I** os esconde, **Tab** abre o inventário completo e **1 a 9 e 0** usam a barra rápida. **Esc** fecha o inventário ou volta ao menu. Para fechar, escolha **Quit** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
+Use **WASD** para se mover, **Shift** para correr, **Alt esquerdo** para o sprint e o **mouse** para girar em torno do tronco. A roda ajusta o zoom. Segurar o **botão direito** põe em postura de combate: guarda alta, corpo voltado para o mouse, passo mais lento, sem correr nem dar sprint. Com uma arma equipada, de uma ou de duas mãos, o **botão esquerdo** nessa postura bate, e com **Shift** o personagem corre e bate sem parar. Com o Alt, não. **Shift + número** da barra rápida põe a arma na outra mão: com uma em cada mão, os golpes alternam e são mais rápidos. O golpe fere quem está à frente, dentro do alcance da arma e sem parede no meio. Ainda não há zumbis: no **Showroom**, ao lado das armas, três bonecos de treino mostram a vida ao serem atingidos, caem e se levantam inteiros depois de 4 segundos. **C** agacha, **G** acena, **E** usa portas, cortinas e elevadores e **P** troca de personagem, para teste. Os **painéis no topo** da tela mostram seus itens e o que há em volta, **I** os esconde, **Tab** abre o inventário completo e **1 a 9 e 0** usam a barra rápida. **Esc** fecha o inventário ou volta ao menu. Para fechar, escolha **Quit** ou use **Alt+F4**. Na tela inicial, as setas e Enter também funcionam.
 
 O campo de visão horizontal tem 190° e parte da posição dos olhos projetada no piso. Em repouso, uma meia-volta de 180° termina em cerca de 0,50 s, incluindo o reposicionamento dos pés.
 

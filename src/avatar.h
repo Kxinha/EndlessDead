@@ -13,7 +13,7 @@ struct Avatar {
     bool paint(const std::string &part, Color color); // False when the body has no such part.
     // Poses the body. Returns the point between the eyes, in world metres.
     Vector3 update(const Player &p);
-    void draw(const Player &p) const;
+    void draw(const Player &p, Matrix tumble = MatrixIdentity()) const; // Turned around the feet first: a fall.
     void drawVisible(const Player &p, Shader silhouette) const;
     void close();
 

@@ -1,6 +1,7 @@
 #include "room.h"
 #include "bubble.h"
 #include "cutaway.h"
+#include "healthpage.h"
 #include "icons.h"
 #include "props.h"
 #include "rlgl.h"
@@ -82,6 +83,16 @@ std::string Room::open(const std::string &scene) {
     visible.reserve(world.countObjects());
     items = std::move(things);
     carrier = {};
+    raiseDummies();
+    closeFigures();
+    if (!dummies.empty() && !mannequin.material.maps)
+        mannequin.init();
+    for (size_t i = 0; i < dummies.size(); i++) {
+        figures.emplace_back();
+        figures.back().wear(mannequin);
+        for (Color &c : figures.back().palette) // Sackcloth, a little darker where the clothes would be.
+            c = ColorLerp(Color{176, 146, 98, 255}, c, .18f);
+    }
     switching = lightPressed = pressing = usePressed = false;
     loadDecor();
     marked = 0;
@@ -91,6 +102,21 @@ std::string Room::open(const std::string &scene) {
         vision.resize(world.limits);
     start(entry.x, entry.z, entry.aim);
     return {};
+}
+void Room::closeFigures() {
+    for (Avatar &a : figures)
+        a.close();
+    figures.clear();
+}
+void Room::drawLives(const Options &options) const {
+    const float s = canvasScale(options);
+    for (const Dummy &d : dummies) {
+        const float alpha = std::clamp((3 - d.since) / .5f, 0.f, 1.f);
+        if (alpha <= 0)
+            continue;
+        const Vector2 at = GetWorldToScreen({d.player.x, 1.95f * (1 - .8f * d.fallen), d.player.z}, view);
+        lifeBar({at.x - 50 * s, at.y - 6 * s, 100 * s, 12 * s}, d.health.life, s, alpha);
+    }
 }
 void Room::start(float x, float z, float aim) {
     int level = world.level;
@@ -440,6 +466,10 @@ void Room::frame(float elapsed, const Options &options) {
     if (fabsf(p.lift) < .05f)
         for (int i = 0; i < 4; ++i)
             DrawCircleV({p.x + .03f, p.z + .03f}, (.36f - .05f * i) * p.scale / bodyScale, {10, 8, 8, 26});
+    for (const Dummy &d : dummies)
+        if (d.fallen < .5f && shown.overlaps({d.player.x, d.player.z, d.player.x, d.player.z}))
+            for (int i = 0; i < 4; ++i)
+                DrawCircleV({d.player.x + .03f, d.player.z + .03f}, .36f - .05f * i, {10, 8, 8, 26});
     drawItems(shown, accentOf(options)); // Under the darkness, like the floor.
     if (weapons.ready()) {
         // The transform above is only for what is flat.
@@ -739,6 +769,17 @@ void Room::frame(float elapsed, const Options &options) {
     for (int j : {0, 1}) // In real size: a short character holds the same bat.
         if (const int type = j ? p.other : p.held; type && p.grip > .1f)
             weapons.drawHeld(type - 1, avatar.held[j].offset * p.scale + Vector3{p.x, p.lift, p.z}, avatar.held[j].y, avatar.held[j].z);
+    for (size_t i = 0; i < figures.size(); i++) {
+        const Dummy &d = dummies[i];
+        const Player &q = d.player;
+        if (q.x < shown.x || q.x > shown.right || q.z < shown.z || q.z > shown.front)
+            continue;
+        if (!world.showroom && !seesActor(world, {eyes.x, head.y, eyes.z, gaze}, {q.x, 1.6f, q.z, q.angle}, vision.look.sight))
+            continue;
+        figures[i].update(q);
+        // Around the feet, towards where it falls, and up by half the thickness of the body.
+        figures[i].draw(q, MatrixMultiply(MatrixRotate({d.fallZ, 0, -d.fallX}, d.fallen * pi / 2), MatrixTranslate(0, .13f * d.fallen, 0)));
+    }
     if (targetVisible)
         dummy.avatar.drawVisible(dummy.player, dummy.silhouette);
     // Furniture, doors and windows: their depth first, then only the nearest face of each pixel is blended, once.
@@ -809,4 +850,5 @@ void Room::frame(float elapsed, const Options &options) {
         DrawTextureRec(image.texture, {0, 0, w, -h}, {0, 0}, WHITE); // Render textures are upside down.
         EndShaderMode();
     }
+    drawLives(options);
 }

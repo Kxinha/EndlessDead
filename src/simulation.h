@@ -1,5 +1,6 @@
 #pragma once
 #include "carrier.h"
+#include "combat.h"
 #include "condition.h"
 #include "health.h"
 #include "jobs.h"
@@ -38,6 +39,8 @@ struct Simulation {
     Health health;
     Condition condition;
     Skills skills;
+    std::vector<Dummy> dummies;
+    Dice dice;        // Of the wounds.
     int practice = 0; // Steps until the next XP.
     float before = 0; // Speed before the last step.
     ObjectId flight = 0; // The flight the body is on, see climb.
@@ -52,6 +55,54 @@ struct Simulation {
         float tempo[2] = {}; // Zero has nothing to hit with.
         bool knife[2] = {};
     } hands;
+    // A blow lands when the head of the weapon passes in front, on the nearest one ahead with nothing in between.
+    void land(int hand) {
+        const int type = (player.hold == BothHands || !hand ? player.held : player.other) - 1;
+        if (type < 0 || !itemTypes[type].force)
+            return;
+        Hurt blow;
+        blow.harm = itemTypes[type].harm, blow.force = itemTypes[type].force;
+        blow.low = player.low > .5f;
+        blow.reach = blowReach(itemTypes[type], player.scale);
+        if (player.hold == BothHands)
+            blow.fromRight = player.swing == FromRight;
+        else {
+            blow.path = player.path[hand];
+            blow.fromRight = (blow.path == ClubBack || blow.path == KnifeBack) == bool(hand);
+        }
+        Dummy *struck = nullptr;
+        float nearest = blow.reach;
+        for (Dummy &d : dummies) {
+            const float dx = d.player.x - player.x, dz = d.player.z - player.z, far = hypotf(dx, dz);
+            if (d.solid() && far <= nearest && fabsf(wrap(atan2f(dx, dz) - player.angle)) <= blowWidth(blow.path) &&
+                world.clearReach(player.x, player.z, d.player.x, d.player.z))
+                struck = &d, nearest = far;
+        }
+        if (struck)
+            struck->take(blow, player.x, player.z, dice);
+    }
+    // Bodies do not cross. Sliding around one never pushes into a wall.
+    void keepApart(Ground before) {
+        for (const Dummy &d : dummies) {
+            const float dx = player.x - d.player.x, dz = player.z - d.player.z, far = hypotf(dx, dz);
+            const float most = player.stance(&StanceInfo::radius) + bodyRadius;
+            if (!d.solid() || far >= most || far < .001f)
+                continue;
+            const float nx = dx / far, nz = dz / far, into = std::min(0.f, player.vx * nx + player.vz * nz);
+            player.x = d.player.x + nx * most, player.z = d.player.z + nz * most;
+            player.vx -= into * nx, player.vz -= into * nz;
+            if (!world.fits(player.x, player.z, player.stance(&StanceInfo::radius), world.limits))
+                player.x = before.x, player.z = before.z, player.vx = player.vz = 0;
+            player.speed = hypotf(player.vx, player.vz);
+        }
+    }
+    void raiseDummies() {
+        dummies.clear();
+        for (const World::Post &p : world.posts) {
+            dummies.emplace_back();
+            dummies.back().player = standing({}, p.x, p.z, p.aim);
+        }
+    }
     void takeHold() {
         if (hands.version == items.version())
             return;
@@ -210,7 +261,16 @@ struct Simulation {
                       {hands.knife[0], hands.knife[1]}};
         if (c.hold) // Asked for by a route: only the pose.
             intent.hold = c.hold, intent.tempo[0] = intent.tempo[1] = 1;
+        const Ground was{player.x, player.z};
+        const float stroke[2] = {player.stroke[0], player.stroke[1]};
         player.step(c.x, c.z, c.aim * pi / 180, c.pace, &world, intent);
+        keepApart(was);
+        if (player.action == Swinging && !c.hold)
+            for (int j : {0, 1})
+                if (stroke[j] < swingHit && player.stroke[j] >= swingHit && player.stroke[j] < 1)
+                    land(j);
+        for (Dummy &d : dummies)
+            d.step(player);
         climb();
         if (!lifts.all.empty()) {
             if (c.lift != Lifts::nowhere && lifts.inside >= 0)

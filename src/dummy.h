@@ -3,8 +3,8 @@
 #include "avatar.h"
 #include "simulation.h"
 
-// Stationary test target. The pose, mesh and shader are prepared once at launch.
-struct Dummy {
+// Stationary target of the visibility tests (--dummy), not the one that takes blows (combat.h). The pose, mesh and shader are prepared once at launch.
+struct Watcher {
     Body body;
     Avatar avatar;
     Player player;

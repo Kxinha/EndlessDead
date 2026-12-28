@@ -24,7 +24,7 @@ Dois para as 14 armas (`swingKeys`, em `src/hold.h`): da direita para a esquerda
 | Cotovelos quando a arma passa na frente | 153° e 150° | 155° e 132° | 170° e 106° |
 | Avanço dos ombros | 0,19 m | 0,26 m | 0,26 m |
 | Ponta mais longe do centro do corpo | não medida | 1,57 m | 1,51 m |
-| Duração | 1,25 s | 1,2 s | 1,2 s |
+| Duração | 1,25 s | 0,94 s, por escolha dos donos | 0,94 s |
 
 Depois do golpe a arma volta pela frente do corpo e gira aos poucos, como na referência. Entre dois momentos da tabela a arma é girada por inteiro (`Path`, em `src/pose.cpp`): misturar em separado a direção do cabo e a do corte fazia o machado virar de repente nas mãos. A curva não tem degraus de velocidade nem de aceleração.
 

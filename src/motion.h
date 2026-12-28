@@ -88,6 +88,7 @@ struct Player : Gait {
             foot.startZ += dz / scale;
         }
     }
+    bool armed() const { return hold == BothHands && held && grip == 1; }
     void step(float dx, float dz, float aim, int pace, const World *world = nullptr, Intent intent = {}) {
         time += dt;
         const float pointer = aim;
@@ -119,8 +120,9 @@ struct Player : Gait {
             dx = dz = 0;
             aim = angle;
         }
-        // The body has the last word on the pace, and the combat stance wins over running, so Shift may stay pressed.
-        pace = intent.ready ? int(Walking) : std::min(pace, stats.fastest);
+        // The body has the last word on the pace. The combat stance wins over running, so Shift may stay pressed, but
+        // not with a weapon in both hands: it runs with it raised, and hits, where it is going. Never in a sprint.
+        pace = intent.ready && !(pace == Running && armed()) ? int(Walking) : std::min(pace, stats.fastest);
         bool hurry = pace != Walking;
         if (grip == 0)
             hold = intent.hold, held = intent.held;
@@ -214,8 +216,9 @@ struct Player : Gait {
         strain *= 1 - carry;
         turnLoad += (strain - turnLoad) * (strain > turnLoad ? .115f : .044f);
         float top = stats.walk, share = stance(&StanceInfo::speed);
-        share *= 1 - (1 - readyPace) * ready * posture[Standing]; // Crouching is already slow.
-        if (action == Swinging)
+        if (!running)
+            share *= 1 - (1 - readyPace) * ready * posture[Standing]; // Crouching is already slow.
+        if (action == Swinging && !running)
             share *= 1 - (1 - swingPace) * smooth(std::min(actionTime / .2f, (1 - actionTime) / .3f));
         // Sideways: a quick shuffle with a short flight phase. See README for the sources.
         float lateral = smooth((fabsf(dx * cosf(angle) - dz * sinf(angle)) - .72f) / .25f);

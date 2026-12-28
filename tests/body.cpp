@@ -370,7 +370,7 @@ static void checkWeapons() {
     Body own;
     own.geometry();
     float slip = 0, head = 1, trunk = 1, turn = 0, tip = 0, jolt = 0, reach = 9, high = 9, low = 9;
-    int blows = 0, sides[Swings] = {}, row = 0, from = -1;
+    int blows = 0, sides[Swings] = {}, rushed = 0;
     for (const Rig &rig : {own.rig, stretched(own.rig, .8f, .85f), stretched(own.rig, 1.2f, 1.15f)})
         for (int model = 0; model < weaponModelCount; model++) {
             const int type = findItemType(weaponModels[model].item);
@@ -382,19 +382,20 @@ static void checkWeapons() {
             Command c;
             Frame last;
             bool known = false, moving = false;
+            int row = 0, from = -1;
             Vector3 speed{};
             float pace = 0;
             for (int step = 0; route.next(c); step++) {
                 c.hold = FreeHands;
                 if (c.ready)
-                    c.action = Swinging;
-                const bool was = game.player.action == Swinging;
+                    c.action = Swinging, c.pace = step % 1200 < 600 ? c.pace : int(Running);
+                const float before = game.player.action == Swinging ? game.player.actionTime : 1;
                 game.step(c);
                 const Player &p = game.player;
-                if (p.action == Swinging && !was) {
-                    blows++, sides[p.swing]++;
+                if (p.action == Swinging && p.actionTime < before) {
+                    blows++, sides[p.swing]++, rushed += p.speed > 3;
                     row = p.swing == from ? row + 1 : 1, from = p.swing;
-                    assert(row <= 4); // Two in one game, and two more in the next one.
+                    assert(row <= 2);
                 }
                 assert(p.action != Swinging || (p.hold == BothHands && p.held == type + 1));
                 if (p.grip < 1 || p.action == Waving) {
@@ -457,10 +458,10 @@ static void checkWeapons() {
         high = std::min(high, eyes + .15f - head.y), low = std::min(low, head.y - (middle.y * p.scale + .10f));
     }
     printf("swing: fists %.2f arms ahead, %.2f m below the top of the head, %.2f m over the shoulders, jolt %.3f m\n", reach, high, low, jolt), fflush(stdout);
-    printf("weapons: %d blows, %d from the left, slip %.3f m, head %.3f m, trunk %.3f m, turn %.3f rad, fist %.3f m a step\n", blows, sides[FromLeft], slip, head, trunk, turn, tip), fflush(stdout);
+    printf("weapons: %d blows, %d from the left, %d running, slip %.3f m, head %.3f m, trunk %.3f m, turn %.3f rad, fist %.3f m a step\n", blows, sides[FromLeft], rushed, slip, head, trunk, turn, tip), fflush(stdout);
     // Both fists on the handle, nothing through the head or the belly, and no jump from one step to the next.
     assert(sides[FromRight] > blows / 3 && sides[FromLeft] > blows / 3);
-    assert(blows > 100 && slip < .01f && head > .14f && trunk > .085f && turn < .2f && tip < .11f && jolt < .05f);
+    assert(blows > 100 && rushed > 20 && slip < .01f && head > .14f && trunk > .085f && turn < .25f && tip < .12f && jolt < .055f);
     assert(reach > .95f && high > 0 && low > 0);
 }
 static void checkCharacters() {

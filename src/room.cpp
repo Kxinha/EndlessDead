@@ -292,7 +292,8 @@ void Room::frame(float elapsed, const Options &options) {
     aiming = ready;
     run = options.sprintToggle ? sprinting : run;
     // Only the left Alt: the right one is AltGr on many keyboards.
-    const int pace = ready ? Walking : IsKeyDown(KEY_LEFT_ALT) ? Sprinting : run ? Running : Walking;
+    const int pace = IsKeyDown(KEY_LEFT_ALT) ? ready ? Walking : Sprinting
+                     : run && (!ready || player.armed()) ? Running : Walking;
     if (hit(KEY_C))
         crouching = !crouching;
     if (pace && moving)

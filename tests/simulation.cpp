@@ -632,6 +632,25 @@ static void weapons() {
         assert(run(120) == 0); // Not in the stance.
         c.ready = true;
         assert(run(480) >= 2); // Held down, one after the other.
+        // Shift: runs with the weapon raised and hits without slowing down. The left Alt still falls into the stance.
+        for (int pace : {Running, Sprinting}) {
+            game.start(-9, 0, 90);
+            c = {};
+            c.x = 1, c.pace = pace, c.aim = 90;
+            run(110);
+            c.ready = true;
+            run(40);
+            const bool runs = pace == Running;
+            assert((p.speed > 4.4f) == runs && p.ready > .8f);
+            c.action = Swinging;
+            float slowest = 9;
+            for (int k = 0; k < 120; k++) {
+                assert(run(1) == 0 || p.action == Swinging);
+                slowest = std::min(slowest, p.speed);
+            }
+            assert(p.action == Swinging && (runs ? slowest > 4.4f : p.speed < 1.5f));
+        }
+        c.x = 0;
         c.ready = false, c.action = 0;
         run(30);
         c = {};

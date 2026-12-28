@@ -20,6 +20,14 @@ struct Hearing {
     float gain = 1, pan = 0; // Pan from -1, left, to 1, right.
     float cutoff = 20000;    // In Hz: a wall in between takes the treble.
     float pitch = 1;
+    float echo = 1;          // How much of it the room answers, against the gain above.
+};
+// How a place answers to the sounds inside it. An echo repeats the recordings, it is no sound of its own.
+struct Space {
+    float seconds = 0; // Until it dies: 60 dB down.
+    float wet = 0;     // Zero: outdoors.
+    float size = 1;    // Of the longest way between two walls, in metres.
+    float treble = 1;  // From 0, all swallowed by carpets and beds, to 1.
 };
 // Adds recordings together. It never makes a sound of its own. No Raylib and no sound card: src/listener.cpp gives it one,
 // and the tests listen to what render writes. Everything but render is for the main thread.
@@ -43,6 +51,8 @@ class SoundMixer {
     void silence();       // Every voice of the game, for another map.
     // Volume an ambience goes to, in about so many seconds. Zero stops it, and it goes on from there later.
     void ambience(bed::Id id, float gain, float cutoff, float seconds);
+    // The next sounds are made in another place. What still rings in the last one goes on ringing there.
+    void space(const Space &s);
     void running(bool on) { playing = on; } // The game: paused, its voices freeze.
     void master(float gain) { loud = gain; }
     int busy() const;     // Voices in use.
@@ -67,7 +77,21 @@ class SoundMixer {
         float filter = 1, low[2] = {};
         float fade = 1, fading = 0; // Per second, once it was told to stop.
         bool interface = false, loop = false;
+        float echo = 1;
     };
+    // Eight delays that feed each other, with lengths that share no divisor: the usual way of making a room.
+    struct Echo {
+        static constexpr int lines = 8, most = 4096;
+        std::vector<float> ring;
+        int length[lines] = {}, at[lines] = {};
+        float keep[lines] = {}, low[lines] = {}, filter = 1, gain = 0;
+        bool ringing = false;
+        void set(const Space &s);
+        void add(const float *in, float *out, int frames); // Without a sound going in, in is null.
+    } echoes[2];
+    int echo = 0; // Which one hears the new sounds.
+    Space around;
+    std::vector<float> sent;
     struct Bed {
         std::vector<unsigned char> file;
         stb_vorbis *stream = nullptr;

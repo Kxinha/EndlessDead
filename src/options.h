@@ -43,7 +43,7 @@ struct Options {
     int sprintToggle = 0, zoomSpeed = 100, zoomInvert = 0, keyInventory = 258, keyQuick = 73,
         keyHealth = 72, keySkills = 75; // Raylib key codes: Tab, I, H and K.
     // Sound. Volumes in %: the master one is over all the others (src/listener.cpp).
-    int master = 80, ambient = 80, horror = 80, character = 80, steps = 80, doors = 80, items = 80, combat = 80,
+    int master = 80, ambient = 80, echo = 80, horror = 80, character = 80, steps = 80, doors = 80, items = 80, combat = 80,
         clicks = 60, music = 60, muteAway = 1;
     // Indicators. Corners: top left, top right, bottom left, bottom right.
     // hudOn is the F3 switch for the whole panel; the others pick its rows.

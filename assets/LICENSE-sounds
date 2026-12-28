@@ -5,6 +5,10 @@ scripts/sons.py. Thank you to everyone who recorded them and gave them away.
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Public domain: https://creativecommons.org/publicdomain/mark/1.0/
 
+broken_glass.wav
+  by 13F_Panska_Tlolkova_Matilda, https://freesound.org/s/378321/
+  used in: far_glass
+
 slashkut.wav
   by Abyssmal, https://freesound.org/s/35213/
   used in: hit_cut
@@ -73,6 +77,10 @@ creaky wooden door.ogg
   by adharca, https://freesound.org/s/275471/
   used in: door_creak
 
+Wooden stick and glass.wav
+  by Agaxly, https://freesound.org/s/348958/
+  used in: hit_glass
+
 Door Open and Close With a Creak
   by ahubbar1, https://freesound.org/s/368094/
   used in: door_open
@@ -120,6 +128,10 @@ Prostornaya_5_Elevator_door_open_20102016.wav
 Prostornaya_5_Elevator_door_20102016.wav
   by AlexanderChe, https://freesound.org/s/363242/
   used in: lift_close
+
+Mossberg 500A - 1 shot and echo
+  by AnthonyChan0, https://freesound.org/s/159706/
+  used in: far_shot
 
 pentax me - shutter 05.wav
   by Anthousai, https://freesound.org/s/337225/
@@ -192,6 +204,10 @@ swish whip.wav
 Trnovo, Slovenia - Wind in Trnovo forest
   by Bojan Marusic, https://archive.org/details/aporee_59135_67863
   used in: forest_wind
+
+Tap_Tap_Tap.wav
+  by Brokenphono, https://freesound.org/s/344396/
+  used in: hit_glass
 
 Metal door in MU 1.WAV
   by bsumusictech, https://freesound.org/s/83507/
@@ -317,6 +333,22 @@ oven door 1.wav
   by FenrirFangs, https://freesound.org/s/234735/
   used in: oven_close, oven_open
 
+thunder rumble 1.wav
+  by FenrirFangs, https://freesound.org/s/234736/
+  used in: far_thunder
+
+thunder 1.wav
+  by FenrirFangs, https://freesound.org/s/234737/
+  used in: far_thunder
+
+thunder_inside_the_house_02.wav
+  by FoxZine, https://freesound.org/s/434155/
+  used in: far_thunder
+
+thunder_inside_the_house_01.wav
+  by FoxZine, https://freesound.org/s/434156/
+  used in: far_thunder
+
 SFX_Steps_Gravel_Run.wav
   by GiocoSound, https://freesound.org/s/401346/
   used in: run_gravel
@@ -388,6 +420,10 @@ Big door creak.wav
 Appliance - refrigerator running.wav
   by jodybruchon, https://freesound.org/s/433860/
   used in: fridge
+
+Thunder.mp3
+  by JoneagleX, https://freesound.org/s/118995/
+  used in: far_thunder
 
 JM_AMB_INT_Lift 01 - Sequence.wav
   by Julien Matthey, https://freesound.org/s/112354/
@@ -737,6 +773,10 @@ R24-08-Single Thumps or Whacks
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Fights
   used in: hit_blunt
 
+R12-47-Hit or Hammer Wood
+  by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Foley_Props_1
+  used in: hit_wood
+
 R15-86-Clinking and Bottle Down
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Foley_Props_1
   used in: item_glass
@@ -793,6 +833,10 @@ R26-07-Large Wooden Object Dragged on Wood Floor
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Foley_Props_3
   used in: far_drag
 
+R26-22-Hitting Objects on Stone Wall with Breakage
+  by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Foley_Props_4
+  used in: hit_wall
+
 R29-08-Small Metal Objects on Metal Tray
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Foley_Props_5
   used in: item_can
@@ -821,6 +865,14 @@ R22-31-Footsteps Wood Floor with Creaks
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Footsteps_4
   used in: stair_creak
 
+R24-02-Men Moving Forward with Equipment
+  by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Footsteps_4
+  used in: gear
+
+R27-18-Axe Hits Wood Door
+  by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Impacts
+  used in: hit_wood
+
 R18-26-Open and Close Latches on Wooden Case
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Machines_2
   used in: crate
@@ -840,6 +892,10 @@ R16-34-Banging Metal Pipe
 R16-42-Metal Scraping and Screeching
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Metal
   used in: far_metal
+
+R26-14-Hitting Metal with Wood.
+  by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Metal
+  used in: hit_metal
 
 R27-37-Metal Clanks and Hits
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Metal
@@ -873,6 +929,10 @@ R26-28-Sword Whooshes
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Weapons_Swords
   used in: swing_blade
 
+AMBWar_Distant pistol gun battle_CS_USC
+  by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_AMBIENCE
+  used in: far_shot
+
 ANMLDog_Distant dogs barking; growling; whimpering_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_ANIMALS
   used in: far_dog
@@ -897,6 +957,14 @@ FGHTImpt-PIPE_Thumps on the head with steel pipe_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_FIGHT
   used in: hit_skull
 
+GLASCrsh_Small glass breaks_CS_USC
+  by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_GLASS
+  used in: far_glass
+
+HMNHart_Human heartbeat_CS_USC
+  by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_HUMAN
+  used in: heart
+
 MACHInd_Generator building_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_MACHINES
   used in: generator
@@ -904,6 +972,10 @@ MACHInd_Generator building_CS_USC
 MECHSwtch_Footsteps; turning off several light switches_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_MECHANICAL
   used in: switch_off, switch_on
+
+METLImpt_Metal barrel being hit with wooden hammer;_CS_USC
+  by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_METAL
+  used in: hit_metal
 
 METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_METAL

@@ -10,10 +10,11 @@
     X(StepGrass, "step_grass") X(StepDirt, "step_dirt") X(StepGravel, "step_gravel") X(StepMetal, "step_metal") \
     X(RunWood, "run_wood") X(RunTile, "run_tile") X(RunConcrete, "run_concrete") X(RunCarpet, "run_carpet") \
     X(RunGrass, "run_grass") X(RunDirt, "run_dirt") X(RunGravel, "run_gravel") X(RunMetal, "run_metal") \
-    X(StairCreak, "stair_creak") X(Cloth, "cloth") X(BreathMan, "breath_man") X(BreathWoman, "breath_woman") \
+    X(StairCreak, "stair_creak") X(Cloth, "cloth") X(Gear, "gear") X(Heart, "heart") X(BreathMan, "breath_man") X(BreathWoman, "breath_woman") \
     X(EffortMan, "effort_man") X(EffortWoman, "effort_woman") X(SwingLight, "swing_light") \
     X(SwingHeavy, "swing_heavy") X(SwingBlade, "swing_blade") X(HitBlunt, "hit_blunt") X(HitSkull, "hit_skull") \
-    X(HitCut, "hit_cut") X(HitStab, "hit_stab") X(Bone, "bone") X(Fall, "fall") X(DoorOpen, "door_open") \
+    X(HitCut, "hit_cut") X(HitStab, "hit_stab") X(HitWall, "hit_wall") X(HitWood, "hit_wood") X(HitMetal, "hit_metal") \
+    X(HitGlass, "hit_glass") X(Bone, "bone") X(Fall, "fall") X(DoorOpen, "door_open") \
     X(DoorClose, "door_close") X(DoorCreak, "door_creak") X(MetalOpen, "metal_open") X(MetalClose, "metal_close") \
     X(GlassOpen, "glass_open") X(GlassClose, "glass_close") X(Curtain, "curtain") X(SwitchOn, "switch_on") \
     X(SwitchOff, "switch_off") X(LiftOpen, "lift_open") X(LiftClose, "lift_close") X(LiftBell, "lift_bell") \
@@ -30,7 +31,7 @@
     X(FarKnock, "far_knock") X(FarSteps, "far_steps") X(FarDrag, "far_drag") X(FarMetal, "far_metal") \
     X(FarChain, "far_chain") X(FarGroan, "far_groan") X(FarBreath, "far_breath") X(FarScream, "far_scream") \
     X(FarDog, "far_dog") X(FarWolf, "far_wolf") X(FarOwl, "far_owl") X(FarCrow, "far_crow") X(FarGate, "far_gate") \
-    X(FarChime, "far_chime") X(Fridge, "fridge") X(Clock, "clock") X(GrandfatherClock, "grandfather_clock") \
+    X(FarChime, "far_chime") X(FarThunder, "far_thunder") X(FarShot, "far_shot") X(FarGlass, "far_glass") X(Fridge, "fridge") X(Clock, "clock") X(GrandfatherClock, "grandfather_clock") \
     X(Vending, "vending") X(Server, "server") X(Generator, "generator") X(Pump, "pump") X(Heating, "heating") \
     X(AirUnit, "air_unit") X(Drip, "drip") X(LiftRide, "lift_ride")
 
@@ -132,5 +133,31 @@ constexpr LidSounds lidSounds(int kind) {
         return {sound::ItemCloth, sound::None};
     default:
         return {sound::CupboardOpen, sound::CupboardClose};
+    }
+}
+// What a weapon hits when nobody is in its way: walls, openings and furniture.
+inline sound::Id struckSound(const Fixture &o) {
+    const int kind = o.piece - 1;
+    switch (kind) {
+    case Column: case Wall: case Facade: case Fireplace: case Bricks: case CementBags: case Parapet: case Barrier: case BirdBath:
+    case Tub: case Toilet: case Pedestal: case Urinal: case Shower:
+        return sound::HitWall;
+    case Pane:
+        return sound::HitGlass;
+    case Door:
+        return o.visual & glassDoor ? sound::HitGlass : o.visual & fireDoor ? sound::HitMetal : sound::HitWood;
+    case Bed: case Single: case Couch: case Couch2: case Couch4: case Armchair: case Ottoman: case Lounger: case Hedge: case Gurney:
+    case Laundry: case ClothesRack: case SandPile: case Fern: case Ficus: case Flowers:
+        return sound::ItemBag;
+    case LiftDoor: case Cabin: case Rail: case Boiler: case Washer: case Dryer: case Dishwasher: case Stove: case Stove6:
+    case ServerRack: case Turnstile: case Detector: case Treadmill: case Weights: case BikeRack: case Grill: case Motorcycle: case Bollard:
+    case Shutter: case Transformer: case Generator: case Pump: case Tank: case Pipes: case AirUnit: case Scaffold: case Rebar: case Mixer:
+    case Barrow: case SafetyRail: case Prop: case PipeStack: case Mast: case RebarColumn: case WoodStove: case Rack: case Dumpster:
+    case Car: case Copier:
+        return sound::HitMetal;
+    default: { // Furniture with a metal lid is metal.
+        const sound::Id lid = lidSounds(kind).open;
+        return lid == sound::SteelOpen || lid == sound::LockerOpen || lid == sound::FridgeOpen ? sound::HitMetal : sound::HitWood;
+    }
     }
 }

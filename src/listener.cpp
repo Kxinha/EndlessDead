@@ -1,4 +1,5 @@
 #include "listener.h"
+#include "gait.h"
 #include "raylib.h"
 
 namespace {
@@ -16,13 +17,14 @@ struct Scare {
     float weight; // Against the others of the same place.
     float gain;
 };
-constexpr int most = 12;
+constexpr int most = 15;
 // What is heard now and then, far away or behind a wall, in the order of Listener::Scenery::Kind.
 constexpr Scare scares[6][most] = {
     // Home.
     {{sound::FarCreak, 6, .5f}, {sound::FarSteps, 3, .4f}, {sound::FarDoor, 3, .45f}, {sound::FarKnock, 1.6f, .4f},
      {sound::DoorCreak, 1.5f, .3f}, {sound::FarDrag, 1.5f, .35f}, {sound::FarDog, 1, .2f}, {sound::FarGroan, .9f, .22f},
-     {sound::FarBreath, .6f, .25f}, {sound::FarChime, .5f, .2f}, {sound::FarCrow, .4f, .12f}, {sound::FarWolf, .5f, .15f}},
+     {sound::FarBreath, .6f, .25f}, {sound::FarChime, .5f, .2f}, {sound::FarCrow, .4f, .12f}, {sound::FarWolf, .5f, .15f},
+     {sound::FarThunder, .8f, .22f}, {sound::FarShot, .5f, .14f}, {sound::FarGlass, .5f, .16f}},
     // Cellar.
     {{sound::FarMetal, 4, .4f}, {sound::FarSteps, 4, .5f}, {sound::FarDrag, 3, .45f}, {sound::FarChain, 2, .3f},
      {sound::FarDoor, 2.5f, .5f}, {sound::FarCreak, 2.5f, .5f}, {sound::FarGroan, 2, .28f}, {sound::FarBreath, 1.5f, .3f},
@@ -30,16 +32,18 @@ constexpr Scare scares[6][most] = {
     // Building.
     {{sound::FarDoor, 5, .5f}, {sound::FarSteps, 3, .4f}, {sound::FarMetal, 2.5f, .3f}, {sound::FarDrag, 2, .35f},
      {sound::FarKnock, 1.3f, .4f}, {sound::FarGroan, 1.2f, .22f}, {sound::FarCreak, 1, .3f}, {sound::FarBreath, .5f, .22f},
-     {sound::FarScream, .4f, .16f}},
+     {sound::FarScream, .4f, .16f}, {sound::FarGlass, .9f, .2f}, {sound::FarThunder, .5f, .18f}, {sound::FarShot, .4f, .1f}},
     // Underground.
     {{sound::FarMetal, 5, .45f}, {sound::FarDoor, 4, .55f}, {sound::FarChain, 2, .3f}, {sound::FarSteps, 2.5f, .45f},
      {sound::FarDrag, 2, .4f}, {sound::FarGroan, 2, .28f}, {sound::FarBreath, .8f, .25f}, {sound::FarScream, .5f, .18f}},
     // Outside.
     {{sound::FarOwl, 4, .3f}, {sound::FarDog, 3, .3f}, {sound::FarWolf, 2, .25f}, {sound::FarCrow, 2, .22f},
-     {sound::FarGate, 1.6f, .25f}, {sound::FarGroan, 2, .25f}, {sound::FarScream, .8f, .16f}, {sound::FarDoor, 1, .3f}},
+     {sound::FarGate, 1.6f, .25f}, {sound::FarGroan, 2, .25f}, {sound::FarScream, .8f, .16f}, {sound::FarDoor, 1, .3f},
+     {sound::FarThunder, 1.6f, .38f}, {sound::FarShot, 1.2f, .26f}, {sound::FarGlass, .5f, .16f}},
     // Heights.
     {{sound::FarMetal, 4, .35f}, {sound::FarGate, 2, .25f}, {sound::FarCrow, 2.5f, .25f}, {sound::FarDog, 1, .14f},
-     {sound::FarChain, 1.5f, .25f}, {sound::FarScream, .6f, .12f}, {sound::FarGroan, .6f, .15f}}};
+     {sound::FarChain, 1.5f, .25f}, {sound::FarScream, .6f, .12f}, {sound::FarGroan, .6f, .15f},
+     {sound::FarThunder, 2, .45f}, {sound::FarShot, 1.4f, .24f}}};
 
 // Machines that are never quiet.
 sound::Id humOf(const Fixture &o, ObjectId id) {
@@ -62,7 +66,7 @@ sound::Id humOf(const Fixture &o, ObjectId id) {
 constexpr float loudness(sound::Id id) {
     return id == sound::Generator ? .5f : id == sound::Pump ? .35f : id == sound::Server ? .3f : id == sound::AirUnit ? .3f
          : id == sound::Heating ? .22f : id == sound::Clock ? .16f : id == sound::GrandfatherClock ? .3f
-         : id == sound::Drip ? .16f : .16f;
+         : id == sound::Drip ? .07f : .16f;
 }
 bool starts(const std::string &text, const char *with) { return text.rfind(with, 0) == 0; }
 } // namespace
@@ -95,7 +99,7 @@ void Listener::leave() {
     mixer.silence();
     for (Machine &m : running)
         m = {};
-    ride = 0, lid = 0, arrived = false, level = -1, look = 0, effort = 0, wait = 8;
+    ride = 0, lid = 0, arrived = false, measured = false, level = -1, look = 0, effort = 0, wait = 8;
 }
 
 Listener::Scenery Listener::scenery(const Simulation &game) {
@@ -136,18 +140,113 @@ Listener::Scenery Listener::scenery(const Simulation &game) {
     return {Scenery::Building, bed::Office, .1f};
 }
 
-Hearing Listener::hear(const Simulation &game, float x, float z, float reach) {
+namespace {
+bool cushioned(int kind) {
+    switch (kind) {
+    case Bed: case Single: case Couch: case Couch2: case Couch4: case Armchair: case Ottoman: case Gurney: case ClothesRack:
+    case Laundry: case Lounger: case Seats: return true;
+    default: return false;
+    }
+}
+// Part of the sound that a square metre of floor swallows.
+float swallows(int tone) {
+    switch (tone) {
+    case Runner: case Rug: case Mat: case Carpet: case FittedCarpet: case OfficeCarpet: return .35f;
+    case Oak: case Parquet: case Walnut: case Rustic: return .1f;
+    default: return .03f;
+    }
+}
+} // namespace
+Space Listener::acoustics(const Simulation &game) {
+    const Player &p = game.player;
+    const World &w = game.world;
+    if (game.lifts.inside >= 0)
+        return {.3f, .3f, 2, .6f};
+    if (game.well >= 0) // The stairwell of a building: concrete from top to bottom.
+        return {2.6f, .42f, 14, .8f};
+    const Rooms &rooms = game.rooms[w.level];
+    const int here = rooms.at(p.x, p.z);
+    if (!here)
+        return {};
+    int tiles = 0, edges = 0, x0 = rooms.width, x1 = 0, z0 = rooms.depth, z1 = 0;
+    float surface = 0;
+    for (int j = 0; j < rooms.depth; ++j)
+        for (int i = 0; i < rooms.width; ++i) {
+            const int n = j * rooms.width + i;
+            if (rooms.labels[n] != here)
+                continue;
+            ++tiles;
+            surface += swallows(w.tileAt(i + rooms.x0, j + rooms.z0)) * .25f;
+            x0 = std::min(x0, i), x1 = std::max(x1, i), z0 = std::min(z0, j), z1 = std::max(z1, j);
+            edges += (!i || rooms.labels[n - 1] != here) + (i + 1 == rooms.width || rooms.labels[n + 1] != here) +
+                     (!j || rooms.labels[n - rooms.width] != here) + (j + 1 == rooms.depth || rooms.labels[n + rooms.width] != here);
+        }
+    const float floor = tiles * .25f, walls = edges * .5f * ceilingCm * .01f;
+    // Bare concrete below the ground, plaster above it.
+    const float wall = w.heights[w.level] < 0 ? .05f : .12f;
+    float furniture = .5f; // The character counts too, in square metres that swallow everything.
+    int soft = 0;
+    const Box b{(x0 + rooms.x0) * .5f, (z0 + rooms.z0) * .5f, (x1 + 1 + rooms.x0) * .5f, (z1 + 1 + rooms.z0) * .5f};
+    w.visit(b, [&](ObjectId, const Fixture &o) {
+        const Ground c = o.center();
+        if (isMasonry(o.piece) || rooms.at(c.x, c.z) != here)
+            return;
+        const bool padded = cushioned(o.piece - 1);
+        furniture += padded ? 2.2f : .7f, soft += padded;
+    });
+    const float area = surface + (floor + walls) * wall + furniture;
+    Space s;
+    s.seconds = std::clamp(.161f * floor * ceilingCm * .01f / area, .2f, 2.6f);
+    s.wet = std::clamp(1.3f / sqrtf(area), .2f, .42f);
+    s.size = hypotf(b.right - b.x, b.front - b.z);
+    s.treble = std::clamp(1 - surface / std::max(1.f, floor) * 2 - soft * 1.5f / std::max(4.f, floor), .15f, 1.f);
+    return s;
+}
+Listener::Leak Listener::leak(const Simulation &game) {
+    Leak l;
+    const Player &p = game.player;
+    const World &w = game.world;
+    const Rooms &rooms = game.rooms[w.level];
+    const int here = rooms.at(p.x, p.z);
+    if (!here || w.heights[w.level] < 0 || game.lifts.inside >= 0 || game.well >= 0)
+        return l;
+    w.visit({p.x - 9, p.z - 9, p.x + 9, p.z + 9}, [&](ObjectId, const Fixture &o) {
+        const bool pane = o.piece == Pane + 1;
+        if (!pane && o.piece != Door + 1)
+            return;
+        const int a = rooms.ahead(o), b = rooms.behind(o);
+        if (!((a == here && !b) || (b == here && !a)))
+            return;
+        const Ground c = o.center();
+        const float dx = c.x - p.x, dz = c.z - p.z, near = 1 / (1 + (dx * dx + dz * dz) / 7);
+        if (pane)
+            l.glass += near * (o.flags & Opaque ? .3f : .5f); // Curtains hold a little more.
+        else if (!(o.flags & Solid))
+            l.door += near;
+        else
+            l.glass += near * .2f;
+    });
+    l.glass = std::min(l.glass, 1.f), l.door = std::min(l.door, 1.f);
+    return l;
+}
+Hearing Listener::hear(const Simulation &game, float x, float z, float reach) const {
     const Player &p = game.player;
     const float dx = x - p.x, dz = z - p.z, far = hypotf(dx, dz);
     Hearing h;
     h.gain = 1 / (1 + far * far / (reach * reach));
+    h.echo = std::min(3.f, 1 / sqrtf(h.gain)); // The room carries further than the air.
     // On the screen +X -Z is right. What is at the feet has no side.
     h.pan = .75f * (dx - dz) * .7071f / (far + 1.5f);
     const Rooms &rooms = game.rooms[game.world.level];
     if (far > .8f && !rooms.labels.empty()) {
         const int here = rooms.at(p.x, p.z), there = rooms.at(x, z);
         if (here != there && !game.world.clearReach(p.x, p.z, x, z))
-            h.gain *= .5f, h.cutoff = 1100;
+{
+            // Around the corner of an open door, or through the wall.
+            const bool open = std::find(open_.begin(), open_.end(), there) != open_.end();
+            h.gain *= open ? .75f : .45f, h.cutoff = open ? 4200 : 900;
+            h.echo *= .6f;
+        }
     }
     return h;
 }
@@ -176,6 +275,12 @@ void Listener::noises(const Frame &now) {
             // Clothes move with the legs, and old boards complain.
             if (chance() < .3f)
                 play(sound::Cloth, {.25f * n.power}, volume.voice);
+            // Things knock against each other in a full backpack, more so when running.
+            if (loaded != game.items.version())
+                loaded = game.items.version(), load = game.items.carried(game.carrier.who);
+            const float heavy = std::min(1.f, (load - 4) / 20);
+            if (heavy > 0 && chance() < (id >= sound::RunWood ? .8f : .35f))
+                play(sound::Gear, {(id >= sound::RunWood ? .4f : .2f) * heavy * (.4f + .6f * n.power)}, volume.voice);
             const bool wood = id == sound::StepWood || id == sound::RunWood;
             if (wood && !game.world.tower() && chance() < (game.flight ? .3f : .06f))
                 play(sound::StairCreak, {.4f * n.power + .08f}, volume.steps);
@@ -219,6 +324,13 @@ void Listener::body(const Frame &now) {
         play(now.woman ? sound::BreathWoman : sound::BreathMan, {.2f + .3f * tired}, volume.voice);
         breath = 1.7f - .6f * tired + .2f * chance();
     }
+    // After a long run the heart is heard, and slows down with the character.
+    beat -= now.elapsed;
+    if (effort > 11 && beat <= 0) {
+        const float hard = (effort - 11) / 11;
+        play(sound::Heart, {.12f + .3f * hard, 0, 20000, 1, 0}, volume.voice);
+        beat = 60 / (95 + 45 * hard);
+    }
 }
 void Listener::surroundings(const Frame &now) {
     if ((look -= now.elapsed) <= 0) {
@@ -229,6 +341,27 @@ void Listener::surroundings(const Frame &now) {
                 wait = 5 + 9 * chance(); // A new place lets itself be heard first.
             place = next, arrived = true;
         }
+        const Simulation &game = *now.game;
+        const Rooms &rooms = game.rooms[game.world.level];
+        const int here = rooms.at(game.player.x, game.player.z);
+        air = leak(game);
+        open_.clear();
+        const Player &p = game.player;
+        if (here)
+            game.world.visit({p.x - 9, p.z - 9, p.x + 9, p.z + 9}, [&](ObjectId, const Fixture &o) {
+                if (o.piece != Arch + 1 && (o.piece != Door + 1 || o.flags & Solid))
+                    return;
+                const int a = rooms.ahead(o), b = rooms.behind(o);
+                if (a == here || b == here)
+                    open_.push_back(a == here ? b : a);
+            });
+        // Counting a whole storey is not for four times a second.
+        const int where = game.lifts.inside >= 0 ? -2 : game.well >= 0 ? -1 : here;
+        if (!measured || where != room || game.world.level != storey)
+            room = where, storey = game.world.level, measured = true, answer = acoustics(game);
+        Space space = answer;
+        space.wet *= echo;
+        mixer.space(space);
     }
 }
 void Listener::machines(const Frame &now) {
@@ -297,7 +430,7 @@ void Listener::scare(const Frame &now) {
     wait = (12 + 30 * chance()) * hurry;
     float total = 0;
     auto fresh = [&](const Scare &s) {
-        return s.weight > 0 && std::find(recent, recent + 3, int(s.id)) == recent + 3;
+        return s.weight > 0 && std::find(recent, recent + 4, int(s.id)) == recent + 4;
     };
     for (const Scare &s : list)
         total += fresh(s) ? s.weight : 0;
@@ -305,12 +438,25 @@ void Listener::scare(const Frame &now) {
     for (const Scare &s : list) {
         if (!fresh(s) || (at -= s.weight) > 0)
             continue;
-        recent[2] = recent[1], recent[1] = recent[0], recent[0] = s.id;
+        recent[3] = recent[2], recent[2] = recent[1], recent[1] = recent[0], recent[0] = s.id;
         Hearing h;
         h.gain = s.gain * (.6f + .5f * chance());
         h.pan = 1.7f * chance() - .85f;
-        // Outside it is only far. Inside there are walls.
-        h.cutoff = place.kind >= Scenery::Outside ? 3500 + 2500 * chance() : 1100 + 2200 * chance();
+        // Outside it is only far. Inside there are walls, and an open door lets more of it in.
+        h.cutoff = place.kind >= Scenery::Outside ? 3500 + 2500 * chance() : 1100 + 2200 * chance() + 2000 * air.door;
+        // In another room of this storey, when there is one near: from there, and not from anywhere.
+        const Simulation &game = *now.game;
+        const Rooms &rooms = game.rooms[game.world.level];
+        const int here = rooms.at(game.player.x, game.player.z);
+        for (int tries = 0; here && tries < 12; ++tries) {
+            const float a = chance() * 2 * pi, far = 5 + 11 * chance(), dx = sinf(a) * far, dz = cosf(a) * far;
+            const int there = rooms.at(game.player.x + dx, game.player.z + dz);
+            if (there && there != here) {
+                h.pan = .85f * (dx - dz) * .7071f / far;
+                h.gain *= 1.25f - .03f * far;
+                break;
+            }
+        }
         play(s.id, h, volume.horror);
         break;
     }
@@ -339,6 +485,7 @@ void Listener::preview(const Frame &now) {
 void Listener::frame(const Frame &now, const Options &o) {
     volume = {gainOf(o.ambient), gainOf(o.horror), gainOf(o.steps), gainOf(o.character), gainOf(o.doors),
               gainOf(o.items), gainOf(o.combat), gainOf(o.clicks), gainOf(o.music)};
+    echo = o.echo * .0125f; // The slider starts at 80.
     mixer.master(now.heard ? 2.6f * gainOf(o.master) : 0); // The limiter of the mixer holds what is too much.
     const bool live = now.game && !now.menu;
     mixer.running(live && now.running);
@@ -363,11 +510,18 @@ void Listener::frame(const Frame &now, const Options &o) {
     for (int i = 0; i < bed::Music; ++i) {
         float gain = 0, cutoff = 20000;
         if (live && arrived) {
+            const bool inside = place.kind < Scenery::Outside;
+            const float in = std::min(1.f, place.outside + .6f * air.glass + air.door);
+            // The street under the windows, and only the wind behind the high ones.
+            const bool high = now.game->world.tower() && now.game->world.heights[now.game->world.level] >= 3;
             if (i == place.bed)
-                gain = i == bed::Night ? .42f : i == bed::Machinery || i == bed::Corridor ? .4f : .5f; // Crickets pierce.
-            else if (i == bed::ForestWind && place.outside > 0) {
-                gain = .45f * place.outside; // Through the walls only the low part comes.
-                cutoff = place.kind >= Scenery::Outside ? 20000 : 420;
+                gain = i == bed::Night ? .42f : i == bed::Cellar ? .27f : i == bed::Machinery || i == bed::Corridor ? .4f : .5f; // Crickets pierce, and so do drops.
+            else if (i == (inside && high ? bed::HighWind : bed::ForestWind) && in > 0) {
+                gain = .45f * in; // Through the walls only the low part comes.
+                cutoff = !inside ? 20000 : 380 + 700 * air.glass + 6000 * air.door;
+            } else if (i == bed::Night && inside && !high && air.glass + air.door > .02f) {
+                gain = .3f * (.35f * air.glass + air.door);
+                cutoff = 1500 + 9000 * air.door;
             }
         }
         if (!live && sample > 0 && i == bed::House)

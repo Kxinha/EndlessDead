@@ -94,6 +94,12 @@ struct Simulation {
             noise(deep ? sound::HitStab : blow.harm == Cut ? sound::HitCut : sound::HitBlunt, x, z, .5f + .5f * blow.force);
             if (blow.harm == Blunt && blow.force > .45f)
                 noise(sound::Bone, x, z, blow.force);
+        } else { // The end of the weapon goes into what is ahead.
+            const float reach = blow.reach - bodyRadius, sx = sinf(player.angle), sz = cosf(player.angle);
+            if (const Hit hit = world.trace(player.x, player.z, player.x + sx * reach, player.z + sz * reach, Solid); hit.id) {
+                const sound::Id made = struckSound(world.get(hit.id));
+                noise(made, player.x + sx * hit.distance, player.z + sz * hit.distance, .35f + .65f * blow.force);
+            }
         }
     }
     // The feet that came down in this step, by what they stepped on.
@@ -222,7 +228,7 @@ struct Simulation {
             o.flags = opening ? unsigned(Cutaway) : doorFlags(o);
             noise(glass ? opening ? sound::GlassOpen : sound::GlassClose
                   : steel ? opening ? sound::MetalOpen : sound::MetalClose
-                  : opening ? sound::DoorOpen : sound::DoorClose, o.center().x, o.center().z);
+                  : opening ? sound::DoorOpen : sound::DoorClose, o.center().x, o.center().z, 1 - .6f * player.posture[Crouching]);
         } else if (o.piece == LiftDoor + 1) {
             lifts.call(world, id);
             noise(sound::SwitchOn, o.center().x, o.center().z, .7f);

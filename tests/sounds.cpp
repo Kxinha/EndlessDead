@@ -331,6 +331,121 @@ void playing() {
     printf("distant noises in ten minutes: %d\n", scares);
     assert(scares >= 10 && scares <= 40);
 }
+// The echo lasts as long as the size of the room says, goes on after leaving it, and never grows.
+void echoes() {
+    SoundMixer m;
+    m.open(assets);
+    m.wait();
+    auto tail = [&](float seconds, float wet, float after) {
+        m.space({seconds, wet, 12, 1});
+        m.play(sound::StepWood, 0, {1});
+        run(m, after);
+        return run(m, .1f).rms;
+    };
+    const float dry = tail(1, 0, 1), small = tail(.3f, .4f, 1), hall = tail(2.5f, .4f, 1);
+    assert(dry == 0 && small < .1f * hall && hall > 1e-5f);
+    // The same place again: 60 dB in the time asked for, more or less.
+    for (float seconds : {.8f, 1.5f, 2.5f}) {
+        run(m, 8);
+        const float early = tail(seconds, .4f, .5f), late = run(m, seconds * .4f).rms;
+        const float later = run(m, .1f).rms, fall = 20 * log10f(later / early) / (seconds * .4f + .1f) * seconds;
+        printf("echo of %.1f s: %.0f dB in that time\n", seconds, fall);
+        assert(late > 0 && fall < -40 && fall > -85);
+    }
+    run(m, 8);
+    m.space({2.5f, .4f, 12, 1});
+    m.play(sound::StepWood, 0, {1});
+    run(m, .6f);
+    m.space({});
+    assert(run(m, .1f).rms > 1e-5f); // It still rings where it was made.
+    m.space({2.6f, .42f, 40, 1});
+    for (int i = 0; i < 200; ++i) {
+        m.play(sound::HitMetal, i % 6, {1});
+        assert(run(m, .1f).peak <= .9f);
+    }
+    run(m, 15);
+    assert(run(m, .1f).peak < 1e-4f);
+}
+void rooms() {
+    auto at = [](Heard &g, const char *what, float x, float z) {
+        g.player.x = x, g.player.z = z;
+        const Space s = Listener::acoustics(g);
+        printf("%-22s %.2f s, %2.0f%% echo, %.0f m, treble %.2f\n", what, s.seconds, 100 * s.wet, s.size, s.treble);
+        return s;
+    };
+    // The same room: bare, carpeted, with sofas, and a huge one.
+    auto box = [](int half, const char *floor) {
+        const int full = 2 * half;
+        return std::string(TextFormat("room %d %d %d %d\nstart 0 0 0\nfloor %d %d %d %d %s\nwall %d %d %d %d\nwall %d %d %d %d\nwall %d %d %d %d\nwall %d %d %d %d\n",
+                                      -half, -half, half, half, -half, -half, full, full, floor, -half, -half, half, -half, half, -half, half, half,
+                                      half, half, -half, half, -half, half, -half, -half));
+    };
+    Heard bare(box(200, "wood")), soft(box(200, "carpet")), huge(box(2000, "concrete"));
+    const Space a = at(bare, "bare wood 4 x 4", 0, 0), b = at(soft, "carpet 4 x 4", 0, 0), c = at(huge, "concrete 40 x 40", 0, 0);
+    assert(a.wet > 0 && b.seconds < a.seconds && b.treble < a.treble && c.seconds > a.seconds);
+    Heard house(read(assets + "/house.txt"));
+    for (int n = 0; n < house.world.storeys(); ++n) {
+        if (!house.world.has(n))
+            continue;
+        house.world.selectLevel(n);
+        for (size_t r = 1; r < house.rooms[n].lamps.size(); ++r) {
+            const Ground m = house.rooms[n].lamps[r].center;
+            if (house.rooms[n].at(m.x, m.z) != int(r))
+                continue;
+            const Space s = at(house, TextFormat("house %d, room %d", house.world.heights[n], int(r)), m.x, m.z);
+            assert(s.seconds >= .2f && s.seconds < 1.6f && s.wet > 0);
+        }
+    }
+    house.world.selectLevel(house.world.at(0));
+    assert(at(house, "street", 3, 8).wet == 0);
+    Heard tall(generateBuilding(Commercial, 42));
+    tall.world.selectLevel(tall.world.at(-1));
+    float longest = 0;
+    for (const Rooms::Lamp &l : tall.rooms[tall.world.level].lamps)
+        longest = std::max(longest, (tall.player.x = l.center.x, tall.player.z = l.center.z, Listener::acoustics(tall).seconds));
+    printf("garage: %.2f s\n", longest);
+    assert(longest > 1.2f);
+    // An open street door lets the outside in.
+    const World &w = house.world;
+    ObjectId door = 0;
+    w.visit(w.levels[w.level], [&](ObjectId id, const Fixture &o) {
+        const Rooms &r = house.rooms[w.level];
+        if (o.piece == Door + 1 && !r.ahead(o) != !r.behind(o))
+            door = id;
+    });
+    assert(door);
+    const Fixture &o = w.get(door);
+    const bool front = house.rooms[w.level].ahead(o);
+    house.player.x = o.center().x + (o.turn ? front ? 1.f : -1.f : 0), house.player.z = o.center().z + (o.turn ? 0 : front ? 1.f : -1.f);
+    const auto closed = Listener::leak(house);
+    house.interact(door);
+    const auto open = Listener::leak(house);
+    printf("street door: %.2f closed, %.2f open\n", closed.door, open.door);
+    assert(closed.door == 0 && open.door > .5f);
+}
+void struck() {
+    // A blow with nobody ahead lands on what is there.
+    for (auto [thing, made] : {std::pair{"furniture wardrobe 60 -60 3\n", sound::HitWood}, {"furniture fridge 60 -40 3\n", sound::HitMetal},
+                               {"wall 80 -300 80 300\n", sound::HitWall}, {"facade 80 -300 80 300\nwindow 80 0\n", sound::HitGlass},
+                               {"furniture bed 60 -100\n", sound::ItemBag}, {"", sound::None}}) {
+        Heard g(std::string("room -500 -500 500 500\nstart 0 0 90\n") + thing);
+        g.items.add(findItemType("bat"), 1, Place::worn(MainHand));
+        int right = 0, wrong = 0;
+        for (int i = 0; i < 1200; ++i) {
+            Command hit;
+            hit.aim = 90, hit.ready = true, hit.reach = 1, hit.action = i > 120 ? Swinging : NoAction;
+            g.noises.clear();
+            g.step(hit);
+            for (const Noise &n : g.noises)
+                if (n.id == made)
+                    ++right;
+                else if ((n.id >= sound::HitBlunt && n.id <= sound::HitGlass) || n.id == sound::ItemBag)
+                    ++wrong;
+        }
+        if (wrong || (made != sound::None && right < 3))
+            fault(TextFormat("blow on %s: %d right, %d wrong", thing, right, wrong));
+    }
+}
 void wav(const std::string &path, const std::vector<float> &all) {
     std::ofstream out(path, std::ios::binary);
     auto word = [&](uint32_t v, int n) { out.write(reinterpret_cast<char *>(&v), n); };
@@ -373,7 +488,10 @@ int main(int count, char **args) {
     recordings();
     everythingHasASound();
     mixing();
+    echoes();
     places();
+    rooms();
+    struck();
     playing();
     if (faults)
         return 1;

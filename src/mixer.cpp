@@ -131,7 +131,7 @@ int SoundMixer::play(sound::Id id, int take, const Hearing &h, bool interface, b
     v.number = ++numbers;
     v.at = double(from) * clip.length * clip.bank->rate;
     v.pitch = h.pitch;
-    v.interface = interface, v.loop = loop;
+    v.interface = interface, v.loop = loop, v.echo = h.echo;
     v.filter = filterOf(h.cutoff);
     const float angle = (std::clamp(h.pan, -1.f, 1.f) + 1) * pi / 4;
     v.toLeft = h.gain * cosf(angle) * 1.4142f, v.toRight = h.gain * sinf(angle) * 1.4142f;
@@ -145,7 +145,7 @@ void SoundMixer::change(int voice, const Hearing &h) {
         if (v.clip && v.number == voice) {
             const float angle = (std::clamp(h.pan, -1.f, 1.f) + 1) * pi / 4;
             v.toLeft = h.gain * cosf(angle) * 1.4142f, v.toRight = h.gain * sinf(angle) * 1.4142f;
-            v.filter = filterOf(h.cutoff);
+            v.filter = filterOf(h.cutoff), v.echo = h.echo;
         }
 }
 void SoundMixer::stop(int voice, float seconds) {
@@ -163,6 +163,56 @@ void SoundMixer::silence() {
 int SoundMixer::busy() const {
     std::lock_guard<std::mutex> guard(lock);
     return int(std::count_if(list, list + voices, [](const Voice &v) { return v.clip; }));
+}
+void SoundMixer::Echo::set(const Space &s) {
+    // Tuned for a hall of 20 m. A smaller room answers sooner and closer together.
+    constexpr int base[lines] = {1123, 1279, 1433, 1601, 1777, 1949, 2137, 2341};
+    const float scale = std::clamp(.2f + s.size * .04f, .25f, 1.f);
+    ring.assign(size_t(lines) * most, 0.f);
+    float mean = 0;
+    for (int i = 0; i < lines; ++i) {
+        length[i] = int(base[i] * scale) | 1;
+        keep[i] = powf(10, -3.f * length[i] / (std::max(.1f, s.seconds) * rate));
+        mean += keep[i] / lines;
+        at[i] = 0, low[i] = 0;
+    }
+    filter = .25f + .65f * std::clamp(s.treble, 0.f, 1.f);
+    gain = s.wet * sqrtf(1 - mean * mean); // A long echo is not a loud one.
+    ringing = false;
+}
+void SoundMixer::Echo::add(const float *in, float *out, int frames) {
+    if (gain <= 0 || (!in && !ringing))
+        return;
+    float loudest = 0;
+    for (int n = 0; n < frames; ++n) {
+        float v[lines], sum = 0;
+        for (int i = 0; i < lines; ++i) {
+            const float x = ring[size_t(i) * most + at[i]];
+            low[i] += (x - low[i]) * filter;
+            v[i] = low[i] * keep[i];
+            sum += v[i];
+        }
+        const float a = v[0] - v[2] + v[4] - v[6], b = v[1] - v[3] + v[5] - v[7];
+        out[2 * n] += a * gain, out[2 * n + 1] += b * gain;
+        loudest = std::max(loudest, fabsf(a) + fabsf(b));
+        const float x = in ? in[n] * .5f : 0;
+        sum *= 2.f / lines;
+        for (int i = 0; i < lines; ++i) {
+            ring[size_t(i) * most + at[i]] = v[i] - sum + (i & 1 ? -x : x);
+            if (++at[i] >= length[i])
+                at[i] = 0;
+        }
+    }
+    ringing = in || loudest > 1e-5f;
+}
+void SoundMixer::space(const Space &s) {
+    if (fabsf(s.seconds - around.seconds) < .02f && fabsf(s.wet - around.wet) < .004f && fabsf(s.size - around.size) < .5f &&
+        fabsf(s.treble - around.treble) < .03f)
+        return;
+    std::lock_guard<std::mutex> guard(lock);
+    around = s;
+    echo ^= 1;
+    echoes[echo].set(s);
 }
 void SoundMixer::ambience(bed::Id id, float gain, float cutoff, float seconds) {
     Bed &b = open_[id];
@@ -186,6 +236,8 @@ void SoundMixer::render(float *out, int frames) {
     const float time = float(frames) / rate;
     // A pause fades the game out and then freezes it.
     const float worldTo = std::clamp(world + (playing ? time : -time) * 5, 0.f, 1.f);
+    sent.assign(size_t(frames), 0.f);
+    bool sending = false;
     for (Voice &v : list) {
         if (!v.clip || (!v.interface && world == 0 && worldTo == 0))
             continue;
@@ -197,6 +249,8 @@ void SoundMixer::render(float *out, int frames) {
         float left = v.left * a, right = v.right * a;
         const float dl = (v.toLeft * b - left) / frames, dr = (v.toRight * b - right) / frames;
         const double step = double(v.pitch) * c.bank->rate;
+        const float wet = v.interface ? 0 : .5f * v.echo;
+        sending |= wet > 0;
         for (int i = 0; i < frames; ++i) {
             int k = int(v.at);
             if (k >= length) {
@@ -214,6 +268,7 @@ void SoundMixer::render(float *out, int frames) {
                 s = v.low[1];
             }
             out[2 * i] += s * left, out[2 * i + 1] += s * right;
+            sent[i] += s * (left + right) * wet;
             left += dl, right += dr;
             v.at += step;
         }
@@ -222,6 +277,8 @@ void SoundMixer::render(float *out, int frames) {
             v.clip = nullptr;
     }
     world = worldTo;
+    for (int k : {0, 1})
+        echoes[k].add(sending && k == echo ? sent.data() : nullptr, out, frames);
     scratch.resize(size_t(frames) * 2);
     for (Bed &b : open_) {
         if (!b.ready.load(std::memory_order_acquire) || (b.gain == 0 && b.target == 0))

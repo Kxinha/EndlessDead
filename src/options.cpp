@@ -88,6 +88,7 @@ constexpr Field fields[] = {
     {"key_health", &Options::keyHealth, 32, 348, Controls},
     {"key_skills", &Options::keySkills, 32, 348, Controls},
     {"volume_master", &Options::master, 0, 100, Audio},
+    {"room_echo", &Options::echo, 0, 100, Audio},
     {"volume_horror", &Options::horror, 0, 100, Audio},
     {"volume_doors", &Options::doors, 0, 100, Audio},
     {"volume_items", &Options::items, 0, 100, Audio},

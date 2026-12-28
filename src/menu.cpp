@@ -435,22 +435,23 @@ bool Menu::draw(Screen &screen, Options &live) {
                 c.label(keys[i][1], b + 190, y + 12 + i * 23.4f, 19, muted);
             }
         } else if (tab == Audio) {
-            c.group("Sound", left, y, col, 250);
+            c.group("Sound", left, y, col, 214);
             c.percent("Master volume", a, y + 22, row, o.master, 0, 100);
             c.percent("Music (menu only)", a, y + 84, row, o.music, 0, 100);
             c.percent("Menus and windows", a, y + 146, row, o.clicks, 0, 100);
-            c.check("Mute in the background", a, y + 214, o.muteAway);
-            c.group("Around you", left, y + 280, col, 152);
-            c.percent("Ambience, rooms and machines", a, y + 302, row, o.ambient, 0, 100);
-            c.percent("Distant noises", a, y + 364, row, o.horror, 0, 100);
+            c.group("Around you", left, y + 244, col, 214);
+            c.percent("Ambience, rooms and machines", a, y + 266, row, o.ambient, 0, 100);
+            c.percent("Distant noises", a, y + 328, row, o.horror, 0, 100);
+            c.percent("Echo of the rooms", a, y + 390, row, o.echo, 0, 100);
             c.group("Actions", right, y, col, 338);
             c.percent("Footsteps", b, y + 22, row, o.steps, 0, 100);
-            c.percent("Breath and clothes", b, y + 84, row, o.character, 0, 100);
+            c.percent("Breath, heart, clothes and gear", b, y + 84, row, o.character, 0, 100);
             c.percent("Doors and furniture", b, y + 146, row, o.doors, 0, 100);
             c.percent("Items", b, y + 208, row, o.items, 0, 100);
             c.percent("Combat", b, y + 270, row, o.combat, 0, 100);
-            c.group("Note", right, y + 368, col, 64);
-            c.label("Every sound is a real recording.", b, y + 390, 19, muted);
+            c.group("Window", right, y + 368, col, 90);
+            c.check("Mute in the background", b, y + 390, o.muteAway);
+            c.label("Every sound is a real recording.", b, y + 424, 19, muted);
         } else {
             c.group("Show on screen", left, y, col, 448);
             struct {

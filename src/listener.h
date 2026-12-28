@@ -33,8 +33,13 @@ struct Listener {
     void frame(const Frame &now, const Options &options);
     void close();
     void leave(); // Another map: what belonged to the old one ends.
-    // How a point is heard by the character: distance, side of the screen and walls in between.
-    static Hearing hear(const Simulation &game, float x, float z, float reach);
+    // How the room of the character answers, from its real size, its floor and what is in it (Sabine's formula).
+    static Space acoustics(const Simulation &game);
+    // How much of the outside comes in here: windows, and doors to the street when they are open.
+    struct Leak {
+        float glass = 0, door = 0; // From 0 to 1, less when they are far.
+    };
+    static Leak leak(const Simulation &game);
 
   private:
     bool device = false;
@@ -45,6 +50,14 @@ struct Listener {
         return float(seed >> 8) / 16777216.f;
     }
     int last[sound::Count] = {}; // Take played last, plus one.
+    // How a point is heard by the character: distance, side of the screen, walls and doors in between.
+    Hearing hear(const Simulation &game, float x, float z, float reach) const;
+    std::vector<int> open_; // Rooms on the other side of an open door of this one.
+    Leak air;
+    float echo = 1;
+    Space answer; // Of the room below.
+    int room = 0, storey = 0;
+    bool measured = false;
     int play(sound::Id id, Hearing h, float volume, bool interface = false);
     // Volumes of the options, as gains.
     struct Volumes {
@@ -64,8 +77,10 @@ struct Listener {
 
     Scenery place;
     bool arrived = false;
-    float look = 0, effort = 0, breath = 0, wait = 8; // Seconds until the next look, breath and scary sound.
-    int recent[3] = {-1, -1, -1};
+    float look = 0, effort = 0, breath = 0, beat = 0, wait = 8; // Seconds until the next look, breath, heartbeat and scary sound.
+    int recent[4] = {-1, -1, -1, -1};
+    float load = 0; // What the character carries, in kg, for this version of the items.
+    unsigned loaded = ~0u;
     ObjectId lid = 0;
     int lidKind = 0, page = 0;
     Ground lidAt{};

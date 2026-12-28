@@ -38,6 +38,11 @@ struct Player : Gait {
         float kickX = 0, kickZ = 0, kick = 0;            // The last blow: where to, and how hard.
         int zone = 0;
     } daze;
+    // A zombie in the hands of someone who finishes it: the move, its time, and where that one stands (src/finish.h).
+    struct Grasp {
+        int by = NoAction;
+        float time = 0, x = 0, z = 0, angle = 0, scale = 1;
+    } grasp;
     float ease = 0; // Standing still for a while, from 0 to 1.
     float effort = 0, breath = 0; // Out of breath after running, from 0 to 1, and the phase of the breathing.
     float lift = 0;  // Height of the feet above the floor, in metres: stairs. Set by the simulation.
@@ -125,6 +130,7 @@ struct Player : Gait {
         auto strikes = [&](int j) { return holdTable[hold].handle && holdTable[hold].hands >> j & 1 && intent.tempo[j] > 0; };
         const int next = strikes(1 - arm) ? 1 - arm : arm;
         const bool able = intent.action == Swinging ? ready > .6f && grip == 1 && same && strikes(next)
+                          : isFinish(intent.action)    ? true
                           : intent.action >= FrontKick ? posture[Standing] > .9f && speed < 2.4f
                           : intent.action >= Jab       ? ready > .6f && grip == 0
                                                        : intent.action != Waving || !busy;
@@ -157,7 +163,9 @@ struct Player : Gait {
             else
                 intent.ready = true; // A blow is always finished.
         }
-        if (action >= Jab) {
+        if (isFinish(action)) // Standing, and with both hands: what they held goes away for a moment.
+            intent.stance = Standing, intent.hold = FreeHands, intent.held = intent.other = 0;
+        if (isBare(action)) {
             intent.ready = true;
             if (action <= Hook)
                 punch = action;

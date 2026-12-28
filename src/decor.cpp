@@ -1,22 +1,36 @@
 #include "room.h"
 #include "canvas.h"
 #include "paints.h"
+#include <cstring>
 
 // One line at the bottom of the screen: the key in a coloured square and what it does. Rows count upwards.
 static void keyHint(const Options &options, Font font, const char *key, const char *text, int row) {
     const float scale = canvasScale(options), x = GetScreenWidth() / scale / 2, y = GetScreenHeight() / scale - 144 - row * 44;
     int *drag = nullptr;
     Canvas c{font, {}, false, true, drag, 1, accentOf(options)};
-    const float w = c.width(text, 19) + 64;
+    const int keys = int(strlen(key)); // Pressed together, one square each.
+    const float squares = 32.f * float(keys), w = c.width(text, 19) + 32 + squares;
     BeginMode2D({{}, {}, 0, scale});
     DrawRectangleRec({x - w / 2, y, w, 36}, Fade(BLACK, .9f));
-    DrawRectangleRec({x - w / 2 + 6, y + 5, 26, 26}, c.accent);
-    c.centered(key, x - w / 2 + 19, y + 7, 20, c.onAccent());
-    c.label(text, x - w / 2 + 42, y + 7, 19, paper);
+    for (int i = 0; i < keys; i++) {
+        const char one[2] = {key[i], 0};
+        DrawRectangleRec({x - w / 2 + 6 + 32.f * float(i), y + 5, 26, 26}, c.accent);
+        c.centered(one, x - w / 2 + 19 + 32.f * float(i), y + 7, 20, c.onAccent());
+    }
+    c.label(text, x - w / 2 + 10 + squares, y + 7, 19, paper);
     EndMode2D();
 }
 // What the character can do right here, at the bottom of the screen.
 void Room::prompt(const Options &options, Font font) const {
+    if (victim >= 0)
+        return;
+    if (broken() >= 0) { // A stunned zombie that is nearly dead: the four ways to finish it.
+        static constexpr const char *keys[finishCount] = {"F", "AF", "DF", "SF"};
+        for (int i = 0, row = finishCount - 1; i < finishCount; i++)
+            if (roomFor(BodySlam + i))
+                keyHint(options, font, keys[i], finishTable[i].title, row--);
+        return;
+    }
     ObjectId id = interaction();
     if (int room = nearbySwitch()) // Always above the row of E, so the two never meet nor jump.
         keyHint(options, font, "F", rooms[world.level].lamps[room].on ? "Turn light off" : "Turn light on", 1);

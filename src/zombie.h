@@ -1,5 +1,5 @@
 #pragma once
-#include "motion.h"
+#include "finish.h"
 
 // A zombie: how it walks, and what a blow does to it. It only moves its Player, the same body as everybody's. What is
 // seen comes from Player::daze, in src/pose.cpp while it stands and in src/ragdoll.cpp when it falls. No Raylib.
@@ -47,7 +47,30 @@ struct Zombie {
         if (dies)
             d.dead = 0, d.kickX = alongX, d.kickZ = alongZ, d.kick = s, d.zone = zone;
     }
+    // In the hands of someone: it is pulled to its place and turned, and from the grab on it only hangs (src/grapple.cpp).
+    void caught(Player &p, const World *world) {
+        Player::Grasp &g = p.grasp;
+        Player::Daze &d = p.daze;
+        g.time += dt;
+        if (d.dead >= 0)
+            d.dead += dt;
+        const Finisher &move = finishOf(g.by);
+        if (g.time >= move.grab)
+            return;
+        d.back.follow(0, 7.5f, .42f), d.roll.follow(0, 7, .4f), d.twist.follow(0, 9, .45f);
+        d.neck.follow(0, 12, .30f), d.neckRoll.follow(0, 11, .30f), d.buckle.follow(0, 5.5f, .7f);
+        d.reach -= .05f * d.reach;
+        const float away = move.away * g.scale / bodyScale, part = std::min(1.f, 16 * dt);
+        const float goX = g.x + sinf(g.angle) * away - p.x, goZ = g.z + cosf(g.angle) * away - p.z;
+        p.vx = p.vz = 0;
+        p.step(0, 0, g.angle + (move.behind ? 0 : pi), Walking, world);
+        p.shift(goX * part, goZ * part);
+    }
     void step(Player &p, const Player &prey, const World *world) {
+        if (p.grasp.by) {
+            caught(p, world);
+            return;
+        }
         Player::Daze &d = p.daze;
         if (d.dead >= 0) {
             d.dead += dt;

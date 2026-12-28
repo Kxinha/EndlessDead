@@ -3,6 +3,7 @@
 #include "dummy.h"
 #include "wallcuts.h"
 #include "cast.h"
+#include "gore.h"
 #include "options.h"
 #include "scene.h"
 #include "simulation.h"
@@ -11,7 +12,7 @@
 #include "weapons.h"
 struct Room : Simulation {
     Player previous;
-    bool lightPressed = false;
+    bool lightPressed = false, finishPressed = false;
     WallCuts cuts;
     Joints joints;
     struct Layer {
@@ -37,6 +38,9 @@ struct Room : Simulation {
     std::vector<Avatar> figures;
     std::vector<unsigned> looks; // Which zombie each one is dressed as.
     void dressDead();
+    Gore gore;
+    float bledTo = 0; // Of a finishing move: up to where its blood has been drawn.
+    void drawSmears() const;
     void closeFigures();
     std::string who; // Name of the character.
     float cameraX = 0, cameraZ = 0, previousX = 0, previousZ = 0, zoom = 1, target = 1, acc = 0;

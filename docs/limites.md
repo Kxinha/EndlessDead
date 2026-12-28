@@ -12,6 +12,7 @@
 - O que falta nos personagens está em `docs/personagens.md`.
 - O golpe só acerta os bonecos de treino (`dummy X Z AIM` numa cena) e os zumbis (`zombie X Z AIM`), um por vez, e nunca o jogador. Não gasta fôlego nem a arma, e a força, as habilidades, as roupas de quem apanha e o sangramento não contam. Vida em zero não faz nada com o jogador. O galho só existe no Showroom. `--dev` não recarrega o shader das armas.
 - O zumbi só anda em linha reta até o jogador, no mesmo andar, e não ataca. Se uma parede o esconde, segue em frente por até 2,6 m e para. Um zumbi não desvia de outro.
+- Os golpes de finalização só existem para zumbis, no plano (não numa escada), e o jogador não pode ser agarrado. O sangue não passa para outro andar, não escorre em móveis e só aparece nas paredes que a câmera vê, retas e em pé. Uma mancha no chão perto de uma parede pode passar um pouco por baixo dela.
 - O corpo caído (`Ragdoll`) existe só no desenho: não é empurrado, não tem inventário, passa por cima de outros corpos sem encostar e bate nas paredes e nos móveis, mas não se apoia em cima deles. Ficam no máximo 5 por ponto de origem.
 - Uma arma de duas mãos com a outra mão ocupada fica na pose de uma mão e não bate. Nas mãos só aparecem as armas, o martelo, a chave de fenda e a espingarda (que só tem a pose, não atira). Os outros itens têm modelo no chão, mas na mão não aparecem.
 - MSAA só muda ao reiniciar.

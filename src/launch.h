@@ -18,6 +18,7 @@ struct Launch {
     bool dummy = false;
     float dummyX = 0, dummyZ = 0;
     bool reveal = false;
+    float weak = 100; // Life of the zombies when the scene opens, in percent.
     bool headless = false, planOnly = false, seeded = false;
     unsigned seed = 0;
     int storey = 0; // Of a building, to start on.

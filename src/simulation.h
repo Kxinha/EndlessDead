@@ -93,6 +93,10 @@ struct Simulation {
         if (struck) {
             const float x = struck->player.x, z = struck->player.z;
             struck->take(blow, player.x, player.z, dice);
+            if (struck->undead && spills.size() < 64)
+                spills.push_back({int(struck - dummies.data()), blow.low ? .55f : blow.bare == FrontKick - Jab || blow.path == SpikeUp ? 1.1f : 1.5f,
+                                  (x - player.x) / std::max(nearest, .01f), (z - player.z) / std::max(nearest, .01f),
+                                  blow.harm == Blunt ? blow.force : .5f + .5f * blow.force, struck->health.life <= 0});
             const bool deep = blow.harm == Pierce || stabs(blow.path);
             noise(deep ? sound::HitStab : blow.harm == Cut ? sound::HitCut : sound::HitBlunt, x, z, .5f + .5f * blow.force);
             if (blow.harm == Blunt && blow.force > .45f)
@@ -105,6 +109,78 @@ struct Simulation {
             }
         }
     }
+    // The finishing moves (src/finish.h). Who is in the hands of the player, or -1, and what was asked for a moment ago.
+    int victim = -1, wish = NoAction;
+    float wished = 0, from = 0; // Seconds left of the wish, and where the player was facing.
+    // The nearest zombie that the player could finish now, or -1. The one ahead comes first.
+    int broken() const {
+        int found = -1;
+        float best = finishReach;
+        if (victim >= 0 || isFinish(player.action))
+            return -1;
+        for (size_t i = 0; i < dummies.size(); i++) {
+            const Player &p = dummies[i].player;
+            const float dx = p.x - player.x, dz = p.z - player.z, far = hypotf(dx, dz);
+            if (dummies[i].broken() && far <= best && fabsf(wrap(atan2f(dx, dz) - player.angle)) < 1.7f &&
+                world.clearReach(player.x, player.z, p.x, p.z))
+                found = int(i), best = far;
+        }
+        return found;
+    }
+    // Is there floor for it? A body that swings needs some all around.
+    bool roomFor(int move) const {
+        const float around = finishOf(move).room;
+        return around == 0 || world.fits(player.x, player.z, around, world.limits);
+    }
+    void seize(int i, int move) {
+        victim = i;
+        const Player &p = dummies[i].player;
+        from = player.angle;
+        dummies[i].player.grasp = {move, 0, player.x, player.z, atan2f(p.x - player.x, p.z - player.z), player.scale};
+        dummies[i].since = 9; // No bar over it.
+    }
+    // After the step of the player: turns it, and does what the move does at each moment.
+    void finishing() {
+        if (victim < 0)
+            return;
+        Dummy &d = dummies[victim];
+        const Player::Grasp &g = d.player.grasp;
+        if (player.action != g.by) {
+            victim = -1;
+            return;
+        }
+        const Finisher &move = finishOf(g.by);
+        const float t = player.actionTime, was = t - dt;
+        auto now = [&](float at) { return t >= at && was < at; };
+        player.angle = wrap(from + wrap(g.angle - from) * smooth(t / .22f) + spun(g.by, t));
+        player.turnVelocity = 0;
+        for (const Finisher::Cue &c : move.cues)
+            if (c.power > 0 && now(c.at))
+                noise(c.sound, d.player.x, d.player.z, c.power);
+        if (now(move.kill))
+            d.finish();
+        if (g.by == HammerSpin && t > spinFrom + .3f && t < move.loose)
+            for (Dummy &o : dummies) { // What the swung body meets.
+                const float dx = o.player.x - player.x, dz = o.player.z - player.z, far = hypotf(dx, dz);
+                if (!o.solid() || far > spinReach || fabsf(wrap(atan2f(dx, dz) - player.angle)) > .5f)
+                    continue;
+                Hurt blow;
+                blow.force = 1, blow.fromRight = true;
+                o.take(blow, player.x, player.z, dice);
+                if (o.undead)
+                    o.finish(), o.player.daze.kickX = dx / far * .5f + dz / far, o.player.daze.kickZ = dz / far * .5f - dx / far, o.player.daze.kick = 1;
+                if (spills.size() < 64)
+                    spills.push_back({int(&o - dummies.data()), 1.3f, o.player.daze.kickX, o.player.daze.kickZ, 1, true});
+                noise(sound::HitBlunt, o.player.x, o.player.z), noise(sound::Bone, o.player.x, o.player.z);
+            }
+    }
+    // Blood that a blow took out since the last picture, for src/gore.cpp, which empties it.
+    struct Spill {
+        int who;
+        float y, goX, goZ, force;
+        bool dies;
+    };
+    std::vector<Spill> spills;
     // The feet that came down in this step, by what they stepped on.
     void soundSteps(const bool (&was)[2]) {
         for (int j : {0, 1})
@@ -188,6 +264,8 @@ struct Simulation {
     }
     void raiseDummies() {
         dummies.clear();
+        spills.clear();
+        victim = -1, wish = NoAction;
         for (const World::Post &p : world.posts) {
             if (p.called)
                 continue;
@@ -407,11 +485,22 @@ struct Simulation {
                       {hands.blows[0], hands.blows[1]}};
         if (c.hold) // Asked for by a route: only the pose.
             intent.hold = c.hold, intent.tempo[0] = intent.tempo[1] = 1;
+        // A finishing move waits for the end of a punch.
+        if (isFinish(c.action))
+            wish = c.action, wished = .5f, intent.action = NoAction;
+        wished -= dt;
+        if (wish && (wished <= 0 || !player.action)) {
+            if (const int i = broken(); i >= 0 && wished > 0)
+                seize(i, intent.action = roomFor(wish) ? wish : int(BodySlam));
+            wish = NoAction;
+        }
         const Ground was{player.x, player.z};
         const float stroke[2] = {player.stroke[0], player.stroke[1]};
         const bool planted[2] = {player.feet[0].planted, player.feet[1].planted};
         player.step(c.x, c.z, c.aim * pi / 180, c.pace, &world, intent);
-        keepApart(was);
+        if (victim < 0)
+            keepApart(was);
+        finishing();
         if (player.action == Swinging && !c.hold)
             for (int j : {0, 1}) {
                 constexpr float air = swingHit - .1f; // The weapon is at its fastest just before it lands.
@@ -424,7 +513,7 @@ struct Simulation {
                 if (stroke[j] < swingHit && player.stroke[j] >= swingHit && player.stroke[j] < 1)
                     land(j);
             }
-        if (player.action >= Jab) {
+        if (isBare(player.action)) {
             const float all = actionTable[player.action].seconds, hit = bareMoves[player.action - Jab].hit * all, at = player.actionTime;
             const bool kick = player.action >= FrontKick;
             if (at >= hit - .07f && at - dt < hit - .07f)
@@ -435,7 +524,7 @@ struct Simulation {
         for (Dummy &d : dummies) {
             const bool falling = d.fallen < 1 && !d.undead;
             d.step(player, &world);
-            if (d.undead && d.player.daze.dead >= .5f && d.player.daze.dead - dt < .5f)
+            if (d.undead && !d.player.grasp.by && d.player.daze.dead >= .5f && d.player.daze.dead - dt < .5f)
                 noise(sound::Fall, d.player.x, d.player.z);
             if (falling && d.fallen >= 1)
                 noise(sound::Fall, d.player.x, d.player.z);

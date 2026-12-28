@@ -1,4 +1,5 @@
 #include "ragdoll.h"
+#include "grapple.h"
 namespace {
 using V = Vector3;
 V side(V v, int j) { return {j ? v.x : -v.x, v.y, v.z}; }
@@ -19,7 +20,6 @@ V topOf(const Rig &r) { return r.neck + V{0, .20f, .01f}; }
 } // namespace
 void Ragdoll::begin(const Player &p, const Rig &r, const Frame *f) {
     std::copy(f, f + Bones, last);
-    V rest[Joints];
     rest[Waist] = waistOf(r), rest[Top] = topOf(r);
     at[Waist] = middle(f[Pelvis].point(rest[Waist]), f[Spine].point(rest[Waist]));
     at[Top] = f[Head].point(rest[Top]);
@@ -57,6 +57,13 @@ void Ragdoll::begin(const Player &p, const Rig &r, const Frame *f) {
         between(Knee + j, Ankle + 1 - j, .12f, any);
     }
     between(Knee, Knee + 1, .13f, .72f), between(Ankle, Ankle + 1, .12f, 1.05f);
+    steps = still = knocks = 0;
+    asleep = false;
+    knocked = wring = 0;
+    if (p.grasp.by) {
+        std::copy(at, at + Joints, was);
+        return;
+    }
     // The blow that killed it, stronger at the height where it landed.
     const Player::Daze &d = p.daze;
     const float speed = (d.zone == 0 ? 1.1f + 2.1f * d.kick : d.zone == 1 ? 1.4f + 1.8f * d.kick : .8f) / p.scale;
@@ -69,11 +76,18 @@ void Ragdoll::begin(const Player &p, const Rig &r, const Frame *f) {
                     last[Spine].x * (d.twist.rate * .05f * (i == Shoulder ? 1.f : i == Shoulder + 1 ? -1.f : 0.f)) + V{0, i == Top ? .5f * d.kick : 0, 0};
         was[i] = at[i] - v * dt;
     }
-    steps = still = 0;
-    asleep = false;
 }
 void Ragdoll::step(const Player &p, const Rig &r, const World *world) {
-    const float now = steps * dt, fall = 9.81f / p.scale * dt * dt;
+    // Held, the time starts when it is let go. Until then it is negative.
+    const int by = p.grasp.by;
+    const float led = by ? finishOf(by).grab + steps * dt : 0, now = by ? led - finishOf(by).loose : steps * dt;
+    const bool held = by && now < 0;
+    const float fall = 9.81f / p.scale * dt * dt;
+    Lead lead{};
+    if (by) {
+        lead = leadOf(p, r, rest, led);
+        wring = held ? lead.wring : wring * .97f;
+    }
     V go[Joints];
     for (int i = 0; i < Joints; i++)
         go[i] = (at[i] - was[i]) * .998f;
@@ -110,33 +124,40 @@ void Ragdoll::step(const Player &p, const Rig &r, const World *world) {
         for (int j : {0, 1}) {
             V &hip = at[Hip + j], &knee = at[Knee + j], &ankle = at[Ankle + j], &shoulder = at[Shoulder + j], &elbow = at[Elbow + j], &wrist = at[Wrist + j];
             const float holds = p.daze.zone == 2 ? .16f : (j == int(first)) ? .24f : .46f;
-            const float tone = (r.thigh + r.shin) * (.97f - .62f * smooth(now / holds));
+            const float tone = by ? 0 : (r.thigh + r.shin) * (.97f - .62f * smooth(now / holds));
             const V leg = ankle - hip;
             if (const float size = Vector3Length(leg); size < tone && now < holds) {
                 hip -= leg * (.25f * (tone - size) / size);
                 ankle += leg * (.25f * (tone - size) / size);
             }
-            // A knee bends only backwards, an elbow only forwards, and a thigh hardly goes behind.
+            // A knee bends only backwards, an elbow only forwards, and a thigh hardly goes behind. A limb caught on the
+            // wrong side comes back little by little, not in a jump.
+            constexpr float most = .004f;
             const V front = Vector3CrossProduct(wide, Vector3Normalize(hip - knee));
             if (Vector3Length(front) > .35f) {
                 const V n = Vector3Normalize(front);
-                if (const float over = Vector3DotProduct(ankle - knee, n) + .01f; over > 0)
+                if (const float over = std::min(Vector3DotProduct(ankle - knee, n) + .01f, most); over > 0)
                     ankle -= n * (.4f * over), knee += n * (.3f * over);
             }
-            if (const float over = -.28f * r.thigh - Vector3DotProduct(knee - hip, ahead); over > 0)
+            if (const float over = std::min(-.28f * r.thigh - Vector3DotProduct(knee - hip, ahead), most); over > 0)
                 knee += ahead * (.4f * over), hip -= ahead * (.2f * over);
             const V inner = Vector3CrossProduct(chest, Vector3Normalize(shoulder - elbow));
             if (Vector3Length(inner) > .5f) {
                 const V n = Vector3Normalize(inner);
-                if (const float over = .01f - Vector3DotProduct(wrist - elbow, n); over > 0)
+                if (const float over = std::min(.01f - Vector3DotProduct(wrist - elbow, n), most); over > 0)
                     wrist += n * (.35f * over), elbow -= n * (.25f * over);
             }
         }
-        for (int i = 0; i < Joints; i++)
+        for (int i = 0; i < Joints; i++) {
+            if (held && lead.pull[i] > 0)
+                at[i] += (lead.to[i] - at[i]) * lead.pull[i];
             at[i].y = std::max(at[i].y, thick[i]);
+        }
     }
     for (int i = 0; i < Joints; i++) {
         if (at[i].y <= thick[i] + .002f) { // The floor holds it, and nothing bounces.
+            if (const float hard = -go[i].y / dt; hard > 1.6f && i < Elbow)
+                knock = at[i], knocked = hard, knocks++;
             was[i].x += (at[i].x - was[i].x) * .22f;
             was[i].z += (at[i].z - was[i].z) * .22f;
             was[i].y += (at[i].y - was[i].y) * .8f;
@@ -147,19 +168,22 @@ void Ragdoll::step(const Player &p, const Rig &r, const World *world) {
             world->collide(x, z, vx, vz, around);
             const Box &room = world->limits;
             x = std::clamp(x, room.x + around, room.right - around), z = std::clamp(z, room.z + around, room.front - around);
-            if (x != oldX || z != oldZ)
+            if (x != oldX || z != oldZ) {
+                if (const float hard = Vector3Distance(at[i], was[i]) / dt; hard > 3 && i < Elbow)
+                    knock = at[i], knocked = hard, knocks++;
                 at[i].x += (x - oldX) / p.scale, at[i].z += (z - oldZ) / p.scale, was[i].x = at[i].x, was[i].z = at[i].z;
+            }
         }
         // Nothing in a body moves faster than this.
         const V moved = at[i] - was[i];
-        if (const float size = Vector3Length(moved), most = 9 * dt; size > most)
+        if (const float size = Vector3Length(moved), most = (held ? 24 : 9) * dt; size > most)
             was[i] = at[i] - moved * (most / size);
     }
     float fastest = 0;
     for (int i = 0; i < Joints; i++)
         fastest = std::max(fastest, Vector3Distance(at[i], was[i]));
-    still = fastest < .0012f && at[Top].y < .45f ? still + 1 : 0;
-    asleep = still > 30 || steps > 120 * 5;
+    still = !held && fastest < .0012f && at[Top].y < .45f ? still + 1 : 0;
+    asleep = still > 30 || now > 5;
     steps++;
 }
 void Ragdoll::write(const Rig &r, Frame *f) {
@@ -182,6 +206,10 @@ void Ragdoll::write(const Rig &r, Frame *f) {
         return f[bone].point(b);
     };
     limb(Head, f[Spine], r.neck, topOf(r), f[Spine].point(r.neck), at[Top]);
+    if (fabsf(wring) > .001f) { // Hands turn it on its neck.
+        const Quaternion turn = QuaternionFromAxisAngle(f[Head].y, wring);
+        f[Head] = fix(turned(toFrame(turn), f[Head]), r.neck, f[Spine].point(r.neck));
+    }
     for (int j : {0, 1}) {
         const int i = 5 * j;
         const Frame grip = turned(inverse(last[Forearm + i]), last[LeftHand + j]);
@@ -197,9 +225,15 @@ void Ragdoll::write(const Rig &r, Frame *f) {
     }
 }
 void Ragdoll::fall(const Player &p, const Rig &rig, const World *world, Frame *bones) {
-    if (steps < 0 || steps * dt > p.daze.dead + 1)
+    const Player::Grasp &g = p.grasp;
+    const float age = g.by ? g.time - finishOf(g.by).grab : p.daze.dead;
+    if (age < 0) {
+        steps = -1;
+        return;
+    }
+    if (steps < 0 || steps * dt > age + 1)
         begin(p, rig, bones);
-    const int goal = std::min(int(p.daze.dead / dt), 120 * 6);
+    const int goal = std::min(int(age / dt + .01f), 120 * 9);
     if (asleep) {
         write(rig, bones);
         return;

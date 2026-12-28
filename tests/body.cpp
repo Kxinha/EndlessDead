@@ -1,4 +1,5 @@
 #undef NDEBUG
+#include "grapple.h"
 #include "weapons.h"
 #include "goods.h"
 #include "cast.h"
@@ -712,7 +713,96 @@ static void checkFalls() {
                     assert(far(body.at[i], slow.at[i]) < .0001f);
             }
 }
-int main() {
+// The finishing moves, with people and zombies of any size: joints together, nobody under the floor, the hands on the
+// zombie, no jumps, and the same at any frame rate.
+static void checkFinishers() {
+    Body own;
+    own.geometry();
+    const Rig rigs[] = {own.rig, stretched(own.rig, .85f, .88f), stretched(own.rig, 1.12f, 1.1f)};
+    const float sizes[] = {1.75f, 1.60f, 1.90f};
+    for (int move = BodySlam; move < Actions; move++)
+        for (int mine = 0; mine < 3; mine++)
+            for (int its = 0; its < 3; its++) {
+                Simulation game;
+                game.world.limits = {-8, -8, 8, 8};
+                game.player.stats.height = sizes[mine];
+                game.start(0, 0, 40);
+                game.dummies.emplace_back();
+                Dummy &d = game.dummies[0];
+                Stats stats;
+                stats.height = sizes[its];
+                d.player = standing(stats, .62f, .74f, 215);
+                d.undead = true, d.zombie.rise(d.player), d.zombie.stun = 3;
+                for (int k = 0; d.health.life > 30; k++)
+                    d.health.hurt(BoneLayer, bone::Rib + k % 24, .1f);
+                Command c;
+                c.aim = 40, c.action = move;
+                game.world.posts.push_back({}); // Where it came from: nobody follows.
+                d.zombie.followed = true;
+                const Finisher &f = finishOf(move);
+                Ragdoll body;
+                Frame zombie[Bones], player[Bones], old[Bones], before[Bones];
+                float away[2] = {};
+                const int steps = int(actionTable[move].seconds * 120) + 240;
+                for (int k = 0; k < steps; k++) {
+                    game.step(c);
+                    c.action = NoAction;
+                    const Player &p = game.player, &z = d.player;
+                    pose(z, rigs[its], zombie);
+                    body.fall(z, rigs[its], &game.world, zombie);
+                    checkBody(rigs[its], zombie, .012f, true);
+                    for (const Vector3 &at : body.at)
+                        assert(body.steps < 1 || (std::isfinite(at.x + at.y + at.z) && at.y > .02f));
+                    if (p.action == move) {
+                        pose(p, rigs[mine], player);
+                        Frame goal[Bones];
+                        act(move, p.actionTime, p.angle, rigs[mine], goal);
+                        checkBody(rigs[mine], goal, .002f, true);
+                        blend(goal, p.actionBlend(), p.angle, rigs[mine], player);
+                        takeHold(p, rigs[mine], player, z, rigs[its], zombie);
+                        checkBody(rigs[mine], player, .004f, true);
+                        const float t = p.actionTime;
+                        // Where each hand must be, while it holds.
+                        for (int j : {0, 1}) {
+                            const Vector3 hand = player[Forearm + 5 * j].point(left(rigs[mine].wrist, j)) * p.scale + Vector3{p.x, 0, p.z};
+                            Vector3 on{};
+                            bool holds = false;
+                            if (move == HammerSpin && t > .5f && t < f.loose - .05f)
+                                on = zombie[Shin + 5 * (1 - j)].point(left(rigs[its].ankle, 1 - j)), holds = true;
+                            if (move == HeadJob && !j && t > .9f && t < f.kill - .05f)
+                                on = zombie[Head].point(rigs[its].eyes), holds = true;
+                            if (move == BodySlam && t > .60f && t < f.kill)
+                                on = zombie[j ? Spine : Pelvis].point(j ? Vector3{0, rigs[its].shoulder.y - .2f, 0} : Vector3{0, rigs[its].hip.y, 0}), holds = true;
+                            if (move == Disembowel && !j && t > .46f && t < 1.05f)
+                                on = zombie[Spine].point({0, rigs[its].hip.y + .2f, 0}), holds = true;
+                            if (holds)
+                                away[j] = std::max(away[j], far(hand, on * z.scale + Vector3{z.x, 0, z.z}));
+                        }
+                        if (k && p.actionTime > .05f)
+                            for (int i : {int(Pelvis), int(Spine), int(Head)})
+                                assert(far(player[i].point(rigs[mine].eyes), before[i].point(rigs[mine].eyes)) < .10f);
+                        std::copy(player, player + Bones, before);
+                    }
+                    if (k) // The swing is the fastest thing here. Nothing else jumps.
+                        assert(far(zombie[Pelvis].point(rigs[its].hip), old[Pelvis].point(rigs[its].hip)) < (move == HammerSpin ? .14f : .09f));
+                    std::copy(zombie, zombie + Bones, old);
+                }
+                assert(d.health.life == 0 && body.at[Ragdoll::Hip].y < .35f && body.at[Ragdoll::Top].y < .5f);
+                if (away[0] > .22f || away[1] > .22f)
+                    fprintf(stderr, "%s: player %d, zombie %d: hands %.2f and %.2f m away\n", actionTable[move].name, mine, its, away[0], away[1]);
+                assert(away[0] < .32f && away[1] < .32f);
+                Ragdoll once; // The same at any frame rate.
+                pose(d.player, rigs[its], zombie);
+                once.fall(d.player, rigs[its], &game.world, zombie);
+                for (int i = 0; i < Ragdoll::Joints; i++)
+                    assert(far(once.at[i], body.at[i]) < .001f);
+            }
+}
+int main(int count, char **words) {
+    if (count > 1 && std::string(words[1]) == "finishers") { // Only these, while working on them.
+        checkFinishers();
+        return 0;
+    }
     checkModels();
     checkGuard();
     checkLook();
@@ -724,6 +814,7 @@ int main() {
     checkWeapons();
     checkCharacters();
     checkFalls();
+    checkFinishers();
     Body body;
     auto faces = body.geometry();
     assert(faces.size() <= 4500 && !faces.empty());

@@ -96,7 +96,9 @@ std::string Room::open(const std::string &scene) {
             c = ColorLerp(Color{176, 146, 98, 255}, c, .18f);
     }
     looks.assign(figures.size(), 0);
-    switching = lightPressed = pressing = usePressed = callPressed = false;
+    gore.clear();
+    avatar.wash();
+    switching = lightPressed = finishPressed = pressing = usePressed = callPressed = false;
     loadDecor();
     marked = 0;
     outlined[0] = outlined[1] = 0;
@@ -132,6 +134,21 @@ void Room::closeFigures() {
     for (Avatar &a : figures)
         a.close();
     figures.clear();
+}
+// The blood on a wall goes with it when it is lowered.
+void Room::drawSmears() const {
+    for (const Gore::Smear &s : gore.smears) {
+        const Fixture &o = world.get(s.wall);
+        if (!o.piece || !o.seen || !o.box.overlaps(world.limits) || s.wall >= cuts.spans.size())
+            continue;
+        const auto &span = cuts.spans[s.wall];
+        const int i = std::clamp(int((s.alongX ? s.x - o.box.x : s.z - o.box.z) * 2), 0, span.count - 1);
+        Fixture part = WallCuts::slice(o, i, i + 1);
+        const auto &state = cuts.states[span.first + i];
+        part.open = state.frame == cuts.frame ? state.open : 0;
+        if (s.y + s.size * .4f < cutHeight(part))
+            gore.drawSmear(s);
+    }
 }
 void Room::drawLives(const Options &options) const {
     const float s = canvasScale(options);
@@ -362,12 +379,12 @@ void Room::frame(float elapsed, const Options &options) {
         crouching = !crouching;
     if (pace && moving)
         crouching = false;
-    if (hit(KEY_F))
-        lightPressed = true;
     if (hit(KEY_E))
         usePressed = true;
     if (hit(KEY_Z))
         callPressed = true;
+    if (hit(KEY_F)) // One key: what is in reach decides, and the keys of the screen which of the four.
+        (broken() >= 0 ? finishPressed : lightPressed) = true;
     int action = ready && IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? Swinging : held(KEY_G) ? Waving : NoAction;
     if (!covered && held(KEY_SPACE)) // In any stance, also with a weapon in the hands.
         action = run ? LowKick : FrontKick;
@@ -404,7 +421,9 @@ void Room::frame(float elapsed, const Options &options) {
         c.use = held(KEY_E) || usePressed;
         c.call = callPressed;
         liftOrder = Lifts::nowhere;
-        lightPressed = false;
+        if (finishPressed)
+            c.action = keysX < 0 ? HeadJob : keysX > 0 ? HammerSpin : keysZ > 0 ? Disembowel : BodySlam;
+        lightPressed = finishPressed = false;
         if (replay && !replay->next(c))
             replay = nullptr;
         if (record)
@@ -412,6 +431,7 @@ void Room::frame(float elapsed, const Options &options) {
         int level = world.level;
         usePressed = callPressed = false;
         step(c);
+        gore.walk(player);
         if (world.level != level) {
             // The stairs moved the body to the same point of the flight on the other floor: so does the camera.
             vision.changeFloor(world.level, world.limits);
@@ -439,9 +459,19 @@ void Room::frame(float elapsed, const Options &options) {
     float alpha = acc / dt;
     float x = previousX + (cameraX - previousX) * alpha, z = previousZ + (cameraZ - previousZ) * alpha;
     float y = previousY + (cameraY - previousY) * alpha;
-    Player p = sample(previous, player, alpha);
+    // Two bodies that hold each other are shown at the same moment.
+    Player p = victim >= 0 ? player : sample(previous, player, alpha);
     view = diagonal(x, z, height, y + liftSway());
-    Vector3 head = avatar.update(p);
+    dressDead();
+    if (victim >= 0)
+        figures[victim].update(dummies[victim].player, &world);
+    Vector3 head = victim >= 0 ? avatar.update(p, nullptr, &dummies[victim].player, &figures[victim]) : avatar.update(p);
+    gore.step(elapsed, world);
+    if (victim >= 0) {
+        const float now = p.actionTime;
+        gore.finish(p.action, now < bledTo ? 0 : bledTo, now, figures[victim], dummies[victim].player, avatar, p);
+        bledTo = now;
+    }
     float gaze = p.angle + p.twist;
     // The view starts at the eyes, but not at every sway of the head: shadows cast from a bobbing point
     // swim across the floor, more the farther they fall. Only how far ahead of the body the eyes are, along
@@ -517,10 +547,21 @@ void Room::frame(float elapsed, const Options &options) {
     if (fabsf(p.lift) < .05f)
         for (int i = 0; i < 4; ++i)
             DrawCircleV({p.x + .03f, p.z + .03f}, (.36f - .05f * i) * p.scale / bodyScale, {10, 8, 8, 26});
-    for (const Dummy &d : dummies)
-        if (d.fallen < .5f && d.player.daze.dead < .3f && shown.overlaps({d.player.x, d.player.z, d.player.x, d.player.z}))
+    for (size_t k = 0; k < figures.size(); ++k) {
+        const Dummy &d = dummies[k];
+        if (d.fallen >= .5f || (d.player.daze.dead >= .3f && !d.player.grasp.by))
+            continue;
+        Ground at{d.player.x, d.player.z};
+        float dark = 26;
+        if (const Ragdoll &body = figures[k].corpse; d.player.grasp.by && body.steps >= 0) { // Under the one that is lifted, and lighter.
+            const Vector3 waist = body.at[Ragdoll::Waist] * d.player.scale;
+            at = {at.x + waist.x, at.z + waist.z}, dark *= smooth(waist.y / .5f) * (1 - .5f * smooth(waist.y - .9f));
+        }
+        if (shown.overlaps({at.x, at.z, at.x, at.z}))
             for (int i = 0; i < 4; ++i)
-                DrawCircleV({d.player.x + .03f, d.player.z + .03f}, .36f - .05f * i, {10, 8, 8, 26});
+                DrawCircleV({at.x + .03f, at.z + .03f}, .36f - .05f * i, {10, 8, 8, (unsigned char)dark});
+    }
+    gore.drawFloor(shown);
     drawItems(shown, accentOf(options)); // Under the darkness, like the floor.
     if (weapons.ready()) {
         // The transform above is only for what is flat.
@@ -800,6 +841,12 @@ void Room::frame(float elapsed, const Options &options) {
         submit(id, o);
     }
     solids.draw(vision, 1);
+    if (!gore.smears.empty()) {
+        rlDisableDepthMask();
+        drawSmears();
+        rlDrawRenderBatchActive();
+        rlEnableDepthMask();
+    }
     auto blended = layers.begin();
     if (options.wallMode == 1) { // Dots only for walls: furniture, doors and windows stay see-through.
         blended = std::partition(layers.begin(), layers.end(),
@@ -820,18 +867,26 @@ void Room::frame(float elapsed, const Options &options) {
     for (int j : {0, 1}) // In real size: a short character holds the same bat.
         if (const int type = j ? p.other : p.held; type && p.grip > .1f)
             weapons.drawHeld(type - 1, avatar.held[j].offset * p.scale + Vector3{p.x, p.lift, p.z}, avatar.held[j].y, avatar.held[j].z);
-    dressDead();
     for (size_t i = 0; i < figures.size(); i++) {
         const Dummy &d = dummies[i];
         const Player &q = d.player;
-        if (q.x < shown.x || q.x > shown.right || q.z < shown.z || q.z > shown.front)
+        const Vector3 lies = figures[i].corpse.steps >= 0 ? figures[i].corpse.at[Ragdoll::Waist] * q.scale : Vector3{};
+        const float qx = q.x + lies.x, qz = q.z + lies.z; // A body that was thrown lies away from its feet.
+        if (qx < shown.x || qx > shown.right || qz < shown.z || qz > shown.front)
             continue;
-        if (!world.showroom && !seesActor(world, {eyes.x, head.y, eyes.z, gaze}, {q.x, 1.6f, q.z, q.angle}, vision.look.sight))
+        if (!world.showroom && !seesActor(world, {eyes.x, head.y, eyes.z, gaze}, {qx, 1.6f, qz, q.angle}, vision.look.sight))
             continue;
-        figures[i].update(q, &world);
+        if (int(i) != victim)
+            figures[i].update(q, &world);
         // Around the feet, towards where it falls, and up by half the thickness of the body.
+        for (const Spill &s : spills)
+            if (s.who == int(i))
+                gore.hit(figures[i], q, {q.x - .10f * s.goX, s.y * q.scale / bodyScale, q.z - .10f * s.goZ}, {s.goX, 0, s.goZ}, s.force, s.dies);
+        gore.bleed(figures[i], q, elapsed);
         figures[i].draw(q, MatrixMultiply(MatrixRotate({d.fallZ, 0, -d.fallX}, d.fallen * pi / 2), MatrixTranslate(0, .13f * d.fallen, 0)));
     }
+    spills.clear();
+    gore.draw(view);
     if (targetVisible)
         dummy.avatar.drawVisible(dummy.player, dummy.silhouette);
     // Furniture, doors and windows: their depth first, then only the nearest face of each pixel is blended, once.

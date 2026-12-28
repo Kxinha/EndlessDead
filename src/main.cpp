@@ -198,6 +198,9 @@ int main(int count, char **args) {
     room.player.stats = launch.character.stats;
     room.open(launch.scene);
     room.world.showroom |= launch.reveal;
+    for (Dummy &d : room.dummies)
+        if (d.undead)
+            d.weaken(launch.weak);
     for (auto [type, slot] : {std::pair{launch.hold, MainHand}, {launch.offhand, OffHand}})
         if (type >= 0) {
             if (const ItemId busy = room.items.worn(slot)) // What the scene puts there falls to the floor.
@@ -235,6 +238,7 @@ int main(int count, char **args) {
         room.dummy.place(launch.dummyX, launch.dummyZ);
     room.vision.init(room.world.limits);
     room.weapons.open(launch.assets);
+    room.gore.init();
     room.target = room.zoom = opts.zoom * .01f;
     room.apply(opts);
     // Raylib logs every mipmap refresh in the lighting pass. Keep runtime warnings and errors.
@@ -389,6 +393,7 @@ int main(int count, char **args) {
     room.closeDecor();
     room.closeImage();
     room.solids.close();
+    room.gore.close();
     room.weapons.close();
     if (room.cutout.id)
         UnloadShader(room.cutout);

@@ -104,7 +104,19 @@ struct Dummy {
     Zombie zombie;
     int post = 0;      // Where it comes from, in World::posts.
     unsigned look = 0; // Which of the zombies on file it looks like. Another number is another body.
-    bool solid() const { return fallen == 0 && health.life > 0; }
+    bool solid() const { return fallen == 0 && health.life > 0 && !player.grasp.by; }
+    // Stunned and nearly dead: it can be finished.
+    bool broken() const { return undead && solid() && zombie.stun > 0 && health.life <= finishLife; }
+    void weaken(float life) { // Broken ribs, until this is what is left.
+        for (int i = 0; health.life > life && i < 96; i++)
+            health.hurt(BoneLayer, bone::Rib + i % 24, .05f);
+    }
+    void finish() { // Whatever is left of its life.
+        for (int place : {int(bone::Skull), int(bone::Cervical), int(bone::Jaw)})
+            health.hurt(BoneLayer, place, 1);
+        health.hurt(OrganLayer, organ::Brain, 1);
+        since = 9, player.daze.dead = 0;
+    }
     void take(const Hurt &blow, float fromX, float fromZ, Dice &dice) {
         const float dx = player.x - fromX, dz = player.z - fromZ, far = std::max(hypotf(dx, dz), .001f);
         // Right of the attacker, who looks here, and of the dummy.
@@ -121,6 +133,8 @@ struct Dummy {
             const bool belly = blow.bare == FrontKick - Jab || blow.path == SpikeUp;
             zombie.hit(player, px, pz, blow.force, blow.bare >= 0 ? bareMoves[blow.bare].push : .08f + .45f * blow.force,
                        blow.low ? Zombie::LegBlow : belly ? Zombie::BellyBlow : Zombie::HighBlow, health.life <= 0);
+            if (health.life <= finishLife) // Nearly dead, it takes long to know where it is.
+                zombie.stun = std::max(zombie.stun, 4.5f);
             return;
         }
         const float kick = 1.6f + 2.6f * blow.force;

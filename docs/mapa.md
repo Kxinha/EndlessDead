@@ -107,6 +107,9 @@
 | Trechos de parede abertos pelo recorte (em volta do personagem e do ponto olhado) e a espera para fechar | `src/wallcuts.h` |
 | Quem vê quem (olhos, cone, vidro), igual para jogador e inimigos | `src/actor_sight.h` |
 | Socos e chutes: tempos, força, empurrão e o caminho de cada mão e pé | `src/bare.h`. Quem escolhe o próximo soco: `Player::step`, em `src/motion.h`. Desenho em `src/pose.cpp` |
+| Os 4 golpes de finalização: quando cada coisa acontece | `src/finish.h`. Quem começa, mata e gira: `seize` e `finishing` em `src/simulation.h` |
+| Os 4 golpes de finalização: como os dois corpos se mexem | `src/grapple.h` e `src/grapple.cpp`: chaves de quem bate (`acts`) e o caminho do zumbi (`paths`), que é um corpo caindo levado pelas juntas |
+| Sangue: gotas, manchas, poças, paredes, pegadas, cabeça solta e tripas | `src/gore.h` e `src/gore.cpp`. Roupa e pele sujas, cabeça amassada ou arrancada: `Avatar::soak`, `crushed` e `headless` em `src/avatar.cpp`. O sangue de cada golpe comum vem de `Simulation::spills` |
 | Zumbi: como anda, persegue, cambaleia e fica atordoado | `src/zombie.h`. Quem o põe no mapa e traz o próximo: `raise` e `refill` em `src/simulation.h`. Postura e balanço (`Player::Daze`): `src/pose.cpp` |
 | Queda de quem morre, com o corpo solto | `src/ragdoll.h`, `src/ragdoll.cpp` |
 | Aparência dos zumbis | tabela em `modelos/pessoas.py`, lista em `assets/characters.txt` (`undead`), escolha em `Room::dressDead` |

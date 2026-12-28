@@ -808,6 +808,122 @@ static void calledZombies() {
     game.start(4.8f, 0, 0); // On top of the place it comes from.
     assert(game.caller() < 0);
 }
+// The four finishing moves: only on a zombie that is stunned and nearly dead, one at a time, and they always kill.
+static void finishers() {
+    const std::string room = "room -800 -800 800 800\nstart 0 0 0\n";
+    Simulation game;
+    Start start;
+    Command c;
+    auto open = [&](const std::string &things) {
+        game = Simulation();
+        assert(readScene(room + things, game.world, start, &game.items).empty());
+        game.raiseDummies();
+        game.start(0, 0, 0);
+        c = {};
+    };
+    auto run = [&](int steps) {
+        for (int k = 0; k < steps; k++) {
+            game.step(c);
+            const std::string wrong = game.check();
+            if (!wrong.empty())
+                fprintf(stderr, "finishing: %s\n", wrong.c_str()), assert(false);
+        }
+    };
+    auto weaken = [&](Dummy &d, float life) {
+        for (int k = 0; d.health.life > life && k < 60; k++)
+            d.health.hurt(BoneLayer, bone::Rib + k % 24, .1f);
+        d.zombie.stun = 3;
+    };
+    for (int move = BodySlam; move < Actions; move++) {
+        open("zombie 0 100 180\n");
+        Dummy *d = &game.dummies[0];
+        c.action = move; // Whole, or not stunned: nothing happens.
+        run(70);
+        assert(game.victim < 0 && !game.player.action);
+        d->zombie.stun = 3;
+        run(70);
+        assert(game.victim < 0 && d->health.life == 100);
+        weaken(*d, finishLife), d->zombie.stun = 0;
+        run(70);
+        assert(game.victim < 0);
+        c = {};
+        run(70);
+        d->zombie.stun = 3, c.action = move;
+        const float x = game.player.x, z = game.player.z;
+        run(1);
+        assert(game.victim == 0 && game.player.action == move && game.broken() < 0 && !d->solid());
+        c = {}, c.x = 1, c.aim = 90; // Nothing takes the player out of it.
+        const Finisher &f = finishOf(move);
+        run(int(f.kill * 120) - 3);
+        assert(d->player.daze.dead < 0 && d->health.life > 0 && hypotf(game.player.x - x, game.player.z - z) < .01f);
+        run(6);
+        assert(d->player.daze.dead >= 0 && d->health.life == 0 && game.health.life == 100);
+        for (const Finisher::Cue &cue : f.cues)
+            assert(cue.at < actionTable[move].seconds && cue.sound < sound::Count);
+        assert(f.grab < f.kill && f.kill <= f.loose && f.loose < actionTable[move].seconds);
+        c = {};
+        run(int((actionTable[move].seconds - f.kill) * 120) + 10);
+        assert(game.victim < 0 && !game.player.action);
+        const unsigned risen = game.risen; // And another one comes, when the player leaves its place.
+        run(120 * 6);
+        assert(game.risen == risen);
+        game.start(0, -4, 0);
+        run(10);
+        assert(game.risen == risen + 1);
+    }
+    // Far, behind, or on the other side of a wall.
+    for (const char *things : {"zombie 0 200 180\n", "zombie 0 -100 0\n", "wall -300 50 300 50\nzombie 0 110 180\n"}) {
+        open(things);
+        weaken(game.dummies[0], 30);
+        assert(game.broken() < 0);
+        c.action = BodySlam;
+        game.step(c);
+        assert(game.victim < 0);
+    }
+    // The spin takes with it who is around, and needs the floor to do it.
+    open("zombie 0 100 180\nzombie 150 0 270\nzombie -120 60 90\n");
+    weaken(game.dummies[0], 30);
+    c.action = HammerSpin;
+    run(1);
+    c = {};
+    run(330);
+    for (const Dummy &d : game.dummies)
+        assert(d.health.life == 0 && d.player.daze.dead >= 0);
+    assert(!game.spills.empty() && game.spills.size() <= 64);
+    open("zombie 0 100 180\nwall -100 -300 -100 300\n");
+    weaken(game.dummies[0], 30);
+    assert(!game.roomFor(HammerSpin) && game.roomFor(HeadJob));
+    c.action = HammerSpin;
+    run(1);
+    assert(game.player.action == BodySlam);
+    // With a weapon in the hands it goes away for the move and comes back. Asked in the middle of a punch, it waits for its end.
+    open("zombie 0 100 180\n");
+    game.items.add(findItemType("bat"), 1, Place::worn(MainHand));
+    run(60);
+    assert(game.player.grip == 1);
+    weaken(game.dummies[0], 30);
+    c.action = Disembowel;
+    run(1);
+    c = {};
+    run(60);
+    assert(game.player.action == Disembowel && game.player.grip == 0);
+    run(120 * 4);
+    assert(!game.player.action && game.player.grip == 1);
+    open("zombie 0 100 180\n");
+    c.ready = true;
+    run(80);
+    weaken(game.dummies[0], 60);
+    c.action = Cross;
+    run(20);
+    assert(game.player.action == Cross);
+    weaken(game.dummies[0], 30);
+    c.action = HeadJob;
+    run(1);
+    c.action = NoAction;
+    assert(game.player.action == Cross);
+    run(60);
+    assert(game.player.action == HeadJob && game.victim == 0);
+}
 // A blow hurts what is ahead, within the reach of the weapon and with nothing in between.
 static void blows() {
     const std::string room = "room -1000 -800 1000 800\nstart 0 0 0\nwall 300 -800 300 800\n";
@@ -907,6 +1023,7 @@ int main(int count, char **arguments) {
     weapons();
     bareHands();
     calledZombies();
+    finishers();
     blows();
     { // Loot added later, on lines starting with a space, does not repaint the house.
         unsigned style[3];

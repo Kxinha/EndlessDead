@@ -20,12 +20,24 @@ V restLateral(V axis) {
 Frame between(const Frame &a, const Frame &b) {
     return {b.rotate({a.x.x, a.y.x, a.z.x}), b.rotate({a.x.y, a.y.y, a.z.y}), b.rotate({a.x.z, a.y.z, a.z.z}), {}};
 }
+} // namespace
 // Map a rest segment onto a posed segment with a stable lateral axis.
-Frame bone(V start, V end, V origin, V target, V right) {
+Frame placed(V start, V end, V origin, V target, V right) {
     Frame out = between(basis(end - start, restLateral(end - start)), basis(target - origin, right));
     out.offset = origin - out.rotate(start);
     return out;
 }
+// Bends the arm so that the wrist gets to a point, or as near as it can, with the elbow towards the pole.
+void reachFor(const Rig &rig, V shoulder, V hand, V pole, V &elbow, V &wrist) {
+    V line = hand - shoulder;
+    float reach = std::clamp(Vector3Length(line), .12f, rig.upper + rig.fore - .002f);
+    line = Vector3Normalize(line);
+    wrist = shoulder + line * reach;
+    pole = Vector3Normalize(pole - line * Vector3DotProduct(pole, line));
+    float along = (rig.upper * rig.upper - rig.fore * rig.fore + reach * reach) / (2 * reach);
+    elbow = shoulder + line * along + pole * sqrtf(std::max(0.f, rig.upper * rig.upper - along * along));
+}
+namespace {
 // Share of the look that the torso and the guard take part in.
 float lead(const Player &p) { return std::clamp(p.lookTurn, -.47f, .47f); }
 V mirror(V v, float sign) { return {sign * v.x, v.y, v.z}; }
@@ -40,16 +52,6 @@ float curve(float phase, const std::array<float, 8> &keys) {
 // How far a leg may depart from its contact path. Fades out before landing.
 float freedom(const StepFoot &foot) {
     return foot.planted ? 0.f : smooth(foot.progress * 6) * (1 - smooth((foot.progress - .72f) / .28f));
-}
-// Bends the arm so that the wrist gets to a point, or as near as it can, with the elbow towards the pole.
-void reachFor(const Rig &rig, V shoulder, V hand, V pole, V &elbow, V &wrist) {
-    V line = hand - shoulder;
-    float reach = std::clamp(Vector3Length(line), .12f, rig.upper + rig.fore - .002f);
-    line = Vector3Normalize(line);
-    wrist = shoulder + line * reach;
-    pole = Vector3Normalize(pole - line * Vector3DotProduct(pole, line));
-    float along = (rig.upper * rig.upper - rig.fore * rig.fore + reach * reach) / (2 * reach);
-    elbow = shoulder + line * along + pole * sqrtf(std::max(0.f, rig.upper * rig.upper - along * along));
 }
 // Empty hands, crouched or in the combat stance: a relaxed boxing guard, orthodox, with the left hand
 // ahead. The hands follow the chin, a little below it and apart, so any body sees over them. See README for the sources.
@@ -252,7 +254,7 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
             const float share = j == p.arm ? 1 : 1 - smooth(p.stroke[p.arm] / .3f);
             strike.turn += share * s.turn, strike.lean += share * s.lean;
         }
-    const bool bare = p.action >= Jab;
+    const bool bare = isBare(p.action);
     const BareMove &move = bareMoves[bare ? p.action - Jab : 0];
     BareKey now = bareAt(move, bare ? p.actionTime / actionTable[p.action].seconds : 0);
     strike.turn += now.turn + p.daze.twist.at, strike.lean += now.lean;
@@ -331,7 +333,7 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
     hip.y -= (.05f + .03f * stun) * undead + .20f * std::max(0.f, daze.buckle.at);
     hip += Vector3CrossProduct(up, aim) * (.10f * daze.side * daze.buckle.at) + aim * (.16f * std::min(0.f, daze.back.at)); // Folded, the hips go back.
     const float planted = p.hold ? 0 : ready * (1 - m) * (1 - p.daze.undead); // Feet of a boxer: the left one ahead.
-    V socket = bone({}, up, {}, pelvisUp, hips).x * rig.hip.x;
+    V socket = placed({}, up, {}, pelvisUp, hips).x * rig.hip.x;
     V ankles[2];
     for (int j = 0; j < 2; j++) {
         auto foot = p.feet[j];
@@ -421,21 +423,21 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
     chestYaw += .05f * rest;
     V right = forward(chestYaw + pi / 2);
     right.y = -.042f * weight - .038f * cut * m - .034f * rest;
-    bones[Pelvis] = bone({0, rig.hip.y, rig.hip.z}, V{0, rig.hip.y, rig.hip.z} + up, hip, hip + pelvisUp, hips);
+    bones[Pelvis] = placed({0, rig.hip.y, rig.hip.z}, V{0, rig.hip.y, rig.hip.z} + up, hip, hip + pelvisUp, hips);
     // The upper back rounds a little, a lot when crouched, and opens as the chest fills.
     float hunch = .045f + .025f * m + .02f * r + .15f * low - .010f * breath;
     // The chest gives back what the rounding takes: the view starts at the eyes, and a few millimetres are
     // enough to raise or lower a wall.
     chest -= f * (.11f * hunch * (1 - .5f * low));
-    bones[Spine] = bone(rig.chest, rig.chest + up, chest, chest + spine + f * hunch, right);
+    bones[Spine] = placed(rig.chest, rig.chest + up, chest, chest + spine + f * hunch, right);
     V neck = bones[Spine].point(rig.neck);
-    bones[Head] = bone(rig.neck, rig.neck + up, neck, neck + up + f * (.028f + .043f * r),
+    bones[Head] = placed(rig.neck, rig.neck + up, neck, neck + up + f * (.028f + .043f * r),
                        forward(p.angle + lead(p) + pi / 2));
     if (undead > 0) { // The head hangs to a side, and whips with the blows.
         const V to = Vector3CrossProduct(up, aim), trunk = Vector3Normalize(spine + f * hunch);
         const V tilt = Vector3Lerp(up, trunk, .45f) + aim * ((.10f + .16f * stun + .24f * stun * sinf(3.7f * p.time)) * undead - 1.5f * soft(daze.neck.at, .8f)) +
                        to * ((.26f + .06f * sinf(1.3f * p.time) + .30f * stun * cosf(3.7f * p.time)) * undead + 1.0f * soft(daze.neckRoll.at, .7f));
-        bones[Head] = bone(rig.neck, rig.neck + up, neck, neck + Vector3Normalize(tilt), forward(p.angle + lead(p) + .5f * daze.twist.at + pi / 2));
+        bones[Head] = placed(rig.neck, rig.neck + up, neck, neck + Vector3Normalize(tilt), forward(p.angle + lead(p) + .5f * daze.twist.at + pi / 2));
     }
     Line lines[2]; // Of what the hands hold: the main one first, for the other one to follow.
     for (int j = 0; j < 2; j++) {
@@ -467,11 +469,11 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
         V knee = root + axis * projection +
                  bend * sqrtf(std::max(0.f, thigh * thigh - projection * projection));
         V a = mirror(rig.hip, sign), b = mirror(rig.knee, sign), c = mirror(rig.ankle, sign);
-        bones[Thigh + i] = bone(a, b, root, knee, hips);
-        bones[Shin + i] = bone(c, b, ankle, knee, hips);
+        bones[Thigh + i] = placed(a, b, root, knee, hips);
+        bones[Shin + i] = placed(c, b, ankle, knee, hips);
         float toe = yaw + std::clamp(wrap(foot.heading - yaw), -.96f, .96f);
         bones[Foot + i] =
-            bone(c, c + up, ankle, ankle + up * cosf(foot.pitch) + forward(toe) * sinf(foot.pitch),
+            placed(c, c + up, ankle, ankle + up * cosf(foot.pitch) + forward(toe) * sinf(foot.pitch),
                  forward(toe + pi / 2));
         // Toes stay flat while the heel peels off. They straighten as the ball rises.
         float ball = ankle.y - sole * cosf(foot.pitch) - ballZ * sinf(foot.pitch);
@@ -555,10 +557,10 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
             if (!hold.handle || !mine)
                 handDir = relaxed();
         }
-        bones[Arm + i] = bone(shoulderRest, elbowRest, shoulder, elbow, right);
+        bones[Arm + i] = placed(shoulderRest, elbowRest, shoulder, elbow, right);
         // The forearm shares the turn of the hand, as its two bones do.
-        bones[Forearm + i] = bone(elbowRest, handRest, elbow, wrist, Vector3Lerp(right, lateral, .5f));
-        bones[j ? RightHand : LeftHand] = bone(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + handDir, lateral);
+        bones[Forearm + i] = placed(elbowRest, handRest, elbow, wrist, Vector3Lerp(right, lateral, .5f));
+        bones[j ? RightHand : LeftHand] = placed(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + handDir, lateral);
     }
     Frame *weapons[2] = {held, other};
     for (int j : {0, 1})
@@ -680,10 +682,24 @@ void play(const Pose &clip, const Clip &from, bool whole, float weight, float an
             bend = Vector3Normalize(bend - line * Vector3DotProduct(bend, line));
             float along = (rig.thigh * rig.thigh - rig.shin * rig.shin + reach * reach) / (2 * reach);
             V joint = root + line * along + bend * sqrtf(std::max(0.f, rig.thigh * rig.thigh - along * along));
-            bones[thigh] = bone(socket, knee, root, joint, side);
-            bones[shin] = bone(ankle, knee, target, joint, side);
+            bones[thigh] = placed(socket, knee, root, joint, side);
+            bones[shin] = placed(ankle, knee, target, joint, side);
             attach(foot, ankle, target);
             attach(toe, ball, bones[foot].point(ball));
         }
     }
+}
+void blend(const Frame *goal, float weight, float angle, const Rig &rig, Frame *bones) {
+    if (weight >= 1) {
+        std::copy(goal, goal + Bones, bones);
+        return;
+    }
+    const Frame back = inverse({forward(angle + pi / 2), up, forward(angle), {}});
+    Pose p;
+    for (int i = 0; i < Bones; i++)
+        p.turn[i] = toQuaternion(turned(turned(back, goal[i]), restBasis(rig, i)));
+    const V hip = goal[Pelvis].point({0, rig.hip.y, rig.hip.z});
+    p.hip = back.rotate(hip) / rig.hip.y;
+    p.chest = back.rotate(goal[Spine].point(rig.chest) - hip) / (rig.chest.y - rig.hip.y);
+    play(p, {}, true, weight, angle, rig, bones);
 }

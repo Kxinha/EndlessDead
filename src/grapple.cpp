@@ -1,0 +1,335 @@
+#include "grapple.h"
+namespace {
+using V = Vector3;
+constexpr V up{0, 1, 0};
+V forward(float a) { return {sinf(a), 0, cosf(a)}; }
+V mirror(V v, float sign) { return {sign * v.x, v.y, v.z}; }
+// A smooth curve through rows of numbers, the moment first. Never beyond a key, and at rest at both ends.
+template<int N, int M> void between(const float (&keys)[M][N], int count, float t, float *out) {
+    int i = 0;
+    while (i + 2 < count && t >= keys[i + 1][0])
+        i++;
+    const float h = keys[i + 1][0] - keys[i][0], u = std::clamp((t - keys[i][0]) / h, 0.f, 1.f);
+    auto slope = [&](int k, int p) {
+        if (k == 0 || k == count - 1)
+            return 0.f;
+        const float a = (keys[k][p] - keys[k - 1][p]) / (keys[k][0] - keys[k - 1][0]), b = (keys[k + 1][p] - keys[k][p]) / (keys[k + 1][0] - keys[k][0]);
+        return a * b <= 0 ? 0.f : 2 * a * b / (a + b);
+    };
+    for (int p = 1; p < N; p++) {
+        const float a = keys[i][p], b = keys[i + 1][p], c = slope(i, p) * h, d = slope(i + 1, p) * h;
+        out[p] = a + u * (c + u * (3 * (b - a) - 2 * c - d + u * (2 * (a - b) + c + d)));
+    }
+}
+// The one who does it. Metres of a body of common size, radians, and arm lengths for the hands, which are seen from the
+// middle of the shoulders. Right, up and ahead; turns to the left.
+enum { At, HipX, Drop, HipZ, Yaw, Pitch, Bend, Twist, Side, Nod, Look, RX, RY, RZ, LX, LY, LZ, Open, RFX, RFZ, RFP, RFL, LFX, LFZ, LFP, LFL, Parts };
+constexpr int most = 14;
+struct Act {
+    int count;
+    float keys[most][Parts];
+};
+//   at    hips x, drop, z     yaw  pitch  bend  twist side  nod  look  right hand          left hand           open  right foot x z pitch lift  left foot
+constexpr Act acts[finishCount] = {
+    {11, { // Body slam.
+        {0, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0},
+        {.28f, .10f, .20f, .02f, .10f, .20f, .40f, .10f, .20f, -.15f, 0, .06f, -.55f, .72f, -.30f, .02f, .78f, .3f, .24f, -.18f, .45f, 0, -.16f, .20f, 0, 0},
+        {.48f, .17f, .30f, .02f, .15f, .25f, .46f, .20f, .30f, -.20f, 0, .02f, -.55f, .70f, -.30f, -.02f, .72f, .4f, .26f, -.10f, .30f, 0, -.20f, .18f, 0, 0},
+        {.78f, .08f, .12f, -.04f, .05f, .02f, .06f, -.05f, .14f, 0, 0, .12f, -.40f, .66f, -.24f, -.10f, .66f, .6f, .22f, -.10f, 0, 0, -.20f, .16f, 0, 0},
+        {1.12f, 0, .02f, -.02f, 0, -.05f, -.18f, 0, 0, .12f, 0, .14f, -.08f, .66f, -.14f, -.34f, .66f, .7f, .22f, -.12f, 0, 0, -.20f, .16f, 0, 0},
+        {1.36f, 0, -.01f, -.02f, 0, -.08f, -.24f, 0, 0, .20f, 0, .14f, .02f, .68f, -.14f, -.26f, .68f, .8f, .22f, -.12f, .30f, 0, -.20f, .16f, .20f, 0},
+        {1.56f, 0, .34f, .04f, 0, .20f, .32f, 0, 0, .25f, 0, .14f, -.20f, .76f, -.14f, -.55f, .72f, .6f, .20f, -.34f, .90f, 0, -.20f, .26f, 0, 0},
+        {1.66f, 0, .45f, .05f, 0, .28f, .48f, 0, 0, .30f, 0, .14f, -.30f, .78f, -.14f, -.62f, .72f, .6f, .18f, -.40f, 1.15f, 0, -.20f, .28f, 0, 0},
+        {1.95f, 0, .44f, .02f, 0, .20f, .34f, 0, 0, .35f, 0, .34f, -.62f, .44f, -.30f, -.66f, .50f, .4f, .18f, -.40f, 1.15f, 0, -.20f, .28f, 0, 0},
+        {2.32f, 0, .20f, .02f, 0, .15f, .24f, 0, 0, .20f, 0, .34f, -.55f, .36f, -.32f, -.45f, .46f, .2f, .17f, -.26f, .60f, 0, -.16f, .22f, 0, 0},
+        {2.60f, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0}}},
+    {14, { // Head job.
+        {0, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0},
+        {.16f, 0, .06f, .06f, 0, .08f, .16f, .25f, 0, 0, 0, .34f, .02f, .80f, -.34f, .02f, .60f, .2f, .20f, -.16f, .30f, 0, -.18f, .16f, 0, 0},
+        {.46f, 0, .06f, .02f, 0, .05f, .12f, -.25f, 0, 0, 0, .26f, .02f, .56f, -.30f, .04f, .82f, .3f, .22f, -.10f, .10f, 0, -.20f, .12f, 0, 0},
+        {.74f, 0, .05f, .00f, 0, .05f, .16f, .10f, 0, .20f, 0, .08f, .06f, .70f, .06f, -.12f, .60f, .8f, .26f, -.08f, 0, 0, -.25f, .10f, 0, 0},
+        {1.05f, 0, .16f, -.02f, 0, .12f, .34f, 0, 0, .35f, 0, .08f, -.22f, .66f, .04f, -.40f, .58f, .8f, .27f, -.08f, 0, 0, -.27f, .12f, 0, 0},
+        {1.34f, .03f, .12f, -.06f, 0, .02f, .12f, .38f, .10f, .25f, 0, .20f, -.16f, .60f, .04f, -.38f, .58f, .9f, .27f, -.08f, 0, 0, -.27f, .12f, 0, 0},
+        {1.55f, 0, .17f, -.02f, 0, .10f, .30f, -.10f, 0, .35f, 0, .06f, -.22f, .64f, .02f, -.40f, .58f, .8f, .27f, -.08f, 0, 0, -.27f, .12f, 0, 0},
+        {1.76f, -.03f, .12f, -.06f, 0, .02f, .10f, -.42f, -.10f, .25f, 0, -.10f, -.16f, .62f, -.06f, -.36f, .56f, .9f, .27f, -.08f, 0, 0, -.27f, .12f, 0, 0},
+        {2.08f, .02f, .14f, -.05f, 0, .04f, .14f, .40f, .08f, .30f, 0, .18f, -.16f, .60f, .04f, -.38f, .58f, .9f, .27f, -.08f, 0, 0, -.27f, .12f, 0, 0},
+        {2.38f, 0, .24f, .00f, 0, .16f, .42f, -.10f, 0, .30f, 0, .08f, -.20f, .62f, .04f, -.36f, .56f, .9f, .27f, -.08f, 0, 0, -.27f, .12f, 0, 0},
+        {2.66f, 0, .02f, -.06f, 0, -.06f, -.20f, -.22f, .06f, -.20f, .10f, .34f, .62f, .46f, -.40f, -.36f, .30f, .5f, .27f, -.10f, .15f, 0, -.27f, .14f, 0, 0},
+        {3.05f, 0, .03f, -.04f, 0, -.02f, -.10f, -.12f, .02f, -.25f, -.15f, .28f, .52f, .50f, -.42f, -.52f, .22f, .4f, .26f, -.12f, .10f, 0, -.24f, .15f, 0, 0},
+        {3.32f, 0, .06f, 0, 0, .06f, .14f, .30f, 0, .05f, -.10f, .52f, -.30f, .60f, -.40f, -.46f, .30f, .4f, .22f, -.14f, .20f, 0, -.20f, .16f, 0, 0},
+        {3.80f, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0}}},
+    {10, { // Hammer spin.
+        {0, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0},
+        {.30f, 0, .46f, .02f, 0, .45f, 1.05f, 0, 0, -.45f, 0, .18f, -.92f, .34f, -.18f, -.92f, .34f, .2f, .22f, -.14f, .55f, 0, -.20f, .20f, 0, 0},
+        {.42f, 0, .44f, .00f, 0, .40f, 1.00f, 0, 0, -.45f, 0, .18f, -.90f, .34f, -.18f, -.90f, .34f, .2f, .22f, -.14f, .50f, 0, -.20f, .20f, 0, 0},
+        {.72f, 0, .20f, -.08f, 0, .10f, .20f, 0, 0, 0, 0, .16f, -.62f, .64f, -.16f, -.62f, .64f, .1f, .24f, -.12f, 0, 0, -.22f, .16f, 0, 0},
+        {.95f, 0, .17f, -.12f, 0, -.02f, -.12f, 0, 0, .10f, 0, .15f, -.38f, .86f, -.15f, -.38f, .86f, 0, .24f, -.02f, 0, 0, -.24f, .04f, 0, 0},
+        {1.60f, 0, .20f, -.16f, 0, -.10f, -.28f, 0, 0, .15f, 0, .15f, -.24f, .92f, -.15f, -.24f, .92f, 0, .24f, 0, 0, 0, -.24f, 0, 0, 0},
+        {2.42f, 0, .20f, -.18f, 0, -.14f, -.34f, .05f, 0, .15f, .10f, .15f, -.14f, .94f, -.15f, -.14f, .94f, 0, .24f, 0, 0, 0, -.24f, 0, 0, 0},
+        {2.56f, 0, .12f, -.04f, 0, .02f, .10f, .30f, 0, 0, .10f, .10f, .10f, .90f, -.50f, .02f, .72f, .1f, .24f, -.06f, .20f, 0, -.22f, .08f, 0, 0},
+        {2.78f, 0, .08f, 0, 0, .05f, .16f, .10f, 0, .05f, 0, .42f, -.42f, .44f, -.44f, -.38f, .44f, .2f, .20f, -.12f, .25f, 0, -.18f, .14f, 0, 0},
+        {3.10f, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0}}},
+    {13, { // Disembowel.
+        {0, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0},
+        {.24f, 0, .10f, -.02f, 0, .06f, .10f, -.52f, 0, .05f, .30f, .44f, -.66f, -.10f, -.24f, .04f, .86f, .3f, .22f, -.24f, .30f, 0, -.16f, .20f, 0, 0},
+        {.42f, .04f, .14f, .10f, 0, .10f, .20f, .42f, 0, .10f, -.20f, .04f, -.52f, .88f, -.36f, .06f, .62f, .4f, .22f, -.26f, .60f, 0, -.16f, .22f, 0, 0},
+        {.60f, .04f, .15f, .08f, 0, .10f, .20f, .30f, .04f, .15f, -.15f, .06f, -.54f, .82f, -.34f, .06f, .66f, .4f, .22f, -.26f, .60f, 0, -.16f, .22f, 0, 0},
+        {.78f, .04f, .11f, .10f, 0, .08f, .16f, .46f, -.04f, .15f, -.20f, .02f, -.44f, .86f, -.36f, .06f, .60f, .5f, .22f, -.26f, .60f, 0, -.16f, .22f, 0, 0},
+        {.98f, .04f, .16f, .08f, 0, .10f, .22f, .32f, .02f, .15f, -.15f, .06f, -.56f, .84f, -.34f, .06f, .66f, .4f, .22f, -.26f, .60f, 0, -.16f, .22f, 0, 0},
+        {1.12f, .04f, .14f, .06f, 0, .08f, .18f, .20f, 0, .15f, -.10f, .06f, -.54f, .76f, -.34f, .06f, .70f, .4f, .22f, -.26f, .50f, 0, -.16f, .22f, 0, 0},
+        {1.32f, 0, .10f, -.06f, 0, -.02f, -.06f, -.50f, 0, .15f, .35f, .40f, -.34f, .30f, -.26f, .04f, .88f, .6f, .22f, -.26f, .10f, 0, -.16f, .20f, 0, 0},
+        {1.58f, 0, .07f, -.05f, 0, -.02f, -.06f, -.40f, 0, -.05f, .10f, .34f, .06f, .50f, -.28f, .02f, .86f, .5f, .22f, -.24f, .10f, 0, -.16f, .20f, 0, 0},
+        {1.72f, 0, .10f, -.06f, 0, .02f, .02f, -.20f, 0, 0, .05f, .40f, -.02f, .44f, -.24f, -.04f, .50f, .5f, .22f, -.24f, .20f, 0, -.16f, .20f, 0, 0},
+        {1.88f, 0, .12f, .12f, 0, .12f, .26f, -.40f, 0, .05f, .20f, .46f, -.20f, .30f, -.10f, .00f, .98f, .3f, .22f, -.24f, .55f, 0, -.16f, .24f, 0, 0},
+        {2.30f, 0, .06f, .02f, 0, .06f, .12f, -.16f, 0, .25f, 0, .40f, -.62f, .34f, -.34f, -.40f, .48f, .2f, .20f, -.20f, .30f, 0, -.15f, .18f, 0, 0},
+        {2.90f, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0}}},
+};
+// The path of the zombie: the middle of its hips, seen from the player and in metres of a player of common size. The
+// roll is towards the left of the player, the tilt towards its own front, the turn around itself.
+enum { VAt, X, Y, Z, Roll, Tilt, Turn, HipPull, ChestPull, HeadPull, Wring, Tip, VParts };
+struct Path {
+    int count;
+    float keys[14][VParts];
+};
+//   at     x     y     z     roll  tilt  turn  hips  chest head  wring, head to a side
+constexpr Path paths[finishCount] = {
+    {9, {
+        {.30f, 0, .92f, .64f, 0, .10f, 0, 0, 0, 0, 0, 0},
+        {.50f, -.03f, .93f, .60f, .12f, .10f, 0, .8f, .6f, 0, 0, 0},
+        {.74f, .10f, 1.08f, .50f, 1.05f, .02f, 0, 1, .8f, 0, 0, 0},
+        {.94f, .08f, 1.24f, .41f, 2.35f, 0, 0, 1, .9f, .1f, 0, 0},
+        {1.12f, 0, 1.33f, .35f, 3.14f, 0, 0, 1, .9f, .2f, 0, 0},
+        {1.38f, 0, 1.42f, .36f, 3.14f, -.05f, 0, 1, .9f, .2f, 0, 0},
+        {1.56f, 0, .80f, .56f, 3.14f, .05f, 0, 1, .9f, .2f, 0, 0},
+        {1.64f, 0, .68f, .62f, 3.10f, .10f, 0, .9f, .4f, 0, 0, 0},
+        {1.70f, 0, .66f, .66f, 3.05f, .15f, 0, 0, 0, 0, 0, 0}}},
+    {12, {
+        {.50f, 0, .92f, .52f, 0, .10f, 0, 0, 0, 0, 0, 0},
+        {.74f, 0, .84f, .42f, 0, -.12f, 0, .7f, .7f, .4f, 0, 0},
+        {1.05f, 0, .47f, .46f, 0, -.16f, 0, .8f, .7f, .7f, 0, 0},
+        {1.34f, .03f, .48f, .44f, 0, -.20f, .20f, .8f, .8f, .9f, .75f, .30f},
+        {1.55f, 0, .47f, .46f, 0, -.12f, 0, .8f, .8f, .9f, -.05f, 0},
+        {1.76f, -.03f, .48f, .44f, 0, -.20f, -.22f, .8f, .8f, .9f, -.85f, -.32f},
+        {2.08f, .03f, .48f, .44f, 0, -.22f, .22f, .8f, .8f, .9f, 1.0f, .36f},
+        {2.38f, 0, .46f, .47f, 0, -.06f, -.05f, .8f, .8f, .9f, .1f, 0},
+        {2.52f, 0, .56f, .46f, 0, -.14f, 0, .8f, .8f, .9f, -1.3f, -.15f},
+        {2.62f, 0, .48f, .47f, 0, -.05f, .05f, .7f, .5f, 0, 0, 0},
+        {2.80f, 0, .46f, .48f, 0, .10f, .05f, .6f, .3f, 0, 0, 0},
+        {2.95f, 0, .45f, .52f, 0, .30f, .05f, 0, 0, 0, 0, 0}}},
+    {2, {{.32f, 0, .92f, .82f, 0, 0, 0, 0, 0, 0, 0, 0}, {.33f, 0, .92f, .82f, 0, 0, 0, 0, 0, 0, 0, 0}}}, // Only by the ankles, below.
+    {11, {
+        {.32f, 0, .91f, .78f, 0, .15f, 0, 0, 0, 0, 0, 0},
+        {.42f, 0, .92f, .78f, 0, .10f, 0, .7f, .6f, 0, 0, 0},
+        {.50f, 0, .95f, .84f, 0, .42f, .08f, .8f, .6f, 0, 0, 0},
+        {.66f, .02f, .89f, .79f, .04f, .22f, -.05f, .8f, .6f, 0, 0, 0},
+        {.80f, -.02f, .95f, .83f, -.04f, .38f, .10f, .8f, .6f, 0, 0, 0},
+        {.98f, .02f, .88f, .79f, .03f, .22f, -.05f, .8f, .6f, 0, 0, 0},
+        {1.14f, 0, .89f, .80f, 0, .18f, 0, .8f, .6f, 0, 0, 0},
+        {1.28f, 0, .86f, .70f, 0, .55f, -.12f, .8f, .6f, 0, 0, 0},
+        {1.70f, 0, .72f, .74f, .06f, .34f, -.05f, .7f, .5f, 0, 0, 0},
+        {1.82f, 0, .72f, .80f, .06f, -.05f, 0, .7f, .7f, 0, 0, 0},
+        {1.87f, 0, .72f, .90f, .06f, -.20f, 0, .3f, .5f, 0, 0, 0}}},
+};
+float inside(float t, float from, float in, float out, float to) { return smooth(std::min((t - from) / in, (to - t) / out)); }
+} // namespace
+void act(int move, float time, float angle, const Rig &rig, Frame *bones) {
+    const Act &way = acts[move - BodySlam];
+    float k[Parts];
+    between(way.keys, way.count, time, k);
+    const float leg = (rig.thigh + rig.shin) / (.435f + .418f), size = rig.upper + rig.fore, sole = rig.ankle.y;
+    const V ahead = forward(angle), right = forward(angle - pi / 2);
+    V hip = right * k[HipX] + ahead * k[HipZ] + up * ((.925f - k[Drop]) * leg);
+    // The feet: on their places, and stepping around while the body spins.
+    V ankles[2];
+    float headings[2], pitches[2];
+    const float turned = spun(move, time), whole = spun(move, 9);
+    for (int j : {0, 1}) {
+        const int f = j ? LFX : RFX;
+        float x = k[f], z = k[f + 1], pitch = k[f + 2], lift = k[f + 3], swing = 0;
+        if (turned > 0 && turned < whole - .02f) { // One foot after the other, each one two sixths of a turn.
+            constexpr float sixth = pi / 3;
+            const float s = (turned / sixth - j) / 2, n = floorf(s), part = s - n;
+            swing = (2 * (n + smooth(part * 2)) - 1 + j) * sixth - turned;
+            swing *= std::min({1.f, turned / .8f, (whole - turned) / .8f});
+            lift += part < .5f ? .07f * sinf(part * 2 * pi) : 0;
+            pitch += part < .5f ? .5f * sinf(part * 2 * pi) : 0;
+        }
+        const V to = right * x + ahead * z;
+        const V place{to.x * cosf(swing) + to.z * sinf(swing), 0, to.z * cosf(swing) - to.x * sinf(swing)};
+        headings[j] = angle + swing + (j ? .12f : -.35f);
+        pitches[j] = pitch;
+        const float ball = rig.ball.z - rig.ankle.z;
+        ankles[j] = place * leg + up * (sole + lift + ball * sinf(pitch) - sole * (1 - cosf(pitch))) +
+                    forward(headings[j]) * (ball * (1 - cosf(pitch)) + sole * sinf(pitch));
+    }
+    const V left = forward(angle + k[Yaw] + pi / 2);
+    const V pelvisUp = Vector3Normalize(up * cosf(k[Pitch]) + ahead * sinf(k[Pitch]));
+    const V socket = placed({}, up, {}, pelvisUp, left).x * rig.hip.x;
+    for (int j : {0, 1}) { // Never farther from a foot than the leg is long.
+        const V d = hip + socket * (j ? 1.f : -1.f) - ankles[j];
+        const float reach = .850f * leg;
+        hip.y -= std::max(0.f, d.y - sqrtf(std::max(.01f, reach * reach - d.x * d.x - d.z * d.z)));
+    }
+    const V spine = Vector3Normalize(up * cosf(k[Bend]) + ahead * sinf(k[Bend]) + right * sinf(k[Side]));
+    const V chest = hip + Vector3Normalize(pelvisUp * .4f + spine * .6f) * (rig.chest.y - rig.hip.y);
+    const V hipRest{0, rig.hip.y, rig.hip.z};
+    bones[Pelvis] = placed(hipRest, hipRest + up, hip, hip + pelvisUp, left);
+    bones[Spine] = placed(rig.chest, rig.chest + up, chest, chest + spine, forward(angle + k[Yaw] + k[Twist] + pi / 2));
+    const V neck = bones[Spine].point(rig.neck);
+    const float face = angle + .5f * k[Twist] + k[Look];
+    bones[Head] = placed(rig.neck, rig.neck + up, neck, neck + up * cosf(k[Nod]) + forward(face) * sinf(k[Nod]), forward(face + pi / 2));
+    const V middle = bones[Spine].point({0, rig.shoulder.y, rig.shoulder.z});
+    for (int j : {0, 1}) {
+        const float sign = j ? 1.f : -1.f;
+        const int i = 5 * j;
+        const V root = hip + socket * sign;
+        const V line = ankles[j] - root, axis = Vector3Normalize(line);
+        const float distance = std::min(Vector3Length(line), rig.thigh + rig.shin - .001f);
+        V bend = forward(headings[j] + sign * .10f);
+        bend = Vector3Normalize(bend - axis * Vector3DotProduct(bend, axis));
+        const float along = (rig.thigh * rig.thigh - rig.shin * rig.shin + distance * distance) / (2 * distance);
+        const V knee = root + axis * along + bend * sqrtf(std::max(0.f, rig.thigh * rig.thigh - along * along));
+        const V a = mirror(rig.hip, sign), b = mirror(rig.knee, sign), c = mirror(rig.ankle, sign);
+        bones[Thigh + i] = placed(a, b, root, knee, left);
+        bones[Shin + i] = placed(c, b, ankles[j], knee, left);
+        Frame &foot = bones[Foot + i], &toes = bones[LeftToe + j];
+        foot = placed(c, c + up, ankles[j], ankles[j] + up * cosf(pitches[j]) + forward(headings[j]) * sinf(pitches[j]), forward(headings[j] + pi / 2));
+        const V hinge = mirror(rig.ball, sign);
+        toes = foot;
+        const float curl = std::clamp(pitches[j], 0.f, 1.05f);
+        toes.y = foot.y * cosf(curl) - foot.z * sinf(curl);
+        toes.z = foot.z * cosf(curl) + foot.y * sinf(curl);
+        toes.offset = foot.point(hinge) - toes.rotate(hinge);
+        const int h = j ? LX : RX;
+        const V shoulderRest = mirror(rig.shoulder, sign), elbowRest = mirror(rig.elbow, sign), handRest = mirror(rig.wrist, sign);
+        const V shoulder = bones[Spine].point(shoulderRest);
+        V elbow, wrist;
+        reachFor(rig, shoulder, middle + (right * k[h] + up * k[h + 1] + ahead * k[h + 2]) * size,
+                 Vector3Normalize(up * -.75f + right * (-sign * (.30f + .8f * k[Open])) - ahead * .3f), elbow, wrist);
+        const V lateral = bones[Spine].x;
+        bones[Arm + i] = placed(shoulderRest, elbowRest, shoulder, elbow, lateral);
+        bones[Forearm + i] = placed(elbowRest, handRest, elbow, wrist, lateral);
+        bones[LeftHand + j] = placed(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + Vector3Normalize(wrist - elbow), lateral);
+    }
+}
+Lead leadOf(const Player &zombie, const Rig &rig, const Vector3 *rest, float time) {
+    using R = Ragdoll;
+    const Player::Grasp &g = zombie.grasp;
+    const Finisher &move = finishOf(g.by);
+    Lead out{};
+    if (time >= move.loose)
+        return out;
+    const Path &way = paths[g.by - BodySlam];
+    float k[VParts];
+    between(way.keys, way.count, time, k);
+    out.wring = k[Wring];
+    // Of the player: how much larger than common it is. Of the zombie: the length of its trunk with the head, and its legs.
+    const float ratio = g.scale / bodyScale, own = zombie.scale;
+    const float angle = g.angle + spun(g.by, time);
+    const V ahead = forward(angle), right = forward(angle - pi / 2);
+    auto toBody = [&](V v) { return (V{g.x, 0, g.z} + v - V{zombie.x, 0, zombie.z}) / own; };
+    const float face = move.behind ? 1.f : -1.f, upside = smooth(k[Roll] / pi);
+    const float hips = rig.hip.y * own, head = (rest[R::Top].y + .05f - rig.hip.y) * own;
+    // Standing, the feet of a tall one are still on the floor. Upside down, it is its head that touches it.
+    float high = k[Y] * hips / (.937f * bodyScale);
+    high += upside * (k[Y] + head - .80f - high);
+    const V centre = right * (k[X] * ratio) + ahead * (k[Z] * ratio) + up * high;
+    const V front = forward(angle + (face > 0 ? 0 : pi) + k[Turn]);
+    auto place = [&](int joint, float tilt) {
+        const V r = (rest[joint] - V{0, rig.hip.y, rig.hip.z}) * own;
+        V u = up * cosf(tilt) + front * sinf(tilt);
+        const V n = front * cosf(tilt) - up * sinf(tilt), side = Vector3Normalize(Vector3CrossProduct(u, n)); // Its left.
+        const V leftwards = side * (Vector3DotProduct(side, right) > 0 ? -1.f : 1.f);
+        const V l = side * cosf(k[Roll]) + u * (Vector3DotProduct(side, right) > 0 ? sinf(k[Roll]) : -sinf(k[Roll]));
+        u = u * cosf(k[Roll]) + leftwards * sinf(k[Roll]);
+        return toBody(centre + l * r.x + u * r.y + n * r.z);
+    };
+    auto lead = [&](int joint, V to, float pull) { out.to[joint] = to, out.pull[joint] = pull; };
+    if (g.by != HammerSpin) {
+        for (int j : {0, 1}) {
+            lead(R::Hip + j, place(R::Hip + j, .4f * k[Tilt]), k[HipPull]);
+            lead(R::Shoulder + j, place(R::Shoulder + j, k[Tilt]), k[ChestPull]);
+        }
+        lead(R::Top, place(R::Top, k[Tilt]) + right * (k[Tip] * .22f), k[HeadPull]);
+    }
+    const V floor[2] = {right * (face > 0 ? .11f : -.11f), right * (face > 0 ? -.11f : .11f)};
+    for (int j : {0, 1}) {
+        auto foot = [&](float z, float pull) { lead(R::Ankle + j, toBody((floor[j] + ahead * z) * ratio + up * (rig.ankle.y * own)), pull); };
+        if (g.by == BodySlam) { // The legs go up with it, a little bent and apart.
+            const float hold = inside(time, .60f, .3f, .1f, 1.66f);
+            lead(R::Knee + j, place(R::Knee + j, -.30f + .35f * float(j)), .35f * hold);
+            if (time >= .62f)
+                lead(R::Ankle + j, place(R::Ankle + j, -.12f + .30f * float(j)), .22f * hold);
+            if (time < .62f)
+                foot(.64f, .6f * inside(time, .30f, .05f, .25f, .62f));
+        } else if (g.by == HeadJob) { // On its knees, with the feet between those of the player.
+            foot(time < .80f ? .52f : .06f, time < .80f ? .5f * inside(time, .50f, .05f, .2f, .80f) : .10f * inside(time, .95f, .2f, .2f, 2.95f));
+            lead(R::Knee + j, toBody((floor[j] * 1.5f + ahead * .52f) * ratio + up * (.07f * own)), .30f * inside(time, .95f, .15f, .2f, 2.95f));
+            // The hands go for the arm around the neck.
+            const V neck = place(R::Shoulder, k[Tilt]) * .5f + place(R::Shoulder + 1, k[Tilt]) * .5f;
+            lead(R::Wrist + j, neck + (ahead * .22f + up * .06f + right * (j ? -.10f : .10f)) / own, .06f * inside(time, .85f, .2f, .15f, 2.50f));
+        } else if (g.by == HammerSpin) {
+            // By the ankles: off the floor, up to the chest of the player, and all around.
+            const float rise = smooth((time - .40f) / .38f), out = smooth((time - .72f) / .5f);
+            const float z = .72f - .28f * rise - .20f * out, y = .10f + .82f * rise + .10f * out + .06f * smooth((time - 1.8f) / .5f);
+            const V feet = (ahead * z + up * y) * ratio;
+            lead(R::Ankle + j, toBody(feet + right * ((j ? .095f : -.095f) * ratio)), inside(time, .32f, .10f, .01f, 9.f));
+            // It falls on its back, and the spin lifts it, a little behind the hands.
+            const float fall = std::clamp((time - .36f) / .42f, 0.f, 1.f), fast = smooth((time - 1.0f) / 1.1f);
+            const float slope = pi / 2 - (pi / 2 + .55f) * fall * fall + .48f * fast;
+            auto along = [&](int joint, float pull) {
+                const float far = (rest[joint].y - rig.ankle.y) * own;
+                const V out = forward(angle - .13f * far * smooth((time - spinFrom) / .5f));
+                lead(joint, toBody(feet + (out * cosf(slope) + up * sinf(slope)) * far + right * (rest[joint].x * own)), pull * inside(time, .36f, .12f, .01f, 9.f));
+            };
+            along(R::Hip + j, .5f), along(R::Shoulder + j, .4f);
+            if (j)
+                along(R::Top, .15f);
+        } else {
+            foot(.78f + .04f * float(j), .5f * inside(time, .32f, .1f, .2f, 1.60f));
+            // It holds what is left of its belly.
+            const V belly = place(R::Waist, .7f * k[Tilt]) + (front * .14f + right * (j ? .07f : -.07f)) / own;
+            lead(R::Wrist + j, belly, .05f * inside(time, 1.30f, .2f, .1f, 1.80f));
+        }
+    }
+    return out;
+}
+void takeHold(const Player &p, const Rig &rig, Frame *bones, const Player &zombie, const Rig &other, const Frame *body) {
+    const float t = zombie.grasp.time;
+    auto seen = [&](V v) { return (v * zombie.scale + V{zombie.x - p.x, zombie.lift - p.lift, zombie.z - p.z}) / p.scale; };
+    auto hand = [&](int j, V to, float weight) {
+        if (weight <= 0)
+            return;
+        const float sign = j ? 1.f : -1.f;
+        const int i = 5 * j;
+        const V shoulderRest = mirror(rig.shoulder, sign), elbowRest = mirror(rig.elbow, sign), handRest = mirror(rig.wrist, sign);
+        const V shoulder = bones[Arm + i].point(shoulderRest), old = bones[Forearm + i].point(elbowRest), lateral = bones[Arm + i].x;
+        V elbow, wrist = bones[Forearm + i].point(handRest);
+        reachFor(rig, shoulder, Vector3Lerp(wrist, seen(to), weight), Vector3Normalize(old - shoulder), elbow, wrist);
+        bones[Arm + i] = placed(shoulderRest, elbowRest, shoulder, elbow, lateral);
+        bones[Forearm + i] = placed(elbowRest, handRest, elbow, wrist, lateral);
+        bones[LeftHand + j] = placed(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + Vector3Normalize(wrist - elbow), lateral);
+    };
+    switch (zombie.grasp.by) {
+    case BodySlam: { // One arm between the legs, the other one over the back.
+        const float w = inside(t, .30f, .18f, .12f, 1.80f);
+        hand(0, body[Pelvis].point({.02f, other.hip.y + .04f, -.10f}), w);
+        hand(1, body[Spine].point({.0f, other.shoulder.y - .20f, -.10f}), w);
+        break;
+    }
+    case HeadJob: // The palm over the face, and an arm around the neck.
+        hand(0, body[Spine].point({-.18f, other.shoulder.y + .05f, .02f}), inside(t, .08f, .1f, .15f, .62f));
+        hand(1, body[Spine].point({.18f, other.shoulder.y + .05f, .02f}), inside(t, .08f, .1f, .15f, .62f));
+        hand(0, body[Head].point({-.10f, other.eyes.y - .03f, other.eyes.z - .02f}), inside(t, .62f, .16f, .03f, 2.55f));
+        hand(1, body[Spine].point({-.05f, other.neck.y - .06f, other.neck.z + .13f}), inside(t, .62f, .2f, .08f, 2.54f));
+        break;
+    case HammerSpin:
+        for (int j : {0, 1})
+            hand(j, body[Shin + 5 * (1 - j)].point(mirror(other.ankle + V{0, .08f, .03f}, j ? -1.f : 1.f)), inside(t, .24f, .12f, .04f, 2.47f));
+        break;
+    default: // A shoulder with the left hand, and the right one in the belly.
+        hand(1, body[Spine].point({-.17f, other.shoulder.y + .04f, .03f}), inside(t, .16f, .14f, .12f, 1.74f));
+        hand(0, body[Spine].point({.01f, other.hip.y + .20f, .09f}), inside(t, .34f, .08f, .06f, 1.16f));
+        hand(1, body[Spine].point({.0f, other.shoulder.y - .10f, .14f}), inside(t, 1.76f, .06f, .10f, 1.96f));
+    }
+}

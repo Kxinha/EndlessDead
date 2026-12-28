@@ -33,6 +33,7 @@ static const char help[] = R"(EndlessDead test options
                         e.g. "0.2s 300,200; 0.3s 700,300 left" (left, right, ctrl, shift, wheel+, wheel-)
   --hold ITEM           start with this item in the main hand, e.g. fire_axe (src/items.cpp)
   --offhand ITEM        the same in the other hand
+  --weak PERCENT        the life the zombies start with, e.g. 40 to try the finishing moves
   --wound PLACE=N       severity from 0 to 1, e.g. "Left femur=0.8" (src/health.cpp)
   --effect NAME=N       status bar percentage, e.g. Hunger=30 (src/condition.h)
   --temperature NAME=N  temperature in degrees Celsius, e.g. "Right hand=30" (src/regions.h)
@@ -167,6 +168,8 @@ Launch::Launch(int count, char **args) {
             std::string error = pointer.parse(value);
             if (!error.empty())
                 fail(error);
+        } else if (name == "--weak") {
+            weak = std::clamp(float(atof(value.c_str())), 1.f, 100.f);
         } else if (name == "--wound") {
             const size_t at = value.find('=');
             Layer layer;

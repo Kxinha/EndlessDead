@@ -37,6 +37,10 @@ static constexpr ItemType oneHand(ItemType type) {
     type.hold = OneHand;
     return type;
 }
+static constexpr ItemType stabbing(ItemType type) {
+    type.knife = true;
+    return oneHand(type);
+}
 static constexpr uint32_t trunk = region::bit(region::Chest) | region::bit(region::Belly),
                           shortSleeves = trunk | region::both(region::Shoulder) | region::both(region::UpperArm),
                           longSleeves = shortSleeves | region::both(region::Elbow) | region::both(region::Forearm),
@@ -122,7 +126,7 @@ const ItemType itemTypes[] = {
     swung({"long_wrench", "Long wrench", Weapon, 6.5f, 3, 80, BackWeapon}),
     swung({"rake", "Bow rake", Weapon, 1.6f, 7, 155, BackWeapon}),
     swung({"hoe", "Garden hoe", Weapon, 1.4f, 5, 145, BackWeapon}),
-    oneHand({"hunting_knife", "Hunting knife", Weapon, .3f, .4f, 30, BladeRight}),
+    stabbing({"hunting_knife", "Hunting knife", Weapon, .3f, .4f, 30, BladeRight}),
     oneHand({"machete", "Machete", Weapon, .6f, 1.2f, 60, BladeRight}),
     bothHands({"shotgun", "Shotgun", Weapon, 3.4f, 6, 115, BackWeapon}),
     {"pistol", "Pistol", Weapon, .9f, .6f, 20, Holster},

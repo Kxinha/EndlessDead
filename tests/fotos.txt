@@ -307,6 +307,7 @@ armas-katana --scene debug --hold katana --route "start 0 2 45; .5s - 45@2 guard
 armas-chave-grifo --scene debug --hold long_wrench --route "start 0 2 45; .5s - 45@2 guard; 2.8s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
 armas-remo-anda --scene debug --hold kayak_paddle --route "start -3 2 60; 1.6s d 60" --photos 8 --zoom 220 --size 420x620
 uma-mao-golpe --scene debug --hold machete --route "start 0 2 45; .5s - 45@2 guard; 1.9s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
+uma-mao-faca --scene debug --hold hunting_knife --route "start 0 2 135; .5s - 135@2 guard; 2.6s - 135@2 guard swing" --photos 42 --zoom 260 --size 300x400
 uma-mao-neutra --scene debug --hold hunting_knife --route "start 0 2 135; .7s - 135@2; .5s - 135@2 guard; .4s - 135@2" --photos 9 --zoom 260 --size 420x520
 uma-mao-corre --scene debug --hold machete --route "start -6 2 60; .8s d 60; .8s d 60 run" --photos 8 --zoom 260 --size 420x520
 uma-mao-esquerda --scene debug --offhand machete --route "start 0 2 45; .7s - 45@2; .5s - 45@2 guard; .8s - 45@2 guard swing" --photos 16 --zoom 260 --size 420x520

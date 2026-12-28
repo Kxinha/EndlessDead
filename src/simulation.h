@@ -50,6 +50,7 @@ struct Simulation {
         unsigned version = 0;
         int hold = FreeHands, held = 0, other = 0;
         float tempo[2] = {}; // Zero has nothing to hit with.
+        bool knife[2] = {};
     } hands;
     void takeHold() {
         if (hands.version == items.version())
@@ -64,6 +65,7 @@ struct Simulation {
                 continue;
             const ItemType &type = items.type(in[j]);
             const bool both = !j && grip.both; // What needs two hands and has one is only carried.
+            hands.knife[j] = type.knife;
             const float kg = std::min(type.kg, 5.5f);
             // From .9 s, a cane, to 1.3 s, a sledgehammer. In one hand from .8 s, a knife. No slower.
             hands.tempo[j] = both ? 1 / (.86f + .08f * kg) : type.twoHanded ? 0 : 1 / (.80f + .08f * kg);
@@ -204,7 +206,8 @@ struct Simulation {
         pressing = c.use;
         before = player.speed;
         takeHold();
-        Intent intent{c.stance, c.action, c.reach, c.ready, hands.hold, hands.held, hands.other, {hands.tempo[0], hands.tempo[1]}};
+        Intent intent{c.stance, c.action, c.reach, c.ready, hands.hold, hands.held, hands.other, {hands.tempo[0], hands.tempo[1]},
+                      {hands.knife[0], hands.knife[1]}};
         if (c.hold) // Asked for by a route: only the pose.
             intent.hold = c.hold, intent.tempo[0] = intent.tempo[1] = 1;
         player.step(c.x, c.z, c.aim * pi / 180, c.pace, &world, intent);

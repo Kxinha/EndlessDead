@@ -31,14 +31,23 @@ Depois do golpe a arma volta pela frente do corpo e gira aos poucos, como na ref
 A cabeça da arma passa na frente entre os ombros e o alto da cabeça, em pé, com qualquer uma das 26 e dos dois lados (das mais compridas conta o trecho a 1,25 m das mãos, onde estaria o zumbi). `checkWeapons` (`tests/body.cpp`) reprova um golpe mais curto, mais baixo, com tranco, com giro brusco da arma ou que a passe pela cabeça. Agachado, tudo desce junto com o corpo.
 
 ### Os golpes de uma mão
-Outros dois (`sideKeys`, em `src/hold.h`), com a mesma curva, a mesma escolha ao acaso e o mesmo momento de passar na frente. A mão esquerda usa os mesmos em espelho. A referência é a animação de uma mão do Project Zomboid que não acerta ninguém (`Bob_Attack1Hand01_Miss`) e a pose de mira (`Bob_IdleAim1Hand`), só pelas medidas. O golpe vindo da esquerda e o uso de duas armas não têm referência nele.
+Cinco (`sideKeys`, em `src/hold.h`), com a mesma curva e o mesmo momento de passar na frente. A mão esquerda usa os mesmos em espelho. As referências são animações do Project Zomboid, só pelas medidas:
 
-| Com o facão | Zomboid | Aqui |
+| Golpe | Referência | Caminho da mão |
 |---|---|---|
-| Mão à frente dos ombros, em comprimentos de braço | 1,09 | 1,0 |
-| Mão mais longe para o lado, antes do golpe | 1,31 | 1,0 |
-| Giro do peito, da preparação ao fim | 94° | 64° |
-| Duração | 1 s | 0,85 s |
+| `ClubDown`: facão, martelo, porrete | `Bob_Attack1Hand01_Miss` | de trás do ombro, pela frente, até o quadril oposto. A arma vem atrasada e só passa a mão depois de cruzar a frente |
+| `ClubBack`: o mesmo, da esquerda | `Bob_Attack1Hand03_Hit` | do quadril esquerdo, subindo, até o alto à direita |
+| `KnifeThrust` | `Bob_AttackKnife01_Hit` | recolhe ao lado do peito com o tronco virado, estica à altura do ombro e volta logo |
+| `KnifeSlash` | `Bob_AttackKnife_Miss` | corte curto da direita para a esquerda, à altura do pescoço |
+| `KnifeBack` | nenhuma: o corte anterior ao contrário | da esquerda para a direita |
+
+Uso de duas armas não tem referência nele. Nos nossos a lâmina passa mais longe da cabeça e das costas do que nos dele.
+
+| Em guarda | Zomboid | Aqui |
+|---|---|---|
+| Mão à frente dos ombros, em comprimentos de braço | 0,16 | 0,20 (era 0,30, e 0,44 em repouso) |
+| Arma acima da horizontal | 57° | 62° |
+| Tronco virado de lado | 26° | 19° |
 
 A mão livre faz a guarda (`guard`, com `lowered` e `tucked`) e desce para as costelas enquanto a lâmina passa. Com duas armas, cada mão tem o seu relógio (`Player::stroke`): o tronco segue o golpe mais novo e larga o anterior aos poucos. `checkWeapons` mede também a distância da lâmina ao outro braço e entre as duas armas.
 

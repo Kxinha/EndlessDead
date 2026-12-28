@@ -288,7 +288,7 @@ static void checkSides() {
             }
         }
 }
-// What the arms carry is a layer: the legs never notice, two hands stay on the same rigid weapon in any movement and
+// What the arms carry is a layer: the feet on the floor never notice, nor the trunk unless it stands side on, two hands stay on the same rigid weapon in any movement and
 // on any body, and the arms let go before taking something else.
 static void checkHolds() {
     Body own;
@@ -315,9 +315,12 @@ static void checkHolds() {
                     Player bare = p;
                     bare.grip = 0;
                     pose(bare, rig, empty);
+                    const bool side = holdTable[p.hold].turn != 0;
                     for (int i = 0; i < Bones; i++)
-                        assert(i == Arm || i == Forearm || i == Arm + 5 || i == Forearm + 5 || i == LeftHand ||
+                        assert(side || i == Arm || i == Forearm || i == Arm + 5 || i == Forearm + 5 || i == LeftHand ||
                                i == RightHand || far(f[i].offset, empty[i].offset) == 0);
+                    for (int j : {0, 1})
+                        assert(!p.feet[j].planted || far(f[Foot + 5 * j].point(left(rig.ankle, j)), empty[Foot + 5 * j].point(left(rig.ankle, j))) < .03f); // A leg at full stretch gives a little.
                     Vector3 wrist[2];
                     for (int j : {0, 1}) {
                         wrist[j] = f[LeftHand + j].point(left(rig.wrist, j));
@@ -384,7 +387,7 @@ static float toSegment(Vector3 p, Vector3 a, Vector3 b) {
 }
 struct Worst {
     float slip = 0, head = 1, trunk = 1, arm = 1, pair = 1, turn = 0, tip = 0, jolt = 0;
-    int blows = 0, sides[Swings] = {}, hands[2] = {}, rushed = 0;
+    int blows = 0, sides[Swings + 1] = {}, hands[2] = {}, rushed = 0;
 };
 static void swingAround(const Rig &rig, Armed with, unsigned seed, Worst &w) {
     Simulation game;
@@ -408,7 +411,7 @@ static void swingAround(const Rig &rig, Armed with, unsigned seed, Worst &w) {
         if (p.action == Swinging && p.actionTime < before) {
             w.blows++, w.sides[p.swing]++, w.hands[p.arm]++, w.rushed += p.speed > 3;
             row = p.swing == from ? row + 1 : 1, from = p.swing;
-            assert(row <= (each ? 1 : 2) && types[p.arm] >= 0);
+            assert(row <= 2 && types[p.arm] >= 0 && (p.swing != Thrust || itemTypes[types[p.arm]].knife));
         }
         assert(p.action != Swinging || (p.held == types[0] + 1 && p.other == types[1] + 1));
         if (p.grip < 1 || p.action == Waving) {
@@ -489,7 +492,10 @@ static void checkWeapons() {
     // As the head of the weapon passes in front, standing: thrown ahead, at the height of a head.
     float reach = 9, high = 9, low = 9;
     for (size_t k = 0; k < ways.size(); k++)
-        for (int swing : {FromRight, FromLeft}) {
+        for (int swing : {int(FromRight), int(FromLeft), int(Thrust)}) {
+            auto knife = [](int model) { return model >= 0 && itemTypes[typeOf(model)].knife; };
+            if (swing == Thrust && !knife(ways[k].main) && !knife(ways[k].off))
+                continue;
             Simulation game;
             arm(game, ways[k]);
             Command c;
@@ -510,16 +516,16 @@ static void checkWeapons() {
         }
     printf("swing: fists %.2f arms ahead, %.2f m below the top of the head, %.2f m over the shoulders\n", reach, high, low);
     for (auto [name, w] : {std::pair{"both hands", both}, {"one hand", one}, {"two weapons", two}})
-        printf("%s: %d blows, %d from the left, %d with the left hand, %d running, slip %.3f m, head %.3f m, trunk %.3f m, arm %.3f m, "
+        printf("%s: %d blows, %d from the left, %d thrusts, %d with the left hand, %d running, slip %.3f m, head %.3f m, trunk %.3f m, arm %.3f m, "
                "weapons %.3f m, turn %.3f rad, fist %.3f m a step, jolt %.3f m\n",
-               name, w.blows, w.sides[FromLeft], w.hands[1], w.rushed, w.slip, w.head, w.trunk, w.arm, w.pair, w.turn, w.tip, w.jolt);
+               name, w.blows, w.sides[FromLeft], w.sides[Thrust], w.hands[1], w.rushed, w.slip, w.head, w.trunk, w.arm, w.pair, w.turn, w.tip, w.jolt);
     fflush(stdout);
     // Both fists on the handle, nothing through the head or the belly, and no jump from one step to the next.
     // The limits hold in 800 random routes, with the lightest and the heaviest weapon. A flip is .3 m and 1.3 rad. An arm
     // alone goes farther out, and a body that spins the same way adds to it.
     for (const Worst *each : {&both, &one, &two}) {
         const Worst &w = *each;
-        assert(w.sides[FromRight] > w.blows / 3 && w.sides[FromLeft] > w.blows / 3);
+        assert(w.sides[FromRight] > w.blows / 4 && w.sides[FromLeft] > w.blows / 4 && bool(w.sides[Thrust]) == (&w != &both));
         assert(w.blows > 100 && w.rushed > 20 && w.slip < .01f && w.head > .10f && w.trunk > .07f && w.turn < .32f && w.tip < (&w == &both ? .18f : .24f) && w.jolt < .08f);
         assert(w.arm > .05f && w.pair > .10f);
     }

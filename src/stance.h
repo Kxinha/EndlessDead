@@ -34,4 +34,5 @@ struct Intent {
     int held = 0;          // The weapon in the main hand, or in both: its item type plus one.
     int other = 0;         // The same in the other hand, with OtherHand and TwoWeapons.
     float tempo[2] = {1, 1}; // Of a blow with each hand. A heavy weapon is slower. Zero cannot hit.
+    bool knife[2] = {};      // Cuts and thrusts, instead of the blows of a club or a machete.
 };

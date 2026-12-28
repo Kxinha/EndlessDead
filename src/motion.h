@@ -38,7 +38,8 @@ struct Player : Gait {
     // other has come back.
     int arm = 1;
     float stroke[2] = {1, 1}, tempo[2] = {1, 1};
-    int swing = 0, sameSwing = 0;    // Side the blow comes from (Swing in hold.h), and how many in a row came from it.
+    int path[2] = {}; // SideBlow of each hand, with a weapon in one hand.
+    int swing = 0, sameSwing = 0;    // The last blow (Swing in hold.h), and how many in a row were like it.
     unsigned swingDice = 5;
 
     // Average of a number of the stance table.
@@ -114,14 +115,21 @@ struct Player : Gait {
         if (intent.action && (!action || chained) && able && (intent.action != asked || actionTable[intent.action].repeats)) {
             action = intent.action;
             actionTime = 0;
-            if (action == Swinging) { // From either side by chance, never three times in a row from the same one.
+            if (action == Swinging) { // By chance, never the same one three times in a row.
                 arm = next, stroke[arm] = 0, tempo[arm] = intent.tempo[arm];
                 swingDice = swingDice * 1664525u + 1013904223u;
-                int side = sameSwing >= 2 ? 1 - swing : int(swingDice >> 31);
+                const bool knife = intent.knife[arm] && hold != BothHands;
+                int side = int(swingDice >> 31);
                 if (hold == TwoWeapons) // Each hand from its own side, or the weapons would meet.
-                    side = arm ? FromLeft : FromRight;
+                    side = knife && side && (swing != Thrust || sameSwing < 2) ? int(Thrust) : arm ? int(FromLeft) : int(FromRight);
+                else if (knife)
+                    side = (swingDice >> 16) % 3, side = side == swing && sameSwing >= 2 ? (side + 1) % 3 : side;
+                else if (sameSwing >= 2)
+                    side = swing == FromLeft ? FromRight : FromLeft;
                 sameSwing = side == swing ? sameSwing + 1 : 1;
                 swing = side;
+                const int across = side != (arm ? FromLeft : FromRight);
+                path[arm] = side == Thrust ? int(KnifeThrust) : (knife ? KnifeSlash : ClubDown) + across;
             }
         }
         if (action == Swinging) {

@@ -18,21 +18,23 @@ struct HoldInfo {
     float swing;      // How much the hands still rock with the steps.
     bool handle;      // The fists close around a handle, turn with it and can hit. Otherwise only the wrists are placed.
     Grip carry, run, ready; // Walking or still, running or sprinting, and in the combat stance or crouched.
+    float turn = 0; // Of the chest while not running, in radians: the shoulder of the weapon stays back. Positive to the left.
 };
-// A knife, a machete, a hammer: ahead of the body, pointing forward with the edge down. Running, upright. Ready, up beside
-// the shoulder with the edge ahead. The left hand does the same in a mirror.
-constexpr Grip sideCarry{.38f, -.60f, .44f, -.06f, .30f, 1, 0, -1, .3f}, sideRun{.40f, -.56f, .40f, -.10f, .85f, .60f, 0, -.6f, 1},
-    sideReady{.46f, -.24f, .30f, .10f, 1, .12f, 0, -.1f, 1};
+// A knife, a machete, a hammer: the elbow bent by the ribs and the weapon up, leaning ahead. Ready, the fist rises. The
+// left hand does the same in a mirror.
+constexpr Grip sideCarry{.46f, -.57f, .25f, -.12f, .86f, .50f, 0, -.5f, .9f}, sideRun{.42f, -.56f, .34f, -.10f, .85f, .60f, 0, -.6f, 1},
+    sideReady{.48f, -.46f, .20f, -.06f, .88f, .47f, 0, -.5f, .9f};
+constexpr float sideTurn = .34f;
 constexpr HoldInfo holdTable[Holds] = {
     {"", 0, 0, 1, false, {}, {}, {}},
-    {"onehand", 1, 0, .6f, true, sideCarry, sideRun, sideReady},
+    {"onehand", 1, 0, .6f, true, sideCarry, sideRun, sideReady, -sideTurn},
     // Bats, axes, shovels: across the body, the head up to the right and the other hand lower, on the handle.
     // Ready, over the right shoulder.
     {"bothhands", 1, -.28f, .5f, true, {.26f, -.62f, .48f, .62f, .78f, .14f, .3f, -.2f, 1}, {.26f, -.52f, .50f, .50f, .88f, .10f, .3f, 0, 1},
      {.22f, -.32f, .46f, .38f, 1, -.30f, .25f, 0, 1}},
     // Rifle, shotgun: stock by the right ribs, barrel down to the left. Ready, at the shoulder.
     {"longgun", 1, .48f, .35f, false, {.20f, -.62f, .28f, -1, -.45f, .55f}, {.20f, -.52f, .32f, -1, .30f, .50f}, {.15f, -.17f, .37f, -.36f, .04f, 1}},
-    {"otherhand", 2, 0, .6f, true, sideCarry, sideRun, sideReady},
+    {"otherhand", 2, 0, .6f, true, sideCarry, sideRun, sideReady, sideTurn},
     {"twoweapons", 3, 0, .6f, true, sideCarry, sideRun, sideReady},
 };
 // The two blows with a weapon in both hands, at the height of a head: back over a shoulder, across with the arms thrown
@@ -48,7 +50,7 @@ struct SwingKey {
     float lean; // Of the trunk, ahead. The hips go with it.
     float open; // The elbows leave the ribs, from 0 to 1.
 };
-enum Swing { FromRight, FromLeft, Swings };
+enum Swing { FromRight, FromLeft, Swings, Thrust = Swings }; // Only a knife thrusts.
 constexpr int swingKeyCount = 11;
 constexpr SwingKey swingKeys[Swings][swingKeyCount] = {
     {
@@ -78,33 +80,75 @@ constexpr SwingKey swingKeys[Swings][swingKeyCount] = {
         {1, holdTable[BothHands].ready, 0, 0, 0},
     },
 };
-// The same with a weapon in one hand, the right one. The left hand has the mirror of them. The arm goes farther out to its
-// own side, and the elbow leads the blow that crosses the body. FromRight is also the only one with a weapon in each hand.
-constexpr SwingKey sideKeys[Swings][swingKeyCount] = {
+// With a weapon in one hand, the right one. The left hand has the mirror of them, and with one in each hand none crosses to
+// the other side. As in Project Zomboid, a knife has its own blows. Measured there, not copied: see docs/personagens.md.
+// From its own side, a club or a machete goes from behind the shoulder down to the other hip, and the way back is a
+// rising backhand. A knife cuts shorter and flatter, and thrusts.
+enum SideBlow { ClubDown, ClubBack, KnifeSlash, KnifeBack, KnifeThrust, SideBlows };
+constexpr SwingKey sideKeys[SideBlows][swingKeyCount] = {
     {
         {0, sideReady, 0, 0, 0},
-        {.15f, {.80f, .02f, -.04f, .36f, .80f, -.55f, .55f, .1f, .8f}, -.55f, -.06f, .7f},
-        {.29f, {.98f, .04f, .46f, .92f, .32f, -.12f, .1f, 0, 1}, -.36f, .05f, .9f},
-        {.37f, {.62f, .09f, .90f, .76f, .22f, .60f, -.6f, 0, .75f}, -.04f, .13f, .9f},
-        {.44f, {.20f, .10f, 1.08f, .12f, .22f, .97f, -1, 0, .1f}, .26f, .18f, .8f},
-        {.51f, {-.12f, .02f, 1.02f, -.66f, .16f, .72f, -.7f, 0, -.7f}, .47f, .20f, .7f},
-        {.59f, {-.30f, -.12f, .86f, -.93f, .22f, .20f, -.2f, .1f, -1}, .56f, .18f, .6f},
-        {.70f, {-.22f, -.28f, .74f, -.76f, .45f, .42f, -.5f, 0, -.85f}, .44f, .12f, .45f},
-        {.80f, {.04f, -.36f, .64f, -.20f, .75f, .62f, -.95f, -.2f, 0}, .24f, .06f, .25f},
-        {.91f, {.33f, -.32f, .42f, .06f, .97f, .26f, -.5f, 0, .85f}, .07f, .01f, .08f},
+        {.1f, {.76f, -.1f, -.1f, -.34f, .88f, -.32f, -.3f, .1f, 1}, -.44f, -.05f, .5f},
+        {.19f, {.84f, .13f, -.28f, -.38f, .55f, -.74f, .3f, .75f, .55f}, -.76f, -.07f, .8f},
+        {.28f, {1.1f, .08f, .02f, .2f, .4f, -.9f, .75f, .35f, .35f}, -.44f, 0, .9f},
+        {.36f, {.92f, .12f, .72f, .82f, .52f, -.22f, .2f, 0, 1}, .02f, .11f, .9f},
+        {.44f, {.34f, 0, 1.08f, .34f, .52f, .78f, -.9f, -.1f, .45f}, .36f, .19f, .8f},
+        {.51f, {-.06f, -.24f, .98f, -.44f, .32f, .84f, -.8f, -.5f, -.25f}, .54f, .23f, .65f},
+        {.59f, {-.22f, -.44f, .78f, -.82f, .2f, .55f, -.45f, -.6f, -.6f}, .62f, .21f, .5f},
+        {.71f, {-.02f, -.52f, .62f, -.62f, .56f, .55f, -.6f, -.3f, -.4f}, .44f, .12f, .3f},
+        {.86f, {.36f, -.49f, .36f, -.22f, .86f, .47f, -.4f, -.3f, .7f}, .12f, .03f, .1f},
         {1, sideReady, 0, 0, 0},
     },
     {
         {0, sideReady, 0, 0, 0},
-        {.15f, {.12f, -.10f, .56f, -.34f, .92f, .14f, -.1f, .1f, 1}, .28f, -.05f, .35f},
-        {.29f, {-.28f, .02f, .62f, -.88f, .42f, -.10f, -.1f, 0, .95f}, .46f, .03f, .7f},
-        {.37f, {-.04f, .09f, .92f, -.82f, .28f, .46f, .45f, 0, .88f}, .22f, .13f, .9f},
-        {.44f, {.30f, .10f, 1.08f, -.12f, .22f, .97f, 1, 0, .1f}, -.10f, .18f, .9f},
-        {.51f, {.66f, .06f, .96f, .66f, .20f, .70f, .7f, 0, -.7f}, -.34f, .20f, .9f},
-        {.60f, {.92f, -.04f, .66f, .93f, .30f, .16f, .1f, .1f, -1}, -.48f, .17f, .8f},
-        {.71f, {.84f, -.20f, .50f, .80f, .55f, .26f, .4f, 0, -.9f}, -.38f, .11f, .55f},
-        {.81f, {.66f, -.30f, .42f, .48f, .80f, .38f, .9f, -.3f, -.2f}, -.19f, .05f, .3f},
-        {.91f, {.52f, -.28f, .35f, .24f, .96f, .16f, .7f, -.2f, .7f}, -.06f, .01f, .08f},
+        {.1f, {.24f, -.44f, .42f, -.3f, .93f, .2f, -.4f, 0, 1}, .3f, .02f, .2f},
+        {.2f, {-.2f, -.42f, .5f, -.76f, .62f, -.2f, -.3f, -.1f, 1}, .64f, .09f, .45f},
+        {.29f, {-.26f, -.3f, .74f, -.95f, .26f, .16f, .1f, -.2f, 1}, .56f, .14f, .7f},
+        {.37f, {.02f, -.1f, 1.04f, -.72f, .24f, .65f, .7f, .1f, .7f}, .3f, .18f, .85f},
+        {.44f, {.38f, .1f, 1.12f, 0, .34f, .94f, 1, .2f, -.1f}, -.03f, .19f, .9f},
+        {.51f, {.78f, .28f, .82f, .62f, .44f, .65f, .65f, .35f, -.7f}, -.42f, .11f, .9f},
+        {.6f, {.98f, .4f, .36f, .78f, .62f, .08f, .1f, .1f, -1}, -.62f, .03f, .8f},
+        {.72f, {.9f, .1f, .04f, .52f, .85f, -.04f, .8f, -.3f, -.5f}, -.5f, -.01f, .5f},
+        {.87f, {.62f, -.36f, .12f, .12f, .93f, .34f, .6f, -.2f, .7f}, -.17f, 0, .15f},
+        {1, sideReady, 0, 0, 0},
+    },
+    {
+        {0, sideReady, 0, 0, 0},
+        {.11f, {.68f, -.18f, .06f, .04f, .92f, .36f, -.1f, -.2f, 1}, -.4f, -.04f, .45f},
+        {.2f, {.88f, .02f, .06f, .26f, .9f, -.1f, .1f, 0, 1}, -.62f, -.04f, .7f},
+        {.29f, {.96f, .1f, .46f, .62f, .56f, .52f, -.4f, 0, .9f}, -.32f, .06f, .85f},
+        {.37f, {.62f, .18f, .92f, .4f, .34f, .85f, -.9f, 0, .4f}, .04f, .14f, .8f},
+        {.44f, {.22f, .15f, 1.08f, -.14f, .24f, .96f, -1, 0, 0}, .32f, .19f, .7f},
+        {.51f, {-.1f, -.02f, 1, -.64f, .14f, .76f, -.7f, -.2f, -.6f}, .52f, .2f, .6f},
+        {.59f, {-.2f, -.22f, .84f, -.84f, .22f, .48f, -.5f, -.4f, -.7f}, .56f, .16f, .45f},
+        {.71f, {.02f, -.38f, .68f, -.6f, .56f, .56f, -.6f, -.4f, -.3f}, .38f, .09f, .3f},
+        {.86f, {.36f, -.46f, .38f, -.22f, .84f, .5f, -.4f, -.4f, .7f}, .1f, .02f, .1f},
+        {1, sideReady, 0, 0, 0},
+    },
+    {
+        {0, sideReady, 0, 0, 0},
+        {.11f, {.2f, -.3f, .42f, -.32f, .88f, .35f, -.4f, 0, 1}, .3f, 0, .3f},
+        {.2f, {-.18f, -.12f, .48f, -.84f, .5f, .14f, -.1f, 0, 1}, .56f, .04f, .55f},
+        {.29f, {-.24f, .06f, .74f, -.9f, .28f, .34f, .3f, -.1f, .9f}, .44f, .1f, .75f},
+        {.37f, {.06f, .14f, 1.02f, -.52f, .24f, .82f, .8f, 0, .5f}, .25f, .17f, .85f},
+        {.44f, {.38f, .15f, 1.12f, .08f, .24f, .97f, 1, 0, -.1f}, -.03f, .21f, .9f},
+        {.51f, {.74f, .08f, .92f, .6f, .26f, .75f, .7f, 0, -.7f}, -.36f, .17f, .85f},
+        {.6f, {.88f, -.12f, .58f, .74f, .46f, .48f, .4f, 0, -.9f}, -.48f, .1f, .65f},
+        {.72f, {.76f, -.3f, .32f, .44f, .78f, .44f, .8f, -.3f, -.3f}, -.34f, .04f, .4f},
+        {.87f, {.56f, -.43f, .21f, .1f, .9f, .43f, .6f, -.3f, .7f}, -.1f, 0, .1f},
+        {1, sideReady, 0, 0, 0},
+    },
+    {
+        {0, sideReady, 0, 0, 0},
+        {.11f, {.52f, -.34f, -.08f, -.04f, .6f, .8f, 0, -.8f, .6f}, -.46f, -.03f, .3f},
+        {.23f, {.5f, -.2f, -.28f, -.08f, .32f, .94f, 0, -.9f, .3f}, -.8f, .02f, .4f},
+        {.31f, {.46f, -.13f, .26f, -.05f, .28f, .96f, 0, -1, .3f}, -.38f, .1f, .35f},
+        {.38f, {.34f, .02f, .9f, -.02f, .26f, .97f, 0, -1, .3f}, .16f, .18f, .3f},
+        {.44f, {.24f, .08f, 1.12f, -.02f, .34f, .94f, 0, -1, .3f}, .48f, .23f, .3f},
+        {.51f, {.26f, .02f, .98f, -.03f, .3f, .95f, 0, -1, .3f}, .44f, .2f, .3f},
+        {.6f, {.36f, -.2f, .62f, -.05f, .36f, .93f, 0, -.9f, .4f}, .2f, .12f, .2f},
+        {.72f, {.44f, -.36f, .36f, -.06f, .54f, .84f, 0, -.8f, .6f}, 0, .05f, .1f},
+        {.86f, {.47f, -.45f, .23f, -.06f, .8f, .6f, 0, -.6f, .8f}, 0, .01f, 0},
         {1, sideReady, 0, 0, 0},
     },
 };

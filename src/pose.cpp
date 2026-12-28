@@ -145,12 +145,12 @@ struct Path {
 // The one of a hand, at its own moment.
 Strike blow(const Player &p, int j) {
     static const Path both[Swings] = {Path(swingKeys[FromRight]), Path(swingKeys[FromLeft])},
-                      one[Swings] = {Path(sideKeys[FromRight]), Path(sideKeys[FromLeft])};
+                      one[SideBlows] = {Path(sideKeys[ClubDown]), Path(sideKeys[ClubBack]), Path(sideKeys[KnifeSlash]),
+                                        Path(sideKeys[KnifeBack]), Path(sideKeys[KnifeThrust])};
     if (p.hold == BothHands)
         return both[p.swing].sample(p.stroke[0]);
-    // With two weapons, each hand hits from its own side. The left one, in a mirror.
-    const bool crossed = p.hold != TwoWeapons && (p.swing == FromLeft) != bool(j);
-    Strike s = one[crossed ? FromLeft : FromRight].sample(p.stroke[j]);
+    // The left hand has the mirror of the blows of the right one.
+    Strike s = one[p.path[j]].sample(p.stroke[j]);
     if (j)
         s.grip = mirror(s.grip), s.turn = -s.turn;
     return s;
@@ -231,6 +231,8 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
             const float share = j == p.arm ? 1 : 1 - smooth(p.stroke[p.arm] / .3f);
             strike.turn += share * s.turn, strike.lean += share * s.lean;
         }
+    if (hold.turn) // Side on. The combat stance alone turns to the right (below).
+        strike.turn += (hold.turn + .20f * smooth(p.ready) * (1 - p.low)) * smooth(p.grip) * (1 - p.run);
     // Heights were authored for the built-in legs.
     const float leg = (rig.thigh + rig.shin) / (.435f + .418f), sole = rig.ankle.y;
     const float ballZ = rig.ball.z - rig.ankle.z, heelZ = rig.heel;

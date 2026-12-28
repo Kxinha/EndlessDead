@@ -93,7 +93,7 @@
 
 **Nova postura ou ação:** uma linha na tabela de `src/stance.h`. O nome dela é o nome da animação e a palavra do trajeto. A tecla fica em `Room::frame`. Se a postura pede um raio maior, `Player::step` espera até haver espaço segundo `World::fits`.
 
-**Nova forma de segurar uma arma:** uma linha em `holdTable` (`src/hold.h`): lugar da mão principal e direção da arma andando, correndo e em guarda, em comprimentos de braço, e a distância até a outra mão (zero a deixa livre). É uma camada: andar, correr, sprint, agachar e mancar continuam os mesmos e valem para qualquer modelo. O nome é a palavra do trajeto, para olhar antes de ligar: `--route "2s d 90 longgun run"`. No jogo, o item diz qual usa: campo `hold` de `ItemType` (`swung()` já o preenche para as de duas mãos, e `oneHand()` para as de uma). O fuzil tem só a pose.
+**Nova forma de segurar uma arma:** uma linha em `holdTable` (`src/hold.h`): lugar da mão principal e direção da arma andando, correndo e em guarda, em comprimentos de braço, e a distância até a outra mão (zero a deixa livre). É uma camada: andar, correr, sprint, agachar e mancar continuam os mesmos e valem para qualquer modelo. O nome é a palavra do trajeto, para olhar antes de ligar: `--route "2s d 90 longgun run"`. No jogo, o item diz qual usa: campo `hold` de `ItemType` (`swung()` já o preenche para as de duas mãos, `oneHand()` para as de uma e `stabbing()` para as facas, que têm golpes próprios). O fuzil tem só a pose.
 
 **Saque novo nas casas geradas:** acrescente no fim de `stock` (`src/house_place.cpp`), com os dados próprios (`dice`) e a linha começando com um espaço. Assim a mesma semente continua dando a mesma casa, com os mesmos móveis e cores (as cores saem do texto da cena, veja `readScene`).
 

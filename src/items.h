@@ -58,6 +58,7 @@ struct ItemType {
     Slot alt = NoSlot;       // A second way to wear it: a shemagh on the neck or over the face.
     bool twoHanded = false;  // Rifles, axes: both hands unless the other one holds something.
     uint8_t hold = FreeHands; // How the arms carry it (hold.h). FreeHands: it has no model yet, so nothing shows.
+    bool knife = false;      // Its blows are cuts and thrusts (SideBlow in hold.h).
     bool mounts = false;     // Has a rail or straps where the places of slotNeeds hang.
     bool stacks() const { return wear == NoSlot && !capacity && !hold; }
     bool fits(int slot) const {

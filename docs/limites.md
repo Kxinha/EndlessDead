@@ -8,6 +8,7 @@
 - `Items` é uma lista única e cada consulta percorre todos. Serve para uma sala. Num mundo grande, separe por chunk, como os objetos.
 - `World::unload` existe, mas não há carregamento automático nem gravação de chunks.
 - Os quatro volumes são salvos, mas não há áudio.
+- Em alguns lugares, uma parede no limite da vista sobe ou desce com milímetros de diferença na posição dos olhos (`hides` em `src/room.cpp`). Por isso uma mudança só de postura altera paredes em fotos como `peitoril-quarto` e `casa-banho`.
 - O que falta nos personagens está em `docs/personagens.md`.
 - MSAA só muda ao reiniciar.
 - Falta testar em Intel HD 4000 real e trocar a resolução em tela cheia em monitores variados.

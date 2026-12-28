@@ -207,6 +207,9 @@ void pose(const Player &p, const Rig &rig, Frame *bones) {
     bones[Pelvis] = bone({0, rig.hip.y, rig.hip.z}, V{0, rig.hip.y, rig.hip.z} + up, hip, hip + pelvisUp, hips);
     // The upper back rounds a little, a lot when crouched, and opens as the chest fills.
     float hunch = .045f + .025f * m + .02f * r + .15f * low - .010f * breath;
+    // The chest gives back what the rounding takes: the view starts at the eyes, and a few millimetres are
+    // enough to raise or lower a wall.
+    chest -= f * (.11f * hunch * (1 - .5f * low));
     bones[Spine] = bone(rig.chest, rig.chest + up, chest, chest + spine + f * hunch, right);
     V neck = bones[Spine].point(rig.neck);
     bones[Head] = bone(rig.neck, rig.neck + up, neck, neck + up + f * (.028f + .043f * r),

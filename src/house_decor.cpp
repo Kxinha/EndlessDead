@@ -362,7 +362,7 @@ void House::dress(const Space &s) {
         wall(WallClock, 45);
         wall(Noteboard, s.use == Duo ? 60 : 15);
         stand(SideTable, s.use == Boss ? 40 : 10, 0, false, {Couch, Couch2, Armchair});
-        stand(Cabinet, s.use == Boss ? 30 : 0, 70);
+        stand(Shelf, s.use == Boss ? 30 : 0, 70);
         stand(Ottoman, s.use == Boss ? 25 : 0, 0);
         wall(WallLamp, s.use == Boss ? 45 : 10, {Couch, Couch2, Armchair});
         wall(Photos, 35, {Couch, Couch2});

@@ -53,6 +53,7 @@ enum Kind : uint8_t {
     ToolChest,
     Wardrobe4,
     Wardrobe6,
+    Wardrobe2,
     Shelves,
     Couch2,
     Couch4,
@@ -187,6 +188,7 @@ constexpr Piece catalog[KindCount] = {
     {"tool_cart", 70, 50, 100, low, false, 0xa83a32, "Tool cart", 96, 80},
     {"wardrobe4", 240, 60, 220, high, false, 0xa88a68, "Wardrobe", 480, 130},
     {"wardrobe6", 320, 60, 220, high, false, 0xa88a68, "Wardrobe", 640, 130},
+    {"wardrobe2", 100, 60, 220, high, false, 0xa88a68, "Wardrobe", 200, 130},
     {"shelves", 120, 40, 180, high, false, 0xa88a68, "Shelves", 140, 80},
     {"sofa2", 150, 90, 85, low},
     {"sofa4", 270, 90, 85, low},
@@ -598,6 +600,44 @@ inline Box cutWall(World &world, int x, int z, int width, Kind &kind, bool &turn
 constexpr uint16_t sashWindow = 4, glazedPane = 8, glassDoor = 16, bareWindow = 32, barredWindow = 64;
 // Of a door: the one of a stairwell, painted steel. Marked by readScene.
 constexpr uint16_t fireDoor = 32;
+// Of a door, where its leaf goes (hangDoor): towards +X or +Z instead of -X or -Z, hinged at the end of higher
+// coordinate instead of the lower one. hungDoor: the side is known, from the generator or the scene file.
+constexpr uint16_t hingeFar = 64, swingPlus = 128, hungDoor = 1024;
+constexpr float leafThick = .045f;
+// The place of the leaf while open: a quarter turn around its hinge, into the room.
+inline Box openLeaf(const Fixture &door) {
+    const Ground c = door.center();
+    const Box &b = door.box;
+    const bool plus = door.visual & swingPlus, far = door.visual & hingeFar;
+    if (door.turn) {
+        const float wide = b.front - b.z, z = far ? b.front - leafThick : b.z;
+        return {plus ? c.x : c.x - wide, z, plus ? c.x + wide : c.x, z + leafThick};
+    }
+    const float wide = b.right - b.x, x = far ? b.right - leafThick : b.x;
+    return {x, plus ? c.z : c.z - wide, x + leafThick, plus ? c.z + wide : c.z};
+}
+// Hangs a door so that it opens into the room on that side and ends beside the nearest wall across, as real ones do.
+// The walls of that room must be there already.
+inline void hangDoor(World &world, ObjectId id, bool plus) {
+    const Fixture door = world.get(id);
+    const bool z = door.turn;
+    constexpr float reach = 8;
+    const float lo = z ? door.box.z : door.box.x, hi = z ? door.box.front : door.box.right;
+    // What the open leaf could rest beside, past half of its width: a stub before a passage is no wall.
+    const float n0 = (z ? door.center().x : door.center().z) + (plus ? .55f : -.55f), n1 = n0 + .01f;
+    float before = reach, after = reach;
+    world.visit(z ? Box{n0, lo - reach, n1, hi + reach} : Box{lo - reach, n0, hi + reach, n1}, [&](ObjectId, const Fixture &o) {
+        if (!(isWall(o.piece) || o.piece == Pane + 1 || o.piece == Jamb + 1 || o.piece == Door + 1) || o.turn == door.turn)
+            return;
+        const float a = z ? o.box.z : o.box.x, b = z ? o.box.front : o.box.right;
+        if (b <= lo + .01f)
+            before = std::min(before, lo - b);
+        if (a >= hi - .01f)
+            after = std::min(after, a - hi);
+    });
+    const unsigned look = door.visual & ~unsigned(hingeFar | swingPlus);
+    world.setVisual(id, uint16_t(look | hungDoor | (plus ? swingPlus : 0) | (after < before - .01f ? hingeFar : 0)));
+}
 // What a door is while closed.
 inline unsigned doorFlags(const Fixture &door) {
     return door.visual & glassDoor ? unsigned(Solid | Glass | StopsShot | Cutaway) : catalog[Door].flags;

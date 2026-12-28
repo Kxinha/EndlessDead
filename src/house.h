@@ -226,7 +226,11 @@ struct House {
     static std::string point(const Frame &f, int at) {
         return alongX(f.side) ? num(at) + " " + num(f.line) : num(f.line) + " " + num(at);
     }
-    bool cutDoor(const Frame &f, int at);
+    static char letterOf(Side s) { return "nesw"[s]; }
+    // here: the leaf opens into the room of the frame, not into the one behind.
+    bool cutDoor(const Frame &f, int at, bool here = true);
+    // Whether a door between two rooms opens into the first: into the more private one, never into a passage.
+    static bool opensInto(const Space &a, const Space &b);
     // A door never opens against the stairs.
     bool blocked(const Frame &f, int at);
     void outsideDoor(char letter, bool front);

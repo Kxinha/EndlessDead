@@ -74,6 +74,7 @@ floor 750 250 200 200 mat
 
 # Bedroom and study
 furniture wardrobe -1500 -1430
+furniture wardrobe2 -1330 -1430
 furniture cabinet -1190 -1430
 furniture bookcase -930 -1430
 furniture desk -650 -1430

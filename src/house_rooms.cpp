@@ -90,14 +90,16 @@ void House::bedroom(const Space &room) {
     const bool two = master || (large && rng.chance(45));
     if (!bed(room, two) && two)
         bed(room, false);
-    // Clothes on a blind wall. A large bedroom has a wider wardrobe.
+    // Clothes on a blind wall: as many doors as the room has space for, from six down to two.
     auto blind = [&](int w) {
         return [this, &room, w](const Frame &f, int t, const Rect &r) {
             return atWindow(room, r) ? -1 : edge(f, t, w) + std::max(0, 90 - doorGap(room, r)) / 2;
         };
     };
-    if (!(large && rng.chance(60) && best(Wardrobe4, room, 90, blind(240))) && !best(Wardrobe, room, 80, blind(160)))
-        best(Cabinet, room, 70, blind(100));
+    const bool wide = large && rng.chance(60);
+    if (!(wide && room.area() >= 20 && best(Wardrobe6, room, 90, blind(320))) && !(wide && best(Wardrobe4, room, 90, blind(240))) &&
+        !best(Wardrobe, room, 80, blind(160)))
+        best(Wardrobe2, room, 70, blind(100));
     if (master || rng.chance(45))
         middle(Dresser, room, 80);
     if (!two || (large && rng.chance(30)))
@@ -456,6 +458,8 @@ void House::kitchen(const Space &room, bool eatIn) {
     corner(binModel(), room, 0);
     if (rng.chance(30))
         corner(Fern, room, 0);
+    if (room.area() >= 14 && rng.chance(40)) // The good plates.
+        corner(Cabinet, room, 80);
 }
 bool House::island(const Space &room) {
     const Rect in = room.box.grow(-10);
@@ -804,8 +808,8 @@ std::string House::missing() const {
             case Kitchen: fine = has({Fridge, DoubleFridge}) && has({Stove, Stove6}) && has({Sink, UpperSink}); break;
             case Living: fine = has({Couch, Couch2, Couch4}); break;
             case DiningRoom: fine = has({Dining}); break;
-            case Master: fine = has({Bed}) && has({Wardrobe, Wardrobe4, Cabinet}); break;
-            case Bedroom: fine = has({Bed, Single}) && has({Wardrobe, Wardrobe4, Cabinet}); break;
+            case Master: fine = has({Bed}) && has({Wardrobe, Wardrobe2, Wardrobe4, Wardrobe6}); break;
+            case Bedroom: fine = has({Bed, Single}) && has({Wardrobe, Wardrobe2, Wardrobe4, Wardrobe6}); break;
             case Office: fine = has({Desk}); break;
             case Bath: fine = has({Tub}) && has({Toilet}) && has({Basin, UpperBasin, DoubleBasin, Pedestal}); break;
             case Powder: fine = has({Toilet}) && has({Basin, Pedestal}); break;

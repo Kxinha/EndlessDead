@@ -163,7 +163,7 @@ Sheet Tower::site(int height) {
             s.paint(box, "white");
             for (auto [a, b, e, f] : {std::array<int, 4>{box.x0, box.z0, box.x1, box.z0}, {box.x0, box.z1, box.x1, box.z1}, {box.x0, box.z0, box.x0, box.z1}, {box.x1, box.z0, box.x1, box.z1}})
                 s.wall(Facade, a, b, e, f);
-            s.door(box.x1, z + 150);
+            s.door(box.x1, z + 150, West);
             s.window(box.x1, z + 420, 160);
             s.put(k ? Lockers : Workstation, x + 20, z + 20, 0);
             if (!k)

@@ -84,10 +84,12 @@ void Sheet::joinEdges() {
     }
     edges.clear();
 }
-bool Sheet::door(int x, int z, bool glass) {
-    if (!addDoor(world, x, z, glass))
+bool Sheet::door(int x, int z, Side to, bool glass) {
+    const ObjectId id = addDoor(world, x, z, glass);
+    if (!id)
         return false;
-    cuts.push_back((glass ? "glass_door " : "door ") + House::num(x) + " " + House::num(z));
+    hangDoor(world, id, to == South || to == East);
+    cuts.push_back((glass ? "glass_door " : "door ") + House::num(x) + " " + House::num(z) + " " + House::letterOf(to));
     clear.push_back({x - 70, z - 70, x + 70, z + 70});
     return true;
 }
@@ -280,7 +282,7 @@ void Tower::addCore(Sheet &s, unsigned lanes, bool lifts, const std::vector<cons
         s.floor(room, "concrete");
         s.paint(room, "concrete");
         s.well(x + 10, c.z0 + 10, lanes);
-        s.door(x + 150, c.z1);
+        s.door(x + 150, c.z1, North);
     }
     const Rect shafts{x0, shaft, x1, c.z1};
     s.floor(shafts, "steel_plate");
@@ -327,7 +329,7 @@ bool Tower::fill(Sheet &s, const Slot &u, const std::vector<const UnitPlan *> &p
     const int line = u.door == North ? u.at.z0 : u.door == South ? u.at.z1 : u.door == West ? u.at.x0 : u.at.x1, at = snap((u.from + u.to) / 2, 10);
     s.floor(u.at, "concrete");
     s.paint(u.at, "plaster");
-    s.cuts.push_back("door " + House::num(x ? at : line) + " " + House::num(x ? line : at));
+    s.cuts.push_back("door " + House::num(x ? at : line) + " " + House::num(x ? line : at) + " " + House::letterOf(opposite(u.door)));
     return false;
 }
 // The pipes of a building go straight down: every flat of a column has the same walls.

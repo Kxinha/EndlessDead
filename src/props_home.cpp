@@ -314,12 +314,13 @@ bool homeModel(Builder &b, int kind) {
             leaf(b, {22, 147, 20}, i * .7f + .2f, 13, 6, 5.f + i % 3 * 4, shade(0x5a7a48, .8f + i % 3 * .14f));
         break;
     }
+    case Wardrobe2:
     case Wardrobe4:
     case Wardrobe6:
     case Wardrobe: {
-        const int n = kind == Wardrobe6 ? 6 : kind == Wardrobe4 ? 4 : 3;
+        const int n = kind == Wardrobe6 ? 6 : kind == Wardrobe4 ? 4 : kind == Wardrobe2 ? 2 : 3;
         block(b, 1, 0, W - 1, D - 1, 0, 9, 1, deep, Timbered), b.box(0, 0, W, D - 2, 9, 211, wood, Upright);
-        doors(b, 0, W, D, 36, 211, n, wood, true), drawers(b, 0, W, D, 9, 35.2f, n == 3 ? 3 : n / 2, 1, wood, true);
+        doors(b, 0, W, D, 36, 211, n, wood, true), drawers(b, 0, W, D, 9, 35.2f, n == 3 ? 3 : (n + 1) / 2, 1, wood, true);
         if (style % 3 == 1) { // One of the doors has a mirror.
             const float w = W / n, x = w * (n / 2);
             moulding(b, x + 5, x + w - 5, 44, 204, 1.4f, D, D + .8f, D + .4f, shade(wood, .8f), Upright), flat(b, x + 6.4f, x + w - 6.4f, 45.4f, 202.6f, D + .5f, 0x9ab6c0, Mirror);

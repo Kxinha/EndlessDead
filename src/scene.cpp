@@ -2,6 +2,7 @@
 #include "carrier.h"
 #include "jobs.h"
 #include "paints.h"
+#include "rooms.h"
 #include "stance.h"
 #include <algorithm>
 #include <cstring>
@@ -148,7 +149,7 @@ std::string Reader::read(const std::string &text) {
             const bool leaf = word == "door" || word == "glass_door";
             int x, z, width = 0;
             if (!(in >> x >> z))
-                return fail("use " + word + (leaf ? " X Z" : " X Z [WIDTH]"));
+                return fail("use " + word + (leaf ? " X Z [n|s|e|w]" : " X Z [WIDTH]"));
             if (!leaf && !(in >> width))
                 in.clear(), width = 0;
             if (!grid::on(x) || !grid::on(z) || !grid::on(width) || width < 0 || width > (word == "doorway" || word == "glazing" || word == "bare_glazing" ? 600 : 400))
@@ -165,6 +166,13 @@ std::string Reader::read(const std::string &text) {
                                          : ObjectId(addDoorway(world, x, z, width ? width : 120));
             if (!id)
                 return fail("center the opening on a wall that spans its full width");
+            std::string side; // Where the leaf opens to: n, s, e or w. Without it, hangDoors chooses.
+            if (leaf && in >> side) {
+                const bool turned = world.get(id).turn;
+                if (side != (turned ? "e" : "n") && side != (turned ? "w" : "s"))
+                    return fail("a door opens to n or s in a wall along X, to e or w in one along Z");
+                world.setVisual(id, uint16_t(world.get(id).visual | hungDoor | (side == "s" || side == "e" ? swingPlus : 0)));
+            }
             holder = {};
             styled = 0;
         } else if (word == "furniture" || word == "rotated") {
@@ -402,6 +410,7 @@ std::string readScene(const std::string &text, World &world, Start &start, Items
                     (n < 0 || k >= world.wells[n].size() || !(world.get(world.wells[n][k]).visual & other)))
                     return "stairwell " + std::to_string(k + 1) + " of storey " + std::to_string(world.heights[top]) + " leads nowhere";
     }
+    hangDoors(world);
     // Validate after placement so furniture added later cannot block a spawn or a return trip.
     auto canStand = [&](Ground p, Box bounds) {
         return world.fits(p.x, p.z, stanceTable[Standing].radius, bounds);

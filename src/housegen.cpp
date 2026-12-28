@@ -348,16 +348,33 @@ void House::link(char a, char b, char type) {
         }
     std::stable_sort(spots.begin(), spots.end(), [](const Spot &p, const Spot &q) { return p.cost < q.cost; });
     for (auto &s : spots)
-        if (apart(room, *s.f, s.at, 100) && apart(other, *s.f, s.at, 100) && !blocked(*s.f, s.at) && cutDoor(*s.f, s.at)) {
+        if (apart(room, *s.f, s.at, 100) && apart(other, *s.f, s.at, 100) && !blocked(*s.f, s.at) && cutDoor(*s.f, s.at, opensInto(*first, *second))) {
             open(room, *s.f, s.at, 100, true);
             return;
         }
     complete = false;
 }
-bool House::cutDoor(const Frame &f, int at) {
-    if (!addDoor(world, alongX(f.side) ? at : f.line, alongX(f.side) ? f.line : at, glassy))
+bool House::opensInto(const Space &a, const Space &b) {
+    auto privacy = [](const Space &s) {
+        switch (s.use) {
+        case Hall: case Passage: case Lobby: case Front: return 0;
+        case OpenOffice: case Living: return 1;
+        case DiningRoom: case Cafeteria: case Shop: case Tellers: return 2;
+        case Kitchen: case Break: return 3;
+        case Bath: case Powder: case Closet: case Men: case Women: case Janitor: case Electrical: return 5;
+        default: return 4;
+        }
+    };
+    const int p = privacy(a), q = privacy(b);
+    return p != q ? p > q : a.tiles <= b.tiles;
+}
+bool House::cutDoor(const Frame &f, int at, bool here) {
+    const ObjectId id = addDoor(world, alongX(f.side) ? at : f.line, alongX(f.side) ? f.line : at, glassy);
+    if (!id)
         return false;
-    openings.push_back((glassy ? "glass_door " : "door ") + point(f, at));
+    const Side to = here ? opposite(f.side) : f.side;
+    hangDoor(world, id, to == South || to == East);
+    openings.push_back((glassy ? "glass_door " : "door ") + point(f, at) + " " + letterOf(to));
     return true;
 }
 bool House::blocked(const Frame &f, int at) {

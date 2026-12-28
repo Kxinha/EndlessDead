@@ -194,12 +194,12 @@ Sheet Tower::roof() {
         s.floor(room, "concrete");
         s.paint(room, "concrete");
         s.well(x + 10, c.z0 + 10, WellDown);
-        s.door(x + 150, c.z1);
+        s.door(x + 150, c.z1, North);
     }
     const Rect engine{x0, c.z0, x1, c.z1};
     s.floor(engine, "steel_plate");
     s.paint(engine, "concrete");
-    s.door((x0 + x1) / 20 * 10, c.z1);
+    s.door((x0 + x1) / 20 * 10, c.z1, North);
     for (int k = 0; k < liftCount; ++k)
         s.put(Pump, plate.lift(k) - 50, c.z0 + 150, 0);
     for (int k = 0; k < 4; ++k)

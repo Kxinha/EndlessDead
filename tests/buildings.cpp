@@ -3,6 +3,7 @@
 #include "../src/scene.h"
 #include "../src/simulation.h"
 #include "../src/towergen.h"
+#include "doors.h"
 #include "stairs.h"
 #include <cassert>
 #include <cstdio>
@@ -50,6 +51,9 @@ Count walk(const World &whole, int n, Ground from) {
             game.interact(id);
     Rooms rooms;
     rooms.build(world, b);
+    for (ObjectId id : doors)
+        if (const std::string wrong = doorFault(world, rooms, id); !wrong.empty())
+            fault(height, wrong, world.get(id).center().x, world.get(id).center().z);
     std::vector<char> entered(rooms.lamps.size()), lit(rooms.lamps.size());
     constexpr float step = .1f;
     const int width = int(lroundf((b.right - b.x) / step)), depth = int(lroundf((b.front - b.z) / step));

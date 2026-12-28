@@ -6,6 +6,7 @@
 #include "../src/paints.h"
 #include "../src/plantext.h"
 #include "../src/simulation.h"
+#include "doors.h"
 #include "stairs.h"
 #include <cassert>
 #include <cstdio>
@@ -75,8 +76,13 @@ static void checkAccess(Simulation &game, const std::string &scene = "house", co
         if (Carrier::storage(world, Place::furniture(id)).litres)
             containers.push_back(id);
     });
-    for (auto id : doors)
+    for (auto id : doors) {
+        const std::string wrong = doorFault(world, floor, id);
+        if (!wrong.empty())
+            fprintf(stderr, "%s at %.2f %.2f, level %d\n", wrong.c_str(), world.get(id).center().x, world.get(id).center().z, world.level);
+        assert(wrong.empty());
         game.interact(id);
+    }
     tryStep(lroundf((game.player.x - b.x) * 10), lroundf((game.player.z - b.z) * 10));
     for (size_t n = 0; n < queue.size(); ++n) {
         int i = queue[n] % width, j = queue[n] / width;
@@ -276,14 +282,15 @@ static void house() {
 static void checkFurnishing(const World &world) {
     Rooms rooms;
     rooms.build(world, world.limits);
-    struct Contents { bool sink = false, wardrobe = false, stove = false; };
+    struct Contents { bool sink = false, wardrobe = false, china = false, stove = false; };
     std::vector<Contents> items(rooms.lamps.size());
     auto roomOf = [&](const Fixture &o) { return rooms.at(o.center().x, o.center().z); };
     world.visit(world.limits, [&](ObjectId, const Fixture &o) {
         int k = o.piece - 1;
         auto &room = items[roomOf(o)];
         room.sink |= k == Basin || k == DoubleBasin || k == UpperBasin || k == Pedestal;
-        room.wardrobe |= k == Wardrobe || k == Wardrobe4 || k == Cabinet;
+        room.wardrobe |= k == Wardrobe || k == Wardrobe2 || k == Wardrobe4 || k == Wardrobe6;
+        room.china |= k == Cabinet;
         room.stove |= k == Stove || k == Stove6;
     });
     world.visit(world.limits, [&](ObjectId id, const Fixture &o) {
@@ -291,7 +298,7 @@ static void checkFurnishing(const World &world) {
         const auto &room = items[roomOf(o)];
         Box b = o.box;
         if (k == Bed || k == Single)
-            assert(room.wardrobe);
+            assert(room.wardrobe && !room.china);
         if (k == Pane) {
             Box line = o.turn ? Box{b.x, b.z - .799f, b.right, b.front + .799f}
                               : Box{b.x - .799f, b.z, b.right + .799f, b.front};

@@ -146,27 +146,26 @@ void fireLeaf(Builder &b, float W, float T, float lock) {
     b.box(lock < W / 2 ? W - 34 : 6, T, lock < W / 2 ? W - 6 : 34, T + 5, door - 12, door - 6, 0x8a8e90, Brushed); // Closer.
 }
 void leaf(const Fixture &o, const Light &light, float cut, bool outdoors) {
-    // Closed it fills the opening. Open, it has swung a quarter turn around its first edge, into the wall's +Z or -X.
-    constexpr float T = 4.5f, thick = T * .01f;
+    // Closed it fills the opening. Open, it has swung a quarter turn around its hinge (openLeaf).
+    constexpr float thick = leafThick, T = thick * 100;
     const bool closed = o.flags & Solid, alongZ = o.turn;
     const Ground c = o.center();
     const float wide = alongZ ? o.box.front - o.box.z : o.box.right - o.box.x;
+    const bool far = o.visual & hingeFar, plus = o.visual & swingPlus;
     Fixture at = o;
     if (closed && alongZ)
         at.box = {c.x - thick / 2, o.box.z, c.x + thick / 2, o.box.front};
     else if (closed)
         at.box = {o.box.x, c.z - thick / 2, o.box.right, c.z + thick / 2};
-    else if (alongZ)
-        at.box = {c.x - wide, o.box.z, c.x, o.box.z + thick};
     else
-        at.box = {o.box.x, c.z, o.box.x + thick, c.z + wide};
+        at.box = openLeaf(o);
     at.turn = closed == alongZ ? 3 : 0;
     Light own = light;
     if (!closed) // It stands out of the wall: lit by the floor beside it.
         own.o = &at, own.pass.jointCount = 0;
     const float W = wide * 100;
     Builder b{at, own, {}, W, T, W, T, cut * 100};
-    const bool hingeFirst = closed && !alongZ;
+    const bool hingeFirst = alongZ == (closed ? far : plus);
     const float lock = hingeFirst ? W - 6 : 6;
     const Timber &timber = light.pass.timber;
     if (o.visual & fireDoor)

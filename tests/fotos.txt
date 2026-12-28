@@ -285,3 +285,4 @@ azulejo-cozinha --scene random:7 --pos 4,-2.5 --reveal --zoom 170 --size 1100x70
 rodape-branco --scene building:government:42 --storey 6 --reveal --zoom 170 --size 1100x700
 concreto-fachada --scene building:government:43 --storey 0 --pos 20,24 --zoom 60 --reveal --size 1300x700
 blocos-obra --scene building:construction:1 --storey 0 --pos 20,24 --zoom 60 --reveal --size 1300x700
+guarda-roupas --scene showroom --pos -12,-12 --aim 180 --reveal --zoom 110 --size 1400x800

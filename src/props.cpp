@@ -68,7 +68,7 @@ const Palette palettes[] = {
 #undef CASES
 const Palette *paletteOf(int kind) {
     switch (kind) {
-    case Wardrobe4: case Wardrobe6: kind = Wardrobe; break;
+    case Wardrobe2: case Wardrobe4: case Wardrobe6: kind = Wardrobe; break;
     case Couch2: case Couch4: kind = Couch; break;
     case UpperSink: kind = Sink; break;
     case CounterCorner: case UpperCorner: case UpperCounter: kind = Counter; break;
@@ -97,6 +97,11 @@ void model(Builder &b, int kind) {
 int eyeSide(const Fixture &o, Pass pass) {
     const int kind = o.piece - 1;
     const bool lit = o.flags & Opaque || isWall(o.piece) || kind == Jamb || kind == Door || kind == Pane || kind == Arch || kind == LiftDoor || kind == Column;
+    if (kind == Door && !(o.flags & Solid)) { // Open, the leaf stands across the wall.
+        Fixture leaf = o;
+        leaf.box = openLeaf(o);
+        return sideOf(o, pass.eyeX, pass.eyeZ) * 16 + sideOf(leaf, pass.eyeX, pass.eyeZ);
+    }
     return lit ? sideOf(o, pass.eyeX, pass.eyeZ) : 0; // Low pieces look at the floor under them.
 }
 float modelHeightOf(const Fixture &o, float height) {

@@ -46,7 +46,7 @@ struct Sheet {
     // For the lines of the walls that several units share: drawn once, joined.
     void edge(int x0, int z0, int x1, int z1);
     void joinEdges();
-    bool door(int x, int z, bool glass = false);
+    bool door(int x, int z, Side to, bool glass = false); // to: where the leaf opens.
     bool doorway(int x, int z, int width);
     bool window(int x, int z, int width, unsigned look = 0);
     // Furniture. False when the place is taken. loot: what its containers hold.

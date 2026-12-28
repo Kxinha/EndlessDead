@@ -157,7 +157,7 @@ void stock(Rng &rng, Kind kind, Use use, const std::function<void(const std::str
     case Counter: case Island: case UpperCounter: take(counter, 4); break;
     case Sink: case UpperSink: use == LaundryRoom ? take(laundry, 2) : take(sink, 2); break;
     case Basin: case UpperBasin: case DoubleBasin: case BathCounter: take(medicine, 6); break;
-    case Wardrobe: case Wardrobe4: case Wardrobe6: take(clothes, 7); break;
+    case Wardrobe: case Wardrobe2: case Wardrobe4: case Wardrobe6: take(clothes, 7); break;
     case Nightstand: take(bedside, 4); break;
     case Dresser: take(drawers, 4); break;
     case Washer: case Laundry: take(laundry, 2); break;

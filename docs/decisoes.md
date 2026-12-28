@@ -40,3 +40,5 @@
 - **Vários núcleos** (pedido dos donos): o que é pesado é dividido por `Jobs`. O número de núcleos muda só o tempo. A mesma semente, rota ou foto sai igual com 1 ou com 16, em 32 ou 64 bits, e a aparência nunca é reduzida para ganhar desempenho.
 - **Elevador:** E chama. Dentro, o painel de botões escolhe o andar. A viagem dura de 1,5 a 7 s, conforme a distância, e a porta nunca fecha em cima do personagem.
 - **Sliders** andam de 1 em 1.
+- **Portas** (pedido dos donos): abrem sempre para dentro do cômodo, nunca para o corredor nem para a rua, e a folha para do lado da parede mais próxima. Entre dois cômodos, abre para o mais reservado (`House::opensInto`). Vale para casas, prédios e mapas feitos à mão, e os testes conferem (`tests/doors.h`).
+- **Quarto tem guarda-roupa, não armário de louça** (pedido dos donos): de 2, 3, 4 ou 6 portas, conforme o espaço. O `cabinet` fica na sala, na sala de jantar e em cozinhas grandes.

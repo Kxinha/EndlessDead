@@ -1,5 +1,6 @@
 #pragma once
 #include "build.h"
+#include <cmath>
 
 // A wall separates neighbouring tile centres. Even an open door keeps its original boundary.
 struct Rooms {
@@ -134,6 +135,14 @@ struct Rooms {
                 if (!room)
                     continue;
                 auto &s = lamps[room];
+                // The hinge side of a door that opens into this room: the open leaf would hide the plate.
+                bool hinge = false;
+                world.visit(o.box, [&](ObjectId, const Fixture &door) {
+                    if (door.piece == Door + 1 && bool(door.visual & swingPlus) == (side > 0) && door.turn == o.turn) {
+                        const float mid = o.turn ? door.center().z - c.z : door.center().x - c.x;
+                        hinge |= fabsf(mid) < .6f && bool(door.visual & hingeFar) == (mid < 0);
+                    }
+                });
                 // Anchor the entire plate to masonry, never to the trim. At a tight
                 // corner the return wall can serve the same doorway.
                 world.visit({c.x - .85f, c.z - .85f, c.x + .85f, c.z + .85f}, [&](ObjectId, const Fixture &wall) {
@@ -159,6 +168,8 @@ struct Rooms {
                                 continue;
                             int score = 100 + (parallel ? 120 : 0) + ((o.visual & 3) == Facade + 1 ? 80 : 0) +
                                         (t > origin ? 5 : 0) - int(100 * fabsf(distance - .24f));
+                            if (hinge)
+                                score = std::max(1, score - 200);
                             if (score <= s.priority || at(plate.x, plate.z) != room)
                                 continue;
                             Box space{plate.x - .085f, plate.z - .085f, plate.x + .085f, plate.z + .085f};
@@ -181,3 +192,40 @@ struct Rooms {
         });
     }
 };
+
+// Hangs the doors nobody hung: those of maps made by hand. Into the room with fewer ways in, or the smaller one: a
+// corridor and the street have the most.
+inline void hangDoors(World &world) {
+    std::vector<ObjectId> loose;
+    for (const Box &bounds : world.levels) {
+        if (bounds.x >= bounds.right)
+            continue;
+        loose.clear();
+        world.visit(bounds, [&](ObjectId id, const Fixture &o) {
+            if (o.piece == Door + 1)
+                loose.push_back(id);
+        });
+        const bool all = std::all_of(loose.begin(), loose.end(), [&](ObjectId id) { return world.get(id).visual & hungDoor; });
+        Rooms rooms;
+        std::vector<int> ways, size;
+        if (!all) {
+            rooms.build(world, bounds);
+            ways.resize(rooms.lamps.size()), size.resize(rooms.lamps.size());
+            for (int k : rooms.labels)
+                ++size[k];
+            world.visit(bounds, [&](ObjectId, const Fixture &o) {
+                if (o.piece == Door + 1 || o.piece == Arch + 1 || o.piece == LiftDoor + 1)
+                    ++ways[rooms.behind(o)], ++ways[rooms.ahead(o)];
+            });
+        }
+        for (ObjectId id : loose) {
+            const Fixture o = world.get(id);
+            bool plus = o.visual & swingPlus;
+            if (!(o.visual & hungDoor)) {
+                const int minus = rooms.behind(o), far = rooms.ahead(o);
+                plus = !minus || (far && (ways[far] != ways[minus] ? ways[far] < ways[minus] : size[far] < size[minus]));
+            }
+            hangDoor(world, id, plus);
+        }
+    }
+}

@@ -3,7 +3,7 @@
 
     python3 scripts/armas.py CACHE_FOLDER
 
-32 strips of 512 x 64 pixels in two columns, in the order of Skin (src/weapons.cpp). Along a strip is the length of
+48 strips of 512 x 64 pixels in three columns, in the order of Skin (src/weapons.cpp). Along a strip is the length of
 the piece, from the hands to the head; across it, once around (it repeats, so there is no seam) or, for blades, from
 one side to the other. Four pixels above and below repeat the strip, so the small sizes do not mix the neighbours.
 Alpha is the shine: 0 is bark, 1 is chrome.
@@ -106,7 +106,7 @@ def bat_wood():
         d.text((x, y), "ENDLESS", fill=255, font=font, anchor="mm")
         for k in (-1, 1):
             d.line([x + k * 230, y, x + k * 330, y], fill=255, width=7)
-    mark = np.asarray(mark.resize((W, BODY), Image.LANCZOS), float) / 255
+    mark = np.flipud(np.asarray(mark.resize((W, BODY), Image.LANCZOS), float)) / 255
     c = mix(c, rgb(0x2a160b), mark * .85)
     # Dents and old stains where it hits.
     hit = ramp(.72, .86, U) * (1 - ramp(.95, 1, U))
@@ -128,7 +128,7 @@ def bat_alu():
     font = ImageFont.truetype(os.path.join(ROOT, "assets", "title.ttf"), 84)
     for side in (.25, .75):
         d.text((W * 4 * .5, BODY * 4 * side), "DEADBALL", fill=255, font=font, anchor="mm")
-    mark = np.asarray(mark.resize((W, BODY), Image.LANCZOS), float) / 255
+    mark = np.flipud(np.asarray(mark.resize((W, BODY), Image.LANCZOS), float)) / 255
     c = mix(c, rgb(0xe6e8ea), mark * .92)
     worn = ramp(.60, .74, blotches(21, (34, 7), 1.9)) * paint
     c = mix(c, rgb(0xa4a9ae), worn)
@@ -316,6 +316,231 @@ def broken():
     return c, shine(.03)
 
 
+def painted_text(words, height, at=.5, sides=(.25, .75), stretch=1.):
+    """0 to 1 where the letters are. Height in pixels of the strip. Upside down in it, so they read right on the piece."""
+    k = 4
+    mark = Image.new("L", (round(W * k / stretch), BODY * k))
+    d = ImageDraw.Draw(mark)
+    font = ImageFont.truetype(os.path.join(ROOT, "assets", "title.ttf"), round(height * k))
+    for side in sides:
+        d.text((mark.width * at, BODY * k * (1 - side)), words, fill=255, font=font, anchor="mm")
+    return np.flipud(np.asarray(mark.resize((W, BODY), Image.LANCZOS), float)) / 255
+
+
+def band(center, half, soft=.002, x=None):
+    """1 within half of a place along the strip (or of any other coordinate)."""
+    d = np.abs((U if x is None else x) - center)
+    return 1 - ramp(half - soft, half + soft, d)
+
+
+def katana_blade():
+    """Across: from the back, over the ridge, to the edge with its temper line."""
+    c = metal("Metal009", 1.6, .5, .7, 0x9aa1a8)
+    wave = .735 + .035 * np.sin(U * 75 + 2.2 * np.sin(U * 21)) + (blotches(201, (40, 3)) - .5) * .10
+    c = mix(c, rgb(0x5f666e) * grain("Metal009", 1.6, .5, .4), 1 - ramp(.355, .375, V))      # Burnished above the ridge.
+    c = mix(c, rgb(0xeef1f2) * (.95 + .08 * blotches(202, (50, 8)))[..., None], ramp(wave - .035, wave + .02, V))
+    c = mix(c, rgb(0xf6f8f8), .9 * np.exp(-((V - .372) / .016) ** 2) + .7 * ramp(.955, .985, V))
+    c = mix(c, rgb(0x6d747b), .8 * np.exp(-((V - wave + .055) / .03) ** 2) * .5)
+    c = mix(c, rgb(0xf4f6f6), .8 * np.exp(-((U - .944) / .0016) ** 2) * ramp(.36, .38, V))   # The line of the point.
+    c *= 1 - .18 * scratches(203, 46, 60, 1., .06)[..., None]
+    return c, .72 + .2 * (1 - ramp(.355, .375, V)) - .25 * ramp(wave, wave + .05, V)
+
+
+def katana_wrap():
+    """Dark cord crossed over white ray skin: a row of diamonds on each side."""
+    a, b = (U * 10) % 1 - .5, (V * 2) % 1 - .5
+    away = np.abs(a) * 1.7 + np.abs(b) * 2.6
+    cord = rgb(0x1d2230) * (.8 + .45 * blotches(211, (60, 10)))[..., None]
+    way = np.where(a * b > 0, U * 10 + V * 3.1, U * 10 - V * 3.1)
+    cord *= (1 + .30 * np.sin(way * 2 * np.pi * 7))[..., None]                                # Its threads.
+    cord *= (.55 + .85 * ramp(.62, 1., away) * (1 - .45 * ramp(1.35, 1.9, away)))[..., None]  # Rolled over the hole.
+    r = np.random.RandomState(212)
+    skin = rgb(0xd9d2bd) * (.72 + .5 * r.random_sample((BODY, W)))[..., None] * (.62 + .5 * ramp(.55, .1, away))[..., None]
+    c = mix(skin, cord, ramp(.50, .62, away))
+    c = mix(c, rgb(0x4b3c2c), .28 * ramp(.5, .8, blotches(213, (16, 4), 1.5)))
+    return c, .05 + .22 * (1 - ramp(.5, .62, away))
+
+
+def sword_blade():
+    """Across: edge, fuller and the other edge."""
+    c = metal("Metal009", 1.4, .5, 1., 0xaab0b6)
+    x = np.abs(V - .5) * 2
+    deep = (1 - ramp(.20, .27, x)) * (1 - ramp(.66, .72, U + .05 * x))
+    c = mix(c, rgb(0x5a6068) * grain("Metal009", 1.4, .5, .5), deep * .85)
+    c = mix(c, rgb(0xeef1f3), .85 * np.exp(-((x - .27) / .035) ** 2) * (1 - ramp(.68, .72, U)) + .8 * np.exp(-(x / .05) ** 2) * ramp(.70, .76, U))
+    c = mix(c, rgb(0xd6dadd), ramp(.80, .86, x) * .9)
+    c = mix(c, metal("Rust004", .5, .4, .6, 0x5d3c2a), .5 * ramp(.62, .78, blotches(221, (26, 6), 1.8)) * (.35 + .65 * deep))
+    c *= 1 - .30 * scratches(222, 130, 26, 1., .5)[..., None]
+    c *= 1 - .45 * (scratches(223, 90, 6, 1., 1.5) * ramp(.86, .95, x))[..., None]
+    return c, .80 - .22 * deep
+
+
+def sword_grip():
+    """Leather over cord, with its seam."""
+    c = grain("Leather037", .5, .4, 1.1) * rgb(0x4a2718)
+    turn = (U * 24 + V) % 1
+    c *= (.74 + .42 * np.sin(turn * np.pi) ** .8)[..., None]
+    c = mix(c, rgb(0x8a5a38), .38 * ramp(.5, .78, blotches(231, (20, 5), 1.6)) * np.sin(turn * np.pi))
+    c = mix(c, rgb(0x1c0e08), .8 * np.exp(-((V - .5) / .02) ** 2))
+    c = mix(c, rgb(0x20120b), band(.5, .018) * .8)
+    return c, shine(.16)
+
+
+def hockey():
+    """The shaft: box section, wide faces at .1 and .6 across."""
+    c = rgb(0x1a1c20) * (.85 + .3 * ((np.floor(U * 170) + np.floor(V * 40)) % 2))[..., None]
+    slant = U + .035 * np.abs(((V * 2) % 1) - .19)
+    for a, b, tone in ((.30, .325, 0xe9ebea), (.332, .47, 0xb31d1a), (.477, .487, 0xe9ebea), (.80, .86, 0xb31d1a), (.866, .876, 0xe9ebea)):
+        c = mix(c, rgb(tone) * (.92 + .12 * blotches(241, (30, 5)))[..., None], ramp(a - .001, a + .001, slant) * (1 - ramp(b - .001, b + .001, slant)))
+    c = mix(c, rgb(0xeceeed), painted_text("DEADBALL", 11, .40, (.096, .596), 1.5) * .95)
+    c = mix(c, rgb(0xd9dbda), painted_text("ENDLESS PRO", 11, .64, (.096, .596), 1.5) * .95)
+    worn = ramp(.64, .76, blotches(242, (34, 7), 1.8))
+    c = mix(c, rgb(0x3a3c40), worn * .8)
+    c *= 1 - .3 * scratches(243, 170, 24, 1., .5)[..., None]
+    c = mix(c, rgb(0x8c8f92), .35 * scratches(244, 70, 20, 1., .4))
+    return c, .5 - .3 * worn
+
+
+def paddle_wood():
+    """Laminated strips of three woods along the paddle, under old varnish."""
+    c = grain("Wood049", 1.1, .9, 1.1, (.2, .3)) * rgb(0xc89558)
+    for a, b, tone in ((.14, .20, 0x5b3118), (.31, .43, 0xa76534), (.43, .455, 0x4a2612), (.545, .57, 0x4a2612), (.57, .69, 0xa76534), (.80, .86, 0x5b3118)):
+        c = mix(c, grain("Wood026", 1., .6, 1., (a, b)) * rgb(tone), ramp(a - .006, a + .006, V) * (1 - ramp(b - .006, b + .006, V)))
+    c = mix(c, rgb(0x4a3524), .55 * ramp(.94, 1., U + (blotches(251, (20, 8)) - .5) * .06))    # The tip, always wet.
+    c = mix(c, rgb(0x5a452f), .40 * ramp(.56, .8, blotches(252, (18, 5), 1.6)))
+    c *= 1 - .28 * scratches(253, 150, 24, 1., .7)[..., None]
+    return c, .42 - .22 * ramp(.6, .8, blotches(254, (16, 5), 1.7))
+
+
+def paddle_blade():
+    """Moulded plastic, from the throat to the tip."""
+    c = rgb(0xcf4a17) * (.90 + .18 * blotches(261, (10, 4)))[..., None]
+    x = np.abs(V - .5)
+    c = mix(c, rgb(0xf08347), .75 * np.exp(-((x - .055) / .018) ** 2) * (1 - ramp(.62, .8, U)))
+    c = mix(c, rgb(0x7c2708), .60 * np.exp(-((x - .095) / .022) ** 2) * (1 - ramp(.62, .8, U)))
+    mark = painted_text("ENDLESS", 11, .66, (.27, .73), 3.4)
+    c = mix(c, rgb(0xf3ede6), mark * .9)
+    scuff = scratches(262, 260, 20, 1., .9) * (.3 + .7 * ramp(.5, .95, U))
+    c = mix(c, rgb(0xf0c3a4), .5 * scuff)
+    c = mix(c, rgb(0x4b3325), .45 * ramp(.55, .8, blotches(263, (18, 6), 1.7)) * (.4 + .6 * ramp(.6, 1., U)))
+    c = mix(c, rgb(0xe8b99b), .6 * ramp(.965, .99, U))
+    return c, .38 - .2 * scuff
+
+
+def carbon():
+    """Woven fibre under clear resin."""
+    x, y = np.floor(U * 256), np.floor(V * 28)
+    c = rgb(0x2b2e33) * (.72 + .5 * (((x + y) % 4) < 2))[..., None]
+    c = mix(c, rgb(0x54585e), .35 * blotches(271, (14, 4)))
+    for at in (.18, .82):
+        c = mix(c, rgb(0xcfd2d3), band(at, .006) * .9)
+    c = mix(c, rgb(0x6a5f52), .3 * ramp(.55, .8, blotches(272, (20, 5), 1.6)))
+    c *= 1 - .3 * scratches(273, 120, 22, 1., .7)[..., None]
+    return c, shine(.45)
+
+
+def crutch_tube():
+    """Anodised tube. The first half has the holes that set its height."""
+    c = metal("Metal009", .8, .5, .9, 0xb4b9be)
+    for k in range(13):
+        for side in (.25, .75):
+            d = np.hypot((U - .16 - k * .025) * W / 2.4, (V - side) * BODY / 3.4)
+            c = mix(c, rgb(0x23262a), 1 - ramp(.75, 1.15, d))
+            c = mix(c, rgb(0xe6e9ea), .6 * np.exp(-((d - 1.45) / .25) ** 2))
+    c = mix(c, rgb(0x6f7376), .5 * ramp(.56, .8, blotches(281, (24, 5), 1.7)))
+    c *= 1 - .3 * scratches(282, 170, 20, 1., .8)[..., None]
+    return c, shine(.75)
+
+
+def foam():
+    c = grain("Rubber004", .6, .4, 1.) * rgb(0x8f8a80)
+    c = mix(c, rgb(0x4e4438), .55 * ramp(.48, .78, blotches(291, (18, 5), 1.6)))
+    c = mix(c, rgb(0x2c2822), .8 * ramp(.70, .78, blotches(292, (40, 9), 1.9)))
+    return c, shine(.06)
+
+
+def cane_wood():
+    c, gloss = handle("Wood026", 0x74381a, .5, 30, 1., .2, 1.15, (.02, .25), .42)
+    knots = sum(np.exp(-((U - at) / .006) ** 2) for at in (.31, .47, .60, .71))               # Rings of the shoots.
+    c = mix(c, rgb(0x2a1208), np.clip(knots, 0, 1) * .55)
+    return c * 1.05, gloss
+
+
+def straw():
+    """Stalks along the strip, held by three rows of red stitches."""
+    r = np.random.RandomState(301)
+    c = np.zeros((BODY, W, 3)) + rgb(0x7a5a26)
+    for k in range(420):                                                                       # One over the other.
+        y, x, n = r.random_sample() * BODY, r.randint(-120, W), r.randint(90, 330)
+        lean = r.normal(0, .012)
+        rows = y + lean * (np.arange(W) - x)
+        tone = np.array(rgb([0xd9b65e, 0xc79c44, 0xe6cb82, 0xb08636, 0xcfae66][r.randint(5)])) * r.uniform(.8, 1.1)
+        for xx in range(max(0, x), min(W, x + n)):
+            c[int(rows[xx]) % BODY, xx] = tone * (1 - .25 * (r.random_sample() < .08))
+    c *= (.86 + .22 * blotches(302, (30, 9)))[..., None]
+    for at in (.34, .44, .54):
+        c *= 1 - .4 * band(at + .008, .006, .004)[..., None]
+        c = mix(c, rgb(0xa8231d) * (.75 + .5 * ((V * 26) % 1))[..., None], band(at, .0045))
+    c = mix(c, rgb(0x5d4a2c), .55 * ramp(.75, 1., U + (blotches(303, (20, 8)) - .5) * .2))
+    return c, shine(.06)
+
+
+def yarn():
+    """Cotton strings side by side, each one twisted."""
+    s = (V * 9) % 1
+    c = rgb(0xcfc7b4) * (.42 + .68 * np.sin(s * np.pi) ** .7)[..., None]
+    c *= (1 + .20 * np.sin((U * 70 + s * 1.1) * 2 * np.pi))[..., None]
+    own = np.random.RandomState(311).uniform(.86, 1.08, 9)[np.clip((V * 9).astype(int), 0, 8)]
+    c *= own[..., None]
+    c = mix(c, rgb(0x6b6050) * (.6 + .5 * np.sin(s * np.pi))[..., None], .75 * ramp(.35, 1., U + (blotches(312, (16, 9)) - .5) * .6))
+    return c, shine(.0)
+
+
+def mop_handle():
+    c, gloss = chipped("PaintedMetal004", 0x2c5f94, 13, .55, .5, .5)
+    for at in (.955, .97):
+        c = mix(c, rgb(0xdfe3e4), band(at, .004))
+    held = np.clip(1.2 * band(.23, .16, .10) * ramp(.42, .72, blotches(321, (26, 5), 1.6)), 0, 1)
+    c = mix(c, rgb(0x8b9196), held * .75)
+    return c, gloss
+
+
+def wrench_red():
+    """Across the wide side of the handle: two flanges and the hollow between them, with raised letters."""
+    c, gloss = chipped("PaintedMetal004", 0xa81812, 17, .75, .5, .45)
+    x = np.abs(V - .5) * 2
+    hollow = (1 - ramp(.60, .68, x)) * ramp(.03, .045, U) * (1 - ramp(.95, .965, U))
+    c *= (1 - .34 * hollow)[..., None]
+    c *= (1 - .45 * np.exp(-((V - .195) / .022) ** 2) * hollow)[..., None]                     # The flange shades it.
+    c = mix(c, rgb(0xd9574c), .55 * np.exp(-((V - .825) / .018) ** 2) * ramp(.03, .05, U) * (1 - ramp(.94, .96, U)))
+    for words, at in (("HEAVY DUTY", .40), ("48", .66), ("ENDLESS", .84)):
+        mark = painted_text(words, 24, at, (.5,), 1.5)
+        c *= (1 - .55 * np.clip(np.roll(mark, (-2, 1), (0, 1)) - mark, 0, 1))[..., None]
+        c = mix(c, rgb(0xc8463c), mark * .8)
+    edge = ramp(.90, 1., x) * ramp(.40, .62, blotches(331, (30, 6), 1.6))
+    c = mix(c, rgb(0x8d9194), edge * .85)
+    grease = ramp(.55, .8, blotches(332, (18, 5), 1.7))
+    c = mix(c, rgb(0x1d1512), grease * (.25 + .45 * ramp(.7, 1., U)))
+    return c, gloss - .12 * hollow
+
+
+def wrench_jaw():
+    """Forged and oiled, cut with teeth across it."""
+    c = metal("Metal021", .6, .5, 1., 0x777c80)
+    tooth = (U * 26) % 1
+    c *= (.42 + .85 * tooth)[..., None]
+    c = mix(c, rgb(0x2a211a), .6 * ramp(.5, .78, blotches(341, (20, 5), 1.7)))
+    c = mix(c, rgb(0xc3c7ca), .5 * ramp(.85, .95, tooth))
+    return c, .35 + .3 * tooth
+
+
+def brass():
+    c = metal("Metal009", .5, .5, .8, 0xb38a45)
+    c = mix(c, rgb(0x5a3f1c), .6 * ramp(.5, .78, blotches(351, (20, 6), 1.7)))
+    c *= 1 - .28 * scratches(352, 120, 16, 1., 1.3)[..., None]
+    return c, shine(.7)
+
+
 # In the order of Skin, src/weapons.cpp. Woods first, then plastics, then metals: neighbours look alike.
 STRIPS = [
     bat_wood,
@@ -327,6 +552,8 @@ STRIPS = [
     timber, end_grain, bark, broken, fibreglass, grip_tape,
     bat_alu, chrome, golf_head, axe_steel, axe_red, crowbar, halligan, shovel_steel, shovel_black, sledge_head, pick_head,
     iron_bar, forged,
+    katana_blade, katana_wrap, sword_blade, sword_grip, brass, hockey, paddle_wood, paddle_blade, carbon, crutch_tube, foam,
+    cane_wood, straw, yarn, mop_handle, wrench_red, wrench_jaw,
 ]
 
 
@@ -335,7 +562,7 @@ def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     CACHE = sys.argv[1]
-    atlas = np.zeros((1024, 1024, 4))
+    atlas = np.zeros((1024, 1536, 4))
     atlas[..., :3] = 90
     for i, make in enumerate(STRIPS):
         color, gloss = make()

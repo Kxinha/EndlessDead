@@ -32,7 +32,7 @@ struct Weapons {
   private:
     struct Piece {
         Mesh mesh{};
-        float length = 0, low = 0; // Of the lowest point when it lies.
+        float length = 0, low = 0, slope = 0; // How it lies: on its two lowest points, one on each side of the middle.
     };
     std::vector<Piece> meshes;
     Material material{}, shadow{};

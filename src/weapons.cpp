@@ -19,7 +19,11 @@ const WeaponModel weaponModels[] = {
     {"fire_axe", .30f, 0, 0},      {"pickaxe", .30f, 0, 0},       {"crowbar", .29f, 0, 0},
     {"halligan", .30f, 0, 0},      {"golf_club", .20f, 90, 0},    {"pointed_shovel", .32f, 0, 90},
     {"square_shovel", .32f, 0, 90}, {"iron_bar", .22f, 0, 0},      {"timber", .22f, 0, 0},
-    {"sledgehammer", .30f, 0, 0},  {"branch", .22f, 0, 0},
+    {"sledgehammer", .30f, 0, 0},  {"branch", .22f, 0, 0},      {"katana", .215f, 0, 0},
+    {"longsword", .225f, 0, 0},    {"hockey_stick", .30f, 90, 0}, {"canoe_paddle", .33f, 0, 90},
+    {"kayak_paddle", .475f, 0, 90}, {"crutch", .30f, 0, 0},       {"cane", .22f, 0, 0},
+    {"broom", .34f, 0, 90},        {"mop", .34f, 0, 90},         {"pipe_wrench", .30f, 0, 0},
+    {"rake", .36f, 0, 90},         {"hoe", .35f, 0, 90},
 };
 const int weaponModelCount = sizeof weaponModels / sizeof *weaponModels;
 int weaponModel(int itemType) {
@@ -36,11 +40,13 @@ namespace {
 enum Skin {
     BatWood, AxeHandle, PickHandle, ShovelHandle, GreyHandle, SledgeHandle, Pine, EndGrain, Bark, Broken, Fibreglass, Tape,
     BatAluminum, Chrome, GolfHead, AxeSteel, AxeRed, RedBar, Steel, ShovelSteel, ShovelBlack, SledgeHead, PickHead,
-    RustyBar, Forged
+    RustyBar, Forged,
+    KatanaBlade, KatanaWrap, SwordBlade, SwordGrip, Brass, Hockey, PaddleWood, PaddleBlade, Carbon, CrutchTube, Foam,
+    CaneWood, Straw, Yarn, MopHandle, WrenchRed, WrenchJaw
 };
 // Round and Box close around the path. Blade and Sheet are flat, with points along the wide side: Blade is wide across
-// the path in the plane that hits, Sheet is wide to the sides.
-enum Section { Round, Box, Blade, Sheet };
+// the path in the plane that hits, Sheet is wide to the sides. The swords have an edge: one or two.
+enum Section { Round, Box, Blade, Sheet, OneEdge, TwoEdges };
 struct Ring {
     V at;
     float side, tall;  // Half sizes: to the sides, and across in the plane that hits.
@@ -56,6 +62,8 @@ struct Look {
     Skin cap = Skin(-1); // Of both ends. By default the same strip.
     V lateral{1, 0, 0};
     float rough = 0; // Metres that each point may leave its place.
+    int turns = 1;   // Times that the strip goes around a round one. The sides must divide by it.
+    bool words = false; // A flat one with letters: the other face reads the strip backwards, and the rims take its border.
 };
 struct Builder {
     struct Corner {
@@ -67,7 +75,7 @@ struct Builder {
     static Vector2 spot(Skin skin, float u, float v) {
         // Four pixels at each side of a strip belong to the wrap (scripts/armas.py).
         u = std::clamp(u, .003f, .997f), v = std::clamp(v, 0.f, 1.f);
-        return {(skin / 16 + u) / 2, (skin % 16 * 64 + 4 + v * 56) / 1024};
+        return {(skin / 16 + u) / 3, (skin % 16 * 64 + 4 + v * 56) / 1024};
     }
     void face(Corner a, Corner b, Corner c) {
         if (Vector3Length(Vector3CrossProduct(b.at - a.at, c.at - a.at)) > 1e-9f)
@@ -79,8 +87,12 @@ struct Builder {
         const bool flat = look.section == Blade || look.section == Sheet;
         if (look.section == Round)
             for (int k = 0; k <= look.sides; k++) {
-                const float t = float(k) / look.sides, a = (t - .25f) * 2 * PI;
-                around.push_back({cosf(a), sinf(a), t});
+                const float a = (float(k) / look.sides - .25f) * 2 * PI;
+                const int part = look.sides / look.turns, at = k % part;
+                if (!at && k) // Where the strip ends, and where it starts again.
+                    around.push_back({cosf(a), sinf(a), 1});
+                if (at || k < look.sides)
+                    around.push_back({cosf(a), sinf(a), float(at) / part});
             }
         else if (look.section == Box) {
             const float c = 1 - look.corner;
@@ -92,13 +104,22 @@ struct Builder {
             }
             for (V &p : around)
                 p.z /= length;
+        } else if (look.section == OneEdge || look.section == TwoEdges) {
+            const float ridge = look.section == OneEdge ? -.25f : 0, back = look.section == OneEdge ? .75f : 0;
+            for (V p : {V{back, -1}, V{1, ridge}, V{0, 1}, V{-1, ridge}, V{-back, -1}, V{back, -1}})
+                around.push_back({p.x, p.y, (p.y + 1) / 2});
         } else {
             constexpr int wide = 6;
             for (int k = 0; k <= wide; k++)
                 around.push_back({1, 2.f * k / wide - 1, float(k) / wide});
+            if (look.words)
+                around.push_back({1, 1, .02f}), around.push_back({-1, 1, .14f});
             for (int k = wide; k >= 0; k--)
-                around.push_back({-1, 2.f * k / wide - 1, float(k) / wide});
-            around.push_back(around[0]);
+                around.push_back({-1, 2.f * k / wide - 1, float(look.words ? wide - k : k) / wide});
+            if (look.words)
+                around.push_back({-1, -1, .02f}), around.push_back({1, -1, .14f});
+            else
+                around.push_back(around[0]);
         }
         std::vector<std::vector<Corner>> grid;
         for (size_t i = 0; i < rings.size(); i++) {
@@ -114,7 +135,7 @@ struct Builder {
                            ? r.at + side * (p.y * r.side) + across * (-p.x * r.tall + r.bow * wide * wide) + along * (r.curve * wide * wide)
                            : r.at + side * (p.x * r.side + r.bow * wide * wide) + across * (p.y * r.tall) + along * (flat ? r.curve * wide * wide : 0);
                 if (look.rough > 0) {
-                    const size_t n = k % (around.size() - 1); // The seam moves as one.
+                    const int n = int(lroundf((atan2f(p.y, p.x) / (2 * PI) + 1.25f) * look.sides)) % look.sides; // A seam moves as one.
                     auto dice = [&](float s) { const float a = sinf(float(i) * 12.99f + float(n) * 78.23f + s) * 43758.5f; return a - floorf(a) - .5f; };
                     at = at + side * (dice(1) * look.rough) + across * (dice(2) * look.rough) + along * (dice(3) * look.rough);
                 }
@@ -211,6 +232,11 @@ void bat(Builder &b, bool metal) {
                                    {.56f, .0265f * fat, .0265f}, {.66f, .0315f, .0315f}, {.74f, .0332f, .0332f}, {.805f, .0325f, .0325f},
                                    {.826f, .0275f, .0275f}, {.837f, .0170f, .0170f}, {.84f, .005f, .005f}}, 0, .84f);
 }
+Look lettered(Skin skin, Section section) {
+    Look look{skin, section};
+    look.words = true;
+    return look;
+}
 WeaponShape build(const std::string &item) {
     Builder b;
     if (item == "bat" || item == "aluminum_bat")
@@ -293,6 +319,127 @@ WeaponShape build(const std::string &item) {
         for (auto [z, half] : {std::pair{-.082f, .0255f}, {-.073f, .0335f}, {-.040f, .0340f}, {-.030f, .0315f}, {.030f, .0315f}, {.040f, .0340f}, {.073f, .0335f}, {.082f, .0255f}})
             rings.push_back({{0, .862f, z}, half, half, (z + .082f) / .164f});
         b.loft({SledgeHead, Box, 0, .42f}, rings);
+    } else if (item == "katana") { // One long arc, with the edge on the outside.
+        auto arc = [](float y) { return -.058f * powf((y - .14f) / .88f, 2); };
+        b.shaft({Brass, Round, 10}, {{0, .0090f, .0130f}, {.003f, .0125f, .0172f}, {.012f, .0125f, .0172f}}, 0, .1f);
+        b.shaft({KatanaWrap, Round, 10}, {{.010f, .0118f, .0164f}, {.08f, .0112f, .0155f}, {.16f, .0112f, .0152f}, {.265f, .0122f, .0168f}}, .005f, .27f);
+        b.shaft({Brass, Round, 10}, {{.262f, .0128f, .0176f, arc(.27f)}, {.279f, .0128f, .0176f, arc(.27f)}}, 0, .5f);
+        b.shaft({Forged, Round, 14}, {{.278f, .0350f, .0375f, arc(.28f)}, {.2795f, .0365f, .0390f, arc(.28f)}, {.2835f, .0365f, .0390f, arc(.28f)}, {.285f, .0350f, .0375f, arc(.28f)}}, .1f, .4f);
+        b.shaft({Brass, Box}, {{.284f, .0050f, .0170f, arc(.29f)}, {.310f, .0044f, .0166f, arc(.30f)}}, .1f, .4f);
+        std::vector<Builder::Station> blade;
+        for (int k = 0; k <= 8; k++) {
+            const float t = k / 8.f, y = .305f + .672f * t;
+            blade.push_back({y, .0037f - .0011f * t, .0160f - .0042f * t, arc(y)});
+        }
+        // The point: the edge comes up to the back.
+        for (auto [y, tall] : {std::pair{.992f, .0098f}, {1.006f, .0066f}, {1.015f, .0032f}, {1.020f, .0005f}})
+            blade.push_back({y, .0026f * tall / .0118f, tall, arc(y) - (.0118f - tall)});
+        b.shaft({KatanaBlade, OneEdge}, blade, .305f, 1.020f);
+    } else if (item == "longsword") {
+        b.shaft({Steel, Round, 10}, {{0, .0060f, .0070f}, {.004f, .0120f, .0150f}, {.018f, .0165f, .0225f}, {.034f, .0150f, .0195f}, {.048f, .0095f, .0115f}, {.053f, .0085f, .0105f}}, -.10f, .06f);
+        b.shaft({SwordGrip, Round, 10}, {{.050f, .0098f, .0122f}, {.10f, .0112f, .0145f}, {.150f, .0122f, .0162f}, {.156f, .0136f, .0176f}, {.162f, .0122f, .0162f}, {.22f, .0118f, .0152f}, {.262f, .0108f, .0140f}}, .05f, .262f);
+        Look guard{Steel, Box, 0, .35f};
+        std::vector<Ring> cross;
+        for (auto [z, half] : {std::pair{-.112f, .0055f}, {-.108f, .0088f}, {-.094f, .0078f}, {-.030f, .0068f}, {-.014f, .0095f}, {.014f, .0095f}, {.030f, .0068f}, {.094f, .0078f}, {.108f, .0088f}, {.112f, .0055f}})
+            cross.push_back({{0, .268f, z}, half, half, .75f + z});
+        b.loft(guard, cross);
+        b.shaft({SwordBlade, TwoEdges}, {{.268f, .0040f, .0255f}, {.42f, .0037f, .0238f}, {.62f, .0033f, .0212f}, {.84f, .0029f, .0180f}, {1.0f, .0025f, .0145f}, {1.055f, .0022f, .0110f}, {1.085f, .0017f, .0060f}, {1.10f, .0004f, .0004f}}, .268f, 1.10f);
+    } else if (item == "hockey_stick") { // The blade leaves the shaft at 45 degrees and curves to one side.
+        b.shaft({Tape, Box}, {{0, .0125f, .0165f}, {.003f, .0145f, .0185f}, {.022f, .0145f, .0185f}, {.028f, .0118f, .0160f}, {.185f, .0118f, .0160f}, {.188f, .0106f, .0148f}}, 0, .19f);
+        b.loft({Hockey, Box}, {{{0, .17f, 0}, .0104f, .0148f, .12f}, {{0, .60f, 0}, .0104f, .0148f, .40f}, {{0, 1.05f, 0}, .0102f, .0146f, .70f}, {{0, 1.25f, 0}, .0092f, .0150f, .84f},
+                               {{0, 1.335f, .002f}, .0070f, .0185f, .90f}, {{0, 1.380f, .020f}, .0056f, .0260f, .94f}, {{.001f, 1.414f, .054f}, .0046f, .0325f, .98f}});
+        b.loft({Tape, Box}, {{{.001f, 1.396f, .036f}, .0064f, .0310f, .1f}, {{.001f, 1.420f, .060f}, .0056f, .0345f, .3f}, {{.005f, 1.480f, .120f}, .0050f, .0355f, .5f}, {{.013f, 1.530f, .170f}, .0046f, .0350f, .7f},
+                             {{.021f, 1.560f, .200f}, .0042f, .0310f, .85f}, {{.026f, 1.577f, .217f}, .0038f, .0210f, .95f}, {{.028f, 1.584f, .224f}, .0030f, .0100f, 1}});
+    } else if (item == "canoe_paddle") {
+        b.shaft({PaddleWood, Round, 12}, {{0, .0180f, .0070f}, {.004f, .0280f, .0105f}, {.014f, .0345f, .0128f}, {.030f, .0350f, .0135f}, {.052f, .0270f, .0138f}, {.085f, .0175f, .0142f}, {.13f, .0148f, .0148f},
+                                          {.50f, .0148f, .0148f}, {.86f, .0148f, .0148f}, {.95f, .0150f, .0140f}, {1.06f, .0120f, .0105f}, {1.20f, .0060f, .0060f}, {1.30f, .0015f, .0030f}}, 0, 1.4f);
+        b.loft({PaddleWood, Sheet}, {{{0, .925f, 0}, .0155f, .0100f, 0}, {{0, .965f, 0}, .0360f, .0070f, .08f}, {{0, 1.02f, 0}, .0660f, .0052f, .19f}, {{0, 1.10f, 0}, .0890f, .0045f, .35f}, {{0, 1.20f, 0}, .0980f, .0042f, .55f},
+                                     {{0, 1.32f, 0}, .0990f, .0038f, .78f}, {{0, 1.405f, 0}, .0930f, .0034f, .92f, -.012f}, {{0, 1.436f, 0}, .0740f, .0028f, .97f, -.018f}, {{0, 1.450f, 0}, .0420f, .0016f, 1, -.010f}});
+    } else if (item == "kayak_paddle") { // The same at both ends, but turned over: each hollow face pulls the water.
+        b.shaft({Carbon, Round, 10}, {{.28f, .0070f, .0070f}, {.40f, .0145f, .0145f}, {1.05f, .0150f, .0150f}, {1.70f, .0145f, .0145f}, {1.82f, .0070f, .0070f}}, .28f, 1.82f);
+        b.shaft({Steel, Round, 10}, {{1.02f, .0162f, .0162f}, {1.08f, .0162f, .0162f}}, .4f, 1.6f);
+        for (float s : {-1.f, 1.f}) {
+            auto y = [&](float away) { return 1.05f + s * (1.05f - away); };
+            b.shaft({Tape, Round, 10}, s < 0 ? std::vector<Builder::Station>{{.580f, .0150f, .0150f}, {.582f, .0270f, .0270f}, {.588f, .0270f, .0270f}, {.594f, .0150f, .0150f}}
+                                             : std::vector<Builder::Station>{{1.506f, .0150f, .0150f}, {1.512f, .0270f, .0270f}, {1.518f, .0270f, .0270f}, {1.520f, .0150f, .0150f}}, .3f, 1.8f);
+            std::vector<Ring> blade;
+            for (auto [away, wide, thick, u, curve, bow] : {std::tuple{.400f, .0080f, .0040f, 0.f, 0.f, 0.f}, {.310f, .0180f, .0100f, .18f, 0.f, .001f}, {.245f, .0530f, .0064f, .36f, 0.f, .009f}, {.175f, .0820f, .0040f, .55f, 0.f, .015f},
+                                                            {.10f, .0870f, .0036f, .75f, -.004f, .014f}, {.035f, .0750f, .0030f, .92f, -.012f, .009f}, {0.f, .0340f, .0014f, 1.f, -.008f, .002f}})
+                blade.push_back({{0, y(away), -.004f * (1 - u)}, wide, thick, u, curve, bow});
+            b.loft(lettered(PaddleBlade, Sheet), blade);
+        }
+    } else if (item == "crutch") { // Held by its foot: what goes under the arm is the head.
+        b.shaft({Tape, Round, 10}, {{0, .0200f, .0200f}, {.004f, .0225f, .0225f}, {.016f, .0225f, .0225f}, {.024f, .0175f, .0175f}, {.055f, .0155f, .0155f}}, 0, .2f);
+        b.shaft({CrutchTube, Round, 10}, {{.045f, .0125f, .0125f}, {.30f, .0125f, .0125f}, {.565f, .0125f, .0125f}}, 0, 1.15f);
+        b.shaft({Foam, Box, 0, .5f}, {{.505f, .0140f, .0300f}, {.512f, .0155f, .0330f}, {.555f, .0155f, .0350f}, {.562f, .0140f, .0320f}}, .3f, .8f);
+        for (float s : {-1.f, 1.f})
+            b.shaft({CrutchTube, Round, 8}, {{.50f, .0095f, .0095f, s * .0215f}, {.60f, .0095f, .0095f, s * .0260f}, {.70f, .0095f, .0095f, s * .0480f}, {.78f, .0095f, .0095f, s * .0620f}, {1.10f, .0095f, .0095f, s * .0740f}, {1.215f, .0095f, .0095f, s * .0780f}}, -.25f, 1.25f);
+        b.loft({Foam, Round, 10}, {{{0, .845f, -.0630f}, .0130f, .0130f, .1f}, {{0, .845f, -.0560f}, .0165f, .0165f, .15f}, {{0, .845f, 0}, .0180f, .0180f, .5f}, {{0, .845f, .0560f}, .0165f, .0165f, .85f}, {{0, .845f, .0630f}, .0130f, .0130f, .9f}});
+        b.loft({Foam, Round, 10}, {{{0, 1.226f, -.1120f}, .0120f, .0100f, 0}, {{0, 1.224f, -.1040f}, .0190f, .0200f, .05f}, {{0, 1.216f, -.0600f}, .0215f, .0235f, .3f}, {{0, 1.211f, 0}, .0220f, .0235f, .5f},
+                                   {{0, 1.216f, .0600f}, .0215f, .0235f, .7f}, {{0, 1.224f, .1040f}, .0190f, .0200f, .95f}, {{0, 1.226f, .1120f}, .0120f, .0100f, 1}});
+    } else if (item == "cane") {
+        b.shaft({Tape, Round, 10}, {{0, .0125f, .0125f}, {.003f, .0145f, .0145f}, {.010f, .0145f, .0145f}, {.032f, .0118f, .0118f}}, 0, .2f);
+        std::vector<Ring> rings;
+        for (int k = 0; k <= 6; k++)
+            rings.push_back({{0, .028f + .820f * k / 6, .0022f * sinf(k * 1.7f)}, .0098f + .0004f * k, .0098f + .0004f * k, .78f * k / 6});
+        for (int k = 1; k <= 9; k++) {
+            const float a = k * 22.f * DEG2RAD;
+            rings.push_back({{0, .848f + .058f * sinf(a), .058f - .058f * cosf(a)}, .0124f, .0124f, .78f + .024f * k});
+        }
+        b.loft({CaneWood, Round, 10}, rings);
+        b.shaft({Brass, Round, 10}, {{.700f, .0126f, .0126f}, {.702f, .0136f, .0136f}, {.738f, .0136f, .0136f}, {.740f, .0126f, .0126f}}, .5f, 1);
+    } else if (item == "broom") { // Straw: a flat fan, sewn.
+        b.shaft({AxeHandle, Round, 10, 0, EndGrain}, {{0, .0095f, .0095f}, {.005f, .0128f, .0128f}, {.30f, .0126f, .0126f}, {.70f, .0128f, .0128f}, {1.05f, .0130f, .0130f}}, 0, 1.05f);
+        b.shaft({Steel, Round, 10}, {{.985f, .0140f, .0140f}, {.990f, .0165f, .0165f}, {1.005f, .0150f, .0150f}, {1.020f, .0185f, .0180f}, {1.035f, .0170f, .0165f}, {1.050f, .0220f, .0205f}}, .5f, 1.4f);
+        Look fan{Straw, Round, 15};
+        fan.rough = .0035f, fan.turns = 3;
+        b.shaft(fan, {{1.035f, .0200f, .0185f}, {1.065f, .0330f, .0255f}, {1.110f, .0660f, .0310f}, {1.160f, .0920f, .0300f}, {1.225f, .1110f, .0265f}, {1.300f, .1280f, .0260f}, {1.375f, .1420f, .0250f}}, 1.0f, 1.395f);
+        fan.rough = .022f; // The ends, uneven.
+        b.shaft(fan, {{1.30f, .1180f, .0200f}, {1.392f, .1360f, .0190f}}, 1.0f, 1.40f);
+    } else if (item == "mop") {
+        b.shaft({MopHandle, Round, 10}, {{0, .0090f, .0090f}, {.005f, .0122f, .0122f}, {.60f, .0120f, .0120f}, {1.13f, .0120f, .0120f}}, 0, 1.13f);
+        b.shaft({Steel, Box}, {{1.080f, .0170f, .0150f}, {1.090f, .0190f, .0170f}, {1.115f, .0560f, .0180f}, {1.135f, .0600f, .0170f}}, .6f, 1.4f);
+        Look strings{Yarn, Round, 12};
+        strings.rough = .010f, strings.turns = 3;
+        b.shaft(strings, {{1.115f, .0520f, .0130f}, {1.150f, .0640f, .0260f}, {1.200f, .0740f, .0340f}, {1.260f, .0820f, .0330f}, {1.320f, .0850f, .0270f}, {1.350f, .0700f, .0160f}}, 1.10f, 1.40f);
+        for (int k = 0; k < 11; k++) { // Loose ones around it.
+            const float a = k * 2.4f, x = cosf(a), z = sinf(a), out = 1 + .22f * sinf(k * 5.1f), end = 1.388f - .035f * (1 + sinf(k * 3.7f)) / 2;
+            Look own{Yarn, Round, 4};
+            b.shaft(own, {{1.125f, .0060f, .0060f, z * .012f, x * .046f}, {1.180f, .0085f, .0085f, z * .034f, x * .072f * out}, {1.265f, .0080f, .0080f, z * .046f, x * .088f * out + .012f * sinf(k * 2.9f)}, {end, .0065f, .0065f, z * .020f, x * .090f * out - .022f * sinf(k * 2.9f)}}, 1.10f, 1.42f);
+        }
+    } else if (item == "pipe_wrench") { // Two jaws across the handle. The upper one slides on its shank, moved by the nut.
+        b.loft(lettered(WrenchRed, Blade), {{{0, 0, 0}, .0080f, .0150f, 0}, {{0, .008f, 0}, .0110f, .0215f, .01f}, {{0, .050f, 0}, .0125f, .0250f, .05f}, {{0, .72f, -.001f}, .0150f, .0290f, .72f},
+                                    {{0, .86f, -.003f}, .0175f, .0350f, .86f}, {{0, .915f, -.004f}, .0200f, .0420f, .97f}});
+        for (float s : {-1.f, 1.f}) // The housing, open at both flanks to reach the nut.
+            b.shaft({WrenchRed, Box}, {{.900f, .0045f, .0420f, -.006f, s * .0175f}, {.935f, .0050f, .0480f, -.010f, s * .0190f}, {1.000f, .0050f, .0500f, -.010f, s * .0190f}, {1.030f, .0045f, .0440f, -.006f, s * .0180f}}, .2f, 1.4f);
+        b.shaft({WrenchRed, Box}, {{.900f, .0170f, .0160f, .020f}, {.960f, .0170f, .0190f, .022f}, {1.020f, .0170f, .0230f, .024f}}, .2f, 1.4f);
+        b.loft({WrenchJaw, Box, 0, .15f}, {{{0, 1.040f, -.004f}, .0155f, .0140f, .05f}, {{0, 1.040f, .030f}, .0165f, .0160f, .5f}, {{0, 1.036f, .066f}, .0160f, .0120f, .95f}}); // The heel jaw.
+        b.shaft({SledgeHead, Box, 0, .2f}, {{.800f, .0095f, .0120f, -.044f}, {.810f, .0110f, .0140f, -.043f}, {1.00f, .0110f, .0150f, -.034f}, {1.16f, .0125f, .0180f, -.034f}, {1.200f, .0135f, .0170f, -.030f}}, .72f, 1.3f);
+        b.shaft({Steel, Round, 12}, {{.945f, .0200f, .0200f, -.034f}, {.950f, .0245f, .0245f, -.034f}, {.982f, .0245f, .0245f, -.034f}, {.987f, .0200f, .0200f, -.034f}}, .72f, 1.4f); // The nut.
+        b.loft({SledgeHead, Box, 0, .3f}, {{{0, 1.176f, -.054f}, .0120f, .0260f, .2f}, {{0, 1.190f, -.030f}, .0155f, .0290f, .35f}, {{0, 1.193f, .020f}, .0165f, .0260f, .6f}, {{0, 1.187f, .060f}, .0165f, .0210f, .75f}, {{0, 1.178f, .088f}, .0150f, .0130f, .8f}});
+        b.loft({WrenchJaw, Box, 0, .15f}, {{{0, 1.163f, -.010f}, .0145f, .0080f, .05f}, {{0, 1.161f, .035f}, .0155f, .0095f, .5f}, {{0, 1.157f, .080f}, .0145f, .0080f, .95f}});
+    } else if (item == "rake") { // A bow rake: fourteen teeth on a bar that two arms hold.
+        b.shaft({ShovelHandle, Round, 10, 0, EndGrain}, {{0, .0095f, .0095f}, {.006f, .0135f, .0135f}, {.60f, .0140f, .0140f}, {1.37f, .0138f, .0138f}}, 0, 1.37f);
+        b.shaft({ShovelBlack, Round, 10}, {{1.285f, .0148f, .0148f}, {1.289f, .0160f, .0160f}, {1.36f, .0155f, .0155f}, {1.395f, .0105f, .0105f}, {1.410f, .0070f, .0070f}}, 1.28f, 1.9f);
+        for (float s : {-1.f, 1.f}) {
+            Look arm{ShovelBlack, Round, 6};
+            arm.lateral = {0, 0, 1};
+            b.loft(arm, {{{s * .002f, 1.385f, 0}, .0052f, .0052f, .1f}, {{s * .045f, 1.420f, .003f}, .0050f, .0050f, .2f}, {{s * .140f, 1.460f, .003f}, .0046f, .0046f, .4f},
+                         {{s * .168f, 1.495f, .002f}, .0046f, .0046f, .5f}, {{s * .174f, 1.535f, 0}, .0048f, .0048f, .6f}});
+        }
+        Look bar{ShovelBlack, Box};
+        bar.lateral = {0, 0, 1};
+        b.loft(bar, {{{-.183f, 1.540f, 0}, .0045f, .0090f, .15f}, {{0, 1.540f, 0}, .0045f, .0090f, .35f}, {{.183f, 1.540f, 0}, .0045f, .0090f, .5f}});
+        for (int k = 0; k < 14; k++) {
+            const float x = -.1755f + .027f * k;
+            b.loft({ShovelBlack, Round, 4}, {{{x, 1.541f, .002f}, .0048f, .0055f, .55f}, {{x, 1.538f, .035f}, .0042f, .0048f, .75f}, {{x, 1.529f, .066f}, .0012f, .0012f, 1}});
+        }
+    } else if (item == "hoe") { // A swan neck and a blade that looks back at the hands.
+        b.shaft({GreyHandle, Round, 10, 0, EndGrain}, {{0, .0095f, .0095f}, {.006f, .0138f, .0138f}, {.30f, .0142f, .0142f}, {.90f, .0145f, .0145f}, {1.31f, .0140f, .0140f}}, 0, 1.31f);
+        b.shaft({ShovelSteel, Round, 10}, {{1.215f, .0150f, .0150f}, {1.219f, .0164f, .0164f}, {1.29f, .0158f, .0158f}, {1.325f, .0100f, .0100f}}, 1.21f, 1.7f);
+        b.loft({ShovelSteel, Round, 8}, {{{0, 1.305f, 0}, .0085f, .0085f, .1f}, {{0, 1.360f, -.006f}, .0072f, .0072f, .2f}, {{0, 1.405f, -.006f}, .0068f, .0068f, .3f}, {{0, 1.432f, .008f}, .0068f, .0068f, .4f}, {{0, 1.438f, .030f}, .0075f, .0055f, .5f},
+                                         {{0, 1.434f, .048f}, .0090f, .0035f, .6f}});
+        b.loft({ShovelSteel, Sheet}, {{{0, 1.443f, .022f}, .0520f, .0016f, .02f, .004f}, {{0, 1.440f, .034f}, .0730f, .0018f, .15f}, {{0, 1.430f, .070f}, .0790f, .0017f, .5f}, {{0, 1.416f, .112f}, .0810f, .0014f, .88f}, {{0, 1.411f, .126f}, .0810f, .0004f, 1}});
     } else { // A branch: nothing in it is straight.
         std::vector<Builder::Station> stations;
         for (int k = 0; k <= 10; k++) {
@@ -350,10 +497,21 @@ void Weapons::open(const std::string &assets) {
         copy(shape.uvs, m.texcoords);
         copy(shape.faces, m.indices);
         const float a = weaponModels[i].rest * DEG2RAD;
-        for (int k = 0; k < m.vertexCount; k++) {
+        for (int k = 0; k < m.vertexCount; k++)
             piece.length = std::max(piece.length, m.vertices[3 * k + 1]);
-            piece.low = std::min(piece.low, m.vertices[3 * k] * cosf(a) + m.vertices[3 * k + 2] * sinf(a));
+        // A floor under every point, as high as it goes in the middle.
+        auto floorUnder = [&](float slope) {
+            float low = 1;
+            for (int k = 0; k < m.vertexCount; k++)
+                low = std::min(low, m.vertices[3 * k] * cosf(a) + m.vertices[3 * k + 2] * sinf(a) - slope * (m.vertices[3 * k + 1] - piece.length / 2));
+            return low;
+        };
+        float from = -.2f, to = .2f;
+        for (int step = 0; step < 24; step++) {
+            const float third = (to - from) / 3;
+            floorUnder(from + third) < floorUnder(to - third) ? from += third : to -= third;
         }
+        piece.slope = (from + to) / 2, piece.low = floorUnder(piece.slope);
         UploadMesh(&m, false);
         meshes.push_back(piece);
     }
@@ -385,8 +543,10 @@ void Weapons::drawLying(int itemType, float x, float z, float turn) const {
     const Piece &p = meshes[i];
     const V along{cosf(turn), 0, sinf(turn)}, up{0, 1, 0}, flat = Vector3CrossProduct(up, along);
     const float a = weaponModels[i].rest * DEG2RAD, c = cosf(a), s = sinf(a);
-    const V at = V{x, .003f - p.low, z} - along * (p.length / 2);
-    auto across = [&](V high) { return placed(high * c - flat * s, along, flat * c + high * s, at); };
+    auto across = [&](V high) {
+        const V way = along - high * p.slope;
+        return placed(high * c - flat * s, way, flat * c + high * s, V{x, .003f - p.low, z} - way * (p.length / 2));
+    };
     // The same mesh, pressed on the floor.
     Matrix dark = across(up * .01f);
     dark.m12 += .012f, dark.m13 = .002f, dark.m14 += .012f;

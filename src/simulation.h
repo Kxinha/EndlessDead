@@ -61,7 +61,7 @@ struct Simulation {
         const ItemType &type = items.type(grip.main);
         hands.hold = grip.oneHanded ? int(OneHand) : type.hold;
         hands.held = items.get(grip.main)->type + 1;
-        hands.tempo = 1 / (.86f + .08f * type.kg); // From .94 s, a bat, to 1.3 s, a sledgehammer.
+        hands.tempo = 1 / (.86f + .08f * std::min(type.kg, 5.5f)); // From .9 s, a cane, to 1.3 s, a sledgehammer. No slower.
     }
     bool pressing = false;
     Ground moved{}; // How far the last floor change moved the character, for the camera.

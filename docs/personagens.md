@@ -16,7 +16,7 @@ A base aceita novos personagens humanos, tamanhos, velocidades e animações, in
 | Rastejar | clipes `crawl_idle` e `crawl_walk` e uma tecla em `Room::frame`. Velocidade e raio já existem | só a tecla |
 
 ### Os golpes de duas mãos
-Dois para as 14 armas (`swingKeys`, em `src/hold.h`): da direita para a esquerda e da esquerda para a direita, escolhidos ao acaso, nunca três seguidos do mesmo lado (`Player::swing`). A referência é o golpe do Project Zomboid que não acerta ninguém, medido no arquivo de animação do jogo instalado (`Bob_AttackBat_Miss`). Só as medidas foram usadas, nada do arquivo foi copiado. O golpe vindo da esquerda não tem referência: é o outro espelhado, com a mão direita ainda por cima.
+Dois para as 26 armas (`swingKeys`, em `src/hold.h`): da direita para a esquerda e da esquerda para a direita, escolhidos ao acaso, nunca três seguidos do mesmo lado (`Player::swing`). A referência é o golpe do Project Zomboid que não acerta ninguém, medido no arquivo de animação do jogo instalado (`Bob_AttackBat_Miss`). Só as medidas foram usadas, nada do arquivo foi copiado. O golpe vindo da esquerda não tem referência: é o outro espelhado, com a mão direita ainda por cima.
 
 | Com o taco | Zomboid | Da direita | Da esquerda |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Dois para as 14 armas (`swingKeys`, em `src/hold.h`): da direita para a esquerda
 
 Depois do golpe a arma volta pela frente do corpo e gira aos poucos, como na referência. Entre dois momentos da tabela a arma é girada por inteiro (`Path`, em `src/pose.cpp`): misturar em separado a direção do cabo e a do corte fazia o machado virar de repente nas mãos. A curva não tem degraus de velocidade nem de aceleração.
 
-A cabeça da arma passa na frente entre os ombros e o alto da cabeça, em pé, com qualquer uma das 14 e dos dois lados. `checkWeapons` (`tests/body.cpp`) reprova um golpe mais curto, mais baixo, com tranco, com giro brusco da arma ou que a passe pela cabeça. Agachado, tudo desce junto com o corpo.
+A cabeça da arma passa na frente entre os ombros e o alto da cabeça, em pé, com qualquer uma das 26 e dos dois lados (das mais compridas conta o trecho a 1,25 m das mãos, onde estaria o zumbi). `checkWeapons` (`tests/body.cpp`) reprova um golpe mais curto, mais baixo, com tranco, com giro brusco da arma ou que a passe pela cabeça. Agachado, tudo desce junto com o corpo.
 
 ### Modificações que ainda serão necessárias
 Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.

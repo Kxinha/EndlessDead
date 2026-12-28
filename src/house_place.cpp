@@ -221,18 +221,43 @@ void stock(Rng &rng, Kind kind, Use use, const std::function<void(const std::str
     case Car: take(boot, 5); break;
     case Lockers: take(rescue, use == FirstAid ? 0 : 3); break;
     case Shelf: case Shelves: take(shed, use == Storage ? 4 : 0); break;
-    default: return;
+    default: count = 0;
     }
-    Rng dice = rng;
-    dice.s = (dice.s ^ 0x5bd1e995u) | 1u;
-    dice.next();
-    for (int i = 0; i < count; i++) {
-        const ItemType &item = itemTypes[findItemType(table[i].item)];
-        if (!dice.chance(table[i].chance) || item.length > catalog[kind].opening || item.litres > left)
-            continue;
-        line(" inside " + std::string(item.id) + " 1"); // The space keeps the colours of the house, see readScene.
-        return; // One is enough of a find.
+    // One is enough of a find.
+    auto weapon = [&](unsigned salt) {
+        Rng dice = rng;
+        dice.s = (dice.s ^ salt) | 1u;
+        dice.next();
+        for (int i = 0; i < count; i++) {
+            const ItemType &item = itemTypes[findItemType(table[i].item)];
+            if (!dice.chance(table[i].chance) || item.length > catalog[kind].opening || item.litres > left)
+                continue;
+            line(" inside " + std::string(item.id) + " 1"); // The space keeps the colours of the house, see readScene.
+            return true;
+        }
+        return false;
+    };
+    if (weapon(0x5bd1e995u))
+        return;
+    // The second batch, only where the first one left nothing: known houses keep what they had.
+    static const Loot keepsakes[] = {{"cane", 1, 7}, {"hockey_stick", 1, 4}, {"broom", 1, 4}, {"crutch", 1, 4}, {"katana", 1, 3}, {"longsword", 1, 3}};
+    static const Loot tools[] = {{"pipe_wrench", 1, 8}, {"broom", 1, 6}};
+    static const Loot poles[] = {{"rake", 1, 12}, {"hoe", 1, 10}, {"broom", 1, 12}, {"mop", 1, 8}, {"canoe_paddle", 1, 6}, {"kayak_paddle", 1, 5}, {"hockey_stick", 1, 5}, {"pipe_wrench", 1, 4}};
+    static const Loot chores[] = {{"broom", 1, 25}, {"mop", 1, 25}};
+    static const Loot leisure[] = {{"hockey_stick", 1, 5}, {"canoe_paddle", 1, 3}, {"crutch", 1, 3}, {"cane", 1, 3}, {"pipe_wrench", 1, 3}};
+    static const Loot orderly[] = {{"mop", 1, 45}, {"broom", 1, 35}};
+    static const Loot care[] = {{"crutch", 1, 22}, {"cane", 1, 14}};
+    count = 0;
+    switch (kind) {
+    case Wardrobe: case Wardrobe2: case Wardrobe4: case Wardrobe6: take(keepsakes, 6); break;
+    case Bench: case ToolChest: take(tools, 2); break;
+    case Car: take(leisure, 5); break;
+    case Shelf: case Shelves: case Cabinet: case Rack:
+        use == FirstAid ? take(care, 2) : use == Storage ? take(poles, 8) : take(chores, use == LaundryRoom || use == Janitor || use == Washers || use == Closet ? 2 : 0);
+        break;
+    case CleaningCart: take(orderly, 2); break;
     }
+    weapon(0x2f0b4c47u);
 }
 // Asked for every piece, so it starts from what it learnt the last time (Reach): the grid only changes around the
 // new pieces, and a flood only runs again when they may have cut a way. The answer is the same as from nothing.

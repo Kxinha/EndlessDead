@@ -301,3 +301,8 @@ armas-alcance --scene debug --hold bat --dummy 1.0,3.0 --route "start 0 2 45; .5
 armas-golpe-agachado --scene debug --hold bat --route "start 0 2 45; .7s - 45@2 guard crouch; 2.6s - 45@2 guard crouch swing" --photos 32 --zoom 260 --size 420x520
 armas-golpe-andando --scene debug --hold crowbar --route "start -3 2 90; .5s d 90@3 guard; 2.6s d 90@3 guard swing" --photos 32 --zoom 260 --size 420x520
 armas-golpe-correndo --scene debug --hold fire_axe --route "start -9 3 90; .8s d 90 run; .3s d 90 run guard; 1.9s d 90 run guard swing" --photos 32 --zoom 220 --size 420x520
+armas-chao-esquerda --scene showroom --pos -8,16.2 --aim 180 --zoom 130 --size 1600x700
+armas-chao-direita --scene showroom --pos 8.2,16.2 --aim 180 --zoom 130 --size 1600x700
+armas-katana --scene debug --hold katana --route "start 0 2 45; .5s - 45@2 guard; 2.6s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
+armas-chave-grifo --scene debug --hold pipe_wrench --route "start 0 2 45; .5s - 45@2 guard; 2.8s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
+armas-remo-anda --scene debug --hold kayak_paddle --route "start -3 2 60; 1.6s d 60" --photos 8 --zoom 220 --size 420x620

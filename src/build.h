@@ -115,7 +115,7 @@ struct Piece {
     // Furniture that stores items. Empty it before removing it from the world.
     const char *title = "";
     float litres = 0;
-    uint16_t opening = 0; // Longest item in centimetres.
+    uint16_t opening = 0; // Longest item in centimetres. Poles lie over a shelf and stand in a cart.
     uint16_t above = 0; // Hung or standing on something: it starts at this height, over whatever is lower.
 };
 // Floor materials, in the order of their names in scene files (surfaceNames) and of their photos
@@ -149,7 +149,7 @@ constexpr Piece catalog[KindCount] = {
     {"downstairs", 100, 300, 0, 0, false, 0x5a4a3c},
     {"upstairs", 100, 300, grid::storeyCm, Cutaway, false, 0x7a6450},
     {"table", 160, 90, 75, Solid | Cutaway, true, 0x9a6a44},
-    {"cabinet", 100, 50, 190, high, true, 0x7c6a58, "Cabinet", 250, 130},
+    {"cabinet", 100, 50, 190, high, true, 0x7c6a58, "Cabinet", 250, 160},
     {"sofa", 200, 90, 85, low, false, 0x5d6f7c},
     {"armchair", 80, 80, 85, low, false, 0x7c5d4e},
     {"coffee_table", 100, 50, 45, low, false, 0x7a5236},
@@ -158,7 +158,7 @@ constexpr Piece catalog[KindCount] = {
     {"plant", 50, 50, 110, low, false, 0x4f7a43},
     {"bed", 140, 200, 100, low, false, 0xd9d4c8},
     {"single_bed", 90, 200, 100, low, false, 0xc8d0d8},
-    {"wardrobe", 160, 60, 220, high, false, 0xa88a68, "Wardrobe", 320, 130},
+    {"wardrobe", 160, 60, 220, high, false, 0xa88a68, "Wardrobe", 320, 160},
     {"nightstand", 50, 40, 55, low, false, 0x9a7656, "Nightstand", 15, 32},
     {"desk", 120, 60, 75, low, false, 0xb08c64, "Desk", 45, 38},
     {"chair", 50, 50, 90, low, true, 0x8a6446},
@@ -171,8 +171,8 @@ constexpr Piece catalog[KindCount] = {
     {"basin", 60, 50, 85, low, false, 0xf0f0ec, "Bathroom cabinet", 38, 35},
     {"toilet", 40, 70, 80, low, false, 0xf0f0ec},
     {"washer", 60, 60, 90, low, false, 0xe8eaea, "Washing machine", 55, 35},
-    {"workbench", 200, 60, 90, low, false, 0x8a6a48, "Workbench", 185, 110},
-    {"shelf", 120, 50, 200, high, false, 0x6a7072, "Shelf", 360, 125},
+    {"workbench", 200, 60, 90, low, false, 0x8a6a48, "Workbench", 185, 125},
+    {"shelf", 120, 50, 200, high, false, 0x6a7072, "Shelf", 360, 210},
     {"crate", 100, 60, 60, low, false, 0x9a7a52, "Crate", 150, 115},
     {"boiler", 80, 70, 180, high, false, 0xb8bcbc},
     {"hedge", 100, 50, 100, low, false, 0x3f6a36},
@@ -186,9 +186,9 @@ constexpr Piece catalog[KindCount] = {
     {"dresser", 100, 50, 90, low, false, 0x9a7656, "Dresser", 145, 80},
     {"bin", 30, 30, 50, low, false, 0x5a6266, "Trash bin", 22, 28},
     {"tool_cart", 70, 50, 100, low, false, 0xa83a32, "Tool cart", 96, 80},
-    {"wardrobe4", 240, 60, 220, high, false, 0xa88a68, "Wardrobe", 480, 130},
-    {"wardrobe6", 320, 60, 220, high, false, 0xa88a68, "Wardrobe", 640, 130},
-    {"wardrobe2", 100, 60, 220, high, false, 0xa88a68, "Wardrobe", 200, 130},
+    {"wardrobe4", 240, 60, 220, high, false, 0xa88a68, "Wardrobe", 480, 160},
+    {"wardrobe6", 320, 60, 220, high, false, 0xa88a68, "Wardrobe", 640, 160},
+    {"wardrobe2", 100, 60, 220, high, false, 0xa88a68, "Wardrobe", 200, 160},
     {"shelves", 120, 40, 180, high, false, 0xa88a68, "Shelves", 140, 80},
     {"sofa2", 150, 90, 85, low},
     {"sofa4", 270, 90, 85, low},
@@ -236,7 +236,7 @@ constexpr Piece catalog[KindCount] = {
     {"bike_rack", 180, 70, 100, low, false, 0xb4b8ba},
     {"lounger", 70, 190, 60, low, false, 0xe8e4dc},
     {"grill", 110, 60, 110, low, false, 0x2e3032},
-    {"car", 180, 440, 150, low, false, 0x8a8f8c, "Car trunk", 350, 115},
+    {"car", 180, 440, 150, low, false, 0x8a8f8c, "Car trunk", 350, 160},
     {"motorcycle", 80, 210, 110, low, false, 0xa83a32},
     {"boom_barrier", 320, 30, 110, low, false, 0xe8b030},
     {"cone", 40, 40, 70, low, true, 0xe0702a},
@@ -253,7 +253,7 @@ constexpr Piece catalog[KindCount] = {
     {"fire_hose", 70, 20, 160, low, false, 0xb02a22},
     {"air_unit", 200, 120, 160, low, false, 0xc8ccca},
     {"lockers", 120, 50, 190, high, false, 0x5a7896, "Lockers", 200, 90},
-    {"cleaning_cart", 60, 100, 110, low, false, 0xd8b030, "Cleaning cart", 60, 90},
+    {"cleaning_cart", 60, 100, 110, low, false, 0xd8b030, "Cleaning cart", 60, 160},
     {"scaffold", 200, 100, 250, Solid | Cutaway, false, 0xb4b8ba},
     {"brick_pallet", 120, 100, 100, low, false, 0xa86d52},
     {"cement_bags", 100, 80, 70, low, false, 0xb8b2a4},

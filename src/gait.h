@@ -84,11 +84,15 @@ struct Gait {
     // repositions one foot at a time around the centre of the stance.
     void pivot(float x, float z, float angle) {
         if (stepping < 0) {
+            // What the chest still has to turn. The feet go around the same way, even if the other one is shorter for them.
+            float ahead = fastPivot ? wrap(pivotGoal - angle) : 0;
+            if (fabsf(ahead) > pi - .08f)
+                ahead = copysignf(fabsf(ahead), yawRate);
             float worst = 0;
             for (int j = 0; j < 2; j++) {
                 auto &foot = feet[j];
                 float sign = j ? 1.f : -1.f;
-                float error = wrap((fastPivot ? pivotGoal : angle) - (foot.heading - sign * .065f));
+                float error = ahead + wrap(angle - (foot.heading - sign * .065f));
                 float distance = hypotf(foot.x - x - sign * .098f * cosf(angle),
                                         foot.z - z + sign * .098f * sinf(angle));
                 float score =
@@ -120,9 +124,7 @@ struct Gait {
                 // Alternate support, limiting the angle between the two feet.
                 pivotTime = 15 * dt;
                 float other = feet[1 - stepping].heading + (stepping ? .065f : -.065f);
-                float remaining = wrap(pivotGoal - other);
-                if (fabsf(remaining) > pi - .08f)
-                    remaining = copysignf(fabsf(remaining), yawRate);
+                float remaining = ahead + wrap(angle - other);
                 float landing = other + std::clamp(remaining, -1.25f, 1.25f);
                 pivotTo = pivotFrom + wrap(landing - pivotFrom);
             }

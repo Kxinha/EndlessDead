@@ -1,127 +1,479 @@
 # Endless Dead, by Kxinha and AltS2
-"""Second half of modelos/pessoas.py, which runs it: blender -b --factory-startup -P modelos/reduzir.py -- NAME: cuts the hidden faces, lowers the detail and bakes everything into one small texture."""
-import bpy,sys,os
+"""Second half of modelos/pessoas.py, which runs it: blender -b --factory-startup -P modelos/reduzir.py -- NAME
+
+Turns the body, the clothes, the shoes and the hair into ONE closed skin, light enough for the game, and paints on it what
+is seen from outside. There is no layer under another one, so nothing can come out through the clothes when the person moves.
+"""
+import bpy, openvdb, os, sys
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-name=sys.argv[sys.argv.index('--')+1]; HERE=os.path.dirname(os.path.abspath(__file__)); OUT=HERE+'/../build/pessoas/'; Z=np.load(OUT+name+'.npz'); parts=[str(q) for q in Z['parts']]; SIZE=512
-bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=1; sc.render.threads_mode='FIXED'; sc.render.threads=4
-S=.1  # Decimetres to metres.
-def pix(p): i=bpy.data.images.load(p,check_existing=True); a=np.empty(i.size[0]*i.size[1]*4,np.float32); i.pixels.foreach_get(a); return a.reshape(i.size[1],i.size[0],4)
-data={p:dict(v=Z[p+'_v']*S,f=Z[p+'_f'],uv=Z[p+'_uv'],w=Z[p+'_w']) for p in parts}
-if 'shoes' in data:
-    v=data['shoes']['v']; jn=[str(k) for k in Z['jn']]
-    for sd,sg in(('L',1),('R',-1)):
-        a=Z['jv'][jn.index('foot.'+sd)]*S; k=Z['jv'][jn.index('shin.'+sd)]*S; m=(np.sign(v[:,0])==np.sign(a[0]))&(v[:,1]>a[1]+.012); t=(v[m,1]-a[1])/(k[1]-a[1]); c=a+(k-a)*t[:,None]; g=1-.30*np.clip((v[m,1]-a[1]-.012)/.03,0,1); v[m,0]=c[:,0]+(v[m,0]-c[:,0])*g; v[m,2]=c[:,2]+(v[m,2]-c[:,2])*g
-# Eyebrows become paint on the skin.
-b=data['body']; q=data['brow']; body_t=BVHTree.FromPolygons([Vector(x) for x in b['v']],[tuple(int(i) for i in t) for t in b['f']]); skin=pix(OUT+name+'_body.png').copy(); al=pix(OUT+name+'_browalpha.png')[...,0]; bc=pix(OUT+name+'_brow.png')[0,0,:3]; H,W=skin.shape[:2]; acc=np.zeros((H,W)); n=70
-for t,uv in zip(q['f'],q['uv']):
-    P=q['v'][t]; m=max(3,int(np.linalg.norm(P-P.mean(0),axis=1).max()/.00022))
-    for i in range(m+1):
-        for j in range(m+1-i):
-            l=np.array([i,j,m-i-j])/m; u=l@uv; a=al[int(np.clip(u[1],0,.999)*al.shape[0]),int(np.clip(u[0],0,.999)*al.shape[1])]
-            if a<.05: continue
-            c,_,k,_=body_t.find_nearest(Vector(l@P)); tri=b['v'][b['f'][k]]; T=np.stack([tri[1]-tri[0],tri[2]-tri[0]],1); s=np.linalg.lstsq(T,np.array(c)-tri[0],rcond=None)[0]; z=np.array([1-s.sum(),*s])@b['uv'][k]; x,y=int(z[0]*W),int(z[1]*H); w=acc[max(y-1,0):y+1,max(x-1,0):x+1]; np.maximum(w,a,out=w)
-skin[...,:3]=skin[...,:3]*(1-.85*acc[...,None])+bc*.85*acc[...,None]
-im=bpy.data.images.new('skin',W,H); im.pixels.foreach_set(skin.ravel()); im.update()
-def mat(p):
-    m=bpy.data.materials.new(p); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); o=nt.nodes.new('ShaderNodeOutputMaterial'); e=nt.nodes.new('ShaderNodeEmission'); t=nt.nodes.new('ShaderNodeTexImage'); t.image=im if p=='body' else bpy.data.images.load(OUT+f'{name}_{p}.png'); nt.links.new(t.outputs[0],e.inputs[0]); nt.links.new(e.outputs[0],o.inputs[0]); return m
-def make(n,d,f,uv,m=None):
-    me=bpy.data.meshes.new(n); used=np.unique(f); re_=np.full(len(d['v']),-1); re_[used]=np.arange(len(used)); me.from_pydata(d['v'][used].tolist(),[],re_[f].tolist()); 
-    if uv is not None: me.uv_layers.new(name='UV').data.foreach_set('uv',uv.reshape(-1).astype(np.float32))
-    o=bpy.data.objects.new(n,me); sc.collection.objects.link(o); me.polygons.foreach_set('use_smooth',np.ones(len(f),bool)); w=d['w'][used]
-    for k in range(17):
-        i=np.flatnonzero(w[:,k]>.01)
-        if len(i):
-            g=o.vertex_groups.new(name=str(k))
-            for j in i: g.add([int(j)],float(w[j,k]),'REPLACE')
-    if m: me.materials.append(m)
+
+NAME = sys.argv[sys.argv.index('--') + 1]
+OUT = os.path.dirname(os.path.abspath(__file__)) + '/../build/pessoas/'
+SIZE, FINE = 512, 2  # Side of the texture, and samples per pixel along each side.
+TRIANGLES, VOXEL = 2500, .003
+GAP = .012  # Narrower than twice this between two pieces is not a hole.
+THIN = .005  # What is thinner than twice this and sticks out is cut.
+S = .1  # Decimetres to metres.
+PELVIS, SPINE, HEAD, HANDS, ARMS, FEET = 0, 1, 2, (13, 14), (6, 7, 11, 12), (5, 10, 15, 16)
+
+Z = np.load(OUT + NAME + '.npz')
+parts = [str(q) for q in Z['parts']]
+joint = {str(k): v * S for k, v in zip(Z['jn'], Z['jv'])}
+data = {p: dict(v=Z[p + '_v'] * S, f=Z[p + '_f'], uv=Z[p + '_uv'], w=Z[p + '_w']) for p in parts}
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.engine = 'CYCLES'
+scene.render.threads_mode, scene.render.threads = 'FIXED', 4
+
+
+def picture(path):
+    i = bpy.data.images.load(path, check_existing=True)
+    a = np.empty(i.size[0] * i.size[1] * 4, np.float32)
+    i.pixels.foreach_get(a)
+    return a.reshape(i.size[1], i.size[0], 4)
+
+
+def tree(v, f):
+    return BVHTree.FromPolygons([Vector(x) for x in v], [tuple(int(i) for i in t) for t in f])
+
+
+def normals(v, f):
+    c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    n = np.zeros_like(v)
+    for i in range(3):
+        np.add.at(n, f[:, i], c)
+    return n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12)
+
+
+def welded(v, f):
+    """The same surface with one vertex for each place."""
+    _, first, same = np.unique(np.round(v, 5), axis=0, return_index=True, return_inverse=True)
+    f = same.reshape(-1)[f]
+    return v[first], f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])], first
+
+
+def thing(name, v, f):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(v.tolist(), [], f.tolist())
+    o = bpy.data.objects.new(name, me)
+    scene.collection.objects.link(o)
     return o
-shown=[p for p in parts if p!='brow']; mats={p:mat(p) for p in shown}; hi={p:make('hi_'+p,data[p],data[p]['f'],data[p]['uv'],mats[p]) for p in shown}
-# What nobody can see from outside does not go to the light model.
-V=[];F=[];o=0
-for p in shown: V+=[Vector(x) for x in data[p]['v']]; F+=[tuple(int(i)+o for i in t) for t in data[p]['f']]; o+=len(data[p]['v'])
-allt=BVHTree.FromPolygons(V,F); rs=np.random.RandomState(1).normal(size=(26,3)); rs/=np.linalg.norm(rs,axis=1)[:,None]
-def seen(d):
-    out=[]
-    for t in d['f']:
-        P=d['v'][t]; n=np.cross(P[1]-P[0],P[2]-P[0]); n/=np.linalg.norm(n)+1e-12; c=P.mean(0)+n*.0015; free=0
-        for r in rs:
-            if r@n<.15: continue
-            if allt.ray_cast(Vector(c),Vector(r),1.0)[0] is None: free+=1
-        out.append(free>=1)
-    return np.array(out)
-def grow(d,k,n):
-    _,q=np.unique(np.round(d['v'],5),axis=0,return_inverse=True); q=q.reshape(-1); f=q[d['f']]
-    for _ in range(n): on=np.zeros(q.max()+1,bool); on[f[k]]=True; k=k|on[f].any(1)
-    return k
-first_={p:seen(data[p]) for p in shown}
-keep={p:grow(data[p],first_[p],{'body':3,'clothes':2,'shoes':1}.get(p,1)) for p in shown}; print({p:(len(k),int(k.sum())) for p,k in keep.items()})
-# The skin that continues under the clothes sinks a little, so it never comes out through them.
-d=data['body']; k0=grow(d,first_['body'],0); vis=np.zeros(len(d['v']),bool); vis[d['f'][k0]]=True; nn=np.zeros_like(d['v']); c=np.cross(d['v'][d['f'][:,1]]-d['v'][d['f'][:,0]],d['v'][d['f'][:,2]]-d['v'][d['f'][:,0]])
-for i in range(3): np.add.at(nn,d['f'][:,i],c)
-nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-12; sunk=d['v'].copy(); hidden=~vis&(d['w'][:,2]<.9); sunk[hidden]-=nn[hidden]*np.where(d['v'][hidden][:,1:2]>Z['jv'][[str(q) for q in Z['jn']].index('arm.L')][1]*S-.03,.016,.009); data['body']=dict(d,v=sunk)
-low=[]
-def add(n,p,mask,budget,src):
-    d=data[p]; f=d['f'][mask]
-    if len(f)<4: return
-    if n=='hair': return wig(d,budget)
-    uv=d['uv'][mask]
-    o=make(n,d,f,uv); bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0004); bpy.ops.object.mode_set(mode='OBJECT')
-    m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,budget/max(1,len(o.data.polygons))); m.use_symmetry=p=='body'; m.symmetry_axis='X'; bpy.ops.object.modifier_apply(modifier='d'); low.append((o,src,n)); print(n,len(f),'->',len(o.data.polygons))
-def wig(d,budget):  # Loose strands become one closed shell.
-    o=make('hair',d,d['f'],None); o.vertex_groups.clear(); bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
-    m=o.modifiers.new('s','SOLIDIFY'); m.thickness=.007; m.offset=0; bpy.ops.object.modifier_apply(modifier='s'); m=o.modifiers.new('r','REMESH'); m.mode='VOXEL'; m.voxel_size=.0055; bpy.ops.object.modifier_apply(modifier='r'); m=o.modifiers.new('l','SMOOTH'); m.factor=.5; m.iterations=4; bpy.ops.object.modifier_apply(modifier='l')
-    me=o.data; me.calc_loop_triangles(); v=np.array([q.co for q in me.vertices]); f=np.array([t.vertices for t in me.loop_triangles]); own=BVHTree.FromPolygons([Vector(q) for q in v],[tuple(int(i) for i in t) for t in f]); k=[]
-    for t in f:
-        P=v[t]; q=np.cross(P[1]-P[0],P[2]-P[0]); q/=np.linalg.norm(q)+1e-12; c=Vector(P.mean(0)+q*.002); k.append(any(z@q>.15 and own.ray_cast(c,Vector(z),1.)[0] is None and body_t.ray_cast(c,Vector(z),1.)[0] is None for z in rs))
-    k=grow(dict(v=v,f=f),np.array(k),1); bpy.data.objects.remove(o); w=np.zeros((len(v),17)); neck=Z['jv'][[str(q) for q in Z['jn']].index('neck')][1]*S; t=np.clip((v[:,1]-neck+.10)/.10,0,1); w[:,2]=t; w[:,1]=1-t; o=make('hair',dict(v=v,w=w),f[k],None); o.data.uv_layers.new(name='UV'); bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
-    m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,budget/len(o.data.polygons)); bpy.ops.object.modifier_apply(modifier='d'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.4,island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT'); low.append((o,['hair'],'hair')); print('hair',len(f),'->',len(o.data.polygons))
-bd=data['body']; dom=bd['w'][bd['f']].sum(1); part_of=dom.argmax(1); isH=np.isin(part_of,(0,1,2))&(bd['v'][bd['f']].mean(1)[:,1]>Z['jv'][[str(q) for q in Z['jn']].index('arm.L')][1]*S-.12); hand=np.isin(part_of,(13,14)); K=keep['body']
-Bud=dict(head=540,hands=150,arms=170,clothes=680,shoes=130,hair=260,eyes=24,hat=90)
-hasskin=K&~isH&~hand
-add('head','body',K&isH,Bud['head'],['body','eyes']); add('hands','body',K&~isH,Bud['hands']+min(Bud['arms'],max(16,int(hasskin.sum()*.2))),['body']);  # Arms and hands in one piece: apart, the wrist opens.
-add('eyes','eyes',keep['eyes'],Bud['eyes'],['eyes'])
-for p in('clothes','shoes','hair','hat'):
-    if p in parts: add(p,p,keep[p],Bud[p],[p])
-# One sheet for everything, with more room for the face.
+
+
+def alone(o):
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+
+
+def change(o, kind, **options):
+    alone(o)
+    m = o.modifiers.new('m', kind)
+    for k, x in options.items():
+        setattr(m, k, x)
+    bpy.ops.object.modifier_apply(modifier='m')
+
+
+def arrays(o):
+    me = o.data
+    me.calc_loop_triangles()
+    v = np.empty(len(me.vertices) * 3, np.float32)
+    f = np.empty(len(me.loop_triangles) * 3, np.int32)
+    me.vertices.foreach_get('co', v)
+    me.loop_triangles.foreach_get('vertices', f)
+    return v.reshape(-1, 3).astype(float), f.reshape(-1, 3)
+
+
+def largest(v, f):
+    """Only the outer skin: what closed inside it goes away."""
+    label = np.arange(len(v))
+    while True:
+        low = label[f].min(1)
+        new = label.copy()
+        for i in range(3):
+            np.minimum.at(new, f[:, i], low)
+        new = new[new]
+        if (new == label).all():
+            break
+        label = new
+    best = np.bincount(label[f[:, 0]]).argmax()
+    f = f[label[f[:, 0]] == best]
+    used = np.unique(f)
+    at = np.full(len(v), -1)
+    at[used] = np.arange(len(used))
+    return v[used], at[f]
+
+
+def volume(v, f, band):
+    return openvdb.FloatGrid.createLevelSetFromPolygons(
+        v.astype(np.float32), triangles=f.astype(np.uint32), transform=openvdb.createLinearTransform(VOXEL), halfWidth=band)
+
+
+def surface(grid, level=0.):
+    v, t, q = grid.convertToPolygons(level, 0)
+    f = np.concatenate([t.reshape(-1, 3), q[:, [0, 1, 2]], q[:, [0, 2, 3]]]).astype(np.int64)
+    v = v.astype(float)
+    if (v[f[:, 0]] * np.cross(v[f[:, 1]], v[f[:, 2]])).sum() < 0:
+        f = f[:, ::-1]
+    return largest(v, f)
+
+
+def melted(v, f):
+    """One closed skin around everything. The gaps under a hem, in a cuff or behind a lapel are filled, or they would be
+    tunnels with cloth inside. Buttons and loops, too small for so few triangles, go away. The face and the space between the legs stay as they are."""
+    band = GAP / VOXEL + 3
+    grid = volume(v, f, band)
+    filled = volume(*surface(grid, GAP), band)
+    lo = np.floor(v.min(0) / VOXEL).astype(int) - 12
+    size = np.ceil(v.max(0) / VOXEL).astype(int) + 12 - lo
+    a, b = np.empty(size, np.float32), np.empty(size, np.float32)
+    grid.copyToArray(a, ijk=tuple(int(x) for x in lo))
+    filled.copyToArray(b, ijk=tuple(int(x) for x in lo))
+    x, y, z = ((np.arange(n) + o) * VOXEL for n, o in zip(size, lo))
+    face = np.clip((y[:, None] - joint['neck'][1] - .01) / .03, 0, 1) * np.clip((z[None] - joint['head'][2] + .02) / .03, 0, 1)
+    legs = np.clip((.05 - abs(x[:, None])) / .02, 0, 1) * np.clip((joint['pelvis'][1] - .07 - y[None]) / .03, 0, 1)
+    b += GAP + .04 * np.maximum(face[None], legs[..., None]).astype(np.float32)
+
+    def dense(d):
+        new = openvdb.FloatGrid(float(band * VOXEL))
+        new.transform = openvdb.createLinearTransform(VOXEL)
+        new.copyFromArray(d, ijk=tuple(int(x) for x in lo))
+        return new
+
+    d = np.minimum(a, b)
+    volume(*surface(dense(d), -THIN), band).copyToArray(a, ijk=tuple(int(x) for x in lo))
+    a -= THIN + .04 * np.clip((y[None, :, None] - joint['neck'][1] + .02) / .03, 0, 1).astype(np.float32)
+    return surface(dense(np.maximum(d, a)))
+
+
+def smooth(x, f, times, amount=.5):
+    a = np.concatenate([f[:, 0], f[:, 1], f[:, 2]])
+    b = np.concatenate([f[:, 1], f[:, 2], f[:, 0]])
+    n = np.bincount(a, minlength=len(x))[:, None]
+    for _ in range(times):
+        x = x * (1 - amount) + amount * np.stack([np.bincount(a, x[b, k], len(x)) for k in range(x.shape[1])], 1) / n
+    return x
+
+
+def inside(v, t, p):
+    """Weights of the corners of each triangle t at the points p."""
+    a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]
+    u, w, q = b - a, c - a, p - a
+    uu, uw, ww, qu, qw = ((x * y).sum(1) for x, y in ((u, u), (u, w), (w, w), (q, u), (q, w)))
+    d = uu * ww - uw * uw + 1e-18
+    s, r = (ww * qu - uw * qw) / d, (uu * qw - uw * qu) / d
+    l = np.clip(np.stack([1 - s - r, s, r], 1), 0, 1) + 1e-9  # A triangle without area has any weights.
+    return l / l.sum(1)[:, None]
+
+
+def nearest(t, p):
+    hit = [t.find_nearest(Vector(x)) for x in p]
+    return np.array([h[2] for h in hit]), np.array([h[0] for h in hit])
+
+
+# Eyebrows become paint on the skin.
+body = data['body']
+bodytree = tree(body['v'], body['f'])
+skin = picture(OUT + NAME + '_body.png').copy()
+brow, alpha, ink = data['brow'], picture(OUT + NAME + '_browalpha.png')[..., 0], picture(OUT + NAME + '_brow.png')[0, 0, :3]
+H, W = skin.shape[:2]
+mark = np.zeros((H, W))
+for t, uv in zip(brow['f'], brow['uv']):
+    P = brow['v'][t]
+    m = max(3, int(np.linalg.norm(P - P.mean(0), axis=1).max() / .00022))
+    for i in range(m + 1):
+        for j in range(m + 1 - i):
+            l = np.array([i, j, m - i - j]) / m
+            u = l @ uv
+            a = alpha[int(np.clip(u[1], 0, .999) * alpha.shape[0]), int(np.clip(u[0], 0, .999) * alpha.shape[1])]
+            if a < .05:
+                continue
+            c, _, k, _ = bodytree.find_nearest(Vector(l @ P))
+            z = inside(body['v'], body['f'][k:k + 1], np.array(c)[None])[0] @ body['uv'][k]
+            x, y = int(z[0] * W), int(z[1] * H)
+            w = mark[max(y - 1, 0):y + 1, max(x - 1, 0):x + 1]
+            np.maximum(w, a, out=w)
+skin[..., :3] = skin[..., :3] * (1 - .85 * mark[..., None]) + ink * .85 * mark[..., None]
+whole = body['f']
+body['f'] = whole[~Z['covered'][whole].all(1)]
+body['uv'] = body['uv'][~Z['covered'][whole].all(1)]
+image = {p: skin if p == 'body' else picture(OUT + f'{NAME}_{p}.png') for p in parts if p != 'brow'}
+
+# 1. Everything becomes solid and melts into one volume. The skin that the clothes cover sinks first.
+solid = []
+v, f, first = welded(body['v'], whole)
+hidden = Z['covered'][first]
+v = v - normals(v, f) * (hidden * .012)[:, None]
+solid.append(thing('body', v, f))
+for p, thick in (('clothes', .022), ('shoes', .008), ('hat', .01)):
+    if p in data:
+        v, f, _ = welded(data[p]['v'], data[p]['f'])
+        o = thing(p, v, f)
+        change(o, 'SOLIDIFY', thickness=thick, offset=-1, use_even_offset=False)
+        solid.append(o)
+v, f, _ = welded(data['eyes']['v'], data['eyes']['f'])
+solid.append(thing('eyes', v, f))
+wig = None
+if 'hair' in data:  # Loose strands first become a cap.
+    v, f, _ = welded(data['hair']['v'], data['hair']['f'])
+    o = thing('hair', v, f)
+    change(o, 'SOLIDIFY', thickness=.008, offset=0)
+    change(o, 'REMESH', mode='VOXEL', voxel_size=.005)
+    change(o, 'SMOOTH', factor=.5, iterations=4)
+    wig = arrays(o)
+    solid.append(o)
 bpy.ops.object.select_all(action='DESELECT')
-for o,_,n in low: o.select_set(True)
-bpy.context.view_layer.objects.active=low[0][0]
-bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
-for o,_,n in low:
-    k={'head':2.6,'eyes':2.6,'hair':1.3,'hands':1.1}.get(n,1); u=np.empty(len(o.data.loops)*2,np.float32); o.data.uv_layers[0].data.foreach_get('uv',u); o.data.uv_layers[0].data.foreach_set('uv',u*k)
-bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.006,rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
-img=bpy.data.images.new('bake',SIZE,SIZE); bm=bpy.data.materials.new('low'); bm.use_nodes=True; t=bm.node_tree.nodes.new('ShaderNodeTexImage'); t.image=img; bm.node_tree.nodes.active=t
-first=True
-for o,src,n in low:
-    o.data.materials.clear(); o.data.materials.append(bm); bpy.ops.object.select_all(action='DESELECT'); [hi[s].select_set(True) for s in src]; o.select_set(True); bpy.context.view_layer.objects.active=o
-    for p in hi: hi[p].hide_render=p not in src
-    for q2,_,_ in low: q2.hide_render=q2 is not o
-    bpy.ops.object.bake(type='EMIT',use_selected_to_active=True,cage_extrusion=.012 if n!='hair' else .02,max_ray_distance=.05,use_clear=first,margin=0); first=False
-    if n=='head': face_=np.empty(SIZE*SIZE*4,np.float32); img.pixels.foreach_get(face_); face_=face_.reshape(SIZE,SIZE,4)[...,:3].sum(-1)>.012
-col=np.empty(SIZE*SIZE*4,np.float32); img.pixels.foreach_get(col); col=col.reshape(SIZE,SIZE,4)
-bad=col[...,:3].sum(-1)<.012; c3=col[...,:3].copy()  # Missed rays and the empty space take the colour of the neighbours.
-for _ in range(40):
-    if not bad.any(): break
-    a=np.zeros_like(c3); w_=np.zeros(bad.shape)
-    for dy in(-1,0,1):
-        for dx in(-1,0,1): g=np.roll(~bad,(dy,dx),(0,1)); a+=np.roll(c3,(dy,dx),(0,1))*g[...,None]; w_+=g
-    z=bad&(w_>0); c3[z]=a[z]/w_[z][:,None]; bad&=~z
-near=np.stack([np.roll(c3,(dy,dx),(0,1)) for dy in(-2,-1,0,1,2) for dx in(-2,-1,0,1,2)]); mid=np.median(near,0); speck=face_&(c3.mean(-1)-mid.mean(-1)>.10); c3[speck]=mid[speck]  # Light specks at the edge of eyes and lips.
-col[...,:3]=c3
-# Soft contact shadows of the full model.
-for p in hi: hi[p].hide_render=True
-for o,_,_ in low: o.hide_render=False
-sc.cycles.samples=24; sc.world=bpy.data.worlds.new('w'); sc.world.light_settings.distance=.12; bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o,_,_ in low]; bpy.context.view_layer.objects.active=low[0][0]; bpy.ops.object.join(); o=low[0][0]
-bpy.ops.object.bake(type='AO',use_selected_to_active=False,use_clear=True,margin=6); ao=np.empty(SIZE*SIZE*4,np.float32); img.pixels.foreach_get(ao); ao=ao.reshape(SIZE,SIZE,4)[...,:1]
-np.save(OUT+name+'_tex.npy',col[...,:3]*(.55+.45*ao))
-me=o.data; me.calc_loop_triangles(); P=np.array([v.co for v in me.vertices]); N=np.array([v.normal for v in me.vertices]); w=np.zeros((len(P),17)); names={g.index:int(g.name) for g in o.vertex_groups}
-for v in me.vertices:
-    for g in v.groups: w[v.index,names[g.group]]+=g.weight
-uv=me.uv_layers[0].data; new={};I=[]
-for t in me.loop_triangles:
-    for l,v in zip(t.loops,t.vertices):
-        k=(v,round(uv[l].uv[0],5),round(uv[l].uv[1],5)); I.append(new.setdefault(k,len(new)))
-ks=list(new); vi=[k[0] for k in ks]; np.savez(OUT+name+'_low.npz',P=P[vi],N=N[vi],W=w[vi],UV=np.array([[k[1],1-k[2]] for k in ks]),I=np.array(I)); print('DONE',name,len(ks),'vertices',len(I)//3,'triangles')
+for o in solid:
+    o.select_set(True)
+bpy.context.view_layer.objects.active = solid[0]
+bpy.ops.object.join()
+V, F = melted(*arrays(solid[0]))
+bpy.data.objects.remove(solid[0])  # It would cast shadows on the light skin.
+V = smooth(V, F, 3)
+print('skin', len(V), 'tunnels', 1 - (len(V) - len(F) * 1.5 + len(F)) / 2, flush=True)
+
+# 2. What each place follows: the bones of the nearest piece, without steps between pieces.
+owner, sv, sf, sw, suv, o = [], [], [], [], [], 0
+for k, p in enumerate(image):
+    d = data[p]
+    owner.append(np.full(len(d['f']), k)); sv.append(d['v']); sf.append(d['f'] + o); sw.append(d['w']); suv.append(d['uv'])
+    o += len(d['v'])
+owner, sv, sf, sw, suv = (np.concatenate(x) for x in (owner, sv, sf, sw, suv))
+names = list(image)
+near, at = nearest(tree(sv, sf), V)
+B = (sw[sf[near]] * inside(sv, sf[near], at)[..., None]).sum(1)
+if wig:
+    inhair = owner[near] == names.index('hair')
+    t = np.clip((V[:, 1] - joint['neck'][1] - .005) / .06, 0, 1)
+    B[inhair] = 0
+    B[inhair, HEAD], B[inhair, SPINE] = t[inhair], 1 - t[inhair]
+B = smooth(B / B.sum(1)[:, None], F, 50)
+
+# 3. Fewer triangles. The face and the hands are blown up while it is done, so they keep more of them.
+grown = V + (B[:, HEAD] * 1.1)[:, None] * (V - joint['neck'])
+for k, s in zip(HANDS, 'RL'):
+    grown += (B[:, k] * 1.0)[:, None] * (V - joint['hand.' + s])
+low = thing('low', grown, F)
+change(low, 'DECIMATE', ratio=TRIANGLES / len(F))
+p, f = arrays(low)
+near, at = nearest(tree(grown, F), p)
+l = inside(grown, F[near], at)[..., None]
+P, PB = (V[F[near]] * l).sum(1), (B[F[near]] * l).sum(1)
+low.data.vertices.foreach_set('co', P.astype(np.float32).ravel())
+low.data.update()
+low.data.polygons.foreach_set('use_smooth', np.ones(len(low.data.polygons), bool))
+P, f = arrays(low)
+
+# 4. The sheet: a front and a back for each part of the body.
+fn = np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]])
+fn /= np.linalg.norm(fn, axis=1)[:, None] + 1e-12
+group = np.zeros(17, int)
+for g, bones in enumerate(((0, 1), (2,), (6,  7), (11, 12), (13,), (14,), (3, 4), (8, 9), (5, 15), (10, 16))):
+    group[list(bones)] = g
+sums = np.stack([PB[:, group == g].sum(1) for g in range(10)], 1)
+part = sums[f].sum(1).argmax(1)
+side = np.where(np.isin(part, (8, 9)), fn[:, 1] < -.3, fn[:, 2] < 0)
+chart = part * 2 + side
+edges = {}
+for i, t in enumerate(f):
+    for a, b in ((0, 1), (1, 2), (2, 0)):
+        edges.setdefault((min(t[a], t[b]), max(t[a], t[b])), []).append(i)
+beside = [[] for _ in f]
+for q in edges.values():
+    if len(q) == 2:
+        beside[q[0]].append(q[1]); beside[q[1]].append(q[0])
+for _ in range(12):  # Straight borders, no lonely triangles.
+    for i, q in enumerate(beside):
+        if len(q) == 3:
+            c = [chart[j] for j in q]
+            m = max(set(c), key=c.count)
+            if c.count(m) >= 2:
+                chart[i] = m
+while True:  # A chart is one piece: the small ones join the neighbour with the longest border.
+    piece, size = np.full(len(f), -1), []
+    for i in range(len(f)):
+        if piece[i] < 0:
+            piece[i], stack, n = len(size), [i], 0
+            while stack:
+                j = stack.pop()
+                n += 1
+                for q in beside[j]:
+                    if piece[q] < 0 and chart[q] == chart[j]:
+                        piece[q] = piece[i]
+                        stack.append(q)
+            size.append(n)
+    kind = np.zeros(len(size), int)
+    kind[piece] = chart
+    extra = [k for k in range(len(size)) if size[k] < max(size[q] for q in range(len(size)) if kind[q] == kind[k])]
+    if not extra:
+        break
+    k = min(extra, key=lambda q: size[q])
+    around = [int(chart[q]) for i in np.flatnonzero(piece == k) for q in beside[i] if piece[q] != k]
+    if not around:
+        break
+    chart[piece == k] = max(set(around), key=around.count)
+me = low.data
+seam = np.array([len(q) != 2 or chart[q[0]] != chart[q[1]] for q in (edges[tuple(sorted(e.vertices))] for e in me.edges)])
+me.edges.foreach_set('use_seam', seam)
+me.uv_layers.new(name='UV')
+alone(low)
+loops = np.empty(len(f) * 3, np.int32)
+me.loop_triangles.foreach_get('loops', loops)
+uv = np.empty(len(me.loops) * 2, np.float32)
+flat = np.zeros((len(f), 3, 2))
+for k in np.unique(chart):  # Each chart alone, with the first way of opening it that does not fold.
+    mine, best = chart == k, 2
+    for way in ('MINIMUM_STRETCH', 'ANGLE_BASED', 'CONFORMAL'):
+        me.polygons.foreach_set('select', mine)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.uv.unwrap(method=way, margin=0)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        me.uv_layers[0].data.foreach_get('uv', uv)
+        q = uv.reshape(-1, 2)[loops].reshape(-1, 3, 2)[mine].astype(float)
+        size = (q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 1, 1] - q[:, 0, 1]) * (q[:, 2, 0] - q[:, 0, 0])
+        real = np.linalg.norm(np.cross(P[f[mine, 1]] - P[f[mine, 0]], P[f[mine, 2]] - P[f[mine, 0]]), axis=1)
+        if not np.isfinite(size).all() or abs(size.sum()) < 1e-9:
+            continue
+        ratio = size * np.sign(size.sum()) / abs(size).sum() / (real / real.sum() + 1e-12)
+        bad = real[(ratio < .15) | (ratio > 8)].sum() / real.sum()  # Folded, crushed or blown up.
+        if bad < best:
+            best, flat[mine] = bad, q / np.sqrt(abs(size).sum() / real.sum())
+        if bad < .04:
+            break
+    print('chart', k, mine.sum(), 'bad %.3f' % best, way)
+uv = uv.reshape(-1, 2)
+uv[loops] = flat.reshape(-1, 2)
+scale = np.ones(len(me.loops))
+scale[loops] = np.repeat(np.select([chart == 2, chart == 3], [2.5, 1.3], 1), 3)
+me.uv_layers[0].data.foreach_set('uv', (uv * scale[:, None]).astype(np.float32).ravel())
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.uv.select_all(action='SELECT')
+bpy.ops.uv.pack_islands(margin=.006, rotate=True)
+bpy.ops.object.mode_set(mode='OBJECT')
+uv = np.empty(len(me.loops) * 2, np.float32)
+me.uv_layers[0].data.foreach_get('uv', uv)
+uv = uv.reshape(-1, 2)
+UV = uv[loops].reshape(-1, 3, 2)
+
+# 5. The paint: what a look from outside finds at each point.
+N = normals(P, f)
+G = SIZE * FINE
+hitface, hitbar = np.full((G, G), -1), np.zeros((G, G, 3))
+for i, t in enumerate(UV * G):
+    x0, y0 = np.maximum(np.floor(t.min(0)).astype(int) - 1, 0)
+    x1, y1 = np.minimum(np.ceil(t.max(0)).astype(int) + 1, G)
+    X, Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5)
+    a, b, c = t
+    d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+    if abs(d) < 1e-9:
+        continue
+    l0 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / d
+    l1 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / d
+    l = np.stack([l0, l1, 1 - l0 - l1], -1)
+    m = l.min(-1) >= -1e-4
+    hitface[y0:y1, x0:x1][m] = i
+    hitbar[y0:y1, x0:x1][m] = l[m]
+ys, xs = np.nonzero(hitface >= 0)
+t, l = f[hitface[ys, xs]], hitbar[ys, xs][..., None]
+point, look = (P[t] * l).sum(1), (N[t] * l).sum(1)
+look /= np.linalg.norm(look, axis=1)[:, None]
+trees = {n: tree(data[n]['v'], data[n]['f']) for n in names}
+wigtree = tree(*wig) if wig else None
+near, at = nearest(tree(V, F), point)  # From the light skin back to the exact one.
+l = inside(V, F[near], at)[..., None]
+point, look = (V[F[near]] * l).sum(1), (normals(V, F)[F[near]] * l).sum(1)
+look /= np.linalg.norm(look, axis=1)[:, None]
+OUTSIDE = .012
+waist = abs(joint['arm.L'][0]) + .06
+face, place, which = np.zeros(len(point), int), np.zeros((len(point), 3)), np.full(len(point), -1)
+for i, (p, n) in enumerate(zip(point, look)):
+    p, n = Vector(p), Vector(n)
+    best = None
+    for k, name in enumerate(names):
+        start, gone = p + n * OUTSIDE, 0
+        for _ in range(4):  # The layer that is closest to the surface, not the first one on the way.
+            c = (wigtree if name == 'hair' else trees[name]).ray_cast(start, -n, .03 - gone)
+            if c[0] is None:
+                break
+            gone += c[3]
+            far = abs(gone - OUTSIDE)
+            if name == 'body' and p.y < joint['neck'][1] + .01:
+                far += .008  # Skin just above the cloth is only the cloth fitting badly.
+            if name == 'body' and abs(p.x) < waist and joint['pelvis'][1] - .03 < p.y < joint['pelvis'][1] + .17:
+                far += .03  # No skin between the shirt and the trousers.
+            if name == 'clothes' and p.y > joint['neck'][1] + .06:
+                far += .03
+            if name == 'hair':
+                far -= .003
+            if name == 'shoes' and p.y > joint['foot.L'][1] + .02:
+                far += .006
+            if best is None or far < best[0]:
+                best = (far, k, c[2], c[0])
+            gone += .0004
+            start = p + n * (OUTSIDE - gone)
+    if best and names[best[1]] == 'hair':
+        c = trees['hair'].find_nearest(best[3])
+        best = (0, best[1], c[2], c[0])
+    if best is None:
+        for k, name in enumerate(names):
+            c = trees[name].find_nearest(p, .06)
+            if c[0] is not None and (best is None or c[3] < best[0]):
+                best = (c[3], k, c[2], c[0])
+    if best:
+        which[i], face[i], place[i] = best[1], best[2], best[3]
+paint, done = np.zeros((G, G, 3)), np.zeros((G, G), bool)
+for k, name in enumerate(names):
+    m = which == k
+    if not m.any():
+        continue
+    d, a = data[name], image[name]
+    u = (d['uv'][face[m]] * inside(d['v'], d['f'][face[m]], place[m])[..., None]).sum(1) % 1
+    x, y = u[:, 0] * a.shape[1] - .5, u[:, 1] * a.shape[0] - .5
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = (x - x0)[:, None], (y - y0)[:, None]
+    g = lambda i, j: a[j % a.shape[0], i % a.shape[1], :3]
+    paint[ys[m], xs[m]] = (g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy
+    done[ys[m], xs[m]] = True
+cell = lambda a: a.reshape(SIZE, FINE, SIZE, FINE, -1).sum((1, 3))
+n = cell(done.astype(float))
+col = cell(paint * done[..., None]) / np.maximum(n, 1)
+bad = n[..., 0] == 0
+for _ in range(24):  # The empty space takes the colour of its neighbours.
+    a, w = np.zeros_like(col), np.zeros(bad.shape)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            g = np.roll(~bad, (dy, dx), (0, 1))
+            a += np.roll(col, (dy, dx), (0, 1)) * g[..., None]
+            w += g
+    z = bad & (w > 0)
+    col[z] = a[z] / w[z][:, None]
+    bad &= ~z
+
+# Soft contact shadows.
+sheet = bpy.data.images.new('sheet', SIZE, SIZE)
+m = bpy.data.materials.new('low')
+m.use_nodes = True
+node = m.node_tree.nodes.new('ShaderNodeTexImage')
+node.image = sheet
+m.node_tree.nodes.active = node
+me.materials.clear()
+me.materials.append(m)
+alone(low)
+scene.cycles.samples = 32
+scene.world = bpy.data.worlds.new('w')
+scene.world.light_settings.distance = .12
+bpy.ops.object.bake(type='AO', use_clear=True, margin=6)
+ao = np.empty(SIZE * SIZE * 4, np.float32)
+sheet.pixels.foreach_get(ao)
+np.save(OUT + NAME + '_tex.npy', col * (.55 + .45 * ao.reshape(SIZE, SIZE, 4)[..., :1]))
+
+new, I = {}, []
+for tri, corner in zip(f, UV):
+    for i, u in zip(tri, corner):
+        I.append(new.setdefault((int(i), round(float(u[0]), 5), round(float(u[1]), 5)), len(new)))
+ks = list(new)
+i = [k[0] for k in ks]
+np.savez(OUT + NAME + '_low.npz', P=P[i], N=N[i], W=PB[i], UV=np.array([[k[1], 1 - k[2]] for k in ks]), I=np.array(I))
+print('DONE', NAME, len(ks), 'vertices', len(I) // 3, 'triangles')

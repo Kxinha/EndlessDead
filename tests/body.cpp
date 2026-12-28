@@ -5,6 +5,7 @@
 #include "pose.h"
 #include "route.h"
 #include "simulation.h"
+#include <array>
 #include <cstddef>
 #include <cassert>
 #include <map>
@@ -584,6 +585,34 @@ static void checkWeapons() {
     assert(two.hands[0] > two.blows / 3 && two.hands[1] > two.blows / 3);
     assert(reach > .95f && high > 0 && low > 0);
 }
+// A person is one closed skin. A loose layer, like a shirt over a body, comes through the other when they bend.
+static void checkSkin(const Body &body, const std::string &name) {
+    std::map<std::array<float, 3>, int> places;
+    std::vector<int> at, root;
+    for (const Point &p : body.points) {
+        at.push_back(places.insert({{p.rest.x, p.rest.y, p.rest.z}, int(places.size())}).first->second);
+        root.push_back(int(root.size()));
+    }
+    auto top = [&](int i) {
+        while (root[i] != i)
+            i = root[i] = root[root[i]];
+        return i;
+    };
+    std::map<std::pair<int, int>, int> edges;
+    for (size_t i = 0; i < body.faces.size(); i++) {
+        const int a = at[body.faces[i]], b = at[body.faces[i % 3 == 2 ? i - 2 : i + 1]];
+        edges[{std::min(a, b), std::max(a, b)}]++;
+        root[top(a)] = top(b);
+    }
+    int open = 0, pieces = 0;
+    for (auto &edge : edges)
+        open += edge.second % 2;
+    for (int i = 0; i < int(places.size()); i++)
+        pieces += top(i) == i;
+    if (open || pieces != 1)
+        fprintf(stderr, "%s: %d pieces, %d open edges. See modelos/LEIA.md\n", name.c_str(), pieces, open);
+    assert(!open && pieces == 1);
+}
 static void checkCharacters() {
     std::string text;
     std::vector<Character> list;
@@ -594,6 +623,12 @@ static void checkCharacters() {
         people[who.group]++;
         // Looks never change how a person plays.
         assert(who.group == Character::Nobody || (who.stats.walk == Stats{}.walk && who.stats.run == Stats{}.run && who.stats.sprint == Stats{}.sprint));
+        if (who.group != Character::Nobody) {
+            Body body;
+            assert(body.load(asset("assets/" + who.file)).empty());
+            checkSkin(body, who.name);
+            UnloadImage(body.image);
+        }
     }
     assert(people[Character::Man] >= 3 && people[Character::Woman] >= 3);
     assert(readCharacters("character a b.glb\ncolor shirt 1 2 3\nheight 1.9 # note", list).empty());

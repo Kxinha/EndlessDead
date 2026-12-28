@@ -60,6 +60,7 @@ def cloth(name,look):
     f=A+f'clothes/{name}/{name}_diffuse.png'; a=load(f); n=1024; s=n/500; k=a[...,:3].copy(); r=lambda *q:tuple(int(x*s) for x in q)
     yy,xx=np.mgrid[:n,:n]/s; c=look.get('shirt')
     def patch(x0,y0,x1,y1,dx,dy): x0,y0,x1,y1,dx,dy=r(x0,y0,x1,y1,dx,dy); k[y0:y1,x0:x1]=k[y0+dy:y1+dy,x0+dx:x1+dx]
+    if name=='female_casualsuit01': patch(241,222,277,242,50,1)  # The leather label looks like bare skin.
     if name in('female_casualsuit01','female_casualsuit02'):
         patch(355,75,437,157,-85,0); o=(k[...,0]>k[...,2]*1.15)&((yy<213)|(xx>362)); shirt=(yy<213)|((xx>362)&(yy>280)&(yy<430)); k[o]=np.array([.12,.25,.45])
         if c: a[...,:3]=k; k=recolor(a,shirt,c,.36)
@@ -138,8 +139,8 @@ def person(name,L):
     if L.get('hat'): wear('hat','clothes/fedora01',load(A+'clothes/fedora01/fedora_diffuse.png')[...,:3]*hx(L['hat'])*1.6)
     q=glob.glob(A+f"eyebrows/{L['brow']}/*.png")[0]; e=load(q,512); wear('brow','eyebrows/'+L['brow'],np.broadcast_to(hx(L.get('browcolor',L['haircolor']))*.8,(512,512,3))); e=e.copy(); e[...,3]*=L.get('browsoft',1); Image.fromarray((e[...,3]*255).astype(np.uint8)).save(OUT+f'{name}_browalpha.png')
     v,I,w,_=fit(D+'eyes/low-poly/low-poly.mhclo',V); _,vt,f,_=obj(D+'eyes/low-poly/low-poly.obj'); part('eyes',v,vt,tris(f),np.eye(17)[np.full(len(v),2)],load(D+'eyes/materials/brown_eye.png',512)[...,:3])
-    bf=tris([c for c,k in zip(F,G) if k=='body' and not all(i[0] in gone for i in c)]); sk=load(glob.glob(A+f"skins/{L['skin']}/*diffuse*.png")[0],2048)[...,:3]*np.array(L.get('skintint',(1,1,1)))
-    part('body',V,VT,bf,B,sk)
+    bf=tris([c for c,k in zip(F,G) if k=='body']); sk=load(glob.glob(A+f"skins/{L['skin']}/*diffuse*.png")[0],2048)[...,:3]*np.array(L.get('skintint',(1,1,1)))
+    part('body',V,VT,bf,B,sk); out['covered']=np.isin(np.arange(len(V)),list(gone))
     out['parts']=np.array(parts); out['jn']=np.array(list(J)); out['jv']=np.array([J[k] for k in J]); np.savez(OUT+name+'.npz',**out); print(name,'ok',flush=True)
 av='average'
 soft={'chin/chin-width-decr':.5,'nose/nose-scale-horiz-decr':.4,'nose/nose-scale-vert-decr':.3,'mouth/mouth-upperlip-volume-incr':.5,'mouth/mouth-lowerlip-volume-incr':.5}
@@ -152,7 +153,7 @@ G={
 'leo':dict(sex='male',race={'caucasian':.6,'asian':.4},old=0,build={('min','min'):.35,(av,av):.65},face={'head/head-triangular':.3,'nose/nose-scale-horiz-decr':.3},clothes='male_casualsuit02',shirt='4b5563',shoes='shoes06',hair='short03',haircolor='5b3a22',brow='eyebrow006',skin='young_caucasian_male'),
 'ana':dict(sex='female',race={'caucasian':1},old=0,browsoft=.55,build={('min',av):.8,(av,av):.2},face={**soft,'head/head-oval':.7},clothes='female_casualsuit01',shirt='5d7a5a',shoes='shoes05',hair='ponytail01',haircolor='6a4528',brow='eyebrow009',skin='young_caucasian_female'),
 'rosa':dict(sex='female',race={'african':.7,'caucasian':.3},old=.35,browsoft=.6,build={(av,'max'):.7,(av,av):.3},face={'head/head-round':.5,'head/head-fat-incr':.3},clothes='female_casualsuit01',shirt='a8503c',shoes='shoes04',hair='bob02',haircolor='231a17',brow='eyebrow009',skin='middleage_african_female',skintint=(1.12,1.1,1.05)),
-'yumi':dict(sex='female',race={'asian':1},old=.05,browsoft=.6,build={('min','min'):.5,('min',av):.5},face={**soft,'head/head-round':.4},clothes='female_casualsuit02',shirt='6d5a86',shoes='shoes06',hair='long01',hairlength=.42,haircolor='1d1917',brow='eyebrow009',skin='young_asian_female'),
+'yumi':dict(sex='female',race={'asian':1},old=.05,browsoft=.6,build={('min','min'):.5,('min',av):.5},face={**soft,'head/head-round':.4},clothes='female_casualsuit02',shirt='6d5a86',shoes='shoes06',hair='long01',hairlength=.2,haircolor='1d1917',brow='eyebrow009',skin='young_asian_female'),
 'marta':dict(sex='female',race={'caucasian':1},old=.7,browsoft=.5,build={('min',av):.5,('min','max'):.5},face={'head/head-round':.4,'nose/nose-volume-incr':.3},clothes='male_casualsuit05',shoes='shoes01',hair='bob02',haircolor='a7a29a',browcolor='8a857c',brow='eyebrow009',skin='old_caucasian_female'),
 'carla':dict(sex='female',race={'caucasian':.7,'african':.3},old=.25,browsoft=.6,build={('min','max'):.6,(av,'max'):.4},face={**soft,'head/head-round':.6,'head/head-fat-incr':.4},clothes='male_worksuit01',shoes='shoes02',hair='ponytail01',haircolor='2d1f18',brow='eyebrow009',skin='middleage_caucasian_female',skintint=(.92,.85,.79)),
 'bia':dict(sex='female',race={'african':1},old=0,browsoft=.6,build={(av,'min'):.5,(av,av):.5},face={**soft,'head/head-oval':.5},clothes='male_casualsuit03',shirt='4f6f78',shoes='shoes05',hair='afro01',haircolor='241a16',brow='eyebrow009',skin='young_african_female'),

@@ -513,7 +513,7 @@ def wrench_red():
     c *= (1 - .34 * hollow)[..., None]
     c *= (1 - .45 * np.exp(-((V - .195) / .022) ** 2) * hollow)[..., None]                     # The flange shades it.
     c = mix(c, rgb(0xd9574c), .55 * np.exp(-((V - .825) / .018) ** 2) * ramp(.03, .05, U) * (1 - ramp(.94, .96, U)))
-    for words, at in (("HEAVY DUTY", .40), ("48", .66), ("ENDLESS", .84)):
+    for words, at in (("HEAVY DUTY", .40), ("ENDLESS", .80)):
         mark = painted_text(words, 24, at, (.5,), 1.5)
         c *= (1 - .55 * np.clip(np.roll(mark, (-2, 1), (0, 1)) - mark, 0, 1))[..., None]
         c = mix(c, rgb(0xc8463c), mark * .8)

@@ -22,7 +22,7 @@ const WeaponModel weaponModels[] = {
     {"sledgehammer", .30f, 0, 0},  {"branch", .22f, 0, 0},      {"katana", .215f, 0, 0},
     {"longsword", .225f, 0, 0},    {"hockey_stick", .30f, 90, 0}, {"canoe_paddle", .33f, 0, 90},
     {"kayak_paddle", .475f, 0, 90}, {"crutch", .30f, 0, 0},       {"cane", .22f, 0, 0},
-    {"broom", .34f, 0, 90},        {"mop", .34f, 0, 90},         {"pipe_wrench", .30f, 0, 0},
+    {"broom", .34f, 0, 90},        {"mop", .34f, 0, 90},         {"long_wrench", .29f, 0, 0},
     {"rake", .36f, 0, 90},         {"hoe", .35f, 0, 90},
 };
 const int weaponModelCount = sizeof weaponModels / sizeof *weaponModels;
@@ -407,17 +407,17 @@ WeaponShape build(const std::string &item) {
             Look own{Yarn, Round, 4};
             b.shaft(own, {{1.125f, .0060f, .0060f, z * .012f, x * .046f}, {1.180f, .0085f, .0085f, z * .034f, x * .072f * out}, {1.265f, .0080f, .0080f, z * .046f, x * .088f * out + .012f * sinf(k * 2.9f)}, {end, .0065f, .0065f, z * .020f, x * .090f * out - .022f * sinf(k * 2.9f)}}, 1.10f, 1.42f);
         }
-    } else if (item == "pipe_wrench") { // Two jaws across the handle. The upper one slides on its shank, moved by the nut.
-        b.loft(lettered(WrenchRed, Blade), {{{0, 0, 0}, .0080f, .0150f, 0}, {{0, .008f, 0}, .0110f, .0215f, .01f}, {{0, .050f, 0}, .0125f, .0250f, .05f}, {{0, .72f, -.001f}, .0150f, .0290f, .72f},
-                                    {{0, .86f, -.003f}, .0175f, .0350f, .86f}, {{0, .915f, -.004f}, .0200f, .0420f, .97f}});
+    } else if (item == "long_wrench") { // Two jaws across the handle. The upper one slides on its shank, moved by the nut.
+        b.loft(lettered(WrenchRed, Blade), {{{0, 0, 0}, .0060f, .0112f, 0}, {{0, .0051f, 0}, .0083f, .0161f, .01f}, {{0, .0320f, 0}, .0094f, .0188f, .05f}, {{0, .4608f, -.0008f}, .0112f, .0218f, .72f},
+                                    {{0, .5504f, -.0023f}, .0131f, .0263f, .86f}, {{0, .5872f, -.0030f}, .0150f, .0315f, .97f}});
         for (float s : {-1.f, 1.f}) // The housing, open at both flanks to reach the nut.
-            b.shaft({WrenchRed, Box}, {{.900f, .0045f, .0420f, -.006f, s * .0175f}, {.935f, .0050f, .0480f, -.010f, s * .0190f}, {1.000f, .0050f, .0500f, -.010f, s * .0190f}, {1.030f, .0045f, .0440f, -.006f, s * .0180f}}, .2f, 1.4f);
-        b.shaft({WrenchRed, Box}, {{.900f, .0170f, .0160f, .020f}, {.960f, .0170f, .0190f, .022f}, {1.020f, .0170f, .0230f, .024f}}, .2f, 1.4f);
-        b.loft({WrenchJaw, Box, 0, .15f}, {{{0, 1.040f, -.004f}, .0155f, .0140f, .05f}, {{0, 1.040f, .030f}, .0165f, .0160f, .5f}, {{0, 1.036f, .066f}, .0160f, .0120f, .95f}}); // The heel jaw.
-        b.shaft({SledgeHead, Box, 0, .2f}, {{.800f, .0095f, .0120f, -.044f}, {.810f, .0110f, .0140f, -.043f}, {1.00f, .0110f, .0150f, -.034f}, {1.16f, .0125f, .0180f, -.034f}, {1.200f, .0135f, .0170f, -.030f}}, .72f, 1.3f);
-        b.shaft({Steel, Round, 12}, {{.945f, .0200f, .0200f, -.034f}, {.950f, .0245f, .0245f, -.034f}, {.982f, .0245f, .0245f, -.034f}, {.987f, .0200f, .0200f, -.034f}}, .72f, 1.4f); // The nut.
-        b.loft({SledgeHead, Box, 0, .3f}, {{{0, 1.176f, -.054f}, .0120f, .0260f, .2f}, {{0, 1.190f, -.030f}, .0155f, .0290f, .35f}, {{0, 1.193f, .020f}, .0165f, .0260f, .6f}, {{0, 1.187f, .060f}, .0165f, .0210f, .75f}, {{0, 1.178f, .088f}, .0150f, .0130f, .8f}});
-        b.loft({WrenchJaw, Box, 0, .15f}, {{{0, 1.163f, -.010f}, .0145f, .0080f, .05f}, {{0, 1.161f, .035f}, .0155f, .0095f, .5f}, {{0, 1.157f, .080f}, .0145f, .0080f, .95f}});
+            b.shaft({WrenchRed, Box}, {{.5760f, .0034f, .0315f, -.0045f, s * .0131f}, {.6022f, .0037f, .0360f, -.0075f, s * .0142f}, {.6510f, .0037f, .0375f, -.0075f, s * .0142f}, {.6735f, .0034f, .0330f, -.0045f, s * .0135f}}, .128f, .951f);
+        b.shaft({WrenchRed, Box}, {{.5760f, .0128f, .0120f, .0150f}, {.6210f, .0128f, .0142f, .0165f}, {.6660f, .0128f, .0173f, .0180f}}, .128f, .951f);
+        b.loft({WrenchJaw, Box, 0, .15f}, {{{0, .6810f, -.0030f}, .0116f, .0105f, .05f}, {{0, .6810f, .0225f}, .0124f, .0120f, .5f}, {{0, .6780f, .0495f}, .0120f, .0090f, .95f}}); // The heel jaw.
+        b.shaft({SledgeHead, Box, 0, .2f}, {{.5120f, .0071f, .0090f, -.0330f}, {.5184f, .0083f, .0105f, -.0323f}, {.6510f, .0083f, .0112f, -.0255f}, {.7710f, .0094f, .0135f, -.0255f}, {.8010f, .0101f, .0128f, -.0225f}}, .461f, .876f);
+        b.shaft({Steel, Round, 12}, {{.6097f, .0150f, .0150f, -.0255f}, {.6135f, .0184f, .0184f, -.0255f}, {.6375f, .0184f, .0184f, -.0255f}, {.6412f, .0150f, .0150f, -.0255f}}, .461f, .951f); // The nut.
+        b.loft({SledgeHead, Box, 0, .3f}, {{{0, .7830f, -.0405f}, .0090f, .0195f, .2f}, {{0, .7935f, -.0225f}, .0116f, .0218f, .35f}, {{0, .7957f, .0150f}, .0124f, .0195f, .6f}, {{0, .7913f, .0450f}, .0124f, .0158f, .75f}, {{0, .7845f, .0660f}, .0112f, .0097f, .8f}});
+        b.loft({WrenchJaw, Box, 0, .15f}, {{{0, .7732f, -.0075f}, .0109f, .0060f, .05f}, {{0, .7717f, .0263f}, .0116f, .0071f, .5f}, {{0, .7687f, .0600f}, .0109f, .0060f, .95f}});
     } else if (item == "rake") { // A bow rake: fourteen teeth on a bar that two arms hold.
         b.shaft({ShovelHandle, Round, 10, 0, EndGrain}, {{0, .0095f, .0095f}, {.006f, .0135f, .0135f}, {.60f, .0140f, .0140f}, {1.37f, .0138f, .0138f}}, 0, 1.37f);
         b.shaft({ShovelBlack, Round, 10}, {{1.285f, .0148f, .0148f}, {1.289f, .0160f, .0160f}, {1.36f, .0155f, .0155f}, {1.395f, .0105f, .0105f}, {1.410f, .0070f, .0070f}}, 1.28f, 1.9f);

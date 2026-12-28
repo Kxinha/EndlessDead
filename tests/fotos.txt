@@ -304,5 +304,5 @@ armas-golpe-correndo --scene debug --hold fire_axe --route "start -9 3 90; .8s d
 armas-chao-esquerda --scene showroom --pos -8,16.2 --aim 180 --zoom 130 --size 1600x700
 armas-chao-direita --scene showroom --pos 8.2,16.2 --aim 180 --zoom 130 --size 1600x700
 armas-katana --scene debug --hold katana --route "start 0 2 45; .5s - 45@2 guard; 2.6s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
-armas-chave-grifo --scene debug --hold pipe_wrench --route "start 0 2 45; .5s - 45@2 guard; 2.8s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
+armas-chave-grifo --scene debug --hold long_wrench --route "start 0 2 45; .5s - 45@2 guard; 2.8s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
 armas-remo-anda --scene debug --hold kayak_paddle --route "start -3 2 60; 1.6s d 60" --photos 8 --zoom 220 --size 420x620

@@ -114,7 +114,7 @@ const ItemType itemTypes[] = {
     swung({"cane", "Walking cane", Weapon, .45f, 1.2f, 92, BladeRight}),
     swung({"broom", "Straw broom", Weapon, .9f, 6, 140, BackWeapon}),
     swung({"mop", "Mop", Weapon, 1.1f, 6, 140, BackWeapon}),
-    swung({"pipe_wrench", "48 in pipe wrench", Weapon, 15.6f, 7, 122, BackWeapon}),
+    swung({"long_wrench", "Long wrench", Weapon, 6.5f, 3, 80, BackWeapon}),
     swung({"rake", "Bow rake", Weapon, 1.6f, 7, 155, BackWeapon}),
     swung({"hoe", "Garden hoe", Weapon, 1.4f, 5, 145, BackWeapon}),
     bothHands({"shotgun", "Shotgun", Weapon, 3.4f, 6, 115, BackWeapon}),

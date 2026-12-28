@@ -241,10 +241,10 @@ void stock(Rng &rng, Kind kind, Use use, const std::function<void(const std::str
         return;
     // The second batch, only where the first one left nothing: known houses keep what they had.
     static const Loot keepsakes[] = {{"cane", 1, 7}, {"hockey_stick", 1, 4}, {"broom", 1, 4}, {"crutch", 1, 4}, {"katana", 1, 3}, {"longsword", 1, 3}};
-    static const Loot tools[] = {{"pipe_wrench", 1, 8}, {"broom", 1, 6}};
-    static const Loot poles[] = {{"rake", 1, 12}, {"hoe", 1, 10}, {"broom", 1, 12}, {"mop", 1, 8}, {"canoe_paddle", 1, 6}, {"kayak_paddle", 1, 5}, {"hockey_stick", 1, 5}, {"pipe_wrench", 1, 4}};
+    static const Loot tools[] = {{"long_wrench", 1, 8}, {"broom", 1, 6}};
+    static const Loot poles[] = {{"rake", 1, 12}, {"hoe", 1, 10}, {"broom", 1, 12}, {"mop", 1, 8}, {"canoe_paddle", 1, 6}, {"kayak_paddle", 1, 5}, {"hockey_stick", 1, 5}, {"long_wrench", 1, 4}};
     static const Loot chores[] = {{"broom", 1, 25}, {"mop", 1, 25}};
-    static const Loot leisure[] = {{"hockey_stick", 1, 5}, {"canoe_paddle", 1, 3}, {"crutch", 1, 3}, {"cane", 1, 3}, {"pipe_wrench", 1, 3}};
+    static const Loot leisure[] = {{"hockey_stick", 1, 5}, {"canoe_paddle", 1, 3}, {"crutch", 1, 3}, {"cane", 1, 3}, {"long_wrench", 1, 3}};
     static const Loot orderly[] = {{"mop", 1, 45}, {"broom", 1, 35}};
     static const Loot care[] = {{"crutch", 1, 22}, {"cane", 1, 14}};
     count = 0;

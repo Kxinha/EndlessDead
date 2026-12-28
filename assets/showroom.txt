@@ -215,7 +215,7 @@ item branch 360 1870
  item cane -740 1775
  item crutch -860 1775
  item hockey_stick -980 1775
- item pipe_wrench -1100 1775
+ item long_wrench -1100 1775
  item canoe_paddle 500 1775
  item kayak_paddle 630 1775
  item broom 770 1775

@@ -49,6 +49,56 @@ inside shin_guards
 item magazine_pouch -280 -70
 item leg_pouch -300 -100
 
+ # Weapons to try. Two hands on each, by the far wall.
+ item bat 150 -690
+ item aluminum_bat 270 -690
+ item axe 390 -690
+ item fire_axe 510 -690
+ item pickaxe 630 -690
+ item sledgehammer 750 -690
+ item crowbar 870 -690
+ item halligan 150 -505
+ item golf_club 270 -505
+ item pointed_shovel 390 -505
+ item square_shovel 510 -505
+ item iron_bar 630 -505
+ item timber 750 -505
+ item branch 870 -505
+ item katana 150 -320
+ item longsword 270 -320
+ item cane 390 -320
+ item crutch 510 -320
+ item hockey_stick 630 -320
+ item long_wrench 750 -320
+ item canoe_paddle 870 -320
+ item kayak_paddle 150 -135
+ item broom 270 -135
+ item mop 390 -135
+ item rake 510 -135
+ item hoe 630 -135
+ # In one hand, three of each: a row for each kind of weapon, so there is one for each hand.
+ item machete -150 200
+ item hammer -70 200
+ item club 10 200
+ item knife 90 200
+ item hunting_knife 170 200
+ item screwdriver 250 200
+ item ice_pick 330 200
+ item machete -150 275
+ item hammer -70 275
+ item club 10 275
+ item knife 90 275
+ item hunting_knife 170 275
+ item screwdriver 250 275
+ item ice_pick 330 275
+ item machete -150 350
+ item hammer -70 350
+ item club 10 350
+ item knife 90 350
+ item hunting_knife 170 350
+ item screwdriver 250 350
+ item ice_pick 330 350
+
 item hammer -300 60
 item nail -270 85 60
 item plank -330 120 2

@@ -328,3 +328,4 @@ personagem-homens --screen character --character beto --route "1s - 45"
 personagem-mulheres --screen character --character yumi --route "1s - 45"
 pessoas-machado --character ana --hold fire_axe --route "start -4 3 45; 0.6s d 60 run; 0.5s - 45 guard; 0.9s - 45 guard swing; 0.5s - 100 crouch" --photos 9 --size 480x400 --zoom 260
 pessoas-casa --scene house --character carlos --hold fire_axe --route "0.6s - 60; 0.4s - 60 guard" --zoom 250 --size 640x480
+sala-armas --scene debug --pos 1.2,-0.6 --aim 45 --reveal --zoom 60 --size 1600x900

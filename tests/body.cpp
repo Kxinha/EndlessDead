@@ -570,6 +570,11 @@ static void checkWeapons() {
                 assert(head.y < middle.y * p.scale && head.y > f[Pelvis].point({0, own.rig.hip.y, 0}).y * p.scale);
                 continue;
             }
+            if (p.hold != BothHands && p.path[p.arm] == SpikeDown) { // Down into the neck and the top of the chest, with the elbow up.
+                const float elbow = f[Forearm + 5 * p.arm].point(left(own.rig.elbow, p.arm)).y;
+                assert(head.y < eyes && head.y > middle.y * p.scale - .12f && h.y.y < -.4f && elbow > middle.y - .12f);
+                continue;
+            }
             high = std::min(high, eyes + .15f - head.y), low = std::min(low, head.y - (middle.y * p.scale + .10f));
         }
     printf("swing: fists %.2f arms ahead, %.2f m below the top of the head, %.2f m over the shoulders\n", reach, high, low);

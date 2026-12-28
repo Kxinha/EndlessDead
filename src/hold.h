@@ -49,7 +49,7 @@ struct SwingKey {
     Grip grip;
     float turn; // Of the chest, in radians: positive to the left. The hips follow a part of it.
     float lean; // Of the trunk, ahead. The hips go with it.
-    float open; // The elbows leave the ribs, from 0 to 1.
+    float open; // The elbows leave the ribs, from 0 to 1. Up to 2, they rise to the height of the shoulders.
 };
 enum Swing { FromRight, FromLeft, Swings, Thrust = Swings }; // Only a knife and a spike thrust.
 constexpr int swingKeyCount = 11;
@@ -145,15 +145,15 @@ constexpr SwingKey sideKeys[SideBlows][swingKeyCount] = {
     },
     {
         {0, sideReady, 0, 0, 0},
-        {.1f, {.54f, -.12f, .08f, -.05f, .91f, .41f, 0, -.41f, .91f}, -.25f, -.03f, .2f},
-        {.2f, {.57f, .32f, .02f, -.05f, .88f, .47f, 0, -.47f, .88f}, -.5f, -.05f, .5f},
-        {.29f, {.54f, .48f, .3f, -.05f, .59f, .81f, 0, -.81f, .59f}, -.28f, .05f, .6f},
-        {.37f, {.4f, .44f, .76f, -.05f, .07f, 1, 0, -1, .07f}, .12f, .15f, .55f},
-        {.44f, {.26f, .32f, 1.04f, -.05f, -.26f, .97f, 0, -.97f, -.26f}, .44f, .22f, .7f},
-        {.51f, {.22f, .02f, 1.02f, -.05f, -.42f, .91f, 0, -.91f, -.42f}, .48f, .24f, .65f},
-        {.6f, {.26f, -.26f, .8f, -.05f, -.34f, .94f, 0, -.94f, -.34f}, .36f, .16f, .4f},
-        {.72f, {.38f, -.4f, .48f, -.05f, .3f, .95f, 0, -.95f, .3f}, .12f, .05f, .12f},
-        {.86f, {.46f, -.45f, .25f, -.05f, .79f, .62f, 0, -.62f, .79f}, .01f, .01f, 0},
+        {.1f, {.44f, -.1f, .24f, -.05f, .95f, .31f, 0, -.31f, .95f}, -.3f, -.03f, .15f},
+        {.2f, {.5f, .44f, .06f, -.05f, .95f, .31f, 0, -.31f, .95f}, -.55f, -.07f, .85f},
+        {.29f, {.49f, .62f, .24f, -.05f, .59f, .81f, 0, -.81f, .59f}, -.3f, .04f, 1.35f},
+        {.37f, {.37f, .51f, .72f, -.05f, -.1f, .99f, 0, -.99f, -.1f}, .14f, .18f, 1.6f},
+        {.44f, {.26f, .23f, 1.02f, -.05f, -.59f, .81f, 0, -.81f, -.59f}, .46f, .27f, 1.5f},
+        {.51f, {.21f, -.08f, .98f, -.05f, -.74f, .67f, 0, -.67f, -.74f}, .5f, .28f, 1.3f},
+        {.6f, {.25f, -.31f, .75f, -.05f, -.56f, .83f, 0, -.83f, -.56f}, .36f, .18f, .8f},
+        {.72f, {.37f, -.42f, .45f, -.05f, .24f, .97f, 0, -.97f, .24f}, .12f, .06f, .3f},
+        {.86f, {.46f, -.45f, .25f, -.05f, .79f, .62f, 0, -.62f, .79f}, .01f, .01f, .05f},
         {1, sideReady, 0, 0, 0},
     },
     {

@@ -42,10 +42,10 @@ Sete (`sideKeys`, em `src/hold.h`), com a mesma curva e o mesmo momento de passa
 | `KnifeThrust` | `Bob_AttackKnife01_Hit` | recolhe ao lado do peito com o tronco virado, estica à altura do ombro e volta logo |
 | `KnifeSlash` | `Bob_AttackKnife_Miss` | corte curto da direita para a esquerda, à altura do pescoço |
 | `KnifeBack` | nenhuma: o corte anterior ao contrário | da esquerda para a direita |
-| `SpikeDown`: chave de fenda, picador de gelo | nenhuma | sobe ao lado da cabeça e crava de cima para baixo, no pescoço e no peito |
+| `SpikeDown`: chave de fenda, picador de gelo | nenhuma | sobe pela frente do ombro até acima da cabeça, com o cotovelo na altura do ombro, e mergulha no pescoço e no peito. O cotovelo só abre (`open`, até 1,6) depois que a mão passou do ombro, ou ele salta de lado |
 | `SpikeUp`: os mesmos | nenhuma | desce ao quadril, recua e crava de baixo para cima, na barriga |
 
-Os perfurantes usam esses dois e a estocada (`KnifeThrust`), e nunca cortam: a ponta vai sempre na frente da mão. A arma segue na mesma pegada, sem virar na mão. `SpikeUp` é o único golpe que passa abaixo dos ombros de propósito, e `checkWeapons` o confere à parte.
+Os perfurantes usam esses dois e a estocada (`KnifeThrust`), e nunca cortam: a ponta vai sempre na frente da mão. A arma segue na mesma pegada, sem virar na mão. `SpikeUp` passa abaixo dos ombros e `SpikeDown` desce até o peito de propósito: `checkWeapons` confere os dois à parte.
 
 Uso de duas armas não tem referência nele. Nos nossos a lâmina passa mais longe da cabeça e das costas do que nos dele.
 

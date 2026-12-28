@@ -1,9 +1,16 @@
 Every sound of Endless Dead is a real recording, free of copyright (CC0 1.0 or public domain).
+Only the music of the menu is under another licence, told below: it asks for credit.
 Nothing here was made by code: the recordings were only cut, levelled, filtered and joined, by
 scripts/sons.py. Thank you to everyone who recorded them and gave them away.
 
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 Public domain: https://creativecommons.org/publicdomain/mark/1.0/
+
+Music of the menu: "Oppressive Gloom" by Kevin MacLeod (incompetech.com)
+  https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100885
+  Licensed under Creative Commons: By Attribution 4.0 License
+  https://creativecommons.org/licenses/by/4.0/
+  Changes: cut to a part that repeats, joined, levelled and compressed.
 
 broken_glass.wav
   by 13F_Panska_Tlolkova_Matilda, https://freesound.org/s/378321/
@@ -724,10 +731,6 @@ G32-13-Elevator Stopping and Starting
 G39-12-Noisy Water Pump
   by USC Optical Sound Effects Library, https://archive.org/details/GOLD_TAPE_39_Miscellaneous
   used in: pump
-
-EdvardGrieg-PeerGyntSuiteNo.1Op.46-02-AasesDeath
-  by USC Optical Sound Effects Library, https://archive.org/details/MusopenCollectionAsFlac
-  used in: music
 
 R01-27-Great Horned Owl Hoot
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Animals_Birds

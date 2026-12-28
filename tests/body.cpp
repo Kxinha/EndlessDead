@@ -385,8 +385,13 @@ static float toSegment(Vector3 p, Vector3 a, Vector3 b) {
     const Vector3 d = b - a;
     return far(p, a + d * std::clamp(Vector3DotProduct(p - a, d) / Vector3DotProduct(d, d), 0.f, 1.f));
 }
+// How far a bone turns from one step to the next.
+static float between(const Frame &a, const Frame &b) {
+    const float same = Vector3DotProduct(a.x, b.x) + Vector3DotProduct(a.y, b.y) + Vector3DotProduct(a.z, b.z);
+    return acosf(std::clamp((same - 1) / 2, -1.f, 1.f));
+}
 struct Worst {
-    float slip = 0, head = 1, trunk = 1, arm = 1, pair = 1, turn = 0, tip = 0, jolt = 0;
+    float slip = 0, head = 1, trunk = 1, arm = 1, pair = 1, turn = 0, tip = 0, jolt = 0, bend[3] = {}, elbow = 0;
     int blows = 0, sides[Swings + 1] = {}, hands[2] = {}, rushed = 0;
 };
 static void swingAround(const Rig &rig, Armed with, unsigned seed, Worst &w) {
@@ -396,7 +401,7 @@ static void swingAround(const Rig &rig, Armed with, unsigned seed, Worst &w) {
     const bool each = with.main >= 0 && with.off >= 0;
     Route route = Route::random(seed, 120 * 25);
     Command c;
-    Frame last[2];
+    Frame last[2], joint[Bones];
     bool known = false, moving[2] = {};
     int row = 0, from = -1;
     Vector3 speed[2]{};
@@ -452,8 +457,7 @@ static void swingAround(const Rig &rig, Armed with, unsigned seed, Worst &w) {
             }
             if (known) {
                 // Of the whole weapon, also around its own handle.
-                const float same = Vector3DotProduct(h.x, last[j].x) + Vector3DotProduct(h.y, last[j].y) + Vector3DotProduct(h.z, last[j].z);
-                w.turn = std::max(w.turn, acosf(std::clamp((same - 1) / 2, -1.f, 1.f)));
+                w.turn = std::max(w.turn, between(h, last[j]));
                 const Vector3 move = h.offset - last[j].offset;
                 w.tip = std::max(w.tip, Vector3Length(move));
                 if (moving[j] && !bumped)
@@ -462,6 +466,16 @@ static void swingAround(const Rig &rig, Armed with, unsigned seed, Worst &w) {
             }
             last[j] = h;
         }
+        // The arms too: an elbow that changes sides, or a hand that flips around the wrist, moves neither fist nor weapon.
+        for (int j = 0; known && !hold.span && j < 2; j++) {
+            for (int part : {0, 1, 2}) {
+                const int bone = part == 2 ? LeftHand + j : (part ? Forearm : Arm) + 5 * j;
+                w.bend[part] = std::max(w.bend[part], between(f[bone], joint[bone]));
+            }
+            const Vector3 elbow = left(rig.elbow, j);
+            w.elbow = std::max(w.elbow, far(f[Arm + 5 * j].point(elbow), joint[Arm + 5 * j].point(elbow)));
+        }
+        std::copy(f, f + Bones, joint);
         pace = p.speed, known = true;
     }
 }
@@ -517,8 +531,10 @@ static void checkWeapons() {
     printf("swing: fists %.2f arms ahead, %.2f m below the top of the head, %.2f m over the shoulders\n", reach, high, low);
     for (auto [name, w] : {std::pair{"both hands", both}, {"one hand", one}, {"two weapons", two}})
         printf("%s: %d blows, %d from the left, %d thrusts, %d with the left hand, %d running, slip %.3f m, head %.3f m, trunk %.3f m, arm %.3f m, "
-               "weapons %.3f m, turn %.3f rad, fist %.3f m a step, jolt %.3f m\n",
-               name, w.blows, w.sides[FromLeft], w.sides[Thrust], w.hands[1], w.rushed, w.slip, w.head, w.trunk, w.arm, w.pair, w.turn, w.tip, w.jolt);
+               "weapons %.3f m, turn %.3f rad, fist %.3f m a step, jolt %.3f m, "
+               "elbow %.3f m a step, arm %.2f forearm %.2f hand %.2f rad\n",
+               name, w.blows, w.sides[FromLeft], w.sides[Thrust], w.hands[1], w.rushed, w.slip, w.head, w.trunk, w.arm, w.pair, w.turn, w.tip, w.jolt, w.elbow,
+               w.bend[0], w.bend[1], w.bend[2]);
     fflush(stdout);
     // Both fists on the handle, nothing through the head or the belly, and no jump from one step to the next.
     // The limits hold in 800 random routes, with the lightest and the heaviest weapon. A flip is .3 m and 1.3 rad. An arm
@@ -528,6 +544,7 @@ static void checkWeapons() {
         assert(w.sides[FromRight] > w.blows / 4 && w.sides[FromLeft] > w.blows / 4 && bool(w.sides[Thrust]) == (&w != &both));
         assert(w.blows > 100 && w.rushed > 20 && w.slip < .01f && w.head > .10f && w.trunk > .07f && w.turn < .32f && w.tip < (&w == &both ? .18f : .24f) && w.jolt < .08f);
         assert(w.arm > .05f && w.pair > .10f);
+        assert(w.elbow < .18f && std::max({w.bend[0], w.bend[1], w.bend[2]}) < .55f); // An elbow that flips is 3 rad.
     }
     assert(two.hands[0] > two.blows / 3 && two.hands[1] > two.blows / 3);
     assert(reach > .95f && high > 0 && low > 0);

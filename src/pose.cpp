@@ -52,10 +52,10 @@ void reachFor(const Rig &rig, V shoulder, V hand, V pole, V &elbow, V &wrist) {
 }
 // Empty hands, crouched or in the combat stance: a relaxed boxing guard, orthodox, with the left hand
 // ahead. The hands follow the chin, a little below it and apart, so any body sees over them. See README for the sources.
-// Lowered, with a weapon in the other hand and at ease: ahead of the chest instead. Tucked, by the ribs, out of the way
-// of a blow.
+// Spare, with a weapon in the other hand: close to the chest and below the shoulders, and lower still at ease. Tucked, by
+// the ribs, out of the way of a blow.
 void guard(const Player &p, const Rig &rig, const Frame *bones, int j, float raised, float weight, V shoulder, V &elbow,
-           V &wrist, float lowered = 0, float tucked = 0) {
+           V &wrist, float spare = 0, float lowered = 0, float tucked = 0) {
     float sign = j ? 1.f : -1.f, ease = smooth(raised), breath = sinf(p.breath) * (1 + p.effort);
     // Between the aim of the head and the turn of the chest.
     V front = Vector3Normalize(V{bones[Head].z.x + bones[Spine].z.x, 0, bones[Head].z.z + bones[Spine].z.z});
@@ -65,11 +65,10 @@ void guard(const Player &p, const Rig &rig, const Frame *bones, int j, float rai
     // In proportion to the arms, so every model keeps the same bend.
     const float size = (rig.upper + rig.fore) / (.311f + .277f);
     V hand = chin + (j ? front * .225f + out * .085f - up * .095f : front * .125f + out * .120f - up * .125f) * size;
-    hand += (front * .02f + out * .035f - up * .135f) * (size * lowered);
-    if (tucked > 0) {
-        const V ahead = bones[Spine].z, aside = Vector3CrossProduct(up, ahead) * sign;
-        const V ribs = bones[Spine].point({0, rig.shoulder.y, rig.shoulder.z}) + (aside * .20f - up * .29f + ahead * .20f) * size;
-        hand = Vector3Lerp(hand, ribs, tucked);
+    if (spare > 0) {
+        const V middle = bones[Spine].point({0, rig.shoulder.y, rig.shoulder.z}), ahead = bones[Spine].z, aside = Vector3CrossProduct(up, ahead) * sign;
+        hand = Vector3Lerp(hand, middle + (out * .09f - up * (.11f + .10f * lowered) + front * .24f) * size, spare);
+        hand = Vector3Lerp(hand, middle + (aside * .20f - up * .29f + ahead * .20f) * size, tucked);
     }
     // Steps and breath only rock the guard.
     hand += front * (.012f * sign * weight) + up * (.005f * breath + .008f * fabsf(weight));
@@ -207,7 +206,17 @@ void carry(const Player &p, const Rig &rig, const Frame *bones, int j, float rai
     V hand = handDir;
     for (int pass = 0; pass < 3; pass++) {
         const V fore = pass ? Vector3Normalize(wrist - elbow) : Vector3Normalize(fist - shoulder);
-        hand = Vector3Normalize(fore - line.along * (.72f * Vector3DotProduct(fore, line.along)));
+        const float straight = Vector3DotProduct(fore, line.along);
+        hand = fore - line.along * (.72f * straight);
+        if (!info.span) {
+            // The knuckles stay on the side of the edge, however the arm crosses the weapon. When one continues the
+            // other the forearm says nothing about that, and the fist would flip.
+            const V flank = Vector3CrossProduct(line.along, line.edge);
+            const float ahead = Vector3DotProduct(fore, line.edge), sure = sqrtf(ahead * ahead + .09f);
+            hand = line.along * (.28f * straight) +
+                   (flank * Vector3DotProduct(fore, flank) + line.edge * sure) * (.5f + .5f * ahead / sure);
+        }
+        hand = Vector3Normalize(hand);
         reachFor(rig, shoulder, Vector3Lerp(free, fist - hand * palm, ease) + around, pole, elbow, wrist);
     }
     // Out of reach, the handle goes where the main fist really is, and the other one follows it. A weapon in one hand is
@@ -463,7 +472,7 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *oth
         const float spare = p.hold && !mine ? smooth(p.grip) : 0, cover = std::max(raised, spare * (1 - p.run));
         if (cover > 0) {
             const float blow = inBlow(p.stroke[1 - j], .15f, .17f), crossed = p.swing == (j ? FromLeft : FromRight) ? 1.f : .75f;
-            guard(p, rig, bones, j, cover, weight, shoulder, elbow, wrist, spare * (1 - smooth(raised)), spare * blow * crossed);
+            guard(p, rig, bones, j, cover, weight, shoulder, elbow, wrist, spare, 1 - smooth(raised), spare * blow * crossed);
         }
         // Let the hand follow the forearm with a small relaxed wrist bend: the palm trails the swing.
         float trail = m * drive * (1 - .7f * r) * (1 - std::max(low, ready)) *

@@ -49,7 +49,7 @@ Uso de duas armas não tem referência nele. Nos nossos a lâmina passa mais lon
 | Arma acima da horizontal | 57° | 62° |
 | Tronco virado de lado | 26° | 19° |
 
-A mão livre faz a guarda (`guard`, com `lowered` e `tucked`) e desce para as costelas enquanto a lâmina passa. Com duas armas, cada mão tem o seu relógio (`Player::stroke`): o tronco segue o golpe mais novo e larga o anterior aos poucos. `checkWeapons` mede também a distância da lâmina ao outro braço e entre as duas armas.
+A mão livre faz a guarda (`guard`, com `spare`, `lowered` e `tucked`) e desce para as costelas enquanto a lâmina passa. Com duas armas, cada mão tem o seu relógio (`Player::stroke`): o tronco segue o golpe mais novo e larga o anterior aos poucos. `checkWeapons` mede também a distância da lâmina ao outro braço e entre as duas armas, e quanto o cotovelo anda e cada osso do braço gira por passo. Um cotovelo salta de lado quando a mão passa rente ao ombro ou quando a linha do ombro à mão coincide com a direção para onde ele aponta (`open`): ao criar um golpe, recolha a mão junto às costelas ou à frente do ombro, e só abra o cotovelo depois. O punho segue o lado do fio da arma (`carry`), porque com a arma em linha com o antebraço não há outra referência.
 
 ### Modificações que ainda serão necessárias
 Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.

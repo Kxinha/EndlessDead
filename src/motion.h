@@ -101,8 +101,8 @@ struct Player : Gait {
             tempo = intent.tempo;
         }
         if (action == Swinging) {
-            if (intent.hold != BothHands)
-                action = NoAction; // The weapon left the hands.
+            if (grip == 0)
+                action = NoAction; // The weapon left the hands: the blow fades with the grip.
             else
                 intent.ready = true; // A blow is always finished.
         }
@@ -186,9 +186,10 @@ struct Player : Gait {
             turnVelocity = rotation / dt;
         }
         angle = wrap(angle + rotation);
-        twist += .135f * (std::clamp(delta, -.47f, .47f) - twist);
+        float toTwist = twist + .135f * (std::clamp(delta, -.47f, .47f) - twist);
         if (stationary)
-            twist = std::clamp(twist, std::min(0.f, delta - rotation), std::max(0.f, delta - rotation));
+            toTwist = std::clamp(toTwist, std::min(0.f, delta - rotation), std::max(0.f, delta - rotation));
+        twist += std::clamp(toTwist - twist, -.065f, .065f); // A pointer that crosses over does not jerk the shoulders.
         look(pointer, intent.reach, rotation, !running && !actionTable[action].whole);
         float facing = dx * sinf(angle) + dz * cosf(angle);
         float alignment = (vx * dx + vz * dz) / std::max(.1f, speed);

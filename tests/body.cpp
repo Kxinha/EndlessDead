@@ -369,7 +369,7 @@ static void checkShapes() {
 static void checkWeapons() {
     Body own;
     own.geometry();
-    float slip = 0, head = 1, trunk = 1, turn = 0, tip = 0;
+    float slip = 0, head = 1, trunk = 1, turn = 0, tip = 0, jolt = 0, reach = 9, high = 9, low = 9;
     int blows = 0;
     for (const Rig &rig : {own.rig, stretched(own.rig, .8f, .85f), stretched(own.rig, 1.2f, 1.15f)})
         for (int model = 0; model < weaponModelCount; model++) {
@@ -381,7 +381,9 @@ static void checkWeapons() {
             Route route = Route::random(unsigned(model + 1), 120 * 25);
             Command c;
             Frame last;
-            bool known = false;
+            bool known = false, moving = false;
+            Vector3 speed{};
+            float pace = 0;
             for (int step = 0; route.next(c); step++) {
                 c.hold = FreeHands;
                 if (c.ready)
@@ -392,7 +394,7 @@ static void checkWeapons() {
                 blows += p.action == Swinging && !was;
                 assert(p.action != Swinging || (p.hold == BothHands && p.held == type + 1));
                 if (p.grip < 1 || p.action == Waving) {
-                    known = false;
+                    known = moving = false;
                     continue;
                 }
                 Frame f[Bones], held;
@@ -418,14 +420,41 @@ static void checkWeapons() {
                 }
                 if (known) {
                     turn = std::max(turn, acosf(std::clamp(Vector3DotProduct(held.y, last.y), -1.f, 1.f)));
-                    tip = std::max(tip, far(held.offset, last.offset));
+                    const Vector3 move = held.offset - last.offset;
+                    tip = std::max(tip, Vector3Length(move));
+                    const bool bumped = fabsf(p.speed - pace) > .5f; // Running into a wall does shake.
+                    if (moving && !bumped)
+                        jolt = std::max(jolt, far(move, speed));
+                    speed = move, pace = p.speed, moving = !bumped;
                 }
                 last = held, known = true;
             }
         }
-    printf("weapons: %d blows, slip %.3f m, head %.3f m, trunk %.3f m, turn %.3f rad, fist %.3f m a step\n", blows, slip, head, trunk, turn, tip);
+    // As the head of the weapon passes in front, standing: thrown ahead with both arms, at the height of a head.
+    for (int model = 0; model < weaponModelCount; model++) {
+        const int type = findItemType(weaponModels[model].item);
+        Simulation game;
+        game.world.limits = {-10, -8, 10, 8};
+        game.start(0, 0, 0);
+        game.items.add(type, 1, Place::worn(MainHand));
+        Command c;
+        c.ready = true, c.action = Swinging;
+        const Player &p = game.player;
+        while (p.action != Swinging || p.actionTime < swingHit)
+            game.step(c);
+        Frame f[Bones], held;
+        pose(p, own.rig, f, &held);
+        const Vector3 middle = f[Spine].point({0, own.rig.shoulder.y, own.rig.shoulder.z});
+        const Vector3 head = held.offset * p.scale + held.y * (itemTypes[type].length * .01f - weaponModels[model].grip);
+        const float eyes = f[Head].point(own.rig.eyes).y * p.scale;
+        reach = std::min(reach, (held.offset - middle).z / (own.rig.upper + own.rig.fore));
+        high = std::min(high, eyes + .15f - head.y), low = std::min(low, head.y - (middle.y * p.scale + .10f));
+    }
+    printf("swing: fists %.2f arms ahead, %.2f m below the top of the head, %.2f m over the shoulders, jolt %.3f m\n", reach, high, low, jolt), fflush(stdout);
+    printf("weapons: %d blows, slip %.3f m, head %.3f m, trunk %.3f m, turn %.3f rad, fist %.3f m a step\n", blows, slip, head, trunk, turn, tip), fflush(stdout);
     // Both fists on the handle, nothing through the head or the belly, and no jump from one step to the next.
-    assert(blows > 100 && slip < .01f && head > .14f && trunk > .085f && turn < .3f && tip < .1f);
+    assert(blows > 100 && slip < .01f && head > .14f && trunk > .085f && turn < .3f && tip < .14f && jolt < .05f);
+    assert(reach > .95f && high > 0 && low > 0);
 }
 static void checkCharacters() {
     std::string text;

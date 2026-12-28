@@ -28,24 +28,28 @@ constexpr HoldInfo holdTable[Holds] = {
     // Rifle, shotgun: stock by the right ribs, barrel down to the left. Ready, at the shoulder.
     {"longgun", .48f, .35f, false, {.20f, -.62f, .28f, -1, -.45f, .55f}, {.20f, -.52f, .32f, -1, .30f, .50f}, {.15f, -.17f, .37f, -.36f, .04f, 1}},
 };
-// A blow with a weapon in both hands: over the right shoulder, across in front of the body, falling a little, and back.
+// A blow with a weapon in both hands, at the height of a head: back over the right shoulder, then across with the arms
+// thrown ahead, and around to the left. The reach, the heights and the turn of the trunk were measured on the swing of
+// Project Zomboid that hits nobody, see docs/personagens.md.
 // Moments from 0 to 1 of the action, so a heavy weapon only makes it slower. It starts and ends in the ready pose.
+// The grips are seen from where the chest was before the blow: they do not turn with it.
 struct SwingKey {
     float at;
     Grip grip;
     float turn; // Of the chest, in radians: positive to the left. The hips follow a part of it.
-    float lean; // Of the trunk, ahead.
+    float lean; // Of the trunk, ahead. The hips go with it.
+    float open; // The elbows leave the ribs, from 0 to 1.
 };
 constexpr SwingKey swingKeys[] = {
-    {0, holdTable[BothHands].ready, 0, 0},
-    {.24f, {.40f, -.14f, .26f, .42f, .80f, -.62f, .75f, -.1f, .6f}, -.42f, -.03f},
-    {.36f, {.34f, -.26f, .48f, .98f, .30f, -.12f, .1f, -.1f, 1}, -.10f, .02f},
-    {.46f, {.08f, -.42f, .74f, .42f, -.08f, .92f, -.9f, -.15f, .4f}, .25f, .08f},
-    {.56f, {-.20f, -.40f, .66f, -.72f, -.05f, .72f, -.7f, .1f, -.7f}, .48f, .09f},
-    {.69f, {-.30f, -.32f, .50f, -.98f, .38f, .05f, 0, .5f, -.9f}, .50f, .05f},
-    {.83f, {-.08f, -.38f, .60f, -.45f, .80f, .50f, -.6f, .3f, .7f}, .22f, .02f},
-    {.92f, {.12f, -.36f, .54f, .15f, .95f, .20f, -.1f, .1f, 1}, .06f, 0},
-    {1, holdTable[BothHands].ready, 0, 0},
+    {0, holdTable[BothHands].ready, 0, 0, 0},
+    {.19f, {.42f, .20f, .04f, .06f, .78f, -.62f, .8f, -.1f, .5f}, -.70f, -.06f, .8f},
+    {.28f, {.60f, .06f, .36f, .95f, .42f, -.20f, .2f, 0, 1}, -.36f, .02f, 1},
+    {.36f, {.02f, .11f, 1.02f, .16f, .30f, .95f, -1, 0, .2f}, .22f, .13f, 1},
+    {.44f, {-.36f, .09f, .92f, -.82f, .30f, .50f, -.6f, 0, -.8f}, .58f, .15f, 1},
+    {.56f, {-.46f, -.04f, .66f, -.95f, .46f, .02f, 0, .3f, -1}, .70f, .13f, .9f},
+    {.72f, {-.26f, -.24f, .62f, -.66f, .74f, .38f, -.5f, .3f, .7f}, .40f, .07f, .5f},
+    {.87f, {.08f, -.34f, .54f, .08f, .95f, .16f, -.1f, .1f, 1}, .10f, .02f, .1f},
+    {1, holdTable[BothHands].ready, 0, 0, 0},
 };
 constexpr int swingKeyCount = sizeof swingKeys / sizeof *swingKeys;
-constexpr float swingHit = .46f; // When the head of the weapon passes in front.
+constexpr float swingHit = .39f; // When the head of the weapon passes in front.

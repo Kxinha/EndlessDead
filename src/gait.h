@@ -47,6 +47,8 @@ struct Gait {
     int stepping = -1;
     bool braking = false, fastPivot = false;
     float pivotGoal = 0;
+    float hipGoal = 0, hipGap = 0, hipGapRate = 0, hipRate = 0; // Of the pelvis, see face.
+    bool hipsInPlace = true;
     float hipTurn = 0; // Pelvis and legs relative to the aim, see animate.
     float limp = 0; // Follows Stats::limp.
     float low = 0;  // Share of the crouch, set by Player::step.
@@ -59,11 +61,24 @@ struct Gait {
                 foot.*key *= scale / to;
         scale = to;
     }
-    // Between the feet. Stopping in the middle of a turn finds them apart: the pelvis gets there in a few steps.
+    // The pelvis turns with the aim while walking and stays between the feet in place. When it passes from one to the
+    // other in the middle of a turn they are far apart: it keeps its speed and gets there in about .2 s, without a jump.
+    // The rate is that of the goal.
+    void face(float goal, float rate, bool inPlace) {
+        if (inPlace != hipsInPlace || fabsf(wrap(goal - hipGoal)) > .12f) {
+            hipGapRate = hipRate - rate;
+            hipGap = wrap(lowerYaw - goal) + rate * dt;
+        }
+        hipsInPlace = inPlace, hipGoal = goal;
+        hipGapRate -= (hipGap * 24 + hipGapRate * 2) * 24 * dt;
+        hipGap += hipGapRate * dt;
+        const float to = wrap(goal + hipGap);
+        hipRate = wrap(to - lowerYaw) / dt;
+        lowerYaw = to;
+    }
     void settle() {
-        float left = feet[0].heading + .065f;
-        float middle = left + .5f * wrap(feet[1].heading - .065f - left);
-        lowerYaw = wrap(lowerYaw + std::clamp(wrap(middle - lowerYaw), -.15f, .15f));
+        const float left = feet[0].heading + .065f;
+        face(wrap(left + .5f * wrap(feet[1].heading - .065f - left)), 0, true);
     }
     // In place, small aim changes belong to the upper body. A larger turn
     // repositions one foot at a time around the centre of the stance.
@@ -148,7 +163,8 @@ struct Gait {
         // aim, so the legs swing forward (or straight back) instead of crossing.
         float aimed = (vx * sinf(angle) + vz * cosf(angle)) * inv;
         float sideways = (vx * cosf(angle) - vz * sinf(angle)) * inv;
-        hipTurn += std::clamp(1.1f * aimed * sideways - hipTurn, -.035f, .035f) * .6f;
+        const float turning = std::clamp(1.1f * aimed * sideways - hipTurn, -.035f, .035f) * .6f;
+        hipTurn += turning;
         angle += hipTurn;
         float fx = sinf(angle), fz = cosf(angle);
         float along = (vx * fx + vz * fz) * inv, across = (vx * fz - vz * fx) * inv;
@@ -201,7 +217,7 @@ struct Gait {
         stepping = -1;
         pivotWeight *= .83f;
         braking = true;
-        lowerYaw = wrap(lowerYaw + std::clamp(wrap(angle - lowerYaw), -.115f, .115f));
+        face(wrap(angle), yawRate + turning / dt, false);
         if (traveling) {
             // The injured leg leaves the ground sooner and the other one stays longer.
             cycle += hz * (1 - .38f * limp * sinf(2 * pi * cycle)) * dt;

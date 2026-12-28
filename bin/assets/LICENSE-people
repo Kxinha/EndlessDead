@@ -1,0 +1,13 @@
+The twelve people in this folder (beto, carlos, davi, nelson, kenji, leo, ana,
+rosa, yumi, marta, carla and bia, all .glb) are made from parts of MakeHuman:
+the base mesh, its shape targets, skins, hair, eyebrows, clothes and shoes.
+modelos/pessoas.py combines and reduces them, and removes the brand marks.
+
+MakeHuman, http://www.makehumancommunity.org/
+
+Copyright (C) 2020 Data Collection AB, https://www.datacollection.se
+Copyright (C) 2020 Joel Palmius
+Copyright (C) 2020 Jonas Hauquier
+
+Those parts were released under CC0 1.0 Universal in September 2020:
+https://creativecommons.org/publicdomain/zero/1.0/

@@ -224,6 +224,6 @@ Com Podman ou Docker, scripts/pronto.sh compila Linux 64, Linux 32 e Windows 64 
 
 ## Licença
 
-[GPL-3.0-or-later](LICENSE). Copyright (C) 2026 Kxinha e AltS2.
+[GPL-3.0-or-later](LICENSE). Copyright (C) 2026 Kxinha, com contribuições de AltS2.
 
-Você pode usar, mudar e compartilhar este jogo. Se compartilhar, com ou sem mudanças, o código tem que continuar aberto na mesma licença, e o crédito a Kxinha e AltS2 com o link deste repositório tem que ficar. Esse crédito é um termo adicional da seção 7(b) da GPL, escrito no fim do [LICENSE](LICENSE). Raylib, fontes e texturas têm licenças próprias, citadas no mesmo arquivo.
+Você pode usar, mudar e compartilhar este jogo. Se compartilhar, com ou sem mudanças, o código tem que continuar aberto na mesma licença, e o crédito a Kxinha, que criou o jogo, com as contribuições de AltS2 e o link deste repositório, tem que ficar. Esse crédito é um termo adicional da seção 7(b) da GPL, escrito no fim do [LICENSE](LICENSE). Raylib, fontes e texturas têm licenças próprias, citadas no mesmo arquivo.

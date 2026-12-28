@@ -306,3 +306,10 @@ armas-chao-direita --scene showroom --pos 8.2,16.2 --aim 180 --zoom 130 --size 1
 armas-katana --scene debug --hold katana --route "start 0 2 45; .5s - 45@2 guard; 2.6s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
 armas-chave-grifo --scene debug --hold long_wrench --route "start 0 2 45; .5s - 45@2 guard; 2.8s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
 armas-remo-anda --scene debug --hold kayak_paddle --route "start -3 2 60; 1.6s d 60" --photos 8 --zoom 220 --size 420x620
+uma-mao-golpe --scene debug --hold machete --route "start 0 2 45; .5s - 45@2 guard; 1.9s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
+uma-mao-neutra --scene debug --hold hunting_knife --route "start 0 2 135; .7s - 135@2; .5s - 135@2 guard; .4s - 135@2" --photos 9 --zoom 260 --size 420x520
+uma-mao-corre --scene debug --hold machete --route "start -6 2 60; .8s d 60; .8s d 60 run" --photos 8 --zoom 260 --size 420x520
+uma-mao-esquerda --scene debug --offhand machete --route "start 0 2 45; .7s - 45@2; .5s - 45@2 guard; .8s - 45@2 guard swing" --photos 16 --zoom 260 --size 420x520
+duas-armas --scene debug --hold machete --offhand hunting_knife --route "start 0 2 45; .7s - 45@2; .5s - 45@2 guard; 1.4s - 45@2 guard swing" --photos 32 --zoom 260 --size 420x520
+duas-armas-correndo --scene debug --hold machete --offhand machete --route "start -9 3 90; .8s d 90 run; .3s d 90 run guard; 1.2s d 90 run guard swing" --photos 16 --zoom 220 --size 420x520
+uma-mao-no-chao --scene showroom --route "start -1.9 15.2 0; .1s - 0" --zoom 315 --size 700x500

@@ -541,6 +541,60 @@ def brass():
     return c, shine(.7)
 
 
+def hunting_blade():
+    """Across: from the back, over the ridge where the grind starts, to the edge. Satin."""
+    c = metal("Metal009", 1.1, .5, .8, 0xaeb4b9)
+    ground = ramp(.36, .39, V) * ramp(.055, .075, U)
+    c = mix(c, rgb(0xc9ced2) * grain("Metal009", .9, .4, .5, (.3, .2)), ground)
+    c *= (1 + .035 * ground * np.sin(U * 900 + 5 * blotches(361, (60, 4))))[..., None]                  # The lines of the belt.
+    c = mix(c, rgb(0x5c6268), .75 * np.exp(-((V - .375) / .018) ** 2) * ramp(.05, .07, U))
+    c = mix(c, rgb(0xf4f6f7), ramp(.90, .93, V) * ramp(.05, .06, U) * .9)
+    c = mix(c, rgb(0x7d7468), .22 * ramp(.55, .95, blotches(362, (24, 6), 1.3)))
+    c *= 1 - .26 * scratches(363, 120, 26, 1., .35)[..., None]
+    return c, .72 + .12 * ramp(.90, .93, V)
+
+
+def leather_rings():
+    """Discs of leather pressed on the tang, polished by the hand, with a few dark ones."""
+    n = 26
+    c = grain("Leather037", .4, .4, .9) * rgb(0x7a4322)
+    ring = np.floor(U * n).astype(int)
+    r = np.random.RandomState(371)
+    c *= r.uniform(.72, 1.18, n + 1)[ring][..., None]
+    ends = (ring <= 1) | (ring >= n - 2)
+    c = mix(c, rgb(0x1f1a17), .85 * ends)
+    c = mix(c, rgb(0xa8843f), .85 * ((ring == 2) | (ring == n - 3)))
+    c *= (.50 + .55 * np.sin(((U * n) % 1) * np.pi) ** .45)[..., None]
+    c = mix(c, rgb(0x2a150a), .40 * ramp(.4, 1., blotches(372, (18, 5), 1.2)))
+    return c, .30 + .10 * blotches(373, (12, 4))
+
+
+def machete_blade():
+    """Stamped sheet, black from the mill, rusted where the paint went, with the edge ground bright by hand."""
+    c = metal("Metal038", .7, .5, 1.2, 0x474a4d)
+    worn = ramp(.46, .90, blotches(381, (16, 5), 1.7) + .12 * (V - .5))
+    c = mix(c, metal("Metal021", .7, .5, .9, 0x84888b), worn * .75)
+    c = mix(c, metal("Rust004", .5, .4, .8, 0x6a3a22), ramp(.56, .86, blotches(382, (22, 6), 1.6)) * .50)
+    c *= 1 - .34 * scratches(383, 170, 34, 1., .9)[..., None]
+    c = mix(c, rgb(0xb2b6b8), .55 * scratches(384, 60, 26, 1., .25)[..., None][..., 0])
+    line = .845 + .03 * (blotches(385, (26, 3)) - .5)
+    t = ramp(line - .015, line + .02, V) * ramp(.055, .075, U)
+    lines = np.random.RandomState(386).normal(1, .06, W)[None, :, None]
+    c = mix(c, rgb(0xc4c8ca) * lines, t)
+    c = mix(c, rgb(0x6f5a48), .35 * t * ramp(.6, .8, blotches(387, (40, 6), 1.8)))
+    c = mix(c, rgb(0xeef0f1), .7 * ramp(.965, .985, V) * ramp(.055, .075, U))
+    return c, .36 + .16 * worn * (1 - t) + .34 * t
+
+
+def machete_grip():
+    """Two slabs of hardwood over the tang, which shows as a line of steel along the back and the front."""
+    c, gloss = handle("Wood026", 0x9a6236, .9, 391, .6, .25, 1.2, (.1, .85), .14)
+    seam = np.minimum(np.abs(V - .333), np.abs(V - .833))
+    c = mix(c, rgb(0x1a110b), ramp(.036, .024, seam) * .85)
+    c = mix(c, rgb(0x6a6c6e), ramp(.022, .014, seam))
+    return c, gloss
+
+
 # In the order of Skin, src/weapons.cpp. Woods first, then plastics, then metals: neighbours look alike.
 STRIPS = [
     bat_wood,
@@ -554,6 +608,7 @@ STRIPS = [
     iron_bar, forged,
     katana_blade, katana_wrap, sword_blade, sword_grip, brass, hockey, paddle_wood, paddle_blade, carbon, crutch_tube, foam,
     cane_wood, straw, yarn, mop_handle, wrench_red, wrench_jaw,
+    hunting_blade, leather_rings, machete_blade, machete_grip,
 ]
 
 

@@ -32,6 +32,7 @@ static const char help[] = R"(EndlessDead test options
   --mouse T             scripted input for panels, inventory, health or skills
                         e.g. "0.2s 300,200; 0.3s 700,300 left" (left, right, ctrl, shift, wheel+, wheel-)
   --hold ITEM           start with this item in the main hand, e.g. fire_axe (src/items.cpp)
+  --offhand ITEM        the same in the other hand
   --wound PLACE=N       severity from 0 to 1, e.g. "Left femur=0.8" (src/health.cpp)
   --effect NAME=N       status bar percentage, e.g. Hunger=30 (src/condition.h)
   --temperature NAME=N  temperature in degrees Celsius, e.g. "Right hand=30" (src/regions.h)
@@ -135,9 +136,10 @@ Launch::Launch(int count, char **args) {
                 fail("Unknown or out-of-range stat: " + value);
         } else if (name == "--character") {
             character.name = value;
-        } else if (name == "--hold") {
-            hold = findItemType(value);
-            if (hold < 0)
+        } else if (name == "--hold" || name == "--offhand") {
+            int &type = name == "--hold" ? hold : offhand;
+            type = findItemType(value);
+            if (type < 0)
                 fail("Unknown item: " + value);
         } else if (name == "--search") {
             search = value;
@@ -300,6 +302,8 @@ int Launch::simulate() {
     }
     if (hold >= 0)
         game.items.add(hold, 1, Place::worn(MainHand));
+    if (offhand >= 0)
+        game.items.add(offhand, 1, Place::worn(OffHand));
     if (placed)
         entry = {x, z, aim};
     else if (aimed)

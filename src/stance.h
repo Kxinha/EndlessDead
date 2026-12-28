@@ -21,7 +21,7 @@ struct ActionInfo {
     bool repeats = false; // Starts again while it is asked for.
 };
 // A blow lasts a second at tempo 1 (Intent::tempo) and follows swingKeys. It only starts in the combat stance, with
-// both hands on a weapon.
+// a weapon in the hands.
 constexpr ActionInfo actionTable[Actions] = {{"", 0, false}, {"wave", 2.2f, false}, {"swing", 1, false, true}};
 constexpr float swingPace = .55f; // Of the speed, in the middle of a blow.
 // What the character is asked to do besides moving.
@@ -31,6 +31,7 @@ struct Intent {
     float reach = 0;       // Metres to the point being looked at. Zero is far away, level with the eyes.
     bool ready = false;    // Combat stance while held: faces the aim, guard up, no running.
     int hold = FreeHands;  // What the arms carry, see hold.h.
-    int held = 0;          // The weapon in them: its item type plus one.
-    float tempo = 1;       // Of a blow. A heavy weapon is slower.
+    int held = 0;          // The weapon in the main hand, or in both: its item type plus one.
+    int other = 0;         // The same in the other hand, with OtherHand and TwoWeapons.
+    float tempo[2] = {1, 1}; // Of a blow with each hand. A heavy weapon is slower. Zero cannot hit.
 };

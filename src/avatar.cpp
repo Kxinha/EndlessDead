@@ -47,11 +47,15 @@ bool Avatar::paint(const std::string &part, Color color) {
 }
 Vector3 Avatar::update(const Player &p) {
     Frame frames[Bones];
-    pose(p, body->rig, frames, &held);
-    const Frame hand = frames[LeftHand];
+    pose(p, body->rig, frames, &held[0], &held[1]);
+    const Frame hands[2] = {frames[LeftHand], frames[RightHand]};
     // A hand closes to run, to fight and around what it holds. The first of the pair is the main hand.
     const float closed = std::max({p.run, 1 - p.posture[Standing], p.ready});
-    const float fist[2] = {std::max(closed, p.grip), holdTable[p.hold].span ? std::max(closed, p.grip) : closed};
+    // The one that has nothing is in guard, half closed.
+    const HoldInfo &hold = holdTable[p.hold];
+    float fist[2];
+    for (int j : {0, 1})
+        fist[j] = std::max(closed, p.grip * (hold.span || hold.hands >> j & 1 ? 1.f : .75f));
     for (int i = Crouching; i < Stances; i++) {
         const Clip *still = stances[i][0], *moving = stances[i][1];
         if (p.posture[i] <= 0 || (!still && !moving))
@@ -66,11 +70,13 @@ Vector3 Avatar::update(const Player &p) {
         play(sample(*clip, p.actionTime / actionTable[p.action].seconds), *clip, actionTable[p.action].whole,
              p.actionBlend(), p.angle, body->rig, frames);
     look(p, body->rig, frames);
-    if (p.grip > 0) {
-        const Frame moved = turned(frames[LeftHand], inverse(hand));
-        const V fist = held.offset - hand.offset;
-        held = {moved.rotate(held.x), moved.rotate(held.y), moved.rotate(held.z), moved.rotate(fist) + frames[LeftHand].offset};
-    }
+    for (int j : {0, 1})
+        if (p.grip > 0 && hold.hands >> j & 1) {
+            Frame &w = held[j];
+            const Frame moved = turned(frames[LeftHand + j], inverse(hands[j]));
+            const V away = w.offset - hands[j].offset;
+            w = {moved.rotate(w.x), moved.rotate(w.y), moved.rotate(w.z), moved.rotate(away) + frames[LeftHand + j].offset};
+        }
     for (int i = 0; i < mesh.vertexCount; i++) {
         const auto &v = body->points[i];
         auto &a = frames[v.a];

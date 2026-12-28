@@ -9,8 +9,8 @@ A base aceita novos personagens humanos, tamanhos, velocidades e animações, in
 | Altura, velocidades ou cores de um personagem | linhas abaixo dele em `characters.txt` | não |
 | Trait, skill ou ferimento | um `Effect` e `player.stats = resolve(base, {efeitos})` | sim, pouco |
 | Impedir de correr ou de dar sprint | `fastest` no `Effect` (perna quebrada: `Walking`) | sim, pouco |
-| Arma nova de duas mãos | receita em `docs/receitas.md` (item, ícone e modelo) | sim, pouco |
-| Fuzil, facão | a pose existe em `src/hold.h`. Faltam o modelo e a ação | sim |
+| Arma nova de uma ou de duas mãos | receita em `docs/receitas.md` (item, ícone e modelo) | sim, pouco |
+| Fuzil | a pose existe em `src/hold.h`. Faltam o modelo e a ação | sim |
 | Trocar o agachar por uma animação | clipes `crouch_idle` e `crouch_walk` em `assets/animacoes.glb` | não |
 | Nova ação (golpe, cair, beber) | o clipe, uma linha em `Action` e em `actionTable` (`src/stance.h`) e quem a dispara | sim, pouco |
 | Rastejar | clipes `crawl_idle` e `crawl_walk` e uma tecla em `Room::frame`. Velocidade e raio já existem | só a tecla |
@@ -30,13 +30,25 @@ Depois do golpe a arma volta pela frente do corpo e gira aos poucos, como na ref
 
 A cabeça da arma passa na frente entre os ombros e o alto da cabeça, em pé, com qualquer uma das 26 e dos dois lados (das mais compridas conta o trecho a 1,25 m das mãos, onde estaria o zumbi). `checkWeapons` (`tests/body.cpp`) reprova um golpe mais curto, mais baixo, com tranco, com giro brusco da arma ou que a passe pela cabeça. Agachado, tudo desce junto com o corpo.
 
+### Os golpes de uma mão
+Outros dois (`sideKeys`, em `src/hold.h`), com a mesma curva, a mesma escolha ao acaso e o mesmo momento de passar na frente. A mão esquerda usa os mesmos em espelho. A referência é a animação de uma mão do Project Zomboid que não acerta ninguém (`Bob_Attack1Hand01_Miss`) e a pose de mira (`Bob_IdleAim1Hand`), só pelas medidas. O golpe vindo da esquerda e o uso de duas armas não têm referência nele.
+
+| Com o facão | Zomboid | Aqui |
+|---|---|---|
+| Mão à frente dos ombros, em comprimentos de braço | 1,09 | 1,0 |
+| Mão mais longe para o lado, antes do golpe | 1,31 | 1,0 |
+| Giro do peito, da preparação ao fim | 94° | 64° |
+| Duração | 1 s | 0,85 s |
+
+A mão livre faz a guarda (`guard`, com `lowered` e `tucked`) e desce para as costelas enquanto a lâmina passa. Com duas armas, cada mão tem o seu relógio (`Player::stroke`): o tronco segue o golpe mais novo e larga o anterior aos poucos. `checkWeapons` mede também a distância da lâmina ao outro braço e entre as duas armas.
+
 ### Modificações que ainda serão necessárias
 Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.
 
 - **Regras:** a vida e os ferimentos existem (`Health`), mas nada no jogo os causa e eles não mudam o personagem. Não há dano, lista de traits nem escolha de personagem no menu. O personagem sabe mancar, mas nada o faz mancar. Quem criar isso guarda a base e os efeitos ativos de cada personagem e chama `resolve` quando a lista mudar.
 - **Outro jeito de andar em pé (zumbi):** andar e correr são calculados em `gait.h` e `pose.cpp`, iguais para todos. `Avatar::update` só procura clipes a partir de `Crouching`. A extensão é permitir clipes de andar em pé por personagem, presos a `phase`, como já ocorre no agachar.
 - **Ações simultâneas:** cada personagem toca uma por vez (`Player::action`), e ela não pode ser interrompida. Um golpe recebido durante outra ação vai precisar de prioridade.
-- **Armas:** a da mão principal aparece e segue a mão (`Avatar::held`). Faltam a arma guardada nas costas, o item da mão secundária e a arma no retrato do inventário.
+- **Armas:** as das duas mãos aparecem e seguem cada mão (`Avatar::held`). Faltam a arma guardada nas costas, os itens sem modelo (lanterna, martelo) e a arma no retrato do inventário.
 - **Roupas e mochilas separadas:** cada personagem é um modelo inteiro, com uma malha e uma textura. Hoje só a cor das partes muda (`Avatar::paint`). Peças rígidas podem seguir a transformação de um osso, que `Avatar::update` calcula e ainda não guarda. Roupas precisam de outra malha com os mesmos ossos.
 - **Vários personagens na tela:** `Cast` e `Avatar` já aceitam muitos, com o corpo compartilhado, e `bench_avatar` mede 40. Mas `Room` e `Simulation` têm um `Player` só, e não há colisão entre personagens nem ordem de desenho entre eles e os móveis.
 - **Agachar e visão.** A máscara de iluminação do piso ainda é 2D. Entre personagens, a linha de visão considera a altura dos olhos, dos obstáculos e das aberturas.

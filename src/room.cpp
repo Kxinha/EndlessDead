@@ -46,6 +46,9 @@ Player sample(const Player &a, const Player &b, float t) {
         v.posture[i] = mix(a.posture[i], b.posture[i]);
     if (a.action == b.action && a.actionTime < b.actionTime) // Not when it has just started again.
         v.actionTime = mix(a.actionTime, b.actionTime);
+    for (int j : {0, 1})
+        if (a.stroke[j] < b.stroke[j])
+            v.stroke[j] = mix(a.stroke[j], b.stroke[j]);
     for (auto key : {&Player::tiltX, &Player::tiltZ, &Player::sink, &Player::drag})
         (v.*key).at = mix((a.*key).at, (b.*key).at);
     v.breath = a.breath + wrap(b.breath - a.breath) * t;
@@ -733,8 +736,9 @@ void Room::frame(float elapsed, const Options &options) {
         avatar.drawVisible(p, sunken);
     } else
         avatar.draw(p);
-    if (p.held && p.grip > .1f) // In real size: a short character holds the same bat.
-        weapons.drawHeld(p.held - 1, avatar.held.offset * p.scale + Vector3{p.x, p.lift, p.z}, avatar.held.y, avatar.held.z);
+    for (int j : {0, 1}) // In real size: a short character holds the same bat.
+        if (const int type = j ? p.other : p.held; type && p.grip > .1f)
+            weapons.drawHeld(type - 1, avatar.held[j].offset * p.scale + Vector3{p.x, p.lift, p.z}, avatar.held[j].y, avatar.held[j].z);
     if (targetVisible)
         dummy.avatar.drawVisible(dummy.player, dummy.silhouette);
     // Furniture, doors and windows: their depth first, then only the nearest face of each pixel is blended, once.

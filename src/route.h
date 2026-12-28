@@ -24,7 +24,7 @@ struct Command {
 //   start -3.5 0 90       start in metres and where to look (optional)
 //   1.5s sd 200 run     time, keys ("-" for none), aim in degrees, with @metres for a near point
 //                          (200@1.5), and optional words:
-//                          run, sprint, a hold (onehand, bothhands or longgun), lift N (the storey, inside a lift), guard (combat stance), light (switch), use (door or curtain),
+//                          run, sprint, a hold (onehand, otherhand, twoweapons, bothhands or longgun), lift N (the storey, inside a lift), guard (combat stance), light (switch), use (door or curtain),
 //                          a stance (crouch) or an action (wave or swing)
 // Time without "s" counts simulation steps of 1/120 s.
 struct Route {

@@ -260,7 +260,21 @@ void stock(Rng &rng, Kind kind, Use use, const std::function<void(const std::str
         break;
     case CleaningCart: take(orderly, 2); break;
     }
-    weapon(0x2f0b4c47u);
+    if (weapon(0x2f0b4c47u))
+        return;
+    // The third one, in the same way.
+    static const Loot blades[] = {{"machete", 1, 5}, {"hunting_knife", 1, 5}};
+    static const Loot kept[] = {{"hunting_knife", 1, 3}, {"machete", 1, 1}};
+    static const Loot field[] = {{"machete", 1, 6}, {"hunting_knife", 1, 3}};
+    count = 0;
+    switch (kind) {
+    case Wardrobe: case Wardrobe2: case Wardrobe4: case Wardrobe6: case Dresser: take(kept, 2); break;
+    case Bench: case ToolChest: take(blades, 2); break;
+    case Crate: case Car: take(field, 2); break;
+    case Shelf: case Shelves: take(field, use == Storage ? 2 : 0); break;
+    case Lockers: take(kept, use == FirstAid ? 0 : 2); break;
+    }
+    weapon(0x7a3c19d3u);
 }
 // Asked for every piece, so it starts from what it learnt the last time (Reach): the grid only changes around the
 // new pieces, and a flood only runs again when they may have cut a way. The answer is the same as from nothing.

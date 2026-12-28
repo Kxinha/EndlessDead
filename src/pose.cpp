@@ -52,8 +52,10 @@ void reachFor(const Rig &rig, V shoulder, V hand, V pole, V &elbow, V &wrist) {
 }
 // Empty hands, crouched or in the combat stance: a relaxed boxing guard, orthodox, with the left hand
 // ahead. The hands follow the chin, a little below it and apart, so any body sees over them. See README for the sources.
+// Lowered, with a weapon in the other hand and at ease: ahead of the chest instead. Tucked, by the ribs, out of the way
+// of a blow.
 void guard(const Player &p, const Rig &rig, const Frame *bones, int j, float raised, float weight, V shoulder, V &elbow,
-           V &wrist) {
+           V &wrist, float lowered = 0, float tucked = 0) {
     float sign = j ? 1.f : -1.f, ease = smooth(raised), breath = sinf(p.breath) * (1 + p.effort);
     // Between the aim of the head and the turn of the chest.
     V front = Vector3Normalize(V{bones[Head].z.x + bones[Spine].z.x, 0, bones[Head].z.z + bones[Spine].z.z});
@@ -63,6 +65,12 @@ void guard(const Player &p, const Rig &rig, const Frame *bones, int j, float rai
     // In proportion to the arms, so every model keeps the same bend.
     const float size = (rig.upper + rig.fore) / (.311f + .277f);
     V hand = chin + (j ? front * .225f + out * .085f - up * .095f : front * .125f + out * .120f - up * .125f) * size;
+    hand += (front * .02f + out * .035f - up * .135f) * (size * lowered);
+    if (tucked > 0) {
+        const V ahead = bones[Spine].z, aside = Vector3CrossProduct(up, ahead) * sign;
+        const V ribs = bones[Spine].point({0, rig.shoulder.y, rig.shoulder.z}) + (aside * .20f - up * .29f + ahead * .20f) * size;
+        hand = Vector3Lerp(hand, ribs, tucked);
+    }
     // Steps and breath only rock the guard.
     hand += front * (.012f * sign * weight) + up * (.005f * breath + .008f * fabsf(weight));
     // The hands rise in front of the body, not through it.
@@ -75,6 +83,10 @@ Grip mix(const Grip &a, const Grip &b, float t) {
     auto at = [t](float x, float y) { return x + (y - x) * t; };
     return {at(a.x, b.x), at(a.y, b.y), at(a.z, b.z), at(a.alongX, b.alongX), at(a.alongY, b.alongY), at(a.alongZ, b.alongZ),
             at(a.edgeX, b.edgeX), at(a.edgeY, b.edgeY), at(a.edgeZ, b.edgeZ)};
+}
+Grip mirror(Grip g) {
+    g.x = -g.x, g.alongX = -g.alongX, g.edgeX = -g.edgeX;
+    return g;
 }
 // A moment of a blow.
 struct Strike {
@@ -130,34 +142,50 @@ struct Path {
         return {{v[0], v[1], v[2], f.y.x, f.y.y, f.y.z, f.z.x, f.z.y, f.z.z}, v[7], v[8], v[9]};
     }
 };
-Strike blow(int swing, float at) {
-    static const Path paths[Swings] = {Path(swingKeys[FromRight]), Path(swingKeys[FromLeft])};
-    return paths[swing].sample(at);
+// The one of a hand, at its own moment.
+Strike blow(const Player &p, int j) {
+    static const Path both[Swings] = {Path(swingKeys[FromRight]), Path(swingKeys[FromLeft])},
+                      one[Swings] = {Path(sideKeys[FromRight]), Path(sideKeys[FromLeft])};
+    if (p.hold == BothHands)
+        return both[p.swing].sample(p.stroke[0]);
+    // With two weapons, each hand hits from its own side. The left one, in a mirror.
+    const bool crossed = p.hold != TwoWeapons && (p.swing == FromLeft) != bool(j);
+    Strike s = one[crossed ? FromLeft : FromRight].sample(p.stroke[j]);
+    if (j)
+        s.grip = mirror(s.grip), s.turn = -s.turn;
+    return s;
 }
+// How much of a hand is in its blow, with quick ends.
+float inBlow(float stroke, float in, float out) { return smooth(std::min(stroke / in, (1 - stroke) / out)); }
 // What the arms carry (hold.h): the place of the main fist in front of the chest and the line of the handle.
 struct Line {
     V fist{}, along{}, edge{};
 };
-// The two fists stay on the same rigid line, so they never drift apart whatever the body is doing. Returns the
-// direction of the hand, and turns its lateral axis so that the fingers close around the handle.
+// Two fists on one weapon stay on the same rigid line, so they never drift apart whatever the body is doing. Returns the
+// direction of the hand, and turns its lateral axis so that the fingers close around the handle. Turn is how far the
+// blows have turned the chest: the path of a blow does not turn with it.
 void carry(const Player &p, const Rig &rig, const Frame *bones, int j, float raised, float weight, V shoulder, V &elbow,
-           V &wrist, V &handDir, V &lateral, const Strike &strike, Line &line) {
+           V &wrist, V &handDir, V &lateral, const Strike &strike, float turn, Line &line) {
     const HoldInfo &info = holdTable[p.hold];
-    if (j && !info.span)
-        return;
+    const bool second = j && info.span; // The other hand of the same weapon.
+    const float side = j && !second ? -1.f : 1.f, stroke = p.stroke[second ? 0 : j];
+    if (!info.span)
+        turn *= inBlow(stroke, .16f, .12f); // A hand at rest goes with the chest.
     const float size = rig.upper + rig.fore, ease = smooth(p.grip);
-    const V front = forward(atan2f(bones[Spine].z.x, bones[Spine].z.z) - strike.turn), right = Vector3CrossProduct(front, up);
+    const V front = forward(atan2f(bones[Spine].z.x, bones[Spine].z.z) - turn), right = Vector3CrossProduct(front, up);
     auto place = [&](float x, float y, float z) { return right * x + up * y + front * z; };
-    if (!j) {
+    if (!second) {
         Grip g = mix(mix(info.carry, info.run, p.run), info.ready, smooth(raised));
+        if (side < 0)
+            g = mirror(g);
         float rock = info.swing;
-        if (p.action == Swinging) {
+        if (stroke < 1) {
             // The keys leave from the ready pose: what is left of the other one fades with it.
-            g = mix(g, strike.grip, smooth(std::min(p.actionTime / .1f, (1 - p.actionTime) / .12f)));
-            rock *= 1 - p.actionBlend();
+            g = mix(g, strike.grip, inBlow(stroke, .1f, .12f));
+            rock *= 1 - inBlow(stroke, .18f, .25f);
         }
         line.fist = bones[Spine].point({0, rig.shoulder.y, rig.shoulder.z}) + place(g.x, g.y, g.z) * size;
-        line.fist += front * (.055f * rock * weight) + up * (.012f * rock * fabsf(weight) + .003f * sinf(p.breath));
+        line.fist += front * (.055f * side * rock * weight) + up * (.012f * rock * fabsf(weight) + .003f * sinf(p.breath));
         line.along = Vector3Normalize(place(g.alongX, g.alongY, g.alongZ));
         const V edge = place(g.edgeX, g.edgeY, g.edgeZ);
         line.edge = Vector3Normalize(edge - line.along * Vector3DotProduct(edge, line.along));
@@ -165,12 +193,12 @@ void carry(const Player &p, const Rig &rig, const Frame *bones, int j, float rai
     const V free = wrist;
     V pole = Vector3Lerp(Vector3Normalize(elbow - shoulder), up * -.80f + right * (j ? -.30f : .30f) - front * .42f, ease);
     pole = Vector3Lerp(pole, right * (j ? -.95f : .95f) - up * .35f, strike.open);
-    const V fist = line.fist + line.along * (j ? info.span * size : 0);
+    const V fist = line.fist + line.along * (second ? info.span * size : 0);
     // Taking hold, the hands come around the hips.
     const V around = front * (.12f * ease * (1 - ease));
     if (!info.handle) {
         reachFor(rig, shoulder, Vector3Lerp(free, fist, ease) + around, pole, elbow, wrist);
-        line.fist = j ? line.fist : wrist;
+        line.fist = second ? line.fist : wrist;
         return;
     }
     // The middle of the closed fist, ahead of the wrist, is what must be on the handle. The hand crosses it, but
@@ -182,19 +210,27 @@ void carry(const Player &p, const Rig &rig, const Frame *bones, int j, float rai
         hand = Vector3Normalize(fore - line.along * (.72f * Vector3DotProduct(fore, line.along)));
         reachFor(rig, shoulder, Vector3Lerp(free, fist - hand * palm, ease) + around, pole, elbow, wrist);
     }
-    // Out of reach, the handle goes where the main fist really is, and the other one follows it.
-    if (!j)
-        line.fist = line.fist + (wrist + hand * palm - line.fist) * (ease == 1 ? 1.f : ease);
+    // Out of reach, the handle goes where the main fist really is, and the other one follows it. A weapon in one hand is
+    // always in it, also while the hand is on its way.
+    if (!second)
+        line.fist = line.fist + (wrist + hand * palm - line.fist) * (ease == 1 || !info.span ? 1.f : ease);
     const V grip = Vector3Normalize(Vector3CrossProduct(line.along, hand));
     handDir = Vector3Normalize(Vector3Lerp(handDir, hand, ease));
     lateral = Vector3Normalize(Vector3Lerp(lateral, grip, ease));
 }
 } // namespace
-void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held) {
-    const bool striking = p.action == Swinging && p.grip > 0;
-    Strike strike = striking ? blow(p.swing, p.actionTime) : Strike{};
-    for (auto part : {&Strike::turn, &Strike::lean, &Strike::open})
-        strike.*part *= smooth(p.grip);
+void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held, Frame *other) {
+    const HoldInfo &hold = holdTable[p.hold];
+    Strike strikes[2], strike; // Of each hand, and what the trunk does with them.
+    for (int j : {0, 1})
+        if (p.stroke[j] < 1 && p.grip > 0) {
+            Strike &s = strikes[j] = blow(p, j);
+            for (auto part : {&Strike::turn, &Strike::lean, &Strike::open})
+                s.*part *= smooth(p.grip);
+            // A blow that comes back lets the body go to the next one.
+            const float share = j == p.arm ? 1 : 1 - smooth(p.stroke[p.arm] / .3f);
+            strike.turn += share * s.turn, strike.lean += share * s.lean;
+        }
     // Heights were authored for the built-in legs.
     const float leg = (rig.thigh + rig.shin) / (.435f + .418f), sole = rig.ankle.y;
     const float ballZ = rig.ball.z - rig.ankle.z, heelZ = rig.heel;
@@ -351,7 +387,7 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held) {
     V neck = bones[Spine].point(rig.neck);
     bones[Head] = bone(rig.neck, rig.neck + up, neck, neck + up + f * (.028f + .043f * r),
                        forward(p.angle + lead(p) + pi / 2));
-    Line line; // Of what the hands hold: the main one first, for the other one to follow.
+    Line lines[2]; // Of what the hands hold: the main one first, for the other one to follow.
     for (int j = 0; j < 2; j++) {
         float sign = j ? 1.f : -1.f;
         int i = 5 * j;
@@ -420,8 +456,13 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held) {
         elbow = shoulder + Vector3Normalize(elbow + across * (.5f * push) - shoulder) * rig.upper;
         wrist = elbow + Vector3Normalize(wrist + across * push - elbow) * rig.fore;
         const float raised = std::max(low, p.ready);
-        if (raised > 0)
-            guard(p, rig, bones, j, raised, weight, shoulder, elbow, wrist);
+        // The hand without a weapon, while the other one has it, always protects the body. Only a run takes it away.
+        const bool mine = hold.span || hold.hands >> j & 1;
+        const float spare = p.hold && !mine ? smooth(p.grip) : 0, cover = std::max(raised, spare * (1 - p.run));
+        if (cover > 0) {
+            const float blow = inBlow(p.stroke[1 - j], .15f, .17f), crossed = p.swing == (j ? FromLeft : FromRight) ? 1.f : .75f;
+            guard(p, rig, bones, j, cover, weight, shoulder, elbow, wrist, spare * (1 - smooth(raised)), spare * blow * crossed);
+        }
         // Let the hand follow the forearm with a small relaxed wrist bend: the palm trails the swing.
         float trail = m * drive * (1 - .7f * r) * (1 - std::max(low, ready)) *
                       (curve(phase - .7f, {.225f, .12f, -.095f, -.365f, -.482f, -.39f, -.18f, .094f}) - walk);
@@ -430,8 +471,10 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held) {
         };
         V handDir = relaxed(), lateral = right;
         if (p.grip > 0) {
-            carry(p, rig, bones, j, raised, weight, shoulder, elbow, wrist, handDir, lateral, strike, line);
-            if (!holdTable[p.hold].handle || (j && !holdTable[p.hold].span))
+            if (mine)
+                carry(p, rig, bones, j, raised, weight, shoulder, elbow, wrist, handDir, lateral, strikes[hold.span ? 0 : j],
+                      strike.turn, lines[hold.span ? 0 : j]);
+            if (!hold.handle || !mine)
                 handDir = relaxed();
         }
         bones[Arm + i] = bone(shoulderRest, elbowRest, shoulder, elbow, right);
@@ -439,8 +482,10 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held) {
         bones[Forearm + i] = bone(elbowRest, handRest, elbow, wrist, Vector3Lerp(right, lateral, .5f));
         bones[j ? RightHand : LeftHand] = bone(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + handDir, lateral);
     }
-    if (held && p.grip > 0)
-        *held = {Vector3CrossProduct(line.along, line.edge), line.along, line.edge, line.fist};
+    Frame *weapons[2] = {held, other};
+    for (int j : {0, 1})
+        if (weapons[j] && p.grip > 0 && hold.hands >> j & 1)
+            *weapons[j] = {Vector3CrossProduct(lines[j].along, lines[j].edge), lines[j].along, lines[j].edge, lines[j].fist};
 }
 void look(const Player &p, const Rig &rig, Frame *bones) {
     Frame &head = bones[Head];

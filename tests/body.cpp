@@ -360,110 +360,170 @@ static void checkShapes() {
                 assert(s.uvs[2 * k] > 0 && s.uvs[2 * k] < 1 && s.uvs[2 * k + 1] > 0 && s.uvs[2 * k + 1] < 1);
             }
             assert(low > -.03f && fabsf(high - itemTypes[i].length * .01f) < .03f);
-            assert(weaponModels[model].grip > .19f && weaponModels[model].grip < high * .5f);
+            assert(weaponModels[model].grip > (itemTypes[i].twoHanded ? .19f : .05f) && weaponModels[model].grip < high * .5f);
         }
-    assert(modelled == weaponModelCount && weaponModelCount == 26);
+    assert(modelled == weaponModelCount && weaponModelCount == 28);
 }
-// In both hands, in any movement and while hitting: the fists on the handle, the weapon out of the head and the trunk,
-// and no jumps.
+// In any movement and while hitting, with a weapon in both hands, in one or in each: the fists on the handles, the weapons
+// out of the head, the trunk, the other arm and each other, and no jumps.
+struct Armed {
+    int main, off; // Models, or -1.
+};
+static int typeOf(int model) { return model < 0 ? -1 : findItemType(weaponModels[model].item); }
+static void arm(Simulation &game, Armed with) {
+    game.world.limits = {-10, -8, 10, 8};
+    game.start(0, 0, 0);
+    if (with.main >= 0)
+        game.items.add(typeOf(with.main), 1, Place::worn(MainHand));
+    if (with.off >= 0)
+        game.items.add(typeOf(with.off), 1, Place::worn(OffHand));
+}
+static float toSegment(Vector3 p, Vector3 a, Vector3 b) {
+    const Vector3 d = b - a;
+    return far(p, a + d * std::clamp(Vector3DotProduct(p - a, d) / Vector3DotProduct(d, d), 0.f, 1.f));
+}
+struct Worst {
+    float slip = 0, head = 1, trunk = 1, arm = 1, pair = 1, turn = 0, tip = 0, jolt = 0;
+    int blows = 0, sides[Swings] = {}, hands[2] = {}, rushed = 0;
+};
+static void swingAround(const Rig &rig, Armed with, unsigned seed, Worst &w) {
+    Simulation game;
+    arm(game, with);
+    const int types[2] = {typeOf(with.main), typeOf(with.off)}, models[2] = {with.main, with.off};
+    const bool each = with.main >= 0 && with.off >= 0;
+    Route route = Route::random(seed, 120 * 25);
+    Command c;
+    Frame last[2];
+    bool known = false, moving[2] = {};
+    int row = 0, from = -1;
+    Vector3 speed[2]{};
+    float pace = 0;
+    for (int step = 0; route.next(c); step++) {
+        c.hold = FreeHands;
+        if (c.ready)
+            c.action = Swinging, c.pace = step % 1200 < 600 ? c.pace : int(Running);
+        const float before = game.player.action == Swinging ? game.player.actionTime : 1;
+        game.step(c);
+        const Player &p = game.player;
+        if (p.action == Swinging && p.actionTime < before) {
+            w.blows++, w.sides[p.swing]++, w.hands[p.arm]++, w.rushed += p.speed > 3;
+            row = p.swing == from ? row + 1 : 1, from = p.swing;
+            assert(row <= (each ? 1 : 2) && types[p.arm] >= 0);
+        }
+        assert(p.action != Swinging || (p.held == types[0] + 1 && p.other == types[1] + 1));
+        if (p.grip < 1 || p.action == Waving) {
+            known = moving[0] = moving[1] = false;
+            continue;
+        }
+        Frame f[Bones], held[2];
+        pose(p, rig, f, &held[0], &held[1]);
+        look(p, rig, f);
+        checkBody(rig, f, 0);
+        const HoldInfo &hold = holdTable[p.hold];
+        for (int j : {0, 1}) {
+            if (!hold.span && !(hold.hands >> j & 1))
+                continue;
+            const Frame &hand = f[LeftHand + j], &weapon = held[hold.span ? 0 : j];
+            const Vector3 fist = hand.point(left(rig.wrist, j)) + hand.rotate(left(rig.hand, j)) * ((rig.upper + rig.fore) * .122f) - weapon.offset;
+            w.slip = std::max(w.slip, hold.span ? Vector3Length(fist - weapon.y * Vector3DotProduct(fist, weapon.y)) : Vector3Length(fist));
+        }
+        const Vector3 middle = f[Head].point({0, rig.eyes.y, 0}), top = f[Spine].point({0, rig.shoulder.y, 0}),
+                      waist = f[Pelvis].point({0, rig.hip.y + .05f, 0});
+        const bool bumped = fabsf(p.speed - pace) > .5f; // Running into a wall does shake.
+        for (int j : {0, 1}) {
+            if (types[j] < 0)
+                continue;
+            const Frame &h = held[j];
+            const float grip = weaponModels[models[j]].grip, length = itemTypes[types[j]].length * .01f;
+            const Vector3 elbow = f[Forearm + 5 * (1 - j)].point(left(rig.elbow, 1 - j)), wrist = f[LeftHand + 1 - j].point(left(rig.wrist, 1 - j));
+            for (float at = -grip; at <= length - grip; at += .04f) {
+                const Vector3 spot = h.offset + h.y * at;
+                w.head = std::min(w.head, far(spot, middle));
+                w.trunk = std::min(w.trunk, toSegment(spot, waist, top));
+                if (!hold.span)
+                    w.arm = std::min(w.arm, toSegment(spot, elbow, wrist + (wrist - elbow) * .35f));
+                if (each && !j) {
+                    const float back = weaponModels[models[1]].grip, ahead = itemTypes[types[1]].length * .01f - back;
+                    w.pair = std::min(w.pair, toSegment(spot, held[1].offset - held[1].y * back, held[1].offset + held[1].y * ahead));
+                }
+            }
+            if (known) {
+                // Of the whole weapon, also around its own handle.
+                const float same = Vector3DotProduct(h.x, last[j].x) + Vector3DotProduct(h.y, last[j].y) + Vector3DotProduct(h.z, last[j].z);
+                w.turn = std::max(w.turn, acosf(std::clamp((same - 1) / 2, -1.f, 1.f)));
+                const Vector3 move = h.offset - last[j].offset;
+                w.tip = std::max(w.tip, Vector3Length(move));
+                if (moving[j] && !bumped)
+                    w.jolt = std::max(w.jolt, far(move, speed[j]));
+                speed[j] = move, moving[j] = !bumped;
+            }
+            last[j] = h;
+        }
+        pace = p.speed, known = true;
+    }
+}
 static void checkWeapons() {
     Body own;
     own.geometry();
-    float slip = 0, head = 1, trunk = 1, turn = 0, tip = 0, jolt = 0, reach = 9, high = 9, low = 9;
-    int blows = 0, sides[Swings] = {}, rushed = 0;
+    std::vector<Armed> ways;
+    for (int model = 0; model < weaponModelCount; model++)
+        ways.push_back({model, -1});
+    std::vector<int> small;
+    for (int model = 0; model < weaponModelCount; model++)
+        if (itemTypes[typeOf(model)].hold == OneHand)
+            small.push_back(model);
+    assert(small.size() >= 2);
+    const size_t alone = ways.size();
+    for (int model : small)
+        ways.push_back({-1, model});
+    for (int a : small)
+        for (int b : small)
+            ways.push_back({a, b});
+    Worst both, one, two; // By how the weapons are held.
     for (const Rig &rig : {own.rig, stretched(own.rig, .8f, .85f), stretched(own.rig, 1.2f, 1.15f)})
-        for (int model = 0; model < weaponModelCount; model++) {
-            const int type = findItemType(weaponModels[model].item);
-            Simulation game;
-            game.world.limits = {-10, -8, 10, 8};
-            game.start(0, 0, 0);
-            game.items.add(type, 1, Place::worn(MainHand));
-            Route route = Route::random(unsigned(model + 1), 120 * 25);
-            Command c;
-            Frame last;
-            bool known = false, moving = false;
-            int row = 0, from = -1;
-            Vector3 speed{};
-            float pace = 0;
-            for (int step = 0; route.next(c); step++) {
-                c.hold = FreeHands;
-                if (c.ready)
-                    c.action = Swinging, c.pace = step % 1200 < 600 ? c.pace : int(Running);
-                const float before = game.player.action == Swinging ? game.player.actionTime : 1;
-                game.step(c);
-                const Player &p = game.player;
-                if (p.action == Swinging && p.actionTime < before) {
-                    blows++, sides[p.swing]++, rushed += p.speed > 3;
-                    row = p.swing == from ? row + 1 : 1, from = p.swing;
-                    assert(row <= 2);
-                }
-                assert(p.action != Swinging || (p.hold == BothHands && p.held == type + 1));
-                if (p.grip < 1 || p.action == Waving) {
-                    known = moving = false;
-                    continue;
-                }
-                Frame f[Bones], held;
-                pose(p, rig, f, &held);
-                look(p, rig, f);
-                checkBody(rig, f, 0);
-                for (int j : {0, 1}) {
-                    const Frame &hand = f[LeftHand + j];
-                    Vector3 way = rig.hand;
-                    way.x *= j ? 1 : -1;
-                    const Vector3 fist = hand.point(left(rig.wrist, j)) + hand.rotate(way) * ((rig.upper + rig.fore) * .122f) - held.offset;
-                    slip = std::max(slip, Vector3Length(fist - held.y * Vector3DotProduct(fist, held.y)));
-                }
-                const float grip = weaponModels[model].grip, length = itemTypes[type].length * .01f;
-                const Vector3 middle = f[Head].point({0, rig.eyes.y, 0}), top = f[Spine].point({0, rig.shoulder.y, 0}),
-                              waist = f[Pelvis].point({0, rig.hip.y + .05f, 0});
-                for (float at = -grip; at <= length - grip; at += .04f) {
-                    const Vector3 spot = held.offset + held.y * at;
-                    head = std::min(head, far(spot, middle));
-                    const Vector3 spine = top - waist;
-                    const float t = std::clamp(Vector3DotProduct(spot - waist, spine) / Vector3DotProduct(spine, spine), 0.f, 1.f);
-                    trunk = std::min(trunk, far(spot, waist + spine * t));
-                }
-                if (known) {
-                    // Of the whole weapon, also around its own handle.
-                    const float same = Vector3DotProduct(held.x, last.x) + Vector3DotProduct(held.y, last.y) + Vector3DotProduct(held.z, last.z);
-                    turn = std::max(turn, acosf(std::clamp((same - 1) / 2, -1.f, 1.f)));
-                    const Vector3 move = held.offset - last.offset;
-                    tip = std::max(tip, Vector3Length(move));
-                    const bool bumped = fabsf(p.speed - pace) > .5f; // Running into a wall does shake.
-                    if (moving && !bumped)
-                        jolt = std::max(jolt, far(move, speed));
-                    speed = move, pace = p.speed, moving = !bumped;
-                }
-                last = held, known = true;
-            }
+        for (size_t k = 0; k < ways.size(); k++) {
+            const bool pair = ways[k].main >= 0 && ways[k].off >= 0, side = k >= alone || itemTypes[typeOf(ways[k].main)].hold == OneHand;
+            for (unsigned seed = unsigned(k + 1); seed <= (side ? 200u : k + 1); seed += 40)
+                swingAround(rig, ways[k], seed, pair ? two : side ? one : both);
         }
-    // As the head of the weapon passes in front, standing: thrown ahead with both arms, at the height of a head.
-    for (int blow = 0; blow < weaponModelCount * Swings; blow++) {
-        const int model = blow / Swings, type = findItemType(weaponModels[model].item);
-        Simulation game;
-        game.world.limits = {-10, -8, 10, 8};
-        game.start(0, 0, 0);
-        game.items.add(type, 1, Place::worn(MainHand));
-        Command c;
-        c.ready = true, c.action = Swinging;
-        const Player &p = game.player;
-        while (p.action != Swinging || p.swing != blow % Swings || p.actionTime < swingHit)
-            game.step(c);
-        Frame f[Bones], held;
-        pose(p, own.rig, f, &held);
-        const Vector3 middle = f[Spine].point({0, own.rig.shoulder.y, own.rig.shoulder.z});
-        // Of the longest ones, the part that meets a zombie two metres away: the tip passes over it.
-        const Vector3 head = held.offset * p.scale + held.y * std::min(itemTypes[type].length * .01f - weaponModels[model].grip, 1.25f);
-        const float eyes = f[Head].point(own.rig.eyes).y * p.scale;
-        reach = std::min(reach, (held.offset - middle).z / (own.rig.upper + own.rig.fore));
-        high = std::min(high, eyes + .15f - head.y), low = std::min(low, head.y - (middle.y * p.scale + .10f));
-    }
-    printf("swing: fists %.2f arms ahead, %.2f m below the top of the head, %.2f m over the shoulders, jolt %.3f m\n", reach, high, low, jolt), fflush(stdout);
-    printf("weapons: %d blows, %d from the left, %d running, slip %.3f m, head %.3f m, trunk %.3f m, turn %.3f rad, fist %.3f m a step\n", blows, sides[FromLeft], rushed, slip, head, trunk, turn, tip), fflush(stdout);
+    // As the head of the weapon passes in front, standing: thrown ahead, at the height of a head.
+    float reach = 9, high = 9, low = 9;
+    for (size_t k = 0; k < ways.size(); k++)
+        for (int swing : {FromRight, FromLeft}) {
+            Simulation game;
+            arm(game, ways[k]);
+            Command c;
+            c.ready = true, c.action = Swinging;
+            const Player &p = game.player;
+            while (p.action != Swinging || p.swing != swing || p.actionTime < swingHit)
+                game.step(c);
+            Frame f[Bones], held[2];
+            pose(p, own.rig, f, &held[0], &held[1]);
+            const int model = p.arm ? ways[k].off : ways[k].main;
+            const Frame &h = held[p.arm];
+            const Vector3 middle = f[Spine].point({0, own.rig.shoulder.y, own.rig.shoulder.z});
+            // Of the longest ones, the part that meets a zombie two metres away: the tip passes over it.
+            const Vector3 head = h.offset * p.scale + h.y * std::min(itemTypes[typeOf(model)].length * .01f - weaponModels[model].grip, 1.25f);
+            const float eyes = f[Head].point(own.rig.eyes).y * p.scale;
+            reach = std::min(reach, (h.offset - middle).z / (own.rig.upper + own.rig.fore));
+            high = std::min(high, eyes + .15f - head.y), low = std::min(low, head.y - (middle.y * p.scale + .10f));
+        }
+    printf("swing: fists %.2f arms ahead, %.2f m below the top of the head, %.2f m over the shoulders\n", reach, high, low);
+    for (auto [name, w] : {std::pair{"both hands", both}, {"one hand", one}, {"two weapons", two}})
+        printf("%s: %d blows, %d from the left, %d with the left hand, %d running, slip %.3f m, head %.3f m, trunk %.3f m, arm %.3f m, "
+               "weapons %.3f m, turn %.3f rad, fist %.3f m a step, jolt %.3f m\n",
+               name, w.blows, w.sides[FromLeft], w.hands[1], w.rushed, w.slip, w.head, w.trunk, w.arm, w.pair, w.turn, w.tip, w.jolt);
+    fflush(stdout);
     // Both fists on the handle, nothing through the head or the belly, and no jump from one step to the next.
-    // The limits hold in 800 random routes, with the lightest and the heaviest weapon. A flip is .3 m and 1.3 rad.
-    assert(sides[FromRight] > blows / 3 && sides[FromLeft] > blows / 3);
-    assert(blows > 100 && rushed > 20 && slip < .01f && head > .10f && trunk > .07f && turn < .32f && tip < .18f && jolt < .08f);
+    // The limits hold in 800 random routes, with the lightest and the heaviest weapon. A flip is .3 m and 1.3 rad. An arm
+    // alone goes farther out, and a body that spins the same way adds to it.
+    for (const Worst *each : {&both, &one, &two}) {
+        const Worst &w = *each;
+        assert(w.sides[FromRight] > w.blows / 3 && w.sides[FromLeft] > w.blows / 3);
+        assert(w.blows > 100 && w.rushed > 20 && w.slip < .01f && w.head > .10f && w.trunk > .07f && w.turn < .32f && w.tip < (&w == &both ? .18f : .24f) && w.jolt < .08f);
+        assert(w.arm > .05f && w.pair > .10f);
+    }
+    assert(two.hands[0] > two.blows / 3 && two.hands[1] > two.blows / 3);
     assert(reach > .95f && high > 0 && low > 0);
 }
 static void checkCharacters() {

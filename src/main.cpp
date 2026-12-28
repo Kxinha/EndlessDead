@@ -197,11 +197,12 @@ int main(int count, char **args) {
     room.player.stats = launch.character.stats;
     room.open(launch.scene);
     room.world.showroom |= launch.reveal;
-    if (launch.hold >= 0) {
-        if (const ItemId busy = room.items.worn(MainHand)) // What the scene puts there falls to the floor.
-            room.items.put(busy, 0, Place::floor(room.player.x, room.player.z));
-        room.items.add(launch.hold, 1, Place::worn(MainHand));
-    }
+    for (auto [type, slot] : {std::pair{launch.hold, MainHand}, {launch.offhand, OffHand}})
+        if (type >= 0) {
+            if (const ItemId busy = room.items.worn(slot)) // What the scene puts there falls to the floor.
+                room.items.put(busy, 0, Place::floor(room.player.x, room.player.z));
+            room.items.add(type, 1, Place::worn(slot));
+        }
     room.health = launch.health;
     room.condition = launch.condition;
     room.skills = launch.skills;

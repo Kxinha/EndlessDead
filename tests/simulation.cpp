@@ -604,7 +604,8 @@ static void showrooms() {
     for (bool present : wood)
         assert(present);
 }
-// What the hands hold comes from the inventory, and only a weapon in both hands, in the stance, gives a blow.
+// What the hands hold comes from the inventory. A blow only starts in the stance, and what needs two hands gives none
+// with one.
 static void weapons() {
     std::string shown = file("assets/showroom.txt");
     for (int i = 0; i < itemTypeCount; i++) {
@@ -627,7 +628,9 @@ static void weapons() {
             return blows;
         };
         run(60);
-        assert(p.hold == BothHands && p.held == i + 1 && p.grip == 1);
+        const int hold = itemTypes[i].hold;
+        const bool heavy = itemTypes[i].twoHanded;
+        assert((hold == BothHands) == heavy && p.hold == hold && p.held == i + 1 && !p.other && p.grip == 1);
         c.action = Swinging;
         assert(run(120) == 0); // Not in the stance.
         c.ready = true;
@@ -658,16 +661,38 @@ static void weapons() {
         assert(!p.action && p.ready < .01f);
         const ItemId torch = game.items.add(findItemType("flashlight"), 1, Place::worn(OffHand));
         run(120);
-        assert(p.hold == OneHand && p.held == i + 1);
+        assert(p.hold == OneHand && p.held == i + 1 && p.armed() != heavy);
         c.ready = true, c.action = Swinging;
-        assert(run(240) == 0); // The other hand is busy.
+        assert((run(240) == 0) == heavy); // The other hand is busy.
         c = {};
         game.items.put(torch, 0, Place::floor(5, 5));
         run(120);
-        assert(p.hold == BothHands);
-        game.items.put(item, 0, Place::floor(5, 5));
+        assert(p.hold == hold);
+        // Alone in the other hand, then one in each.
+        c.ready = true, c.action = Swinging;
+        game.items.put(item, 0, Place::worn(OffHand));
+        run(120);
+        assert(p.hold == OtherHand && !p.held && p.other == i + 1 && (run(240) == 0) == heavy);
+        const ItemId blade = game.items.add(findItemType("machete"), 1, Place::worn(MainHand));
+        run(120);
+        assert(p.hold == TwoWeapons && p.held == findItemType("machete") + 1 && p.other == i + 1);
+        int hands[2] = {}, last = -1;
+        for (int k = 0; k < 1200; k++)
+            if (run(1)) {
+                assert(heavy ? p.arm == 0 : p.arm != last); // By turns.
+                hands[last = p.arm]++;
+            }
+        assert(heavy ? hands[0] >= 10 && !hands[1] : hands[0] + hands[1] >= 16);
+        c = {};
+        run(240);
+        game.items.put(blade, 0, Place::floor(5, 5));
         run(1);
         assert(!p.held);
+        run(120);
+        assert(p.hold == OtherHand && p.other == i + 1);
+        game.items.put(item, 0, Place::floor(5, 5));
+        run(1);
+        assert(!p.held && !p.other);
         run(60);
         assert(p.grip == 0 && p.hold == FreeHands);
     }
@@ -820,6 +845,8 @@ int main(int count, char **arguments) {
     assert(route.legs.back().command.action == Waving);
     {
         Route armed, again;
+        Route paired;
+        assert(paired.parse("1 d 90 twoweapons").empty() && paired.legs[0].command.hold == TwoWeapons);
         assert(armed.parse("1 d 90 sprint bothhands").empty() && armed.legs[0].command.pace == Sprinting &&
                armed.legs[0].command.hold == BothHands);
         assert(again.parse(armed.write()).empty() && again.legs[0].command == armed.legs[0].command);

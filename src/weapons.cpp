@@ -23,7 +23,8 @@ const WeaponModel weaponModels[] = {
     {"longsword", .235f, 0, 0},    {"hockey_stick", .30f, 90, 0}, {"canoe_paddle", .33f, 0, 90},
     {"kayak_paddle", .475f, 0, 90}, {"crutch", .30f, 0, 0},       {"cane", .22f, 0, 0},
     {"broom", .34f, 0, 90},        {"mop", .34f, 0, 90},         {"long_wrench", .29f, 0, 0},
-    {"rake", .36f, 0, 90},         {"hoe", .35f, 0, 90},
+    {"rake", .36f, 0, 90},         {"hoe", .35f, 0, 90},       {"hunting_knife", .066f, 0, 0},
+    {"machete", .072f, 0, 0},
 };
 const int weaponModelCount = sizeof weaponModels / sizeof *weaponModels;
 int weaponModel(int itemType) {
@@ -42,7 +43,7 @@ enum Skin {
     BatAluminum, Chrome, GolfHead, AxeSteel, AxeRed, RedBar, Steel, ShovelSteel, ShovelBlack, SledgeHead, PickHead,
     RustyBar, Forged,
     KatanaBlade, KatanaWrap, SwordBlade, SwordGrip, Brass, Hockey, PaddleWood, PaddleBlade, Carbon, CrutchTube, Foam,
-    CaneWood, Straw, Yarn, MopHandle, WrenchRed, WrenchJaw
+    CaneWood, Straw, Yarn, MopHandle, WrenchRed, WrenchJaw, HuntingBlade, LeatherRings, MacheteBlade, MacheteGrip
 };
 // Round and Box close around the path. Blade and Sheet are flat, with points along the wide side: Blade is wide across
 // the path in the plane that hits, Sheet is wide to the sides. The swords have an edge: one or two.
@@ -335,6 +336,20 @@ WeaponShape build(const std::string &item) {
         for (auto [y, tall] : {std::pair{.992f, .0098f}, {1.006f, .0066f}, {1.015f, .0032f}, {1.020f, .0005f}})
             blade.push_back({y, .0026f * tall / .0118f, tall, arc(y) - (.0118f - tall)});
         b.shaft({KatanaBlade, OneEdge}, blade, .305f, 1.020f);
+    } else if (item == "hunting_knife") { // Clip point: near its end the back dips to meet the edge.
+        b.shaft({Forged, Round, 12}, {{0, .0070f, .0100f, -.001f}, {.003f, .0100f, .0140f, -.001f}, {.012f, .0108f, .0152f}, {.018f, .0104f, .0144f}}, 0, .15f);
+        b.shaft({LeatherRings, Round, 12}, {{.0165f, .0098f, .0138f}, {.030f, .0100f, .0142f}, {.050f, .0110f, .0158f, .001f}, {.075f, .0112f, .0160f, .001f}, {.095f, .0100f, .0140f}, {.110f, .0098f, .0136f}, {.1185f, .0104f, .0146f}}, .0165f, .1185f);
+        b.loft({Brass, Box, 0, .4f}, {{{0, .1205f, -.0215f}, .0052f, .0026f, .1f}, {{0, .1205f, -.0160f}, .0080f, .0034f, .2f}, {{0, .1205f, .0170f}, .0080f, .0034f, .7f}, {{0, .1190f, .0275f}, .0066f, .0034f, .85f}, {{0, .1170f, .0320f}, .0040f, .0026f, .95f}});
+        auto cut = [](float y, float back, float edge, float half) { return Builder::Station{y, half, (edge - back) / 2, (edge + back) / 2}; };
+        b.shaft({HuntingBlade, OneEdge}, {cut(.122f, -.0130f, .0125f, .0024f), cut(.1285f, -.0132f, .0125f, .0024f), cut(.132f, -.0132f, .0158f, .0024f), cut(.180f, -.0134f, .0160f, .0023f), cut(.225f, -.0134f, .0166f, .0022f),
+                                          cut(.240f, -.0118f, .0162f, .0021f), cut(.255f, -.0088f, .0148f, .0019f), cut(.270f, -.0066f, .0122f, .0016f), cut(.285f, -.0052f, .0078f, .0012f), cut(.294f, -.0044f, .0034f, .0008f), cut(.300f, -.0032f, -.0022f, .0003f)}, .122f, .300f);
+    } else if (item == "machete") { // Straight back and a belly that carries the weight to the end.
+        auto cut = [](float y, float back, float edge, float half) { return Builder::Station{y, half, (edge - back) / 2, (edge + back) / 2}; };
+        b.shaft({MacheteBlade, OneEdge}, {cut(.120f, -.0150f, .0140f, .0017f), cut(.143f, -.0160f, .0150f, .0017f), cut(.152f, -.0164f, .0205f, .0017f), cut(.250f, -.0172f, .0232f, .0016f), cut(.360f, -.0180f, .0280f, .0015f), cut(.450f, -.0186f, .0338f, .0015f),
+                                          cut(.510f, -.0186f, .0364f, .0014f), cut(.545f, -.0180f, .0350f, .0013f), cut(.570f, -.0168f, .0300f, .0012f), cut(.587f, -.0150f, .0215f, .0010f), cut(.597f, -.0122f, .0105f, .0008f), cut(.600f, -.0080f, .0010f, .0005f)}, .120f, .600f);
+        b.shaft({MacheteGrip, Box, 0, .42f}, {{0, .0100f, .0150f, .004f}, {.004f, .0125f, .0190f, .004f}, {.016f, .0130f, .0205f, .0045f}, {.032f, .0120f, .0172f, .001f}, {.060f, .0122f, .0165f, -.001f}, {.090f, .0118f, .0160f, -.0015f}, {.118f, .0122f, .0172f, 0}, {.134f, .0120f, .0188f, 0}, {.140f, .0098f, .0165f, 0}}, 0, .140f);
+        for (float y : {.030f, .072f, .112f}) // Rivets, through the wood.
+            b.loft({Brass, Round, 8}, {{{-.0138f, y, 0}, .0026f, .0026f, .2f}, {{-.0130f, y, 0}, .0036f, .0036f, .3f}, {{.0130f, y, 0}, .0036f, .0036f, .7f}, {{.0138f, y, 0}, .0026f, .0026f, .8f}});
     } else if (item == "longsword") {
         b.shaft({Steel, Round, 10}, {{0, .0060f, .0070f}, {.004f, .0120f, .0150f}, {.018f, .0165f, .0225f}, {.034f, .0150f, .0195f}, {.048f, .0095f, .0115f}, {.053f, .0085f, .0105f}}, -.10f, .06f);
         b.shaft({SwordGrip, Round, 10}, {{.05f, .0098f, .0122f}, {.1f, .0112f, .0145f}, {.156f, .0122f, .0162f}, {.1627f, .0136f, .0176f}, {.1694f, .0122f, .0162f}, {.2343f, .0118f, .0152f}, {.2813f, .0108f, .0140f}}, .05f, .2813f);

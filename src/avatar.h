@@ -7,7 +7,7 @@ struct Avatar {
     const Body *body = nullptr;
     std::vector<Color> palette; // One colour per Body::tints.
     Mesh mesh{};
-    Frame held; // The weapon, in the space of the body: see pose(). It follows the main hand in every clip.
+    Frame held[2]; // The weapon of each hand, in the space of the body: see pose(). It follows its hand in every clip.
     // The shared body only lends its clips.
     void wear(const Body &shape, const Body *shared = nullptr);
     bool paint(const std::string &part, Color color); // False when the body has no such part.

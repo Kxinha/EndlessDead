@@ -17,7 +17,8 @@ Frame inverse(const Frame &f);                // Of the rotation.
 Frame restBasis(const Rig &rig, int bone);
 // Walk, run, turns, crouch and limp, from the state of the simulation.
 // Held receives the weapon: the middle of the main fist, y to its head and z to the side that hits.
-void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held = nullptr);
+// Other receives the one of the other hand. Only the hands of the hold (hold.h) fill theirs.
+void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held = nullptr, Frame *other = nullptr);
 // Last step, after the clips: turns only the head to the pointer.
 void look(const Player &p, const Rig &rig, Frame *bones);
 Pose mix(const Pose &a, const Pose &b, float t);

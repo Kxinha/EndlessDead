@@ -15,7 +15,8 @@ struct Player : Gait {
     float lookTurn = 0, lookDrop = 0;
     float ready = 0; // Combat stance, from 0 to 1.
     // What the arms carry and how settled they are on it, from 0 to 1. To change weapons the arms let go first.
-    int hold = FreeHands, held = 0; // How, and which weapon: its item type plus one, zero with none to show.
+    int hold = FreeHands, held = 0, other = 0; // How, and the weapon of the main hand and of the other one: the item type plus one.
+    bool hits = false; // Something in the hands can give a blow.
     float grip = 0;
     // Weight of the body, only seen in the pose. Each one follows its cause with some delay and overshoot:
     // the trunk leans into an acceleration, the knees give under it and loose arms trail a turn.
@@ -32,7 +33,11 @@ struct Player : Gait {
     float effort = 0, breath = 0; // Out of breath after running, from 0 to 1, and the phase of the breathing.
     float lift = 0;  // Height of the feet above the floor, in metres: stairs. Set by the simulation.
     int action = NoAction, asked = NoAction;
-    float actionTime = 0, tempo = 1; // Tempo of the blow under way.
+    float actionTime = 0;
+    // Blows: the hand of the last one, and the moment and the tempo of each hand. With two weapons one starts before the
+    // other has come back.
+    int arm = 1;
+    float stroke[2] = {1, 1}, tempo[2] = {1, 1};
     int swing = 0, sameSwing = 0;    // Side the blow comes from (Swing in hold.h), and how many in a row came from it.
     unsigned swingDice = 5;
 
@@ -47,6 +52,8 @@ struct Player : Gait {
     float actionBlend() const {
         return smooth(std::min(actionTime / .18f, (actionTable[action].seconds - actionTime) / .25f));
     }
+    // How much a blow slows the legs, from 0 to 1.
+    static float effortOf(float stroke) { return smooth(std::min(stroke / .2f, (1 - stroke) / .3f)); }
     // Within the reach of the neck. When the body does not turn to the pointer, the head gives up on
     // what is behind and eases back to the front, so it never swings from one shoulder to the other.
     void look(float pointer, float reach, float rotation, bool bodyFollows) {
@@ -88,30 +95,38 @@ struct Player : Gait {
             foot.startZ += dz / scale;
         }
     }
-    bool armed() const { return hold == BothHands && held && grip == 1; }
+    bool armed() const { return hits && holdTable[hold].handle && (held || other) && grip == 1; }
     void step(float dx, float dz, float aim, int pace, const World *world = nullptr, Intent intent = {}) {
         time += dt;
         const float pointer = aim;
-        if (action && (actionTime += dt * (action == Swinging ? tempo : 1)) >= actionTable[action].seconds)
+        for (int j : {0, 1})
+            stroke[j] = std::min(stroke[j] + dt * tempo[j], 1.f);
+        if (action && (actionTime += dt * (action == Swinging ? tempo[arm] : 1)) >= actionTable[action].seconds)
             action = NoAction;
-        const bool busy = grip > 0 && holdTable[hold].span != 0; // No free hand to wave with.
-        const bool able = intent.action == Swinging ? ready > .6f && grip == 1 && hold == BothHands &&
-                                                          intent.hold == hold && intent.held == held
+        const bool same = intent.hold == hold && intent.held == held && intent.other == other;
+        const bool busy = grip > 0 && (holdTable[hold].span != 0 || holdTable[hold].hands == 3); // No free hand to wave with.
+        // The hands take turns, if both can hit.
+        auto strikes = [&](int j) { return holdTable[hold].handle && holdTable[hold].hands >> j & 1 && intent.tempo[j] > 0; };
+        const int next = strikes(1 - arm) ? 1 - arm : arm;
+        const bool able = intent.action == Swinging ? ready > .6f && grip == 1 && same && strikes(next)
                                                     : intent.action != Waving || !busy;
-        if (intent.action && !action && able && (intent.action != asked || actionTable[intent.action].repeats)) {
+        const bool chained = action == Swinging && intent.action == Swinging && next != arm && actionTime >= swingChain;
+        if (intent.action && (!action || chained) && able && (intent.action != asked || actionTable[intent.action].repeats)) {
             action = intent.action;
             actionTime = 0;
-            tempo = intent.tempo;
             if (action == Swinging) { // From either side by chance, never three times in a row from the same one.
+                arm = next, stroke[arm] = 0, tempo[arm] = intent.tempo[arm];
                 swingDice = swingDice * 1664525u + 1013904223u;
-                const int side = sameSwing >= 2 ? 1 - swing : int(swingDice >> 31);
+                int side = sameSwing >= 2 ? 1 - swing : int(swingDice >> 31);
+                if (hold == TwoWeapons) // Each hand from its own side, or the weapons would meet.
+                    side = arm ? FromLeft : FromRight;
                 sameSwing = side == swing ? sameSwing + 1 : 1;
                 swing = side;
             }
         }
         if (action == Swinging) {
             if (grip == 0)
-                action = NoAction; // The weapon left the hands: the blow fades with the grip.
+                action = NoAction, stroke[0] = stroke[1] = 1; // The weapon left the hands: the blow fades with the grip.
             else
                 intent.ready = true; // A blow is always finished.
         }
@@ -121,14 +136,17 @@ struct Player : Gait {
             aim = angle;
         }
         // The body has the last word on the pace. The combat stance wins over running, so Shift may stay pressed, but
-        // not with a weapon in both hands: it runs with it raised, and hits, where it is going. Never in a sprint.
+        // not with a weapon that can hit: it runs with it raised, and hits, where it is going. Never in a sprint.
         pace = intent.ready && !(pace == Running && armed()) ? int(Walking) : std::min(pace, stats.fastest);
         bool hurry = pace != Walking;
         if (grip == 0)
-            hold = intent.hold, held = intent.held;
+            hold = intent.hold, held = intent.held, other = intent.other;
         if (!intent.held)
             held = 0; // Put away or dropped: it is already somewhere else.
-        grip = std::clamp(grip + dt * (hold == intent.hold && held == intent.held && hold ? 5.f : -5.f), 0.f, 1.f);
+        if (!intent.other)
+            other = 0;
+        hits = intent.tempo[0] > 0 || intent.tempo[1] > 0;
+        grip = std::clamp(grip + dt * (hold == intent.hold && held == intent.held && other == intent.other && hold ? 5.f : -5.f), 0.f, 1.f);
         ready += .055f * (intent.ready - ready);
         if (fabsf(intent.ready - ready) < .0005f)
             ready = intent.ready;
@@ -219,7 +237,7 @@ struct Player : Gait {
         if (!running)
             share *= 1 - (1 - readyPace) * ready * posture[Standing]; // Crouching is already slow.
         if (action == Swinging && !running)
-            share *= 1 - (1 - swingPace) * smooth(std::min(actionTime / .2f, (1 - actionTime) / .3f));
+            share *= 1 - (1 - swingPace) * std::max(effortOf(stroke[0]), effortOf(stroke[1]));
         // Sideways: a quick shuffle with a short flight phase. See README for the sources.
         float lateral = smooth((fabsf(dx * cosf(angle) - dz * sinf(angle)) - .72f) / .25f);
         top += lateral * (stats.side - top);

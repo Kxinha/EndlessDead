@@ -48,20 +48,29 @@ struct Simulation {
     // What the hands show, from the items on them. Kept until the items change.
     struct Hands {
         unsigned version = 0;
-        int hold = FreeHands, held = 0;
-        float tempo = 1;
+        int hold = FreeHands, held = 0, other = 0;
+        float tempo[2] = {}; // Zero has nothing to hit with.
     } hands;
     void takeHold() {
         if (hands.version == items.version())
             return;
         hands = {items.version()};
         const Items::Grip grip = items.grip(carrier.who);
-        if (!grip.main || !items.type(grip.main).hold)
-            return;
-        const ItemType &type = items.type(grip.main);
-        hands.hold = grip.oneHanded ? int(OneHand) : type.hold;
-        hands.held = items.get(grip.main)->type + 1;
-        hands.tempo = 1 / (.86f + .08f * std::min(type.kg, 5.5f)); // From .9 s, a cane, to 1.3 s, a sledgehammer. No slower.
+        const ItemId in[2] = {grip.main, grip.off};
+        int show[2];
+        for (int j : {0, 1}) {
+            show[j] = in[j] && items.type(in[j]).hold ? items.get(in[j])->type + 1 : 0;
+            if (!show[j])
+                continue;
+            const ItemType &type = items.type(in[j]);
+            const bool both = !j && grip.both; // What needs two hands and has one is only carried.
+            const float kg = std::min(type.kg, 5.5f);
+            // From .9 s, a cane, to 1.3 s, a sledgehammer. In one hand from .8 s, a knife. No slower.
+            hands.tempo[j] = both ? 1 / (.86f + .08f * kg) : type.twoHanded ? 0 : 1 / (.80f + .08f * kg);
+        }
+        hands.held = show[0], hands.other = show[1];
+        hands.hold = show[0] && show[1] ? int(TwoWeapons) : show[1] ? int(OtherHand) : !show[0] ? int(FreeHands)
+                     : grip.off ? int(OneHand) : items.type(grip.main).hold;
     }
     bool pressing = false;
     Ground moved{}; // How far the last floor change moved the character, for the camera.
@@ -195,9 +204,9 @@ struct Simulation {
         pressing = c.use;
         before = player.speed;
         takeHold();
-        Intent intent{c.stance, c.action, c.reach, c.ready, hands.hold, hands.held, hands.tempo};
+        Intent intent{c.stance, c.action, c.reach, c.ready, hands.hold, hands.held, hands.other, {hands.tempo[0], hands.tempo[1]}};
         if (c.hold) // Asked for by a route: only the pose.
-            intent.hold = c.hold;
+            intent.hold = c.hold, intent.tempo[0] = intent.tempo[1] = 1;
         player.step(c.x, c.z, c.aim * pi / 180, c.pace, &world, intent);
         climb();
         if (!lifts.all.empty()) {

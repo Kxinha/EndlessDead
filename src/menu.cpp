@@ -215,7 +215,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         }
         if (!maps)
-            c.label("BUILD 0.14", 95, 660, 16, faint);
+            c.label("BUILD 0.14.1", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;

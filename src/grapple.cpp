@@ -24,25 +24,31 @@ template<int N, int M> void between(const float (&keys)[M][N], int count, float 
 // The one who does it. Metres of a body of common size, radians, and arm lengths for the hands, which are seen from the
 // middle of the shoulders. Right, up and ahead; turns to the left.
 enum { At, HipX, Drop, HipZ, Yaw, Pitch, Bend, Twist, Side, Nod, Look, RX, RY, RZ, LX, LY, LZ, Open, RFX, RFZ, RFP, RFL, LFX, LFZ, LFP, LFL, Parts };
-constexpr int most = 14;
+constexpr int most = 17;
 struct Act {
     int count;
     float keys[most][Parts];
 };
 //   at    hips x, drop, z     yaw  pitch  bend  twist side  nod  look  right hand          left hand           open  right foot x z pitch lift  left foot
 constexpr Act acts[finishCount] = {
-    {11, { // Body slam.
+    {17, { // Body slam. A knee in the belly, both arms around the waist, up, and down with a jump.
         {0, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0},
-        {.28f, .10f, .20f, .02f, .10f, .20f, .40f, .10f, .20f, -.15f, 0, .06f, -.55f, .72f, -.30f, .02f, .78f, .3f, .24f, -.18f, .45f, 0, -.16f, .20f, 0, 0},
-        {.48f, .17f, .30f, .02f, .15f, .25f, .46f, .20f, .30f, -.20f, 0, .02f, -.55f, .70f, -.30f, -.02f, .72f, .4f, .26f, -.10f, .30f, 0, -.20f, .18f, 0, 0},
-        {.78f, .08f, .12f, -.04f, .05f, .02f, .06f, -.05f, .14f, 0, 0, .12f, -.40f, .66f, -.24f, -.10f, .66f, .6f, .22f, -.10f, 0, 0, -.20f, .16f, 0, 0},
-        {1.12f, 0, .02f, -.02f, 0, -.05f, -.18f, 0, 0, .12f, 0, .14f, -.08f, .66f, -.14f, -.34f, .66f, .7f, .22f, -.12f, 0, 0, -.20f, .16f, 0, 0},
-        {1.36f, 0, -.01f, -.02f, 0, -.08f, -.24f, 0, 0, .20f, 0, .14f, .02f, .68f, -.14f, -.26f, .68f, .8f, .22f, -.12f, .30f, 0, -.20f, .16f, .20f, 0},
-        {1.56f, 0, .34f, .04f, 0, .20f, .32f, 0, 0, .25f, 0, .14f, -.20f, .76f, -.14f, -.55f, .72f, .6f, .20f, -.34f, .90f, 0, -.20f, .26f, 0, 0},
-        {1.66f, 0, .45f, .05f, 0, .28f, .48f, 0, 0, .30f, 0, .14f, -.30f, .78f, -.14f, -.62f, .72f, .6f, .18f, -.40f, 1.15f, 0, -.20f, .28f, 0, 0},
-        {1.95f, 0, .44f, .02f, 0, .20f, .34f, 0, 0, .35f, 0, .34f, -.62f, .44f, -.30f, -.66f, .50f, .4f, .18f, -.40f, 1.15f, 0, -.20f, .28f, 0, 0},
-        {2.32f, 0, .20f, .02f, 0, .15f, .24f, 0, 0, .20f, 0, .34f, -.55f, .36f, -.32f, -.45f, .46f, .2f, .17f, -.26f, .60f, 0, -.16f, .22f, 0, 0},
-        {2.60f, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0}}},
+        {.16f, 0, .07f, .06f, 0, .08f, .18f, 0, 0, 0, 0, .20f, .02f, .78f, -.20f, .02f, .78f, .3f, .17f, -.22f, .40f, 0, -.14f, .16f, 0, 0},
+        {.30f, 0, .08f, .00f, 0, .04f, .10f, -.10f, 0, .05f, 0, .18f, -.02f, .60f, -.18f, -.02f, .60f, .5f, .16f, -.28f, .70f, .02f, -.14f, .12f, 0, 0},
+        {.44f, 0, .02f, .12f, .10f, -.22f, -.04f, .10f, 0, .30f, 0, .16f, -.16f, .50f, -.16f, -.16f, .50f, .6f, .10f, .10f, .70f, .50f, -.12f, .08f, .20f, 0},
+        {.56f, 0, .06f, .04f, .05f, -.05f, .20f, .05f, 0, .30f, 0, .17f, -.34f, .58f, -.17f, -.34f, .58f, .6f, .18f, .04f, .35f, .24f, -.16f, .08f, 0, 0},
+        {.72f, 0, .20f, -.10f, 0, .30f, .78f, 0, 0, .10f, 0, .16f, -.66f, .52f, -.16f, -.66f, .52f, .7f, .27f, .02f, 0, 0, -.25f, .08f, 0, 0},
+        {.90f, 0, .34f, -.14f, 0, .38f, .90f, 0, 0, .05f, 0, .16f, -.68f, .48f, -.16f, -.68f, .48f, .7f, .27f, .02f, 0, 0, -.25f, .08f, 0, 0},
+        {1.10f, 0, .16f, -.08f, 0, .10f, .20f, 0, 0, -.10f, 0, .15f, -.30f, .60f, -.15f, -.30f, .60f, .7f, .27f, .02f, 0, 0, -.25f, .08f, 0, 0},
+        {1.30f, 0, .02f, -.06f, 0, -.10f, -.26f, 0, 0, -.05f, 0, .14f, .02f, .60f, -.14f, .02f, .60f, .8f, .27f, .02f, .15f, 0, -.25f, .08f, 0, 0},
+        {1.48f, 0, .20f, -.06f, 0, .02f, -.08f, 0, 0, .10f, 0, .14f, -.04f, .60f, -.14f, -.04f, .60f, .8f, .27f, .02f, .10f, 0, -.25f, .08f, 0, 0},
+        {1.61f, 0, -.27f, -.02f, 0, -.10f, -.26f, 0, 0, .20f, 0, .14f, .06f, .60f, -.14f, .06f, .60f, .8f, .25f, -.06f, .85f, .24f, -.24f, .08f, .75f, .24f},
+        {1.76f, 0, .40f, -.02f, 0, .16f, .30f, 0, 0, .35f, 0, .14f, -.30f, .66f, -.14f, -.30f, .66f, .7f, .24f, -.38f, 1.00f, 0, -.26f, .24f, 0, 0},
+        {1.83f, 0, .47f, .00f, 0, .26f, .52f, 0, 0, .45f, 0, .14f, -.40f, .66f, -.14f, -.40f, .66f, .7f, .22f, -.42f, 1.15f, 0, -.26f, .25f, 0, 0},
+        {1.96f, 0, .46f, -.02f, 0, .22f, .44f, 0, 0, .40f, 0, .14f, -.36f, .60f, -.14f, -.36f, .60f, .6f, .22f, -.42f, 1.15f, 0, -.26f, .25f, 0, 0},
+        {2.12f, 0, .44f, .04f, 0, .20f, .40f, 0, 0, .15f, 0, .14f, -.14f, .94f, -.16f, -.14f, .94f, .3f, .22f, -.42f, 1.15f, 0, -.26f, .25f, 0, 0},
+        {2.45f, 0, .46f, .02f, 0, .26f, .50f, .12f, 0, .15f, 0, .40f, -.88f, .30f, -.42f, -.68f, .24f, .2f, .22f, -.42f, 1.15f, 0, -.26f, .25f, 0, 0},
+        {3.10f, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0}}},
     {14, { // Head job.
         {0, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0},
         {.16f, 0, .06f, .06f, 0, .08f, .16f, .25f, 0, 0, 0, .34f, .02f, .80f, -.34f, .02f, .60f, .2f, .20f, -.16f, .30f, 0, -.18f, .16f, 0, 0},
@@ -93,16 +99,21 @@ struct Path {
 };
 //   at     x     y     z     roll  tilt  turn  hips  chest head  wring, head to a side
 constexpr Path paths[finishCount] = {
-    {9, {
-        {.30f, 0, .92f, .64f, 0, .10f, 0, 0, 0, 0, 0, 0},
-        {.50f, -.03f, .93f, .60f, .12f, .10f, 0, .8f, .6f, 0, 0, 0},
-        {.74f, .10f, 1.08f, .50f, 1.05f, .02f, 0, 1, .8f, 0, 0, 0},
-        {.94f, .08f, 1.24f, .41f, 2.35f, 0, 0, 1, .9f, .1f, 0, 0},
-        {1.12f, 0, 1.33f, .35f, 3.14f, 0, 0, 1, .9f, .2f, 0, 0},
-        {1.38f, 0, 1.42f, .36f, 3.14f, -.05f, 0, 1, .9f, .2f, 0, 0},
-        {1.56f, 0, .80f, .56f, 3.14f, .05f, 0, 1, .9f, .2f, 0, 0},
-        {1.64f, 0, .68f, .62f, 3.10f, .10f, 0, .9f, .4f, 0, 0, 0},
-        {1.70f, 0, .66f, .66f, 3.05f, .15f, 0, 0, 0, 0, 0, 0}}},
+    {14, {
+        {.26f, 0, .92f, .66f, 0, .05f, 0, 0, 0, 0, 0, 0},
+        {.36f, -.01f, .92f, .64f, 0, .22f, -.15f, .6f, .6f, 0, 0, 0},
+        {.44f, -.03f, .97f, .69f, 0, .60f, -.36f, .8f, .6f, 0, 0, 0},
+        {.56f, -.06f, .91f, .84f, 0, 1.30f, -.46f, .8f, .6f, 0, 0, 0},
+        {.72f, -.07f, .84f, .87f, 0, 1.75f, -.42f, .8f, .7f, .1f, 0, 0},
+        {.90f, -.06f, .82f, .80f, 0, 1.90f, -.36f, .9f, .8f, .1f, 0, 0},
+        {1.10f, -.02f, 1.18f, .52f, 0, 2.45f, -.14f, 1, .8f, .1f, 0, 0},
+        {1.30f, 0, 1.48f, .36f, 0, 3.02f, 0, 1, .9f, .2f, 0, 0},
+        {1.48f, 0, 1.36f, .34f, 0, 3.18f, 0, 1, .9f, .2f, 0, 0},
+        {1.61f, 0, 1.75f, .35f, 0, 3.14f, 0, 1, .9f, .2f, 0, 0},
+        {1.76f, 0, .80f, .44f, 0, 3.12f, 0, 1, .9f, .2f, 0, 0},
+        {1.83f, 0, .67f, .47f, 0, 3.05f, 0, 1, .4f, 0, 0, 0},
+        {1.96f, 0, .68f, .50f, 0, 2.98f, 0, .9f, .3f, 0, 0, 0},
+        {2.06f, 0, .68f, .66f, 0, 2.80f, 0, .5f, 0, 0, 0, 0}}},
     {12, {
         {.50f, 0, .92f, .52f, 0, .10f, 0, 0, 0, 0, 0, 0},
         {.74f, 0, .84f, .42f, 0, -.12f, 0, .7f, .7f, .4f, 0, 0},
@@ -130,6 +141,8 @@ constexpr Path paths[finishCount] = {
         {1.82f, 0, .72f, .80f, .06f, -.05f, 0, .7f, .7f, 0, 0, 0},
         {1.87f, 0, .72f, .90f, .06f, -.20f, 0, .3f, .5f, 0, 0, 0}}},
 };
+// The legs of the one that is slammed: they lag behind the trunk, fly up and over, and kick the air. Tilt and pull.
+constexpr float slamLegs[][3] = {{.85f, .05f, 0}, {1.10f, .95f, .35f}, {1.30f, 2.70f, .40f}, {1.44f, 3.30f, .35f}, {1.61f, 2.95f, .35f}, {1.76f, 3.14f, .35f}, {1.88f, 3.0f, 0}};
 float inside(float t, float from, float in, float out, float to) { return smooth(std::min((t - from) / in, (to - t) / out)); }
 } // namespace
 void act(int move, float time, float angle, const Rig &rig, Frame *bones) {
@@ -228,7 +241,7 @@ Lead leadOf(const Player &zombie, const Rig &rig, const Vector3 *rest, float tim
     const float angle = g.angle + spun(g.by, time);
     const V ahead = forward(angle), right = forward(angle - pi / 2);
     auto toBody = [&](V v) { return (V{g.x, 0, g.z} + v - V{zombie.x, 0, zombie.z}) / own; };
-    const float face = move.behind ? 1.f : -1.f, upside = smooth(k[Roll] / pi);
+    const float face = move.behind ? 1.f : -1.f, upside = smooth((g.by == BodySlam ? k[Tilt] : k[Roll]) / pi);
     const float hips = rig.hip.y * own, head = (rest[R::Top].y + .05f - rig.hip.y) * own;
     // Standing, the feet of a tall one are still on the floor. Upside down, it is its head that touches it.
     float high = k[Y] * hips / (.937f * bodyScale);
@@ -255,13 +268,15 @@ Lead leadOf(const Player &zombie, const Rig &rig, const Vector3 *rest, float tim
     const V floor[2] = {right * (face > 0 ? .11f : -.11f), right * (face > 0 ? -.11f : .11f)};
     for (int j : {0, 1}) {
         auto foot = [&](float z, float pull) { lead(R::Ankle + j, toBody((floor[j] + ahead * z) * ratio + up * (rig.ankle.y * own)), pull); };
-        if (g.by == BodySlam) { // The legs go up with it, a little bent and apart.
-            const float hold = inside(time, .60f, .3f, .1f, 1.66f);
-            lead(R::Knee + j, place(R::Knee + j, -.30f + .35f * float(j)), .35f * hold);
-            if (time >= .62f)
-                lead(R::Ankle + j, place(R::Ankle + j, -.12f + .30f * float(j)), .22f * hold);
-            if (time < .62f)
-                foot(.64f, .6f * inside(time, .30f, .05f, .25f, .62f));
+        if (g.by == BodySlam) {
+            float legs[3];
+            between(slamLegs, int(std::size(slamLegs)), time, legs);
+            const float kick = (j ? .30f : -.30f) * sinf((time - 1.15f) * 13) * inside(time, 1.15f, .2f, .06f, move.kill), apart = j ? .14f : -.14f;
+            lead(R::Knee + j, place(R::Knee + j, legs[1] + apart + kick), legs[2]);
+            if (time > .95f)
+                lead(R::Ankle + j, place(R::Ankle + j, legs[1] + apart + .6f * kick), .6f * legs[2]);
+            else // It staggers back from the knee.
+                foot(.66f + .20f * smooth((time - .44f) / .22f), .6f * inside(time, .26f, .05f, .12f, .92f));
         } else if (g.by == HeadJob) { // On its knees, with the feet between those of the player.
             foot(time < .80f ? .52f : .06f, time < .80f ? .5f * inside(time, .50f, .05f, .2f, .80f) : .10f * inside(time, .95f, .2f, .2f, 2.95f));
             lead(R::Knee + j, toBody((floor[j] * 1.5f + ahead * .52f) * ratio + up * (.07f * own)), .30f * inside(time, .95f, .15f, .2f, 2.95f));
@@ -311,12 +326,13 @@ void takeHold(const Player &p, const Rig &rig, Frame *bones, const Player &zombi
         bones[LeftHand + j] = placed(handRest, handRest + mirror(rig.hand, sign), wrist, wrist + Vector3Normalize(wrist - elbow), lateral);
     };
     switch (zombie.grasp.by) {
-    case BodySlam: { // One arm between the legs, the other one over the back.
-        const float w = inside(t, .30f, .18f, .12f, 1.80f);
-        hand(0, body[Pelvis].point({.02f, other.hip.y + .04f, -.10f}), w);
-        hand(1, body[Spine].point({.0f, other.shoulder.y - .20f, -.10f}), w);
+    case BodySlam: // Both shoulders, and then the arms around the waist, until it is pushed away.
+        for (int j : {0, 1}) {
+            const float x = j ? -1.f : 1.f;
+            hand(j, body[Spine].point({.18f * x, other.shoulder.y + .06f, .04f}), inside(t, .10f, .10f, .12f, .60f));
+            hand(j, body[Pelvis].point({.18f * x, other.hip.y + .15f, -.01f}), inside(t, .56f, .16f, .10f, 2.08f));
+        }
         break;
-    }
     case HeadJob: // The palm over the face, and an arm around the neck.
         hand(0, body[Spine].point({-.18f, other.shoulder.y + .05f, .02f}), inside(t, .08f, .1f, .15f, .62f));
         hand(1, body[Spine].point({.18f, other.shoulder.y + .05f, .02f}), inside(t, .08f, .1f, .15f, .62f));

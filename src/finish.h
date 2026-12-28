@@ -21,9 +21,9 @@ struct Finisher {
 };
 constexpr int finishCount = Actions - BodySlam;
 constexpr Finisher finishTable[finishCount] = {
-    {"Body slam", .66f, false, .30f, 1.56f, 1.70f, 0,
-     {{.22f, sound::Cloth, .9f}, {.62f, sound::Cloth, .7f}, {1.42f, sound::SwingHeavy, .8f}, {1.56f, sound::HitSkull, 1}, {1.56f, sound::Bone, 1},
-      {1.58f, sound::HitStab, .9f}, {2.05f, sound::Fall, .8f}}},
+    {"Body slam", .66f, false, .26f, 1.76f, 2.06f, 0,
+     {{.12f, sound::Cloth, .9f}, {.44f, sound::HitBlunt, .8f}, {.66f, sound::Cloth, .9f}, {1.02f, sound::Cloth, .7f}, {1.66f, sound::SwingHeavy, 1},
+      {1.76f, sound::HitSkull, 1}, {1.76f, sound::Bone, 1}, {1.78f, sound::HitStab, 1}, {2.50f, sound::Fall, .9f}}},
     {"Head job", .52f, true, .50f, 2.52f, 2.95f, 0,
      {{.12f, sound::Cloth, .9f}, {.85f, sound::Fall, .45f}, {1.32f, sound::Bone, .5f}, {1.72f, sound::HitStab, .6f}, {2.10f, sound::Bone, .8f},
       {2.52f, sound::HitCut, 1}, {2.54f, sound::Bone, 1}, {3.25f, sound::Fall, .8f}}},

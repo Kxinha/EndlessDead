@@ -771,8 +771,8 @@ static void checkFinishers() {
                                 on = zombie[Shin + 5 * (1 - j)].point(left(rigs[its].ankle, 1 - j)), holds = true;
                             if (move == HeadJob && !j && t > .9f && t < f.kill - .05f)
                                 on = zombie[Head].point(rigs[its].eyes), holds = true;
-                            if (move == BodySlam && t > .60f && t < f.kill)
-                                on = zombie[j ? Spine : Pelvis].point(j ? Vector3{0, rigs[its].shoulder.y - .2f, 0} : Vector3{0, rigs[its].hip.y, 0}), holds = true;
+                            if (move == BodySlam && t > .78f && t < f.kill)
+                                on = zombie[Pelvis].point({0, rigs[its].hip.y + .15f, 0}), holds = true;
                             if (move == Disembowel && !j && t > .46f && t < 1.05f)
                                 on = zombie[Spine].point({0, rigs[its].hip.y + .2f, 0}), holds = true;
                             if (holds)

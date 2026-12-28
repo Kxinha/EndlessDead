@@ -245,23 +245,26 @@ void Gore::finish(int move, float before, float t, Avatar &zombie, const Player 
     };
     switch (move) {
     case BodySlam: {
-        burst(head, up * -.2f, flow(.5f, 1.5f, 26), 1, .6f);
+        const float kill = finishOf(BodySlam).kill;
+        if (now(.44f)) // The knee: it spits.
+            burst(head, right * -.8f + up * -.1f, 70, 2.4f, .5f), pool(head.x, head.z, .10f, .5f);
+        burst(head, up * -.2f, flow(.44f, kill, 60), 1, .6f);
         const V top{head.x, .05f, head.z};
-        if (now(1.56f)) {
-            burst(top, up * .75f, 230, 3.4f, 1.0f, 1.25f), burst(top, up * .25f, 170, 5.2f, 1.0f, .8f);
-            pool(top.x, top.z, .55f, .8f);
-            for (int i = 0; i < 7; i++) {
-                const float a = 2 * pi * (float(i) + roll()) / 7, far = .30f + .35f * roll();
+        if (now(kill)) {
+            burst(top, up * .75f, 320, 3.8f, 1.0f, 1.3f), burst(top, up * .25f, 260, 5.8f, 1.0f, .9f);
+            pool(top.x, top.z, .62f, .8f);
+            for (int i = 0; i < 9; i++) {
+                const float a = 2 * pi * (float(i) + roll()) / 9, far = .30f + .50f * roll();
                 stain(top.x + far * cosf(a), top.z + far * sinf(a), .22f + .22f * roll(), Splash + i % 4, 1, 360 * roll());
             }
             zombie.crushed = 1;
             zombie.soak(z, head, .42f, 1), zombie.soak(z, neck, .40f, .9f);
-            soiled(.75f);
+            soiled(1);
             for (int j : {0, 1})
                 player.soak(p, placeOf(player, p, Shin + 5 * j, flip(player.body->rig.knee, j)), .32f, .8f);
             zombie.loses = {::Head, r.eyes, 7, 110};
         }
-        burst(top, up * .5f - ahead * .2f, flow(1.56f, 2.1f, 260), 2.6f, .9f);
+        burst(top, up * .5f - ahead * .2f, flow(kill, kill + .6f, 300), 2.6f, .9f);
         break;
     }
     case HeadJob:

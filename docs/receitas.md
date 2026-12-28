@@ -10,13 +10,17 @@
 
 **Nova camada de roupa (um lugar do corpo a mais):** cada `Slot` guarda um item só. Vestir várias coisas na mesma parte (capacete e visão noturna, calça e calça por baixo, cinto e sobrecinto) é ter vários `Slot` no mesmo `wearGroups`. Já existem 45, quase todos ainda sem item: confira antes de criar. Para outro: o nome no fim de `Slot` (os números não mudam), uma linha em `slotNames`, a entrada no grupo (o principal vem primeiro, até 5) e o desenho cinza em `slotDrawings` (`src/icons.cpp`). A janela mostra o principal e abre as camadas com o mouse, sem mais código. Lugar que só existe preso a outro (porta-carregadores no colete, lanterna no cinto) entra em `slotNeeds`: sem o outro ele é recusado, e o outro não sai enquanto houver algo preso. Item que se veste de dois jeitos (shemagh no pescoço ou no rosto) usa `alsoOn(..., Face)`. Item sem desenho próprio usa o desenho cinza do lugar onde se veste.
 
-**Roupa que protege:** a linha do item dentro de `covering({...}, regiões, frio, vento, água, balas, cortes)`, em `src/items.cpp`, em porcentagem barrada. A tela de permeabilidade mostra o contrário do valor de água (100 menos ele). Os mapas da aba Saúde se atualizam sozinhos. Quem criar dano ou clima consulta `Protection(items, quem).of[guard::Cuts][region::Elbow + 1]`. Hoje nada usa esses valores além da tela.
+**Roupa que protege:** a linha do item dentro de `covering({...}, regiões, frio, vento, água, balas, cortes)`, em `src/items.cpp`, em porcentagem barrada. A tela de permeabilidade mostra o contrário do valor de água (100 menos ele). Os mapas da aba Saúde se atualizam sozinhos. O dano dos golpes ainda ignora a roupa: para contar, `wound` (`src/combat.h`) consulta `Protection(items, quem).of[guard::Cuts][region::Elbow + 1]`. Hoje nada usa esses valores além da tela.
 
 **Temperatura do corpo:** `simulation.condition.celsius[região]`, de 28 a 42 °C. Nada a muda ainda, e ela não está ligada à barra Temperatura. Quem criar o clima liga as duas e tira o clique de teste de `HealthPage::drawMap`.
 
 **Móvel que guarda itens:** título, litros e abertura no fim da linha dele em `catalog`. Na cena, `inside nome` logo abaixo do móvel. Antes de `world.remove`, esvazie-o: o ID pode ser reutilizado.
 
 **Mover item pelo código:** nunca mude `Item::place` direto. Envie uma `Order` a `carrier.order`, que respeita tempo, alcance e espaço. Os painéis e a janela fazem só isso, e a rede fará o mesmo. `Place::Body` e `Place::Nearby` significam "onde couber". `ItemId` guardado pode deixar de existir (pilhas se juntam): confira com `items.get`.
+
+**Quem apanha (o primeiro zumbi):** hoje só `Dummy` (`src/combat.h`) apanha. Ele tem um `Player`, uma `Health` e o tombo, e não anda. O caminho de um golpe é `Player::step` (a arma passa em `swingHit`), `Simulation::land` (escolhe o mais próximo em `dummies`), `Dummy::take` (balanço e queda) e `wound` (ferimentos). Um inimigo novo reaproveita `Hurt`, `blowReach`, `wound` e `keepApart`, e entra na busca de `land`. Para ele ferir o jogador, chame `wound(simulation.health, ...)`: falta decidir o que acontece com a vida em zero. O sorteio usa `Simulation::dice`, com semente fixa: não troque por `rand`, ou os trajetos gravados deixam de se repetir. Confira com `./build/check_simulation scenes` (`blows`, em `tests/simulation.cpp`) e com as fotos `golpe-boneco`.
+
+**Linha nova numa cena pronta:** o texto da cena sorteia as cores do mapa, e até um comentário conta. Em `assets/*.txt`, comece a linha nova com um **espaço** para ela ficar de fora do sorteio (`readScene`). Sem ele, os móveis mudam de cor e dezenas de fotos mudam junto.
 
 **Mudar a sala:** edite `assets/debug.txt`, que explica o próprio formato. Não precisa recompilar. Para testar outra ideia, copie o arquivo e abra com `--scene arquivo.txt`.
 
@@ -77,7 +81,7 @@
 
 **Cor de destaque:** nunca escreva laranja fixo. Use `c.accent` do `Canvas`, ou `accentOf(options)` fora dele, e `c.onAccent()` para texto por cima dela. `orange` é só para desenhos que não seguem o tema (ícones, gravidade de ferimento).
 
-**Ferir o personagem:** `simulation.health.hurt(BoneLayer, bone::Femur + 1, .8f)` (o `+ 1` é o lado esquerdo, e a força vai de 0 a 1). Só isso: o osso ou órgão pisca com contorno vermelho, a lista e a miniatura se atualizam. `heal` tira da lista. Falta criar: tipos de ferimento, sangramento, tratamento, efeito nos `stats` e morte. A conta da vida em `Health::recount` é provisória. Quando existir dano de verdade, tire o menu de teste (`HealthPage::drawMenu` e o botão direito em `drawWounds`) ou deixe-o só em Empty Tiles.
+**Ferir o personagem:** `simulation.health.hurt(BoneLayer, bone::Femur + 1, .8f)` (o `+ 1` é o lado esquerdo, e a força vai de 0 a 1). Só isso: o osso ou órgão pisca com contorno vermelho, a lista e a miniatura se atualizam. `heal` tira da lista. Os golpes usam isto por `wound` (`src/combat.h`), por enquanto só nos bonecos de treino. Falta criar: sangramento, tratamento, efeito nos `stats` e a morte do jogador. A conta da vida em `Health::recount` é provisória. Quando existir dano de verdade, tire o menu de teste (`HealthPage::drawMenu` e o botão direito em `drawWounds`) ou deixe-o só em Empty Tiles.
 
 **Novo osso ou órgão:** osso e órgão são um nome em `src/health.h`, o texto em `src/health.cpp` (mesma ordem) e o desenho em `src/shapes.cpp` (metade esquerda do personagem, o espelho sai sozinho).
 

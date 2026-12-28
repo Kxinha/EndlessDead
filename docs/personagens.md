@@ -59,7 +59,7 @@ Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige re
 - **Ações simultâneas:** cada personagem toca uma por vez (`Player::action`), e ela não pode ser interrompida. Um golpe recebido durante outra ação vai precisar de prioridade.
 - **Armas:** as das duas mãos aparecem e seguem cada mão (`Avatar::held`). Faltam a arma guardada nas costas, os itens sem modelo (lanterna, martelo) e a arma no retrato do inventário.
 - **Roupas e mochilas separadas:** cada personagem é um modelo inteiro, com uma malha e uma textura. Hoje só a cor das partes muda (`Avatar::paint`). Peças rígidas podem seguir a transformação de um osso, que `Avatar::update` calcula e ainda não guarda. Roupas precisam de outra malha com os mesmos ossos.
-- **Vários personagens na tela:** `Cast` e `Avatar` já aceitam muitos, com o corpo compartilhado, e `bench_avatar` mede 40. Mas `Room` e `Simulation` têm um `Player` só, e não há colisão entre personagens nem ordem de desenho entre eles e os móveis.
+- **Vários personagens na tela:** `Cast` e `Avatar` já aceitam muitos, com o corpo compartilhado, e `bench_avatar` mede 40. Mas `Room` e `Simulation` têm um `Player` só, e só os bonecos de treino (`Simulation::dummies`) têm colisão com o jogador (`keepApart`). Entre dois personagens que andam ela não existe.
 - **Agachar e visão.** A máscara de iluminação do piso ainda é 2D. Entre personagens, a linha de visão considera a altura dos olhos, dos obstáculos e das aberturas.
 
 ### Limites atuais

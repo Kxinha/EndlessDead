@@ -118,7 +118,7 @@ Na tela de saúde, o olhinho ao lado de cada barra e no canto de cada quadrado d
 - **Ferimentos**: dos mais graves, dos mais leves ou dos recentes. Passar o mouse mostra o lugar no corpo.
 - **Itens de tratamento**: o que está com você ou ao alcance, em qualquer recipiente. **Em necessidade** mostra só o que trata um efeito ativo ou um ferimento (comida com fome, água com sede, bandagem ferido, analgésico com dor), do mais urgente para o menos. **Todos** mostra o resto também. A escolha fica salva. Arrastar, clique duplo e botão direito funcionam como no inventário.
 
-Ainda não há dano nem tratamento. Para experimentar, o botão direito no corpo cria um ferimento, e na lista ele é retirado. A queda da vida nesse teste é provisória.
+Ainda nada fere o jogador (os golpes só ferem os bonecos de treino), e não há tratamento. Para experimentar, o botão direito no corpo cria um ferimento, e na lista ele é retirado. A queda da vida nesse teste é provisória.
 
 ## Habilidades
 
@@ -174,7 +174,7 @@ Os vídeos em capturas/ documentam versões anteriores.
 - src/build.h é o catálogo e o posicionamento universal de móveis e construções. Cadastre peças novas nele.
 - src/vision.cpp projeta a sombra dos obstáculos opacos em uma máscara local compartilhada pelo piso e pela memória. Máscara e memória usam 32 amostras por metro. A borda suave de 12 cm (`softness`, em src/look.def) é desenhada como geometria em degradê, sem passe de desfoque, e fica sempre do lado visível. Áreas nunca vistas ficam em preto puro. Áreas memorizadas fora da visão mantêm 60% da luz por padrão (opção da aba General).
 - `src/rooms.h` identifica os cômodos de cada andar uma vez por carregamento. Portas e janelas separam as regiões. `src/wallcuts.h` abre trechos de 50 cm a até 2,5 m no lado do cômodo voltado para a câmera. A bolha de `src/bubble.h` também abre peças entre o corpo e a câmera. Cada trecho espera 0,3 s para fechar. A colisão, a visão e os tiros continuam usando o objeto inteiro.
-- `src/actor_sight.h` testa a visão de um observador para outro, sem Raylib. O cone de 190° é individual. O raio entre os olhos considera altura, obstáculos e janelas. Um inimigo pode enxergar o jogador pelas costas. Só personagens percebidos são desenhados, com silhueta laranja nas partes ocultas pela câmera. Ainda não há combate nem servidor.
+- `src/actor_sight.h` testa a visão de um observador para outro, sem Raylib. O cone de 190° é individual. O raio entre os olhos considera altura, obstáculos e janelas. Um inimigo pode enxergar o jogador pelas costas. Só personagens percebidos são desenhados, com silhueta laranja nas partes ocultas pela câmera. O dano dos golpes está em `src/combat.h`. Ainda não há inimigos nem servidor.
 - Para conferir, rode `./build/EndlessDead --scene debug --pos 2,-1.2 --aim 270 --dummy -1.2,-1.2`. A coluna esconde o boneco da câmera. Gire para o outro lado e ele desaparece. Para ver os três modos em fotos, use `--option wall_mode=0`, `1` ou `2` nos exemplos de `tests/fotos.txt`.
 
 ## Grade e objetos

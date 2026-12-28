@@ -207,6 +207,21 @@ item square_shovel 0 1870
 item iron_bar 120 1870
 item timber 240 1870
 item branch 360 1870
+ # A line that starts with a space leaves the colours of the room alone (readScene).
+ floor -1200 1550 700 450 concrete
+ floor 500 1550 750 450 concrete
+ item katana -500 1775
+ item longsword -620 1775
+ item cane -740 1775
+ item crutch -860 1775
+ item hockey_stick -980 1775
+ item long_wrench -1100 1775
+ item canoe_paddle 500 1775
+ item kayak_paddle 630 1775
+ item broom 770 1775
+ item mop 890 1775
+ item rake 1020 1775
+ item hoe 1150 1775
 basement 2000 -400 2800 400
 floor 2000 -400 800 800 concrete
 furniture upstairs 2350 -300

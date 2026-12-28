@@ -665,7 +665,7 @@ int main(int count, char **arguments) {
     corner.start(7.68f, -4, 180);
     Command run;
     run.z = -1;
-    run.run = true;
+    run.pace = Running;
     for (int i = 0; i < 180; i++) {
         corner.step(run);
         assert(corner.world.fits(corner.player.x, corner.player.z, stanceTable[Standing].radius, corner.world.limits));
@@ -734,10 +734,16 @@ int main(int count, char **arguments) {
     // Routes: text and back, with exact values.
     Route route;
     assert(route.parse("start 1 2 90; 1.5s sd 200 run # note\n60 - 12.5").empty());
-    assert(route.placed && route.x == 1 && route.steps() == 240 && route.legs[0].command.run);
+    assert(route.placed && route.x == 1 && route.steps() == 240 && route.legs[0].command.pace == Running);
     assert(route.parse("1s w 0 crouch wave guard").empty() && route.legs.back().command.ready &&
            route.legs.back().command.stance == Crouching);
     assert(route.legs.back().command.action == Waving);
+    {
+        Route armed, again;
+        assert(armed.parse("1 d 90 sprint bothhands").empty() && armed.legs[0].command.pace == Sprinting &&
+               armed.legs[0].command.hold == BothHands);
+        assert(again.parse(armed.write()).empty() && again.legs[0].command == armed.legs[0].command);
+    }
     assert(route.parse("1 - 0 light").empty());
     Route replay;
     assert(replay.parse(route.write()).empty() && replay.legs.back().command.light);
@@ -803,7 +809,7 @@ int main(int count, char **arguments) {
             }
         }
     for (float height : {1.5f, 1.6f, 1.75f, 1.9f, 2.f, 2.1f})
-        for (float run : {1.f, 2.5f, 4.6f, 6.f}) {
+        for (float run : {1.f, 2.5f, 4.6f, 7.f}) {
             Player p;
             p.stats.height = height;
             p.stats.run = run;
@@ -820,6 +826,36 @@ int main(int count, char **arguments) {
                 fastest = std::max(fastest, p.speed);
             }
             assert(fabsf(p.speed - 4.6f) < .01f && fabsf(p.scale - bodyScale) < 1e-6f && fastest < std::max(run, 4.6f) + .01f);
+        }
+    // Paces: every character sprints at its own speed, without sliding a foot, and in the same movement.
+    for (float height : {1.5f, 1.75f, 2.1f})
+        for (float run : {2.8f, 4.6f, 7.f}) {
+            Player p;
+            p.stats.height = height;
+            p.stats.run = run;
+            p.stats.sprint = run * 1.31f;
+            auto go = [&](int pace, int steps) {
+                for (int i = 0; i < steps; i++) {
+                    Player old = p;
+                    p.step(0, 1, 0, pace);
+                    assert(hypotf(p.vx - old.vx, p.vz - old.vz) < 14.6f * dt);
+                    for (int j : {0, 1})
+                        if (old.feet[j].planted && p.feet[j].planted)
+                            assert(hypotf(p.feet[j].x * p.scale - old.feet[j].x * old.scale,
+                                          p.feet[j].z * p.scale - old.feet[j].z * old.scale) < .0001f);
+                }
+            };
+            go(Running, 480);
+            assert(fabsf(p.speed - run) < .01f && p.run > .95f && p.dash < .01f);
+            go(Sprinting, 480);
+            assert(fabsf(p.speed - p.stats.sprint) < .01f && p.run > .95f && p.dash > .95f);
+            go(Running, 240);
+            assert(fabsf(p.speed - run) < .01f && p.dash < .01f);
+            // An injury that forbids running: asking for more only walks.
+            p.stats = resolve(p.stats, {Effect{0, .6f, 1, -1, Walking}, Effect{}});
+            assert(p.stats.fastest == Walking);
+            go(Sprinting, 480);
+            assert(fabsf(p.speed - p.stats.walk) < .01f && p.run < .01f && p.dash < .01f && p.limp == -1);
         }
     // Stances: each has its own speed, running stands up, and everything eases back exactly.
     // Combat stance: Shift does nothing, the body faces the aim, and letting go runs again.

@@ -67,7 +67,7 @@ const char *footState(const Player &p) {
         return "both planted";
     return p.stepping == 0 ? "right raised" : "left raised";
 }
-const char *moveState(const Player &p, bool sprinting) {
+const char *moveState(const Player &p, bool toggled) {
     if (p.action)
         return "waving";
     if (p.posture[Standing] < .5f)
@@ -81,7 +81,9 @@ const char *moveState(const Player &p, bool sprinting) {
         return "braking";
     if (p.ready > .5f)
         return "walking in guard";
-    if (p.run > .5f || sprinting)
+    if (p.dash > .5f)
+        return "sprinting";
+    if (p.run > .5f || toggled)
         return "running";
     return "walking";
 }

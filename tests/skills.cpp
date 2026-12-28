@@ -45,10 +45,10 @@ int main() {
     Skills idle = after({0, 0, 90, false}), walk = after(c);
     for (int i = 0; i < skill::Count; i++)
         assert(!idle.xp[i] && !walk.xp[i]);
-    c.run = true;
+    c.pace = Running;
     Skills run = after(c);
     assert(run.xp[skill::Running] > 4 && run.xp[skill::Running] < 5.1f && is(run.xp[skill::Running], run.xp[skill::Fitness]) && !run.xp[skill::Nimble]);
-    c.run = false, c.ready = true;
+    c.pace = Walking, c.ready = true;
     assert(after(c).xp[skill::Nimble] > 1);
     c.ready = false, c.stance = Crouching;
     Skills low = after(c);

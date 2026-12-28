@@ -176,8 +176,8 @@ struct Simulation {
                 interact(target);
         pressing = c.use;
         before = player.speed;
-        player.step(c.x, c.z, c.aim * pi / 180, c.run, &world,
-                    {c.stance, c.action, c.reach, c.ready});
+        player.step(c.x, c.z, c.aim * pi / 180, c.pace, &world,
+                    {c.stance, c.action, c.reach, c.ready, c.hold});
         climb();
         if (!lifts.all.empty()) {
             if (c.lift != Lifts::nowhere && lifts.inside >= 0)
@@ -215,7 +215,7 @@ struct Simulation {
         if (!std::isfinite(p.x + p.z + p.vx + p.vz + p.angle))
             return "invalid value";
         // Someone who just lost top speed may still be slowing down.
-        if (p.speed > std::max({p.stats.run, p.stats.walk, before}) + .05f)
+        if (p.speed > std::max({p.stats.sprint, p.stats.run, p.stats.walk, before}) + .05f)
             return "too fast";
         auto &room = world.limits;
         if (p.x < room.x + radius - slack || p.x > room.right - radius + slack ||

@@ -31,8 +31,8 @@ Ground aimed(Vector2 mouse, const Camera3D &camera) {
 Player sample(const Player &a, const Player &b, float t) {
     Player v = b;
     auto mix = [t](float x, float y) { return x + (y - x) * t; };
-    for (auto key : {&Player::x, &Player::z, &Player::time, &Player::move, &Player::run,
-                     &Player::travelX, &Player::travelZ, &Player::twist, &Player::lookTurn, &Player::lookDrop, &Player::ready})
+    for (auto key : {&Player::x, &Player::z, &Player::time, &Player::move, &Player::run, &Player::dash,
+                     &Player::travelX, &Player::travelZ, &Player::twist, &Player::lookTurn, &Player::lookDrop, &Player::ready, &Player::grip})
         v.*key = mix(a.*key, b.*key);
     v.angle = a.angle + wrap(b.angle - a.angle) * t;
     v.lowerYaw = a.lowerYaw + wrap(b.lowerYaw - a.lowerYaw) * t;
@@ -270,7 +270,7 @@ void Room::frame(float elapsed, const Options &options) {
     // Keep the same discrete axes as a saved route. Player::step normalizes diagonals.
     float inputX = std::clamp(keysX + keysZ, -1, 1), inputZ = std::clamp(keysZ - keysX, -1, 1);
     bool moving = keysX || keysZ;
-    bool sprint = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+    bool run = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
     if (IsKeyPressed(KEY_LEFT_SHIFT) || IsKeyPressed(KEY_RIGHT_SHIFT))
         sprinting = !sprinting;
     // Stopping ends a toggled run.
@@ -278,10 +278,12 @@ void Room::frame(float elapsed, const Options &options) {
         sprinting = false;
     bool ready = !covered && IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
     aiming = ready;
-    sprint = (options.sprintToggle ? sprinting : sprint) && !ready;
+    run = options.sprintToggle ? sprinting : run;
+    // Only the left Alt: the right one is AltGr on many keyboards.
+    const int pace = ready ? Walking : IsKeyDown(KEY_LEFT_ALT) ? Sprinting : run ? Running : Walking;
     if (hit(KEY_C))
         crouching = !crouching;
-    if (sprint && moving)
+    if (pace && moving)
         crouching = false;
     if (hit(KEY_F))
         lightPressed = true;
@@ -313,7 +315,7 @@ void Room::frame(float elapsed, const Options &options) {
             heldAim = (hypotf(dx, dz) > .08f ? atan2f(dx, dz) : p.angle) * 180 / pi;
             heldReach = hypotf(dx, dz);
         }
-        Command c{inputX, inputZ, heldAim, sprint, crouching ? Crouching : Standing, action, heldReach, ready, lightPressed};
+        Command c{inputX, inputZ, heldAim, pace, crouching ? Crouching : Standing, action, heldReach, ready, lightPressed};
         c.lift = liftOrder;
         c.use = held(KEY_E) || usePressed;
         liftOrder = Lifts::nowhere;

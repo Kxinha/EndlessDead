@@ -1,4 +1,5 @@
 #pragma once
+#include "hold.h"
 #include <cmath>
 // Postures and actions that the simulation knows. Their names are also the names of the clips in the
 // models: "crouch_idle" and "crouch_walk" replace the built-in crouch, "wave" is an action.
@@ -10,6 +11,8 @@ struct StanceInfo {
 };
 constexpr StanceInfo stanceTable[Stances] = {{"standing", 1, .25f}, {"crouch", .55f, .25f}, {"crawl", .28f, .40f}};
 constexpr float readyPace = .80f; // Walking speed in the combat stance.
+// How fast the legs are asked to go. The speed of each pace belongs to the character: see Stats.
+enum Pace { Walking, Running, Sprinting };
 enum Action { NoAction, Waving, Actions };
 struct ActionInfo {
     const char *name;
@@ -23,4 +26,5 @@ struct Intent {
     int action = NoAction; // Starts when it changes.
     float reach = 0;       // Metres to the point being looked at. Zero is far away, level with the eyes.
     bool ready = false;    // Combat stance while held: faces the aim, guard up, no running.
+    int hold = FreeHands;  // What the arms carry, see hold.h.
 };

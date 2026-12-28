@@ -17,6 +17,11 @@ som --screen sound
 debug --screen debug
 sala-direita --route "start 5 2 270; 0.5s - 90; 0.5s - 0; 0.5s - 200" --zoom 55 --size 1600x900
 moveis --scene tests/cenas/moveis.txt --zoom 45 --size 1600x900
+sprint --route "start -9 3 90; 1.6s d 90 sprint; 0.6s d 90 sprint; 0.6s - 90" --photos 16 --size 480x400 --zoom 250
+lado --route "start 3 3 45; 0.1s - 45; 0.8s wd 45; 0.3s as 45; 0.3s wd 45; 0.3s as 45; 0.4s - 45" --photos 16 --size 480x400 --zoom 315
+maos-uma --route "start -4 3 45; 0.8s - 45 onehand; 0.8s - 45 onehand guard; 0.8s d 90 onehand; 0.8s d 90 onehand sprint" --photos 16 --size 480x400 --zoom 250
+maos-taco --route "start -4 3 45; 0.8s - 45 bothhands; 0.8s - 45 bothhands guard; 0.8s d 90 bothhands; 0.8s d 90 bothhands sprint" --photos 16 --size 480x400 --zoom 250
+maos-fuzil --character woman --route "start -4 3 45; 0.8s - 45 longgun; 0.8s - 45 longgun guard; 0.8s d 90 longgun; 0.8s d 90 longgun sprint" --photos 16 --size 480x400 --zoom 250
 curva --route "start -8 -5 90; 1.2s d 90 run; 0.7s sd 45 run" --photos 16 --zoom 130 --size 480x400
 alto --stat height=2.0 --pos -1,-1.6 --aim 60 --zoom 150
 baixo --stat height=1.6 --pos -1,-1.6 --aim 60 --zoom 150

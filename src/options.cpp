@@ -268,7 +268,7 @@ const char *keyName(int key) {
         const char *name;
     } special[] = {{KEY_TAB, "Tab"}, {KEY_SPACE, "Space"}, {KEY_BACKSPACE, "Backspace"}, {KEY_INSERT, "Insert"},
                    {KEY_DELETE, "Delete"}, {KEY_HOME, "Home"}, {KEY_END, "End"}, {KEY_PAGE_UP, "Page Up"},
-                   {KEY_PAGE_DOWN, "Page Down"}, {KEY_CAPS_LOCK, "Caps Lock"}, {KEY_LEFT_ALT, "Alt"}};
+                   {KEY_PAGE_DOWN, "Page Down"}, {KEY_CAPS_LOCK, "Caps Lock"}};
     for (auto &s : special)
         if (s.key == key)
             return s.name;

@@ -129,8 +129,9 @@ static void checkGuard() {
             Vector3 last[2] = {};
             float twist = 0; // The hands follow the head, which turns at once when the aim reverses.
             for (int step = 0; route.next(c); step++) {
-                c.run = false;
+                c.pace = Walking;
                 c.action = NoAction;
+                c.hold = FreeHands;
                 c.stance = step % 600 < 400 ? Crouching : Standing;
                 c.ready = step % 900 < 450;
                 game.step(c);
@@ -263,6 +264,73 @@ static void checkWeight() {
         }
     }
 }
+// Hanging hands go around the hips, and stepping quickly from side to side the trunk stays nearly upright.
+static void checkSides() {
+    Body own;
+    own.geometry();
+    const Rig thin = stretched(own.rig, .8f, .85f), tall = stretched(own.rig, 1.2f, 1.15f);
+    for (const Rig *rig : {(const Rig *)&own.rig, &thin, &tall})
+        for (int hold : {30, 60, 110}) {
+            Player p;
+            for (int i = 0; i < 960; i++) {
+                p.step(i < 720 ? (i / hold % 2 ? -1 : 1) : 0, 0, 0, Walking);
+                Frame f[Bones];
+                pose(p, *rig, f);
+                checkBody(*rig, f, 0);
+                const Vector3 hip = f[Pelvis].point({0, rig->hip.y, 0}), chest = f[Spine].point(rig->chest);
+                assert(fabsf(chest.x - hip.x) < .13f * (chest.y - hip.y));
+                for (int j : {0, 1}) {
+                    const Vector3 hand = f[LeftHand + j].point(left(rig->wrist, j)) - hip;
+                    if (fabsf(hand.z) < .10f)
+                        assert((j ? 1 : -1) * hand.x > rig->hip.x + .07f);
+                }
+            }
+        }
+}
+// What the arms carry is a layer: the legs never notice, two hands stay on the same rigid weapon in any movement and
+// on any body, and the arms let go before taking something else.
+static void checkHolds() {
+    Body own;
+    own.geometry();
+    for (const Rig &rig : {own.rig, stretched(own.rig, .8f, .85f), stretched(own.rig, 1.2f, 1.15f)})
+        for (int hold = 1; hold < Holds; hold++)
+            for (unsigned seed = 1; seed <= 6; seed++) {
+                Simulation game;
+                game.world.limits = {-10, -8, 10, 8};
+                game.start(0, 0, 0);
+                Route route = Route::random(seed, 120 * 30);
+                Command c;
+                Vector3 last[2] = {};
+                float twist = 0;
+                for (int step = 0; route.next(c); step++) {
+                    c.action = NoAction;
+                    c.hold = step % 900 < 600 ? hold : step % 900 < 750 ? hold % (Holds - 1) + 1 : FreeHands;
+                    game.step(c);
+                    const Player &p = game.player;
+                    assert(p.hold == c.hold || p.grip < 1);
+                    Frame f[Bones], empty[Bones];
+                    pose(p, rig, f);
+                    checkBody(rig, f, 0);
+                    Player bare = p;
+                    bare.grip = 0;
+                    pose(bare, rig, empty);
+                    for (int i = 0; i < Bones; i++)
+                        assert(i == Arm || i == Forearm || i == Arm + 5 || i == Forearm + 5 || i == LeftHand ||
+                               i == RightHand || far(f[i].offset, empty[i].offset) == 0);
+                    Vector3 wrist[2];
+                    for (int j : {0, 1}) {
+                        wrist[j] = f[LeftHand + j].point(left(rig.wrist, j));
+                        Vector3 place = inverse(f[Spine]).rotate(wrist[j] - f[Spine].offset);
+                        if (step)
+                            assert(far(place, last[j]) < .09f + .25f * fabsf(p.twist - twist));
+                        last[j] = place;
+                    }
+                    twist = p.twist;
+                    if (p.grip == 1 && holdTable[p.hold].span)
+                        assert(fabsf(far(wrist[0], wrist[1]) - fabsf(holdTable[p.hold].span) * (rig.upper + rig.fore)) < .03f);
+                }
+            }
+}
 static void checkCharacters() {
     std::string text;
     std::vector<Character> list;
@@ -280,6 +348,8 @@ int main() {
     checkGuard();
     checkLook();
     checkWeight();
+    checkSides();
+    checkHolds();
     checkCharacters();
     Body body;
     auto faces = body.geometry();

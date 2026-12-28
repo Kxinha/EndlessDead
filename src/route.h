@@ -7,7 +7,7 @@
 struct Command {
     float x = 0, z = 0; // Movement keys: -1, 0 or 1.
     float aim = 0;      // Degrees: 0 along +Z, 90 along +X, 180 along -Z, 270 along -X.
-    bool run = false;
+    int pace = Walking;
     Stance stance = Standing;
     int action = NoAction;
     float reach = 0;    // Metres to the pointer. Zero is far away.
@@ -15,15 +15,16 @@ struct Command {
     bool light = false; // Toggle the nearest room switch.
     bool use = false;   // Door, curtain or lift within reach. Nothing happens away from them.
     int lift = -1000;   // Lifts::nowhere, or the storey asked for inside a lift, counted from the ground.
-    bool operator==(const Command &o) const { return x == o.x && z == o.z && aim == o.aim && run == o.run &&
+    int hold = FreeHands;
+    bool operator==(const Command &o) const { return x == o.x && z == o.z && aim == o.aim && pace == o.pace &&
                                                   stance == o.stance && action == o.action && reach == o.reach && ready == o.ready && light == o.light && use == o.use &&
-                                                  lift == o.lift; }
+                                                  lift == o.lift && hold == o.hold; }
 };
 // A recorded or handwritten walk, the same every time it runs. One item per line or ";":
 //   start -3.5 0 90       start in metres and where to look (optional)
 //   1.5s sd 200 run     time, keys ("-" for none), aim in degrees, with @metres for a near point
 //                          (200@1.5), and optional words:
-//                          run, lift N (the storey, inside a lift), guard (combat stance), light (switch), use (door or curtain),
+//                          run, sprint, a hold (onehand, bothhands or longgun), lift N (the storey, inside a lift), guard (combat stance), light (switch), use (door or curtain),
 //                          a stance (crouch) or an action (wave)
 // Time without "s" counts simulation steps of 1/120 s.
 struct Route {

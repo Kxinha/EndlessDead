@@ -8,6 +8,8 @@ A base aceita novos personagens humanos, tamanhos, velocidades e animações, in
 | Trocar o modelo do personagem principal | `character default nome.glb` em `characters.txt`. Animações e controles continuam | não |
 | Altura, velocidades ou cores de um personagem | linhas abaixo dele em `characters.txt` | não |
 | Trait, skill ou ferimento | um `Effect` e `player.stats = resolve(base, {efeitos})` | sim, pouco |
+| Impedir de correr ou de dar sprint | `fastest` no `Effect` (perna quebrada: `Walking`) | sim, pouco |
+| Braços com taco, fuzil, facão | `src/hold.h` e a receita em `docs/receitas.md` | só ligar ao item |
 | Trocar o agachar por uma animação | clipes `crouch_idle` e `crouch_walk` em `assets/animacoes.glb` | não |
 | Nova ação (golpe, cair, beber) | o clipe, uma linha em `Action` e em `actionTable` (`src/stance.h`) e quem a dispara | sim, pouco |
 | Rastejar | clipes `crawl_idle` e `crawl_walk` e uma tecla em `Room::frame`. Velocidade e raio já existem | só a tecla |

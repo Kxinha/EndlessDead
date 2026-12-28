@@ -12,7 +12,8 @@
 | Altura e velocidades de cada personagem, efeitos de traits e ferimentos | `src/stats.h` |
 | Velocidade, aceleração, giro do personagem | `src/motion.h` (`Player::step`) |
 | Passos, apoio dos pés, ritmo das pernas | `src/gait.h` (`animate`, `pivot`, `swingKey`) |
-| Posturas e ações: nomes, velocidade, raio, duração | `src/stance.h` |
+| Posturas, ações e modos de andar (`Pace`): nomes, velocidade, raio, duração | `src/stance.h` |
+| Como os braços seguram cada tipo de arma | `src/hold.h` (tabela), `carry` em `src/pose.cpp` |
 | Pose dos ossos, agachar, mancar, mistura de animações | `src/pose.cpp` |
 | Malha e cores de cada personagem na tela | `src/avatar.cpp` |
 | Corpo padrão, medidas do esqueleto (`Rig`) | `src/body.cpp`, `src/body.h` |

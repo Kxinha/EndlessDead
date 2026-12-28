@@ -133,7 +133,7 @@ struct Gait {
             stepping = -1;
         }
     }
-    void animate(float x, float z, float vx, float vz, float angle, float speed, float run,
+    void animate(float x, float z, float vx, float vz, float angle, float speed, float run, float dash,
                  bool sprint) {
         yawRate += .12f * (wrap(angle - lastAngle) / dt - yawRate);
         lastAngle = angle;
@@ -155,7 +155,7 @@ struct Gait {
         // Human cadence rises little with speed, mostly the flight phase grows. The body
         // passes over each planted foot for about .83 m, which sets the support time.
         float ahead = smooth((along - .45f) / .45f);
-        float natural = (1.18f + .32f * run) * (.78f + .22f * smooth(speed / 1.75f));
+        float natural = (1.18f + .32f * run + .10f * dash) * (.78f + .22f * smooth(speed / 1.75f));
         // Beyond the default sprint, also when short legs make it relatively faster, steps get quicker too.
         natural *= 1 + .5f * std::max(0.f, speed / 4.71f - 1);
         hz += ahead * (natural - hz);
@@ -171,6 +171,8 @@ struct Gait {
         // Crouched, folded knees allow long steps: slow, with most of the time on both feet.
         hz *= 1 - .27f * low;
         stance += low * std::max(0.f, .60f - .05f * shuffle - stance);
+        // Everything in the swing of a leg hurries together with the steps.
+        const float brisk = std::max(1.f, hz / 1.5f);
         float straight = run * smooth((along - .72f) / .25f);
         float width = .098f + .034f * strafe - .041f * straight;
         bool traveling = speed > .15f;
@@ -268,7 +270,7 @@ struct Gait {
             // At speed the heel folds behind the knee sooner and the foot
             // starts travelling back before contact.
             reach *= 1 - .095f * cruise;
-            reach = std::min(reach, .322f + .025f * run - .053f * turn - ahead * (.046f + .013f * run));
+            reach = std::min(reach, .322f + .025f * run + .035f * dash - .053f * turn - ahead * (.046f + .013f * run));
             float lateral = across * reach * (1 - .44f * strafe);
             lateral = sign * std::max(sign * lateral, -width + .074f - .033f * straight);
             float forward = along * reach * (.58f + .42f * smooth(launch));
@@ -311,7 +313,7 @@ struct Gait {
             float change = guide * (want - (foot.x + dx - x) * fx - (foot.z + dz - z) * fz);
             dx += fx * change;
             dz += fz * change;
-            float k = std::min(1.f, (.052f + .053f * run) / std::max(.0001f, hypotf(dx, dz)));
+            float k = std::min(1.f, std::max(.052f + .053f * run, 2.8f * speed * dt) / std::max(.0001f, hypotf(dx, dz)));
             foot.x += dx * k;
             foot.z += dz * k;
             foot.heading = foot.startHeading + wrap(heading - foot.startHeading) * u;
@@ -328,12 +330,13 @@ struct Gait {
             lift += cruise * .088f * wave * wave * (1.5f - 1.6f * t);
             float rise = swingKey(t, {0, .132f, .174f, .156f, .113f, .060f, .026f, .022f, 0});
             rise *= 1 - .55f * low;
-            rise += run * (swingKey(t, {0, .225f, .377f, .451f, .404f, .277f, .144f, .066f, 0}) - rise);
+            rise += run * (swingKey(t, {0, .225f, .377f, .451f, .404f, .277f, .144f, .066f, 0}) * (1 + .16f * dash) - rise);
             lift += guide * (rise * effort - lift);
             float kneeLead = .152f * wave * wave * (.68f + .62f * t);
             lift += start * std::max(0.f, kneeLead - lift);
             // Measured ankles rise at up to about 1.3 m/s in a walk and 2.9 m/s in a run.
             float climb = .024f + guide * .013f * (std::max(run, start) - 1);
+            climb *= brisk;
             // Rounding may end just below zero, which would break the pose for one frame.
             foot.lift = std::max(0.f, foot.lift + std::clamp(lift - foot.lift, -climb, climb));
             float pitch = foot.landing * (1 - u) +
@@ -349,7 +352,7 @@ struct Gait {
             human += (foot.landing - (1.015f - .045f * run) * effort) * (1 - smooth(t / .5f));
             pitch += guide * (human - pitch);
             pitch += (1 - ahead) * cruise * .23f * wave * wave * (1 - smooth((t - .28f) / .42f));
-            foot.pitch += std::clamp(pitch - foot.pitch, -.125f, .125f);
+            foot.pitch += std::clamp(pitch - foot.pitch, -.125f * brisk, .125f * brisk);
             if (t >= 1 && foot.lift <= .0001f && k >= 1) {
                 foot.planted = true;
                 foot.lift = 0;

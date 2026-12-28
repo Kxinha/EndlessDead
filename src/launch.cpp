@@ -18,7 +18,7 @@ static const char help[] = R"(EndlessDead test options
   --pos X,Z             starting position in meters
   --aim DEGREES         0 faces +Z, 90 faces +X, 180 faces -Z, 270 faces -X
   --character NAME      character from assets/characters.txt
-  --stat NAME=N         height, walk, side, run or limp (repeatable)
+  --stat NAME=N         height, walk, side, run, sprint or limp (repeatable)
   --scroll N            scroll down N units on the settings page
   --search TEXT         fill both inventory panel searches
   --zoom N              zoom percentage, 55 to 315

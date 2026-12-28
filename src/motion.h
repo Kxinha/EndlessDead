@@ -7,13 +7,16 @@ struct Player : Gait {
     static constexpr float growth = .25f; // Metres of height per second.
     Stats stats;
     float x = 0, z = 0, vx = 0, vz = 0, angle = 0, twist = 0, speed = 0, phase = 0, time = 0, move = 0,
-          run = 0, travelX = 0, travelZ = 0;
+          run = 0, dash = 0, travelX = 0, travelZ = 0;
     float turnVelocity = 0, turnLoad = 0, accelX = 0, accelZ = 0;
     float posture[Stances] = {1, 0, 0}; // Share of each stance. The sum is 1.
     // The head follows the pointer by itself: turn from the body, and downward tilt.
     static constexpr float neckTurn = 1.2f, neckDrop = .7f, aimHeight = .85f;
     float lookTurn = 0, lookDrop = 0;
     float ready = 0; // Combat stance, from 0 to 1.
+    // What the arms carry and how settled they are on it, from 0 to 1. To change weapons the arms let go first.
+    int hold = FreeHands;
+    float grip = 0;
     // Weight of the body, only seen in the pose. Each one follows its cause with some delay and overshoot:
     // the trunk leans into an acceleration, the knees give under it and loose arms trail a turn.
     struct Spring {
@@ -68,7 +71,7 @@ struct Player : Gait {
         drag.follow(std::clamp(.034f * yawRate, -.19f, .19f), 11, .5f);
         const bool still = speed < .05f && stepping < 0 && ready < .1f;
         ease = std::clamp(ease + dt * (still ? 1.1f : -4.f), 0.f, 1.f);
-        effort = std::clamp(effort + dt * (speed > 2.4f ? .055f : -.06f), 0.f, 1.f);
+        effort = std::clamp(effort + dt * (speed > 2.4f ? .055f + .075f * dash : -.06f), 0.f, 1.f);
         breath = wrap(breath + dt * (2.35f + 2.9f * effort));
     }
     // Moves the body and both feet in the world without any motion, as when a flight of stairs takes the
@@ -83,7 +86,7 @@ struct Player : Gait {
             foot.startZ += dz / scale;
         }
     }
-    void step(float dx, float dz, float aim, bool sprint, const World *world = nullptr, Intent intent = {}) {
+    void step(float dx, float dz, float aim, int pace, const World *world = nullptr, Intent intent = {}) {
         time += dt;
         const float pointer = aim;
         if (action && (actionTime += dt) >= actionTable[action].seconds)
@@ -97,13 +100,17 @@ struct Player : Gait {
             dx = dz = 0;
             aim = angle;
         }
-        // The combat stance wins over running, so Shift may stay pressed.
-        sprint = sprint && !intent.ready;
+        // The body has the last word on the pace, and the combat stance wins over running, so Shift may stay pressed.
+        pace = intent.ready ? int(Walking) : std::min(pace, stats.fastest);
+        bool hurry = pace != Walking;
+        if (grip == 0)
+            hold = intent.hold;
+        grip = std::clamp(grip + dt * (hold == intent.hold && hold ? 5.f : -5.f), 0.f, 1.f);
         ready += .055f * (intent.ready - ready);
         if (fabsf(intent.ready - ready) < .0005f)
             ready = intent.ready;
         // Running stands up first.
-        if (sprint && (dx || dz))
+        if (hurry && (dx || dz))
             intent.stance = Standing;
         // A wider stance must fit before the blend starts. Keep moving through a narrow aisle
         // in the current stance and retry as soon as the player reaches open floor.
@@ -118,7 +125,7 @@ struct Player : Gait {
         if (settled)
             for (int i = 0; i < Stances; i++)
                 posture[i] = i == intent.stance;
-        sprint = sprint && posture[Standing] > .75f;
+        hurry = hurry && posture[Standing] > .75f;
         low = smooth(1 - posture[Standing]);
         limp += std::clamp(stats.limp - limp, -1.5f * dt, 1.5f * dt);
         // Tolerant comparison: 32-bit builds keep extra digits. The last step lands exactly on the target.
@@ -126,7 +133,8 @@ struct Player : Gait {
         if (fabsf(gap) > 1e-6f)
             resize(fabsf(gap) <= most ? size : scale + copysignf(most, gap));
         // Running owns the heading only while there is a movement command.
-        bool running = sprint && (dx || dz);
+        bool running = hurry && (dx || dz), sprinting = running && pace == Sprinting;
+        const float fast = sprinting ? std::max(stats.sprint, stats.run) : stats.run;
         if (running)
             aim = atan2f(dx, dz);
         float delta = wrap(aim - angle);
@@ -148,6 +156,7 @@ struct Player : Gait {
         float angularLimit = 4.68f - 1.03f * smooth(speed / 1.25f) - 1.52f * mobility;
         if (running)
             angularLimit += (6.65f - angularLimit) * (1 - mobility);
+        angularLimit -= .35f * dash; // A sprint turns wide.
         if (fabsf(delta) > pi - .19f && delta * turnVelocity < 0 && fabsf(turnVelocity) > 1.f)
             delta = copysignf(fabsf(delta), turnVelocity);
         float desired = std::clamp(delta * 19.f, -angularLimit, angularLimit);
@@ -171,7 +180,7 @@ struct Player : Gait {
         float facing = dx * sinf(angle) + dz * cosf(angle);
         float alignment = (vx * dx + vz * dz) / std::max(.1f, speed);
         // A runner bends the path through turns of up to about 45 degrees without slowing down.
-        float carry = running ? smooth((speed - stats.walk) / std::clamp(.44f * (stats.run - stats.walk), .1f, 1.2f)) *
+        float carry = running ? smooth((speed - stats.walk) / std::clamp(.44f * (fast - stats.walk), .1f, 1.2f)) *
                                     smooth((std::min(facing, alignment) - .50f) / .17f)
                               : 0;
         // Sustained turns and big aim changes consume the sprint until alignment returns.
@@ -179,22 +188,24 @@ struct Player : Gait {
                                 smooth((fabsf(turnVelocity) - 1.45f) / 2.25f));
         strain *= 1 - carry;
         turnLoad += (strain - turnLoad) * (strain > turnLoad ? .115f : .044f);
-        float top = stats.walk, pace = stance(&StanceInfo::speed);
-        pace *= 1 - (1 - readyPace) * ready * posture[Standing]; // Crouching is already slow.
+        float top = stats.walk, share = stance(&StanceInfo::speed);
+        share *= 1 - (1 - readyPace) * ready * posture[Standing]; // Crouching is already slow.
         // Sideways: a quick shuffle with a short flight phase. See README for the sources.
         float lateral = smooth((fabsf(dx * cosf(angle) - dz * sinf(angle)) - .72f) / .25f);
         top += lateral * (stats.side - top);
         // Brake through reversals and accelerate only as the torso aligns with travel.
         if (running)
-            top = std::min(stats.run, 1.75f) * smooth((facing + .10f) / .55f) +
-                  std::max(0.f, stats.run - 1.75f) * std::max(carry, smooth((facing - .74f) / .24f));
-        top *= pace;
+            top = std::min(fast, 1.75f) * smooth((facing + .10f) / .55f) +
+                  std::max(0.f, fast - 1.75f) * std::max(carry, smooth((facing - .74f) / .24f));
+        top *= share;
         float goal = top + (std::min(top, 1.37f) - top) * turnLoad;
         float oldX = vx, oldZ = vz;
         float ax = dx * goal - vx, az = dz * goal - vz;
         // Brake before reversing. Lateral acceleration is limited on fast cuts.
         bool decelerating = vx * ax + vz * az < 0;
         float acceleration = decelerating ? 10.5f : (speed < 1.85f ? 9.5f : 7.5f);
+        if (sprinting && !decelerating && speed > stats.run * .97f)
+            acceleration = 4.5f; // The last bit of speed takes longer.
         if (speed > 1.85f && alignment < .8f && (dx || dz)) {
             float lateral = std::clamp(alignment, 0.f, .8f) / .8f;
             acceleration = 11.f + 3.5f * lateral;
@@ -208,7 +219,7 @@ struct Player : Gait {
         float along = (vx * ax + vz * az) / std::max(.01f, speed * speed);
         if (carry > 0 && along < 0) {
             float keep = carry * (1 - smooth((facing - alignment - .06f) / .14f));
-            keep *= 1 - smooth((speed - stats.run) / .02f); // Slow down after losing top speed.
+            keep *= 1 - smooth((speed - fast) / .02f); // Slow down after losing top speed.
             ax -= vx * along * keep;
             az -= vz * along * keep;
             acceleration += (14.5f - acceleration) * keep;
@@ -223,7 +234,7 @@ struct Player : Gait {
         vx += accelX * dt;
         vz += accelZ * dt;
         // The eased push lags behind the curve, which would add a little speed.
-        float now = hypotf(vx, vz), fastest = std::max(stats.run, speed);
+        float now = hypotf(vx, vz), fastest = std::max(fast, speed);
         if (carry > 0 && now > fastest) {
             vx *= fastest / now;
             vz *= fastest / now;
@@ -264,17 +275,23 @@ struct Player : Gait {
         travelZ += .18f * (vz * inverse - travelZ);
         // The pose depends on speed relative to the legs, not on this character's top speed.
         float stride = speed * (bodyScale / scale);
-        move += .11f * (std::min(1.f, stride / (1.3f - .61f * lateral)) - move);
-        run += .12f * (std::clamp((stride - 1.85f) / 2.75f, 0.f, 1.f) - run);
+        move += std::clamp(.11f * (std::min(1.f, stride / (1.3f - .61f * lateral)) - move), -.045f, .045f);
+        // The same run and the same sprint serve a slow and a fast character: what counts is how close each one is
+        // to its own top speed. Below a jog the legs walk, whatever is asked.
+        auto near = [&](float from, float to) { return std::clamp((speed - from) / std::max(to - from, .3f), 0.f, 1.f); };
+        const float jog = running ? smooth((stride - 1.75f) / .55f) : 0.f;
+        const float shown = std::max(std::clamp((stride - 1.85f) / 2.75f, 0.f, 1.f), jog * near(stats.walk, stats.run));
+        run += std::clamp(.12f * (shown - run), -.04f, .04f); // A wall ends the speed at once, not the pose.
+        dash += .06f * ((sprinting ? run * near(stats.walk, stats.sprint) : 0.f) - dash);
         // A wall stops the body at once. Its pose must not jump with it: nothing else pushes this hard.
         float pushX = vx - oldX, pushZ = vz - oldZ;
-        const float share = std::min(1.f, 15 * dt / std::max(hypotf(pushX, pushZ), .0001f));
-        pushX *= share;
-        pushZ *= share;
+        const float part = std::min(1.f, 15 * dt / std::max(hypotf(pushX, pushZ), .0001f));
+        pushX *= part;
+        pushZ *= part;
         leanX += .075f * (pushX * 4 - leanX);
         leanZ += .075f * (pushZ * 4 - leanZ);
         float unit = 1 / scale;
-        animate(x * unit, z * unit, vx * unit, vz * unit, angle, speed * unit, run,
+        animate(x * unit, z * unit, vx * unit, vz * unit, angle, speed * unit, run, dash,
                 running && facing > .80f - .25f * carry);
         phase = cycle * 2 * pi;
         carryWeight(pushX, pushZ);

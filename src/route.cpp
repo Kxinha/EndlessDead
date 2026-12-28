@@ -36,7 +36,7 @@ std::string Route::parse(const std::string &text) {
         char at = 0;
         if (!(in >> keys >> item.command.aim) ||
             (in.peek() == '@' && (!(in >> at >> item.command.reach) || !(item.command.reach > 0))))
-            return fail("use TIME KEYS AIM[@METERS] [run] [guard] [crouch] [wave] [use]");
+            return fail("use TIME KEYS AIM[@METERS] [run] [sprint] [guard] [crouch] [wave] [use]");
         if (keys != "-")
             for (char key : keys) {
                 if (key == 'w' || key == 's')
@@ -47,8 +47,14 @@ std::string Route::parse(const std::string &text) {
                     return fail("invalid keys '" + keys + "'");
             }
         while (in >> last) {
-            bool known = last == "run";
-            item.command.run = item.command.run || known;
+            bool known = last == "run" || last == "sprint";
+            if (known)
+                item.command.pace = last == "run" ? Running : Sprinting;
+            for (int i = 1; i < Holds; i++)
+                if (last == holdTable[i].name) {
+                    item.command.hold = i;
+                    known = true;
+                }
             if (last == "light")
                 item.command.light = known = true;
             if (last == "use")
@@ -94,8 +100,10 @@ std::string Route::write() const {
             snprintf(line, sizeof line, "@%.9g", c.reach);
             out += line;
         }
-        if (c.run)
-            out += " run";
+        if (c.pace)
+            out += c.pace == Running ? " run" : " sprint";
+        if (c.hold)
+            out += std::string(" ") + holdTable[c.hold].name;
         if (c.light)
             out += " light";
         if (c.use)
@@ -126,7 +134,8 @@ Route Route::random(unsigned seed, int steps) {
         item.steps = std::min(steps, int(12 + dice() % 170));
         item.command = {float(int(dice() % 3) - 1), float(int(dice() % 3) - 1), float(dice() % 360)};
         unsigned rest = dice();
-        item.command.run = rest % 2 == 0;
+        item.command.pace = rest % 2 ? Walking : rest / 65536 % 3 ? Running : Sprinting;
+        item.command.hold = rest / 262144 % Holds;
         item.command.stance = Stance(std::max(0, int(rest / 8 % 8) - 5));
         const int act = int(rest / 64 % 8);
         item.command.action = act == 6 ? Waving : NoAction;

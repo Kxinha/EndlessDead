@@ -74,6 +74,7 @@ floor 750 250 200 200 mat
 
 # Bedroom and study
 furniture wardrobe -1500 -1430
+furniture wardrobe2 -1330 -1430
 furniture cabinet -1190 -1430
 furniture bookcase -930 -1430
 furniture desk -650 -1430
@@ -127,6 +128,69 @@ furniture hedge -1090 1150
 furniture flowerbed -780 1150
 furniture column 750 750
 furniture downstairs 1280 800 2
+# What gives a room its life (src/props_decor.cpp): on the walls, on the counters, on the floor and in the yard.
+wall -1690 1250 1150 1250
+furniture wall_shelf -1660 1260
+inside tape
+furniture kitchen_shelf -1540 1260
+inside bar
+furniture wall_clock -1440 1260
+furniture painting -1380 1260
+furniture photos -1280 1260
+furniture poster -1160 1260
+furniture wall_mirror -1080 1260
+furniture medicine_cabinet -1010 1260
+inside bandage
+furniture towel_rack -940 1260
+furniture coat_rack -860 1260
+furniture noteboard -740 1260
+furniture calendar -620 1260
+furniture wall_phone -570 1260
+furniture wall_lamp -530 1260
+furniture deer_trophy -490 1260
+furniture dartboard -410 1260
+furniture pegboard -340 1260
+furniture diploma -200 1260
+furniture first_aid_box -140 1260
+inside gauze
+furniture range_hood -80 1260
+furniture neon_sign 0 1260
+furniture menu_board 120 1260
+furniture counter 320 1260 0 60 60
+furniture microwave 330 1270
+furniture counter 400 1260 0 60 60
+furniture coffee_maker 410 1270
+furniture counter 480 1260 0 60 60
+furniture radio 480 1270
+furniture grandfather_clock 20 -1870
+furniture piano 110 -1870
+furniture fireplace 300 -1870
+furniture wood_stove 480 -1870
+furniture jukebox 590 -1870
+furniture arcade 720 -1870
+furniture popcorn_machine 830 -1870
+furniture dryer 930 -1870
+furniture chest_freezer 1030 -1870
+inside beans
+furniture ottoman 1190 -1870
+furniture bar_counter 1280 -1870
+furniture display_case 20 -1690
+furniture clothes_rack 180 -1690
+furniture magazine_stand 430 -1690
+furniture vanity 780 -1690
+inside painkiller
+furniture safe 920 -1690
+inside battery
+furniture speaker 1110 -1690
+furniture ficus 1190 -1690
+furniture hand_truck 1290 -1690
+furniture bird_bath 1390 -1690
+furniture garden_gnome 1490 -1690
+furniture picnic_table 0 480
+furniture dumpster 230 480
+furniture gurney 460 480
+furniture dog_house 590 480
+furniture swing_set 720 480
 basement 2000 -400 2800 400
 floor 2000 -400 800 800 concrete
 furniture upstairs 2350 -300

@@ -49,3 +49,29 @@ character carla carla.glb
 character bia bia.glb
   person female Bia
   height 1.69
+
+# The zombies, also made by modelos/pessoas.py. They come one after the other, in this order.
+character zombie1 zombie1.glb
+  undead
+  height 1.76
+character zombie2 zombie2.glb
+  undead
+  height 1.74
+character zombie3 zombie3.glb
+  undead
+  height 1.77
+character zombie4 zombie4.glb
+  undead
+  height 1.7
+character zombie5 zombie5.glb
+  undead
+  height 1.66
+character zombie6 zombie6.glb
+  undead
+  height 1.6
+character zombie7 zombie7.glb
+  undead
+  height 1.8
+character zombie8 zombie8.glb
+  undead
+  height 1.65

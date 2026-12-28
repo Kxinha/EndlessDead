@@ -1,0 +1,11 @@
+# The room of zombie.txt, empty until the player calls a zombie with Z.
+room -600 -500 600 500
+floor -600 -500 1200 1000 concrete
+start -250 100 90
+wall -600 -500 600 -500 20
+wall 600 -500 600 500 20
+wall 600 500 -600 500 20
+wall -600 500 -600 -500 20
+wall 300 -500 300 -100
+wall 300 100 300 500
+caller 480 0 270

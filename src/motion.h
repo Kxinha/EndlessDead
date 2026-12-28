@@ -33,6 +33,8 @@ struct Player : Gait {
     float lift = 0;  // Height of the feet above the floor, in metres: stairs. Set by the simulation.
     int action = NoAction, asked = NoAction;
     float actionTime = 0, tempo = 1; // Tempo of the blow under way.
+    int swing = 0, sameSwing = 0;    // Side the blow comes from (Swing in hold.h), and how many in a row came from it.
+    unsigned swingDice = 5;
 
     // Average of a number of the stance table.
     float stance(float StanceInfo::*value) const {
@@ -99,6 +101,12 @@ struct Player : Gait {
             action = intent.action;
             actionTime = 0;
             tempo = intent.tempo;
+            if (action == Swinging) { // From either side by chance, never three times in a row from the same one.
+                swingDice = swingDice * 1664525u + 1013904223u;
+                const int side = sameSwing >= 2 ? 1 - swing : int(swingDice >> 31);
+                sameSwing = side == swing ? sameSwing + 1 : 1;
+                swing = side;
+            }
         }
         if (action == Swinging) {
             if (grip == 0)
@@ -173,6 +181,7 @@ struct Player : Gait {
         if (fabsf(delta) > pi - .19f && delta * turnVelocity < 0 && fabsf(turnVelocity) > 1.f)
             delta = copysignf(fabsf(delta), turnVelocity);
         float desired = std::clamp(delta * 19.f, -angularLimit, angularLimit);
+        const float turned = turnVelocity * dt;
         float angularStep = dt * (44.f - 20.f * mobility + (running ? 35.f * (1 - mobility) : 0.f));
         turnVelocity += std::clamp(desired - turnVelocity, -angularStep, angularStep);
         turnVelocity = std::clamp(turnVelocity, -angularLimit, angularLimit);
@@ -183,6 +192,8 @@ struct Player : Gait {
         }
         if (stationary) {
             rotation = std::clamp(delta * .29f, -.054f, .054f);
+            if (rotation * turned < 0) // At once, but not from one side to the other within a step.
+                rotation = turned + std::clamp(rotation - turned, -.02f, .02f);
             turnVelocity = rotation / dt;
         }
         angle = wrap(angle + rotation);

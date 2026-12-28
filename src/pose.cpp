@@ -76,27 +76,63 @@ Grip mix(const Grip &a, const Grip &b, float t) {
     return {at(a.x, b.x), at(a.y, b.y), at(a.z, b.z), at(a.alongX, b.alongX), at(a.alongY, b.alongY), at(a.alongZ, b.alongZ),
             at(a.edgeX, b.edgeX), at(a.edgeY, b.edgeY), at(a.edgeZ, b.edgeZ)};
 }
-// A moment of a blow, on a smooth curve through the keys.
-SwingKey blow(float at) {
-    int i = 0;
-    while (i + 2 < swingKeyCount && at >= swingKeys[i + 1].at)
-        i++;
-    const SwingKey &a = swingKeys[i], &b = swingKeys[i + 1], &before = swingKeys[std::max(i - 1, 0)],
-                   &after = swingKeys[std::min(i + 2, swingKeyCount - 1)];
-    const float span = b.at - a.at, t = std::clamp((at - a.at) / span, 0.f, 1.f);
-    SwingKey out{at, {}, 0, 0, 0};
-    auto curve = [&](float p, float q, float r, float s) { // It rests at both ends.
-        const float in = i ? (r - p) * span / (b.at - before.at) : 0;
-        const float away = i + 2 < swingKeyCount ? (s - q) * span / (after.at - a.at) : 0;
-        const float u = t * t, w = u * t;
-        return (2 * w - 3 * u + 1) * q + (w - 2 * u + t) * in + (3 * u - 2 * w) * r + (w - u) * away;
-    };
-    for (auto part : {&Grip::x, &Grip::y, &Grip::z, &Grip::alongX, &Grip::alongY, &Grip::alongZ, &Grip::edgeX, &Grip::edgeY, &Grip::edgeZ})
-        out.grip.*part = curve(before.grip.*part, a.grip.*part, b.grip.*part, after.grip.*part);
-    out.turn = curve(before.turn, a.turn, b.turn, after.turn);
-    out.lean = curve(before.lean, a.lean, b.lean, after.lean);
-    out.open = curve(before.open, a.open, b.open, after.open);
-    return out;
+// A moment of a blow.
+struct Strike {
+    Grip grip{};
+    float turn = 0, lean = 0, open = 0;
+};
+// The curve through the keys of a blow. Speeds and accelerations have no steps, so nothing jerks at a key, and it rests
+// at both ends. The weapon turns as a whole, a quaternion: its edge never flips over in the hands.
+struct Path {
+    static constexpr int parts = 10, last = swingKeyCount - 1;
+    float at[swingKeyCount], value[swingKeyCount][parts], bend[swingKeyCount][parts];
+    explicit Path(const SwingKey *keys) {
+        Quaternion before{};
+        for (int i = 0; i <= last; i++) {
+            const SwingKey &k = keys[i];
+            const Grip &g = k.grip;
+            const V along = Vector3Normalize({g.alongX, g.alongY, g.alongZ});
+            V edge{g.edgeX, g.edgeY, g.edgeZ};
+            edge = Vector3Normalize(edge - along * Vector3DotProduct(edge, along));
+            Quaternion q = toQuaternion({Vector3CrossProduct(along, edge), along, edge, {}});
+            if (q.x * before.x + q.y * before.y + q.z * before.z + q.w * before.w < 0)
+                q = {-q.x, -q.y, -q.z, -q.w};
+            before = q;
+            const float all[parts] = {g.x, g.y, g.z, q.x, q.y, q.z, q.w, k.turn, k.lean, k.open};
+            at[i] = k.at;
+            std::copy(all, all + parts, value[i]);
+        }
+        // A natural spline, with no speed at the ends: one line of equations for each part.
+        for (int p = 0; p < parts; p++) {
+            auto slope = [&](int i) { return (value[i + 1][p] - value[i][p]) / (at[i + 1] - at[i]); };
+            float share[swingKeyCount] = {.5f};
+            bend[0][p] = 3 * slope(0) / (at[1] - at[0]);
+            for (int i = 1; i <= last; i++) {
+                const float h = at[i] - at[i - 1], next = i < last ? at[i + 1] - at[i] : 0;
+                const float pivot = 2 * (h + next) - h * share[i - 1];
+                share[i] = next / pivot;
+                bend[i][p] = (6 * ((i < last ? slope(i) : 0) - slope(i - 1)) - h * bend[i - 1][p]) / pivot;
+            }
+            for (int i = last - 1; i >= 0; i--)
+                bend[i][p] -= share[i] * bend[i + 1][p];
+        }
+    }
+    Strike sample(float now) const {
+        int i = 0;
+        while (i + 1 < last && now >= at[i + 1])
+            i++;
+        const float h = at[i + 1] - at[i], b = std::clamp((now - at[i]) / h, 0.f, 1.f), a = 1 - b;
+        float v[parts];
+        for (int p = 0; p < parts; p++)
+            v[p] = a * value[i][p] + b * value[i + 1][p] +
+                   ((a * a * a - a) * bend[i][p] + (b * b * b - b) * bend[i + 1][p]) * (h * h / 6);
+        const Frame f = toFrame(QuaternionNormalize({v[3], v[4], v[5], v[6]}));
+        return {{v[0], v[1], v[2], f.y.x, f.y.y, f.y.z, f.z.x, f.z.y, f.z.z}, v[7], v[8], v[9]};
+    }
+};
+Strike blow(int swing, float at) {
+    static const Path paths[Swings] = {Path(swingKeys[FromRight]), Path(swingKeys[FromLeft])};
+    return paths[swing].sample(at);
 }
 // What the arms carry (hold.h): the place of the main fist in front of the chest and the line of the handle.
 struct Line {
@@ -105,7 +141,7 @@ struct Line {
 // The two fists stay on the same rigid line, so they never drift apart whatever the body is doing. Returns the
 // direction of the hand, and turns its lateral axis so that the fingers close around the handle.
 void carry(const Player &p, const Rig &rig, const Frame *bones, int j, float raised, float weight, V shoulder, V &elbow,
-           V &wrist, V &handDir, V &lateral, const SwingKey &strike, Line &line) {
+           V &wrist, V &handDir, V &lateral, const Strike &strike, Line &line) {
     const HoldInfo &info = holdTable[p.hold];
     if (j && !info.span)
         return;
@@ -117,7 +153,7 @@ void carry(const Player &p, const Rig &rig, const Frame *bones, int j, float rai
         float rock = info.swing;
         if (p.action == Swinging) {
             // The keys leave from the ready pose: what is left of the other one fades with it.
-            g = mix(g, strike.grip, smooth(std::min(p.actionTime / .2f, (1 - p.actionTime) / .2f)));
+            g = mix(g, strike.grip, smooth(std::min(p.actionTime / .1f, (1 - p.actionTime) / .12f)));
             rock *= 1 - p.actionBlend();
         }
         line.fist = bones[Spine].point({0, rig.shoulder.y, rig.shoulder.z}) + place(g.x, g.y, g.z) * size;
@@ -156,8 +192,8 @@ void carry(const Player &p, const Rig &rig, const Frame *bones, int j, float rai
 } // namespace
 void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held) {
     const bool striking = p.action == Swinging && p.grip > 0;
-    SwingKey strike = striking ? blow(p.actionTime) : SwingKey{0, {}, 0, 0, 0};
-    for (auto part : {&SwingKey::turn, &SwingKey::lean, &SwingKey::open})
+    Strike strike = striking ? blow(p.swing, p.actionTime) : Strike{};
+    for (auto part : {&Strike::turn, &Strike::lean, &Strike::open})
         strike.*part *= smooth(p.grip);
     // Heights were authored for the built-in legs.
     const float leg = (rig.thigh + rig.shin) / (.435f + .418f), sole = rig.ankle.y;
@@ -178,7 +214,8 @@ void pose(const Player &p, const Rig &rig, Frame *bones, Frame *held) {
     float running = straight * driveIn;
     float pelvicTurn = curve(t, {-.079f, -.105f, -.045f, .014f, .079f, .105f, .045f, -.014f});
     yaw += running * (pelvicTurn - .135f * stride);
-    const float above = std::clamp(wrap(p.angle - yaw), -.64f, .64f); // The chest over the hips.
+    float above = wrap(p.angle - yaw); // The chest over the hips: free at first, then the waist holds it at .64.
+    above /= sqrtf(sqrtf(sqrtf(1 + powf(above / .64f, 8))));
     yaw += .38f * strike.turn;
     V hips = forward(yaw + pi / 2);
     // Walking vaults over a planted leg. Running compresses it at mid-stance.

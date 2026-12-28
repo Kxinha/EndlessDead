@@ -370,7 +370,7 @@ static void checkWeapons() {
     Body own;
     own.geometry();
     float slip = 0, head = 1, trunk = 1, turn = 0, tip = 0, jolt = 0, reach = 9, high = 9, low = 9;
-    int blows = 0;
+    int blows = 0, sides[Swings] = {}, row = 0, from = -1;
     for (const Rig &rig : {own.rig, stretched(own.rig, .8f, .85f), stretched(own.rig, 1.2f, 1.15f)})
         for (int model = 0; model < weaponModelCount; model++) {
             const int type = findItemType(weaponModels[model].item);
@@ -391,7 +391,11 @@ static void checkWeapons() {
                 const bool was = game.player.action == Swinging;
                 game.step(c);
                 const Player &p = game.player;
-                blows += p.action == Swinging && !was;
+                if (p.action == Swinging && !was) {
+                    blows++, sides[p.swing]++;
+                    row = p.swing == from ? row + 1 : 1, from = p.swing;
+                    assert(row <= 4); // Two in one game, and two more in the next one.
+                }
                 assert(p.action != Swinging || (p.hold == BothHands && p.held == type + 1));
                 if (p.grip < 1 || p.action == Waving) {
                     known = moving = false;
@@ -419,7 +423,9 @@ static void checkWeapons() {
                     trunk = std::min(trunk, far(spot, waist + spine * t));
                 }
                 if (known) {
-                    turn = std::max(turn, acosf(std::clamp(Vector3DotProduct(held.y, last.y), -1.f, 1.f)));
+                    // Of the whole weapon, also around its own handle.
+                    const float same = Vector3DotProduct(held.x, last.x) + Vector3DotProduct(held.y, last.y) + Vector3DotProduct(held.z, last.z);
+                    turn = std::max(turn, acosf(std::clamp((same - 1) / 2, -1.f, 1.f)));
                     const Vector3 move = held.offset - last.offset;
                     tip = std::max(tip, Vector3Length(move));
                     const bool bumped = fabsf(p.speed - pace) > .5f; // Running into a wall does shake.
@@ -431,8 +437,8 @@ static void checkWeapons() {
             }
         }
     // As the head of the weapon passes in front, standing: thrown ahead with both arms, at the height of a head.
-    for (int model = 0; model < weaponModelCount; model++) {
-        const int type = findItemType(weaponModels[model].item);
+    for (int blow = 0; blow < weaponModelCount * Swings; blow++) {
+        const int model = blow / Swings, type = findItemType(weaponModels[model].item);
         Simulation game;
         game.world.limits = {-10, -8, 10, 8};
         game.start(0, 0, 0);
@@ -440,7 +446,7 @@ static void checkWeapons() {
         Command c;
         c.ready = true, c.action = Swinging;
         const Player &p = game.player;
-        while (p.action != Swinging || p.actionTime < swingHit)
+        while (p.action != Swinging || p.swing != blow % Swings || p.actionTime < swingHit)
             game.step(c);
         Frame f[Bones], held;
         pose(p, own.rig, f, &held);
@@ -451,9 +457,10 @@ static void checkWeapons() {
         high = std::min(high, eyes + .15f - head.y), low = std::min(low, head.y - (middle.y * p.scale + .10f));
     }
     printf("swing: fists %.2f arms ahead, %.2f m below the top of the head, %.2f m over the shoulders, jolt %.3f m\n", reach, high, low, jolt), fflush(stdout);
-    printf("weapons: %d blows, slip %.3f m, head %.3f m, trunk %.3f m, turn %.3f rad, fist %.3f m a step\n", blows, slip, head, trunk, turn, tip), fflush(stdout);
+    printf("weapons: %d blows, %d from the left, slip %.3f m, head %.3f m, trunk %.3f m, turn %.3f rad, fist %.3f m a step\n", blows, sides[FromLeft], slip, head, trunk, turn, tip), fflush(stdout);
     // Both fists on the handle, nothing through the head or the belly, and no jump from one step to the next.
-    assert(blows > 100 && slip < .01f && head > .14f && trunk > .085f && turn < .3f && tip < .14f && jolt < .05f);
+    assert(sides[FromRight] > blows / 3 && sides[FromLeft] > blows / 3);
+    assert(blows > 100 && slip < .01f && head > .14f && trunk > .085f && turn < .2f && tip < .11f && jolt < .05f);
     assert(reach > .95f && high > 0 && low > 0);
 }
 static void checkCharacters() {

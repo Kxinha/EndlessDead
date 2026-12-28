@@ -15,18 +15,20 @@ A base aceita novos personagens humanos, tamanhos, velocidades e animações, in
 | Nova ação (golpe, cair, beber) | o clipe, uma linha em `Action` e em `actionTable` (`src/stance.h`) e quem a dispara | sim, pouco |
 | Rastejar | clipes `crawl_idle` e `crawl_walk` e uma tecla em `Room::frame`. Velocidade e raio já existem | só a tecla |
 
-### O golpe de duas mãos
-Um só para as 14 armas (`swingKeys`, em `src/hold.h`). A referência é o golpe do Project Zomboid que não acerta ninguém, medido no arquivo de animação do jogo instalado (`Bob_AttackBat_Miss`). Só as medidas foram usadas, nada do arquivo foi copiado.
+### Os golpes de duas mãos
+Dois para as 14 armas (`swingKeys`, em `src/hold.h`): da direita para a esquerda e da esquerda para a direita, escolhidos ao acaso, nunca três seguidos do mesmo lado (`Player::swing`). A referência é o golpe do Project Zomboid que não acerta ninguém, medido no arquivo de animação do jogo instalado (`Bob_AttackBat_Miss`). Só as medidas foram usadas, nada do arquivo foi copiado. O golpe vindo da esquerda não tem referência: é o outro espelhado, com a mão direita ainda por cima.
 
-| | Zomboid | Aqui |
-|---|---|---|
-| Mãos à frente, em comprimentos de braço | 1,00 a 1,06 | 1,05 |
-| Altura das mãos | pouco abaixo dos ombros | na linha dos ombros |
-| Cotovelos quando a arma passa na frente | 139° a 156° | cerca de 143° e 113° |
-| Tronco | recua e depois se joga para a frente, com o quadril | igual, um pouco menos |
-| Duração com o taco | 1,25 s | 1,1 s |
+| Com o taco | Zomboid | Da direita | Da esquerda |
+|---|---|---|---|
+| Mãos à frente dos ombros, em comprimentos de braço | 1,06 | 1,0 | 0,9 |
+| Cotovelos quando a arma passa na frente | 153° e 150° | 155° e 132° | 170° e 106° |
+| Avanço dos ombros | 0,19 m | 0,26 m | 0,26 m |
+| Ponta mais longe do centro do corpo | não medida | 1,57 m | 1,51 m |
+| Duração | 1,25 s | 1,2 s | 1,2 s |
 
-A cabeça da arma passa na frente entre os ombros e o alto da cabeça, em pé, com qualquer uma das 14. O taco chega a cerca de 1,46 m do centro do corpo, a pá de bico a 1,64 m e o pé de cabra a 1,26 m. `checkWeapons` (`tests/body.cpp`) reprova um golpe mais curto ou mais baixo. Agachado, tudo desce junto com o corpo.
+Depois do golpe a arma volta pela frente do corpo e gira aos poucos, como na referência. Entre dois momentos da tabela a arma é girada por inteiro (`Path`, em `src/pose.cpp`): misturar em separado a direção do cabo e a do corte fazia o machado virar de repente nas mãos. A curva não tem degraus de velocidade nem de aceleração.
+
+A cabeça da arma passa na frente entre os ombros e o alto da cabeça, em pé, com qualquer uma das 14 e dos dois lados. `checkWeapons` (`tests/body.cpp`) reprova um golpe mais curto, mais baixo, com tranco, com giro brusco da arma ou que a passe pela cabeça. Agachado, tudo desce junto com o corpo.
 
 ### Modificações que ainda serão necessárias
 Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.

@@ -69,7 +69,7 @@ def add(n,p,mask,budget,src):
     uv=d['uv'][mask]
     o=make(n,d,f,uv); bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0004); bpy.ops.object.mode_set(mode='OBJECT')
-    m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,budget/max(1,len(o.data.polygons))); m.use_symmetry=p in('body',) and n=='head'; m.symmetry_axis='X'; bpy.ops.object.modifier_apply(modifier='d'); low.append((o,src,n)); print(n,len(f),'->',len(o.data.polygons))
+    m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,budget/max(1,len(o.data.polygons))); m.use_symmetry=p=='body'; m.symmetry_axis='X'; bpy.ops.object.modifier_apply(modifier='d'); low.append((o,src,n)); print(n,len(f),'->',len(o.data.polygons))
 def wig(d,budget):  # Loose strands become one closed shell.
     o=make('hair',d,d['f'],None); o.vertex_groups.clear(); bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
     m=o.modifiers.new('s','SOLIDIFY'); m.thickness=.007; m.offset=0; bpy.ops.object.modifier_apply(modifier='s'); m=o.modifiers.new('r','REMESH'); m.mode='VOXEL'; m.voxel_size=.0055; bpy.ops.object.modifier_apply(modifier='r'); m=o.modifiers.new('l','SMOOTH'); m.factor=.5; m.iterations=4; bpy.ops.object.modifier_apply(modifier='l')
@@ -79,9 +79,10 @@ def wig(d,budget):  # Loose strands become one closed shell.
     k=grow(dict(v=v,f=f),np.array(k),1); bpy.data.objects.remove(o); w=np.zeros((len(v),17)); neck=Z['jv'][[str(q) for q in Z['jn']].index('neck')][1]*S; t=np.clip((v[:,1]-neck+.10)/.10,0,1); w[:,2]=t; w[:,1]=1-t; o=make('hair',dict(v=v,w=w),f[k],None); o.data.uv_layers.new(name='UV'); bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
     m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,budget/len(o.data.polygons)); bpy.ops.object.modifier_apply(modifier='d'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.4,island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT'); low.append((o,['hair'],'hair')); print('hair',len(f),'->',len(o.data.polygons))
 bd=data['body']; dom=bd['w'][bd['f']].sum(1); part_of=dom.argmax(1); isH=np.isin(part_of,(0,1,2))&(bd['v'][bd['f']].mean(1)[:,1]>Z['jv'][[str(q) for q in Z['jn']].index('arm.L')][1]*S-.12); hand=np.isin(part_of,(13,14)); K=keep['body']
-Bud=dict(head=540,hands=150,arms=110,clothes=680,shoes=130,hair=260,eyes=24,hat=90)
+Bud=dict(head=540,hands=150,arms=170,clothes=680,shoes=130,hair=260,eyes=24,hat=90)
 hasskin=K&~isH&~hand
-add('head','body',K&isH,Bud['head'],['body','eyes']); add('hands','body',K&hand,Bud['hands'],['body']); add('arms','body',hasskin,min(Bud['arms'],max(16,int(hasskin.sum()*.12))),['body']); add('eyes','eyes',keep['eyes'],Bud['eyes'],['eyes'])
+add('head','body',K&isH,Bud['head'],['body','eyes']); add('hands','body',K&~isH,Bud['hands']+min(Bud['arms'],max(16,int(hasskin.sum()*.2))),['body']);  # Arms and hands in one piece: apart, the wrist opens.
+add('eyes','eyes',keep['eyes'],Bud['eyes'],['eyes'])
 for p in('clothes','shoes','hair','hat'):
     if p in parts: add(p,p,keep[p],Bud[p],[p])
 # One sheet for everything, with more room for the face.

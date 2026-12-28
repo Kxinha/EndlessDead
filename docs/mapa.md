@@ -16,6 +16,8 @@
 | Como os braços seguram cada tipo de arma | `src/hold.h` (tabela), `carry` em `src/pose.cpp` |
 | Armas na mão e no chão: modelos 3D (feitos em código), por onde se segura cada uma, desenho | `src/weapons.h`, `src/weapons.cpp`, shaders `weapon.glsl` e `weaponvertex.glsl` |
 | Textura única das armas | `scripts/armas.py` gera `assets/weapons.png` |
+| Modelo 3D de todo o resto (roupas, bolsas, comida, remédios, ferramentas), e do martelo, da faca, da chave de fenda e da espingarda | `src/goods.h`, `src/goods.cpp`. Textura: `scripts/objetos.py` gera `assets/goods.png` |
+| Ferramentas de forma usadas pelos dois (tubo, caixa, lâmina, normais) | `src/lofts.h` |
 | Golpes: caminho da arma e tempos | `swingKeys` (duas mãos) e `sideKeys` (uma) em `src/hold.h`, `Path` em `src/pose.cpp` |
 | Pose dos ossos, agachar, mancar, mistura de animações | `src/pose.cpp` |
 | Malha e cores de cada personagem na tela | `src/avatar.cpp` |

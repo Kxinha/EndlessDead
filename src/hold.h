@@ -33,7 +33,8 @@ constexpr HoldInfo holdTable[Holds] = {
     {"bothhands", 1, -.28f, .5f, true, {.26f, -.62f, .48f, .62f, .78f, .14f, .3f, -.2f, 1}, {.26f, -.52f, .50f, .50f, .88f, .10f, .3f, 0, 1},
      {.22f, -.32f, .46f, .38f, 1, -.30f, .25f, 0, 1}},
     // Rifle, shotgun: stock by the right ribs, barrel down to the left. Ready, at the shoulder.
-    {"longgun", 1, .48f, .35f, false, {.20f, -.62f, .28f, -1, -.45f, .55f}, {.20f, -.52f, .32f, -1, .30f, .50f}, {.15f, -.17f, .37f, -.36f, .04f, 1}},
+    {"longgun", 1, .48f, .35f, false, {.20f, -.62f, .28f, -1, -.45f, .55f, 0, -1, 0}, {.20f, -.52f, .32f, -1, .30f, .50f, 0, -1, 0},
+     {.15f, -.17f, .37f, -.36f, .04f, 1, 0, -1, 0}},
     {"otherhand", 2, 0, .6f, true, sideCarry, sideRun, sideReady, sideTurn},
     {"twoweapons", 3, 0, .6f, true, sideCarry, sideRun, sideReady},
 };

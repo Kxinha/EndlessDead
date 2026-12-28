@@ -32,6 +32,11 @@ static constexpr ItemType swung(ItemType type) {
     type.hold = BothHands;
     return bothHands(type);
 }
+// Held as a long gun. It cannot fire yet.
+static constexpr ItemType aimed(ItemType type) {
+    type.hold = LongGun;
+    return bothHands(type);
+}
 // The same for a weapon in one hand. The other one may have its own.
 static constexpr ItemType oneHand(ItemType type) {
     type.hold = OneHand;
@@ -101,13 +106,13 @@ const ItemType itemTypes[] = {
     treating({"antiemetic", "Anti-nausea pills", Medical, .03f, .1f, 11}, need::bit(need::Stomach)),
     treating({"blanket", "Thermal blanket", Medical, .06f, .3f, 12}, need::bit(need::Warmth)),
     treating({"towel", "Towel", Supply, .4f, 2, 30}, need::bit(need::Dryness)),
-    {"hammer", "Hammer", Tool, .9f, 1.2f, 33},
+    hits(oneHand({"hammer", "Hammer", Tool, .9f, 1.2f, 33}), Blunt, .42f),
     {"saw", "Hand saw", Tool, .5f, 1.5f, 50},
-    {"screwdriver", "Screwdriver", Tool, .15f, .2f, 22},
+    hits(stabbing({"screwdriver", "Screwdriver", Tool, .15f, .2f, 22}), Pierce, .24f),
     {"flashlight", "Flashlight", Tool, .3f, .4f, 18, BeltLight},
     hits(swung({"crowbar", "Crowbar", Weapon, 2, 1.5f, 70, BladeRight}), Blunt, .48f),
     hits(swung({"axe", "Felling axe", Weapon, 1.8f, 3, 80, BladeRight}), Cut, .62f),
-    {"knife", "Knife", Weapon, .25f, .4f, 28, BladeRight},
+    hits(stabbing({"knife", "Knife", Weapon, .25f, .4f, 28, BladeRight}), Cut, .32f),
     hits(swung({"bat", "Wooden baseball bat", Weapon, .95f, 2.5f, 84, BackWeapon}), Blunt, .40f),
     hits(swung({"aluminum_bat", "Aluminum baseball bat", Weapon, .85f, 2.6f, 84, BackWeapon}), Blunt, .38f),
     hits(swung({"fire_axe", "Fire axe", Weapon, 2.7f, 4, 90, BackWeapon}), Cut, .68f),
@@ -134,7 +139,7 @@ const ItemType itemTypes[] = {
     hits(swung({"hoe", "Garden hoe", Weapon, 1.4f, 5, 145, BackWeapon}), Cut, .36f),
     hits(stabbing({"hunting_knife", "Hunting knife", Weapon, .3f, .4f, 30, BladeRight}), Cut, .36f),
     hits(oneHand({"machete", "Machete", Weapon, .6f, 1.2f, 60, BladeRight}), Cut, .50f),
-    bothHands({"shotgun", "Shotgun", Weapon, 3.4f, 6, 115, BackWeapon}),
+    aimed({"shotgun", "Shotgun", Weapon, 3.4f, 6, 115, BackWeapon}),
     {"pistol", "Pistol", Weapon, .9f, .6f, 20, Holster},
     {"shell", "12-gauge shell", Ammo, .045f, .03f, 7},
     {"nail", "Nail", Supply, .004f, .002f, 7},

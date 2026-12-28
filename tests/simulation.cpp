@@ -609,9 +609,9 @@ static void showrooms() {
 static void weapons() {
     std::string shown = file("assets/showroom.txt");
     for (int i = 0; i < itemTypeCount; i++) {
-        if (!itemTypes[i].hold)
-            continue;
         assert(shown.find(std::string("item ") + itemTypes[i].id + " ") != std::string::npos);
+        if (!itemTypes[i].force) // The shotgun has only its pose.
+            continue;
         Simulation game;
         game.world.limits = {-10, -8, 10, 8};
         game.start(0, 0, 0);

@@ -224,6 +224,65 @@ item branch 360 1870
  item hoe 1150 1775
  item hunting_knife -300 1590
  item machete -180 1590
+ # Every other item (src/goods.cpp).
+ floor -1650 1400 450 600 concrete
+ item shotgun -1590 1430
+ item plank -1290 1945
+ item backpack -1406 1430
+ item school_backpack -1350 1430
+ item gas_can -1294 1430
+ item tshirt -1238 1430
+ item jacket -1630 1496
+ item pants -1574 1496
+ item boots -1518 1496
+ item cap -1462 1496
+ item helmet -1406 1496
+ item balaclava -1350 1496
+ item scarf -1294 1496
+ item vest -1238 1496
+ item gloves -1630 1562
+ item shemagh -1574 1562
+ item safety_glasses -1518 1562
+ item neck_guard -1462 1562
+ item shoulder_pads -1406 1562
+ item elbow_pads -1350 1562
+ item magazine_guard -1294 1562
+ item knee_pads -1238 1562
+ item shin_guards -1630 1628
+ item magazine_pouch -1574 1628
+ item leg_pouch -1518 1628
+ item belt -1462 1628
+ item waist_pack -1406 1628
+ item water -1350 1628
+ item beans -1294 1628
+ item bar -1238 1628
+ item rice -1630 1694
+ item bandage -1574 1694
+ item gauze -1518 1694
+ item wrap -1462 1694
+ item tourniquet -1406 1694
+ item splint -1350 1694
+ item antiseptic -1294 1694
+ item painkiller -1238 1694
+ item beta_blocker -1630 1760
+ item sleeping_pill -1574 1760
+ item sedative -1518 1760
+ item antidepressant -1462 1760
+ item antibiotic -1406 1760
+ item antiemetic -1350 1760
+ item blanket -1294 1760
+ item towel -1238 1760
+ item hammer -1630 1826
+ item saw -1574 1826
+ item screwdriver -1518 1826
+ item flashlight -1462 1826
+ item knife -1406 1826
+ item pistol -1350 1826
+ item shell -1294 1826 6
+ item nail -1238 1826 12
+ item tape -1630 1892
+ item battery -1574 1892 4
+ item rope -1518 1892
  # Training dummies: they take the blows of the weapons.
  dummy 660 1440 0
  dummy 860 1440 0

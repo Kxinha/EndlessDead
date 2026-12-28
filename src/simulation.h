@@ -119,7 +119,7 @@ struct Simulation {
             hands.knife[j] = type.knife;
             const float kg = std::min(type.kg, 5.5f);
             // From .9 s, a cane, to 1.3 s, a sledgehammer. In one hand from .8 s, a knife. No slower.
-            hands.tempo[j] = both ? 1 / (.86f + .08f * kg) : type.twoHanded ? 0 : 1 / (.80f + .08f * kg);
+            hands.tempo[j] = !type.force ? 0 : both ? 1 / (.86f + .08f * kg) : type.twoHanded ? 0 : 1 / (.80f + .08f * kg);
         }
         hands.held = show[0], hands.other = show[1];
         hands.hold = show[0] && show[1] ? int(TwoWeapons) : show[1] ? int(OtherHand) : !show[0] ? int(FreeHands)

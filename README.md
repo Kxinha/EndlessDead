@@ -1,4 +1,4 @@
-# EndlessDead · 0.7
+# EndlessDead · 0.8
 
 Vai desenvolver, com ou sem IA? Comece por [AGENTS.md](AGENTS.md), que é curto e aponta para os detalhes em `docs/`.
 

@@ -1,12 +1,10 @@
 #include "weapons.h"
+#include "goods.h"
 #include "items.h"
-#include "raymath.h"
-#include <cmath>
+#include "lofts.h"
+#include "rlgl.h"
 #include <cstring>
-#include <map>
-#include <tuple>
 
-using V = Vector3;
 static const char *vertexCode =
 #include "shaders/weaponvertex.glsl"
     ;
@@ -24,7 +22,8 @@ const WeaponModel weaponModels[] = {
     {"kayak_paddle", .475f, 0, 90}, {"crutch", .30f, 0, 0},       {"cane", .22f, 0, 0},
     {"broom", .34f, 0, 90},        {"mop", .34f, 0, 90},         {"long_wrench", .29f, 0, 0},
     {"rake", .36f, 0, 90},         {"hoe", .35f, 0, 90},       {"hunting_knife", .066f, 0, 0},
-    {"machete", .072f, 0, 0},
+    {"machete", .072f, 0, 0},      {"hammer", .085f, 0, 0},      {"knife", .058f, 0, 0},
+    {"screwdriver", .052f, 0, 0},  {"shotgun", .375f, 0, 0},
 };
 const int weaponModelCount = sizeof weaponModels / sizeof *weaponModels;
 int weaponModel(int itemType) {
@@ -44,168 +43,6 @@ enum Skin {
     RustyBar, Forged,
     KatanaBlade, KatanaWrap, SwordBlade, SwordGrip, Brass, Hockey, PaddleWood, PaddleBlade, Carbon, CrutchTube, Foam,
     CaneWood, Straw, Yarn, MopHandle, WrenchRed, WrenchJaw, HuntingBlade, LeatherRings, MacheteBlade, MacheteGrip
-};
-// Round and Box close around the path. Blade and Sheet are flat, with points along the wide side: Blade is wide across
-// the path in the plane that hits, Sheet is wide to the sides. The swords have an edge: one or two.
-enum Section { Round, Box, Blade, Sheet, OneEdge, TwoEdges };
-struct Ring {
-    V at;
-    float side, tall;  // Half sizes: to the sides, and across in the plane that hits.
-    float u;           // Along the strip.
-    float curve = 0;   // Moves the ends of the wide side along the path: a curved edge.
-    float bow = 0;     // Moves them out of the plane: the dish of a shovel.
-};
-struct Look {
-    Skin skin;
-    Section section = Round;
-    int sides = 10;     // Of a round one.
-    float corner = .3f; // Of a box: how much the bevel takes.
-    Skin cap = Skin(-1); // Of both ends. By default the same strip.
-    V lateral{1, 0, 0};
-    float rough = 0; // Metres that each point may leave its place.
-    int turns = 1;   // Times that the strip goes around a round one. The sides must divide by it.
-    bool words = false; // A flat one with letters: the other face reads the strip backwards, and the rims take its border.
-};
-struct Builder {
-    struct Corner {
-        V at;
-        Vector2 uv;
-    };
-    std::vector<Corner> corners; // Three a face.
-
-    static Vector2 spot(Skin skin, float u, float v) {
-        // Four pixels at each side of a strip belong to the wrap (scripts/armas.py).
-        u = std::clamp(u, .003f, .997f), v = std::clamp(v, 0.f, 1.f);
-        return {(skin / 16 + u) / 3, (skin % 16 * 64 + 4 + v * 56) / 1024};
-    }
-    void face(Corner a, Corner b, Corner c) {
-        if (Vector3Length(Vector3CrossProduct(b.at - a.at, c.at - a.at)) > 1e-9f)
-            corners.insert(corners.end(), {a, b, c});
-    }
-    void loft(const Look &look, const std::vector<Ring> &rings) {
-        // Around the path: to the side, across, and place on the strip. Closed, so the first one comes again.
-        std::vector<V> around;
-        const bool flat = look.section == Blade || look.section == Sheet;
-        if (look.section == Round)
-            for (int k = 0; k <= look.sides; k++) {
-                const float a = (float(k) / look.sides - .25f) * 2 * PI;
-                const int part = look.sides / look.turns, at = k % part;
-                if (!at && k) // Where the strip ends, and where it starts again.
-                    around.push_back({cosf(a), sinf(a), 1});
-                if (at || k < look.sides)
-                    around.push_back({cosf(a), sinf(a), float(at) / part});
-            }
-        else if (look.section == Box) {
-            const float c = 1 - look.corner;
-            const V at[] = {{1, -c, 0}, {1, c, 0}, {c, 1, 0}, {-c, 1, 0}, {-1, c, 0}, {-1, -c, 0}, {-c, -1, 0}, {c, -1, 0}, {1, -c, 0}};
-            float length = 0;
-            for (int k = 0; k < 9; k++) {
-                length += k ? Vector3Distance(at[k], at[k - 1]) : 0;
-                around.push_back({at[k].x, at[k].y, length});
-            }
-            for (V &p : around)
-                p.z /= length;
-        } else if (look.section == OneEdge || look.section == TwoEdges) {
-            const float ridge = look.section == OneEdge ? -.25f : 0, back = look.section == OneEdge ? .75f : 0;
-            for (V p : {V{back, -1}, V{1, ridge}, V{0, 1}, V{-1, ridge}, V{-back, -1}, V{back, -1}})
-                around.push_back({p.x, p.y, (p.y + 1) / 2});
-        } else {
-            constexpr int wide = 6;
-            for (int k = 0; k <= wide; k++)
-                around.push_back({1, 2.f * k / wide - 1, float(k) / wide});
-            if (look.words)
-                around.push_back({1, 1, .02f}), around.push_back({-1, 1, .14f});
-            for (int k = wide; k >= 0; k--)
-                around.push_back({-1, 2.f * k / wide - 1, float(look.words ? wide - k : k) / wide});
-            if (look.words)
-                around.push_back({-1, -1, .02f}), around.push_back({1, -1, .14f});
-            else
-                around.push_back(around[0]);
-        }
-        std::vector<std::vector<Corner>> grid;
-        for (size_t i = 0; i < rings.size(); i++) {
-            const Ring &r = rings[i];
-            const V along = Vector3Normalize(rings[std::min(i + 1, rings.size() - 1)].at - rings[i ? i - 1 : 0].at);
-            const V side = Vector3Normalize(look.lateral - along * Vector3DotProduct(look.lateral, along));
-            const V across = Vector3CrossProduct(side, along);
-            grid.emplace_back();
-            for (size_t k = 0; k < around.size(); k++) {
-                const V p = around[k];
-                const float wide = p.y;
-                V at = look.section == Sheet
-                           ? r.at + side * (p.y * r.side) + across * (-p.x * r.tall + r.bow * wide * wide) + along * (r.curve * wide * wide)
-                           : r.at + side * (p.x * r.side + r.bow * wide * wide) + across * (p.y * r.tall) + along * (flat ? r.curve * wide * wide : 0);
-                if (look.rough > 0) {
-                    const int n = int(lroundf((atan2f(p.y, p.x) / (2 * PI) + 1.25f) * look.sides)) % look.sides; // A seam moves as one.
-                    auto dice = [&](float s) { const float a = sinf(float(i) * 12.99f + float(n) * 78.23f + s) * 43758.5f; return a - floorf(a) - .5f; };
-                    at = at + side * (dice(1) * look.rough) + across * (dice(2) * look.rough) + along * (dice(3) * look.rough);
-                }
-                grid.back().push_back({at, spot(look.skin, r.u, p.z)});
-            }
-        }
-        for (size_t i = 0; i + 1 < grid.size(); i++)
-            for (size_t k = 0; k + 1 < around.size(); k++) {
-                face(grid[i][k], grid[i + 1][k], grid[i + 1][k + 1]);
-                face(grid[i][k], grid[i + 1][k + 1], grid[i][k + 1]);
-            }
-        const Skin cap = look.cap < 0 ? look.skin : look.cap;
-        for (int end : {0, 1}) {
-            const auto &edge = end ? grid.back() : grid.front();
-            const float u = look.cap < 0 ? std::clamp(rings[end ? rings.size() - 1 : 0].u, .03f, .97f) : .5f;
-            V middle{};
-            for (size_t k = 0; k + 1 < edge.size(); k++)
-                middle = middle + edge[k].at * (1.f / (edge.size() - 1));
-            auto cover = [&](size_t k) {
-                return Corner{edge[k].at, spot(cap, u + .06f * around[k].x * (look.cap < 0 ? .4f : 1), .5f + .42f * around[k].y)};
-            };
-            const Corner centre{middle, spot(cap, u, .5f)};
-            for (size_t k = 0; k + 1 < edge.size(); k++)
-                end ? face(centre, cover(k + 1), cover(k)) : face(centre, cover(k), cover(k + 1));
-        }
-    }
-    // Along the handle: distance from the butt, half sizes and how far it leaves the axis towards the edge.
-    struct Station {
-        float y, side, tall, z = 0, x = 0;
-    };
-    void shaft(const Look &look, std::vector<Station> stations, float from, float to) {
-        std::vector<Ring> rings;
-        for (auto &s : stations)
-            rings.push_back({{s.x, s.y, s.z}, s.side, s.tall, (s.y - from) / (to - from)});
-        loft(look, rings);
-    }
-    // Smooth across gentle angles and sharp at the others. Equal corners are shared.
-    WeaponShape finish() const {
-        using Key = std::tuple<int, int, int>;
-        auto key = [](V p) { return Key{int(lroundf(p.x * 20000)), int(lroundf(p.y * 20000)), int(lroundf(p.z * 20000))}; };
-        std::map<Key, std::vector<V>> around;
-        std::vector<V> flat;
-        for (size_t i = 0; i < corners.size(); i += 3) {
-            const V n = Vector3CrossProduct(corners[i + 1].at - corners[i].at, corners[i + 2].at - corners[i].at);
-            flat.push_back(n);
-            for (int k = 0; k < 3; k++)
-                around[key(corners[i + k].at)].push_back(n);
-        }
-        WeaponShape out;
-        std::map<std::tuple<Key, Key, int, int>, unsigned short> shared;
-        for (size_t i = 0; i < corners.size(); i++) {
-            const V own = Vector3Normalize(flat[i / 3]);
-            V sum{};
-            for (V n : around[key(corners[i].at)])
-                if (Vector3DotProduct(own, Vector3Normalize(n)) > .76f)
-                    sum = sum + n;
-            const V n = Vector3Normalize(sum);
-            const Corner &c = corners[i];
-            const auto id = std::make_tuple(key(c.at), key(n * .02f), int(c.uv.x * 8192), int(c.uv.y * 8192));
-            auto [at, fresh] = shared.try_emplace(id, (unsigned short)(out.points.size() / 3));
-            if (fresh) {
-                out.points.insert(out.points.end(), {c.at.x, c.at.y, c.at.z});
-                out.normals.insert(out.normals.end(), {n.x, n.y, n.z});
-                out.uvs.insert(out.uvs.end(), {c.uv.x, c.uv.y});
-            }
-            out.faces.push_back(at->second);
-        }
-        return out;
-    }
 };
 // An axe head runs from the back to the edge: distance ahead, half height, half thickness and how far it hangs.
 struct Slice {
@@ -480,65 +317,92 @@ WeaponShape build(const std::string &item) {
     return b.finish();
 }
 } // namespace
-WeaponShape weaponShape(int model) { return build(weaponModels[model].item); }
+WeaponShape weaponShape(int model) {
+    WeaponShape shape;
+    return toolShape(weaponModels[model].item, shape) ? shape : build(weaponModels[model].item);
+}
 
+Weapons::Piece Weapons::upload(const WeaponShape &shape, float rest) {
+    Piece piece;
+    Mesh &m = piece.mesh;
+    m.vertexCount = int(shape.points.size() / 3);
+    m.triangleCount = int(shape.faces.size() / 3);
+    auto copy = [](const auto &from, auto *&to) {
+        const size_t bytes = from.size() * sizeof from[0];
+        to = (std::remove_reference_t<decltype(to)>)MemAlloc((unsigned)bytes);
+        memcpy(to, from.data(), bytes);
+    };
+    copy(shape.points, m.vertices);
+    copy(shape.normals, m.normals);
+    copy(shape.uvs, m.texcoords);
+    copy(shape.faces, m.indices);
+    const float a = rest * DEG2RAD;
+    for (int k = 0; k < m.vertexCount; k++)
+        piece.length = std::max(piece.length, m.vertices[3 * k + 1]);
+    // A floor under every point, as high as it goes in the middle.
+    auto floorUnder = [&](float slope) {
+        float low = 1;
+        for (int k = 0; k < m.vertexCount; k++)
+            low = std::min(low, m.vertices[3 * k] * cosf(a) + m.vertices[3 * k + 2] * sinf(a) - slope * (m.vertices[3 * k + 1] - piece.length / 2));
+        return low;
+    };
+    float from = -.2f, to = .2f;
+    for (int step = 0; step < 24; step++) {
+        const float third = (to - from) / 3;
+        floorUnder(from + third) < floorUnder(to - third) ? from += third : to -= third;
+    }
+    piece.slope = (from + to) / 2, piece.low = floorUnder(piece.slope);
+    UploadMesh(&m, false);
+    return piece;
+}
 void Weapons::open(const std::string &assets) {
     close();
     material = LoadMaterialDefault();
     material.shader = LoadShaderFromMemory(vertexCode, fragmentCode);
-    Texture2D skin = LoadTexture((assets + "/weapons.png").c_str());
-    if (skin.id) { // The handles are long and thin: seen along them, plain mipmaps would blur the grain.
+    cloth = LoadMaterialDefault();
+    cloth.shader = material.shader;
+    auto dress = [&](Material &m, const char *file) {
+        Texture2D skin = LoadTexture((assets + file).c_str());
+        if (!skin.id)
+            return;
+        // The handles are long and thin: seen along them, plain mipmaps would blur the grain.
         GenTextureMipmaps(&skin);
         SetTextureFilter(skin, TEXTURE_FILTER_TRILINEAR);
         SetTextureFilter(skin, TEXTURE_FILTER_ANISOTROPIC_4X);
-        material.maps[MATERIAL_MAP_DIFFUSE].texture = skin;
-    }
+        m.maps[MATERIAL_MAP_DIFFUSE].texture = skin;
+    };
+    dress(material, "/weapons.png");
+    dress(cloth, "/goods.png");
     shadow = LoadMaterialDefault();
     shadow.shader = material.shader;
     shadow.maps[MATERIAL_MAP_DIFFUSE].color = {0, 0, 0, 70};
+    WeaponShape shape;
     for (int i = 0; i < weaponModelCount; i++) {
-        WeaponShape shape = weaponShape(i);
-        Piece piece;
-        Mesh &m = piece.mesh;
-        m.vertexCount = int(shape.points.size() / 3);
-        m.triangleCount = int(shape.faces.size() / 3);
-        auto copy = [](const auto &from, auto *&to) {
-            const size_t bytes = from.size() * sizeof from[0];
-            to = (std::remove_reference_t<decltype(to)>)MemAlloc((unsigned)bytes);
-            memcpy(to, from.data(), bytes);
-        };
-        copy(shape.points, m.vertices);
-        copy(shape.normals, m.normals);
-        copy(shape.uvs, m.texcoords);
-        copy(shape.faces, m.indices);
-        const float a = weaponModels[i].rest * DEG2RAD;
-        for (int k = 0; k < m.vertexCount; k++)
-            piece.length = std::max(piece.length, m.vertices[3 * k + 1]);
-        // A floor under every point, as high as it goes in the middle.
-        auto floorUnder = [&](float slope) {
-            float low = 1;
-            for (int k = 0; k < m.vertexCount; k++)
-                low = std::min(low, m.vertices[3 * k] * cosf(a) + m.vertices[3 * k + 2] * sinf(a) - slope * (m.vertices[3 * k + 1] - piece.length / 2));
-            return low;
-        };
-        float from = -.2f, to = .2f;
-        for (int step = 0; step < 24; step++) {
-            const float third = (to - from) / 3;
-            floorUnder(from + third) < floorUnder(to - third) ? from += third : to -= third;
-        }
-        piece.slope = (from + to) / 2, piece.low = floorUnder(piece.slope);
-        UploadMesh(&m, false);
-        meshes.push_back(piece);
+        meshes.push_back(upload(weaponShape(i), weaponModels[i].rest));
+        meshes.back().goods = toolShape(weaponModels[i].item, shape);
     }
+    others.resize(itemTypeCount);
+    for (int i = 0; i < itemTypeCount; i++)
+        if (goodsShape(itemTypes[i].id, shape))
+            others[i] = upload(shape, 0);
 }
 void Weapons::close() {
     if (meshes.empty())
         return;
-    for (Piece &p : meshes)
-        UnloadMesh(p.mesh);
-    meshes.clear();
+    for (auto *list : {&meshes, &others}) {
+        for (Piece &p : *list)
+            if (p.mesh.vertexCount)
+                UnloadMesh(p.mesh);
+        list->clear();
+    }
     MemFree(shadow.maps);
+    if (cloth.maps[MATERIAL_MAP_DIFFUSE].texture.id != rlGetTextureIdDefault())
+        UnloadTexture(cloth.maps[MATERIAL_MAP_DIFFUSE].texture);
+    MemFree(cloth.maps);
     UnloadMaterial(material); // With its shader and texture.
+}
+bool Weapons::shows(int itemType) const {
+    return ready() && itemType >= 0 && itemType < itemTypeCount && (weaponModel(itemType) >= 0 || others[itemType].mesh.vertexCount);
 }
 // Columns are where the axes of the model go.
 static Matrix placed(V x, V y, V z, V at) { return {x.x, y.x, z.x, at.x, x.y, y.y, z.y, at.y, x.z, y.z, z.z, at.z, 0, 0, 0, 1}; }
@@ -549,7 +413,7 @@ void Weapons::drawHeld(int itemType, V fist, V along, V edge) const {
     V side = Vector3Normalize(Vector3CrossProduct(along, edge));
     edge = Vector3CrossProduct(side, along);
     const float a = weaponModels[i].roll * DEG2RAD, c = cosf(a), s = sinf(a);
-    DrawMesh(meshes[i].mesh, material, placed(side * c + edge * s, along, edge * c - side * s, fist - along * weaponModels[i].grip));
+    DrawMesh(meshes[i].mesh, meshes[i].goods ? cloth : material, placed(side * c + edge * s, along, edge * c - side * s, fist - along * weaponModels[i].grip));
 }
 void Weapons::drawLying(int itemType, float x, float z, float turn) const {
     const int i = weaponModel(itemType);
@@ -566,5 +430,15 @@ void Weapons::drawLying(int itemType, float x, float z, float turn) const {
     Matrix dark = across(up * .01f);
     dark.m12 += .012f, dark.m13 = .002f, dark.m14 += .012f;
     DrawMesh(p.mesh, shadow, dark);
-    DrawMesh(p.mesh, material, across(up));
+    DrawMesh(p.mesh, p.goods ? cloth : material, across(up));
+}
+void Weapons::drawStanding(int itemType, float x, float z, float turn) const {
+    if (weaponModel(itemType) >= 0 || !shows(itemType))
+        return;
+    const float c = cosf(turn), s = sinf(turn);
+    auto standing = [&](float tall) { return placed({c, 0, -s}, {0, tall, 0}, {s, 0, c}, {x, .003f, z}); };
+    Matrix dark = standing(.01f);
+    dark.m12 += .012f, dark.m13 = .002f, dark.m14 += .012f;
+    DrawMesh(others[itemType].mesh, shadow, dark);
+    DrawMesh(others[itemType].mesh, cloth, standing(1));
 }

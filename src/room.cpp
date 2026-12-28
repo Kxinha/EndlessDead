@@ -166,7 +166,7 @@ void Room::drawItems(const Box &area, Color accent) const {
         float length = std::max(.12f, t.length * .01f);
         if (id == marked)
             DrawCircleV({p.x, p.z}, length * .62f, Fade(accent, .55f));
-        if (weaponModel(item.type) >= 0 && weapons.ready())
+        if (weapons.shows(item.type))
             return;
         if (world.house) {
             drawIcon(item.type, p.x - length / 2, p.z - length / 2, length);
@@ -187,11 +187,21 @@ void Room::drawItems(const Box &area, Color accent) const {
 void Room::drawWeapons(const Box &area) const {
     items.eachIn(Place::Floor, 0, [&](ItemId id, const Item &item) {
         const Place &p = item.place;
-        if (weaponModel(item.type) < 0 || p.x < area.x - 1 || p.x > area.right + 1 || p.z < area.z - 1 || p.z > area.front + 1)
+        if (p.x < area.x - 1 || p.x > area.right + 1 || p.z < area.z - 1 || p.z > area.front + 1)
             return;
         // The ID picks an angle that never changes while the item lies there. On show they lie side by side.
         const float turn = world.showroom ? -90 : float(id % 1024 * 47 % 360);
-        weapons.drawLying(item.type, p.x, p.z, turn * DEG2RAD);
+        if (weaponModel(item.type) >= 0) {
+            weapons.drawLying(item.type, p.x, p.z, turn * DEG2RAD);
+            return;
+        }
+        // On show it faces the camera. Of many small things in a pile, a few lie around the first one.
+        const float face = world.showroom ? PI / 4 : turn * DEG2RAD, size = itemTypes[item.type].length * .01f;
+        weapons.drawStanding(item.type, p.x, p.z, face);
+        for (int k = 1; size < .13f && k < std::min<int>(item.count, 6); k++) {
+            const float a = face + float(k) * 2.4f, away = size * (.75f + .16f * float(k));
+            weapons.drawStanding(item.type, p.x + away * cosf(a), p.z + away * sinf(a), a * 1.7f);
+        }
     });
 }
 // Lowered height of a piece in the cutaway, or its full height.

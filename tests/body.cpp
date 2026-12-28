@@ -1,5 +1,6 @@
 #undef NDEBUG
 #include "weapons.h"
+#include "goods.h"
 #include "cast.h"
 #include "pose.h"
 #include "route.h"
@@ -345,7 +346,9 @@ static void checkShapes() {
             modelled++;
             const WeaponShape s = weaponShape(model);
             const size_t points = s.points.size() / 3;
-            assert(points < 1500 && s.faces.size() / 3 < 700 && s.normals.size() == s.points.size() && s.uvs.size() == 2 * points);
+            if (getenv("GOODS"))
+                fprintf(stderr, "%-16s %5zu faces, %zu points\n", itemTypes[i].id, s.faces.size() / 3, points);
+            assert(points < 2200 && s.faces.size() / 3 < (itemTypes[i].force ? 700 : 1000) && s.normals.size() == s.points.size() && s.uvs.size() == 2 * points);
             float low = 1, high = 0;
             Vector3 sum{}; // Every piece is closed: its faces cancel.
             auto at = [&](unsigned short k) { return Vector3{s.points[3 * k], s.points[3 * k + 1], s.points[3 * k + 2]}; };
@@ -365,7 +368,38 @@ static void checkShapes() {
             assert(low > -.03f && fabsf(high - itemTypes[i].length * .01f) < .03f);
             assert(weaponModels[model].grip > (itemTypes[i].twoHanded ? .19f : .05f) && weaponModels[model].grip < high * .5f);
         }
-    assert(modelled == weaponModelCount && weaponModelCount == 28);
+    assert(modelled == weaponModelCount && weaponModelCount == 32);
+}
+// Every other item: a model of its own, closed, light, on the floor and as big as the item says.
+static void checkGoods() {
+    WeaponShape s;
+    int most = 0;
+    for (int i = 0; i < itemTypeCount; i++) {
+        const bool made = goodsShape(itemTypes[i].id, s);
+        if (made == (weaponModel(i) >= 0))
+            fprintf(stderr, "%s needs one model\n", itemTypes[i].id);
+        assert(made != (weaponModel(i) >= 0));
+        if (!made)
+            continue;
+        const size_t points = s.points.size() / 3;
+        Vector3 low{9, 9, 9}, high{-9, -9, -9}, sum{};
+        auto at = [&](unsigned short k) { return Vector3{s.points[3 * k], s.points[3 * k + 1], s.points[3 * k + 2]}; };
+        for (size_t k = 0; k < points; k++) {
+            low = Vector3Min(low, at(k)), high = Vector3Max(high, at(k));
+            assert(fabsf(Vector3Length({s.normals[3 * k], s.normals[3 * k + 1], s.normals[3 * k + 2]}) - 1) < .01f);
+            assert(s.uvs[2 * k] > 0 && s.uvs[2 * k] < 1 && s.uvs[2 * k + 1] > 0 && s.uvs[2 * k + 1] < 1);
+        }
+        for (size_t f = 0; f < s.faces.size(); f += 3)
+            sum = sum + Vector3CrossProduct(at(s.faces[f + 1]) - at(s.faces[f]), at(s.faces[f + 2]) - at(s.faces[f]));
+        const Vector3 size = high - low;
+        const float longest = std::max({size.x, size.y, size.z}), said = itemTypes[i].length * .01f;
+        most = std::max(most, int(s.faces.size() / 3));
+        const bool good = points < 8000 && s.faces.size() / 3 < 3000 && fabsf(low.y) < .001f && Vector3Length(sum) < 2e-4f &&
+                          longest > said * .85f && longest < said * 1.15f + .01f;
+        if (!good || getenv("GOODS"))
+            fprintf(stderr, "%-16s %5zu faces, %.3f x %.3f x %.3f of %.2f, open by %.6f\n", itemTypes[i].id, s.faces.size() / 3, size.x, size.y, size.z, said, Vector3Length(sum));
+        assert(good || getenv("GOODS"));
+    }
 }
 // In any movement and while hitting, with a weapon in both hands, in one or in each: the fists on the handles, the weapons
 // out of the head, the trunk, the other arm and each other, and no jumps.
@@ -484,7 +518,8 @@ static void checkWeapons() {
     own.geometry();
     std::vector<Armed> ways;
     for (int model = 0; model < weaponModelCount; model++)
-        ways.push_back({model, -1});
+        if (itemTypes[typeOf(model)].force) // The shotgun is only carried.
+            ways.push_back({model, -1});
     std::vector<int> small;
     for (int model = 0; model < weaponModelCount; model++)
         if (itemTypes[typeOf(model)].hold == OneHand)
@@ -569,6 +604,7 @@ int main() {
     checkSides();
     checkHolds();
     checkShapes();
+    checkGoods();
     checkWeapons();
     checkCharacters();
     Body body;

@@ -221,3 +221,9 @@ Para Linux 32 bits em host x86-64, configure com -B build32 -DCMAKE_C_FLAGS=-m32
 Os testes automatizados cobrem velocidade diagonal, colisão, giro, apoio dos pés, frenagem, limites de deslocamento e parada em oito direções, limites por direção, frenagens em giros sucessivos, recuperação da corrida, cadência, aceleração máxima e continuidade da inclinação dos pés. Também verificam os apoios em giros parados e se o corpo é uma superfície única, fechada, com até 1.500 triângulos. Teste manualmente em hardware real as opções de monitor, VSync e desempenho. As capturas em capturas/ foram feitas no Linux por renderização de software em OpenGL 2.1.
 
 Com Podman ou Docker, scripts/pronto.sh compila Linux 64, Linux 32 e Windows 64 num container, testa e atualiza bin/. Sem container, para a compilação cruzada no Linux, use bash scripts/windows-x86.sh na raiz com Zig 0.13 no PATH ou com a variável ZIG apontando para o executável.
+
+## Licença
+
+[GPL-3.0-or-later](LICENSE). Copyright (C) 2026 Kxinha e AltS2.
+
+Você pode usar, mudar e compartilhar este jogo. Se compartilhar, com ou sem mudanças, o código tem que continuar aberto na mesma licença, e o crédito a Kxinha e AltS2 com o link deste repositório tem que ficar. Esse crédito é um termo adicional da seção 7(b) da GPL, escrito no fim do [LICENSE](LICENSE). Raylib, fontes e texturas têm licenças próprias, citadas no mesmo arquivo.

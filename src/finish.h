@@ -17,22 +17,24 @@ struct Finisher {
     float kill;
     float loose;  // Nothing holds it any more.
     float room;   // Free floor it needs around the player, in metres. Zero only needs the zombie.
-    Cue cues[9];
+    Cue cues[16];
 };
 constexpr int finishCount = Actions - BodySlam;
 constexpr Finisher finishTable[finishCount] = {
     {"Body slam", .66f, false, .26f, 1.76f, 2.06f, 0,
      {{.12f, sound::Cloth, .9f}, {.44f, sound::HitBlunt, .8f}, {.66f, sound::Cloth, .9f}, {1.02f, sound::Cloth, .7f}, {1.66f, sound::SwingHeavy, 1},
-      {1.76f, sound::HitSkull, 1}, {1.76f, sound::Bone, 1}, {1.78f, sound::HitStab, 1}, {2.50f, sound::Fall, .9f}}},
+      {1.76f, sound::HitSkull, 1}, {1.66f, sound::NeckSnap, 1}, {1.77f, sound::GutSplat, 1}, {2.50f, sound::Fall, .9f}}},
     {"Head job", .52f, true, .50f, 2.52f, 2.95f, 0,
-     {{.12f, sound::Cloth, .9f}, {.85f, sound::Fall, .45f}, {1.32f, sound::Bone, .5f}, {1.72f, sound::HitStab, .6f}, {2.10f, sound::Bone, .8f},
-      {2.52f, sound::HitCut, 1}, {2.54f, sound::Bone, 1}, {3.25f, sound::Fall, .8f}}},
+     {{.12f, sound::Cloth, .9f}, {.85f, sound::Fall, .45f}, {1.28f, sound::NeckCrack, .75f}, {1.34f, sound::GutDig, .5f}, {1.70f, sound::NeckCrack, .9f},
+      {1.76f, sound::GutDig, .6f}, {2.04f, sound::NeckCrack, 1}, {2.40f, sound::NeckSnap, 1}, {2.52f, sound::Bone, 1}, {2.52f, sound::GutPull, 1},
+      {2.54f, sound::HitCut, .8f}, {2.90f, sound::GutDig, .5f}, {3.25f, sound::Fall, .8f}, {3.74f, sound::GutSplat, .6f}}},
     {"Hammer spin", .82f, false, .32f, 2.45f, 2.45f, 1.55f,
-     {{.25f, sound::Cloth, .9f}, {.72f, sound::Fall, .8f}, {1.45f, sound::SwingHeavy, .5f}, {1.85f, sound::SwingHeavy, .7f}, {2.12f, sound::SwingHeavy, .8f},
-      {2.36f, sound::SwingHeavy, 1}, {2.85f, sound::Fall, 1}, {2.86f, sound::Bone, .9f}}},
-    {"Disembowel", .78f, false, .32f, 1.16f, 1.86f, 0,
-     {{.33f, sound::SwingLight, .6f}, {.42f, sound::HitStab, 1}, {.70f, sound::HitStab, .5f}, {.90f, sound::HitStab, .6f}, {1.12f, sound::HitCut, 1},
-      {1.14f, sound::HitStab, 1}, {2.30f, sound::Fall, .9f}}},
+     {{.25f, sound::Cloth, .9f}, {.72f, sound::Fall, .8f}, {.76f, sound::HitSkull, .8f}, {1.45f, sound::SwingHeavy, .5f}, {1.85f, sound::SwingHeavy, .7f},
+      {2.12f, sound::SwingHeavy, .8f}, {2.36f, sound::SwingHeavy, 1}, {2.85f, sound::Fall, 1}, {2.86f, sound::NeckCrack, .9f}, {2.88f, sound::GutSplat, .7f}}},
+    {"Disembowel", .78f, false, .30f, 1.32f, 2.32f, 0,
+     {{.30f, sound::SwingHeavy, .7f}, {.40f, sound::GutStab, 1}, {.41f, sound::HitBlunt, .6f}, {.62f, sound::GutDig, .9f}, {.84f, sound::GutDig, 1},
+      {1.08f, sound::GutStab, .8f}, {1.20f, sound::GutPull, 1}, {1.32f, sound::GutSplat, 1}, {1.50f, sound::GutDig, .6f}, {1.80f, sound::GutPull, .8f},
+      {2.18f, sound::SwingHeavy, .8f}, {2.27f, sound::HitBlunt, 1}, {2.42f, sound::GutStab, .9f}, {2.80f, sound::Fall, 1}, {3.20f, sound::GutSplat, .9f}}},
 };
 constexpr const Finisher &finishOf(int action) { return finishTable[action - BodySlam]; }
 constexpr float finishLife = 45;     // Percent of the life. Under it a stunned zombie can be finished.

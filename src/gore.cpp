@@ -214,19 +214,19 @@ void Gore::behead(Avatar &zombie, const Player &z, const Avatar &player, const P
     h.held = true, h.drips = 5;
     zombie.headless = true;
 }
-// Out of the belly: one length in the hand and others that hang.
-void Gore::pull(const Avatar &zombie, const Player &z, V hand) {
-    const V belly = placeOf(zombie, z, Spine, {0, zombie.body->rig.hip.y + .17f, .09f});
-    for (int k = 0; k < 3; k++) {
+// Out of the belly: one length in each hand and others that hang.
+void Gore::pull(const Avatar &zombie, const Player &z, V right, V left) {
+    const V belly = placeOf(zombie, z, Spine, {0, zombie.body->rig.hip.y + .17f, .05f});
+    for (int k = 0; k < 4; k++) {
         if (guts.size() >= gutsMost)
             guts.erase(guts.begin());
         guts.emplace_back();
         Gut &g = guts.back();
-        g.body = &zombie, g.held = k == 0;
-        g.whole = k == 0 ? .082f : k == 1 ? .054f : .038f, g.thick = k == 0 ? .026f : .031f;
+        g.body = &zombie, g.held = k < 2 ? k : -1;
+        g.whole = k == 0 ? .078f : k == 1 ? .070f : k == 2 ? .052f : .036f, g.thick = k < 2 ? .029f : .033f;
         for (int i = 0; i < Gut::count; i++)
             g.at[i] = g.was[i] = belly + V{.02f * (roll() - .5f), -.004f * float(i), .02f * (roll() - .5f)};
-        g.hand = hand, g.belly = belly;
+        g.hand = k ? left : right, g.belly = belly;
     }
 }
 void Gore::finish(int move, float before, float t, Avatar &zombie, const Player &z, Avatar &player, const Player &p) {
@@ -323,36 +323,59 @@ void Gore::finish(int move, float before, float t, Avatar &zombie, const Player 
     }
     default: {
         const V out = ahead * -1.f;
-        if (now(.42f)) {
-            burst(belly, out + up * .35f, 120, 2.8f, .7f), burst(belly, ahead * .5f, 40, 2, .6f);
+        const float rip = finishOf(Disembowel).kill;
+        auto thighs = [&](float amount) {
+            for (int j : {0, 1})
+                zombie.soak(z, placeOf(zombie, z, Thigh + 5 * j, flip(r.knee, j)), .42f, amount);
+        };
+        if (now(.40f)) {
+            burst(belly, out + up * .35f, 130, 2.8f, .7f), burst(belly, ahead * .5f + up * .2f, 60, 2.4f, .6f);
+            burst(head, out * .6f + up * .1f, 40, 2, .5f); // Out of the mouth.
             zombie.soak(z, belly, .24f, 1);
             player.soak(p, handOf(player, p, 0), .34f, 1);
             pool(belly.x - ahead.x * .1f, belly.z - ahead.z * .1f, .10f, .8f);
         }
-        burst(belly, out * .5f + up * -.1f, flow(.42f, 1.14f, 230), 1.5f, .6f);
-        for (float at : {.62f, .80f, .98f})
-            if (now(at)) // The fist looks for more.
-                burst(belly, out + up * .5f + right * (at > .7f && at < .9f ? .8f : -.6f), 50, 2.6f, .5f), zombie.soak(z, belly, .30f, .7f);
-        const V hand = handOf(player, p, 0, .07f);
-        if (now(1.15f)) {
-            burst(belly, out + up * .5f, 240, 3.6f, .7f, 1.25f), burst(belly, up * .2f + right, 110, 3, .8f);
-            pull(zombie, z, hand);
+        burst(belly, out * .5f + up * -.1f, flow(.40f, rip, 240), 1.5f, .6f);
+        for (float at : {.60f, .76f, .92f, 1.08f})
+            if (now(at)) // The fist looks for more, and the other one goes in.
+                burst(belly, out + up * .5f + right * (at > .7f && at < 1 ? .8f : -.6f), 60, 2.6f, .5f), zombie.soak(z, belly, .30f, .7f);
+        if (now(1.08f))
+            player.soak(p, handOf(player, p, 1), .34f, 1);
+        const V hands[2] = {handOf(player, p, 0, .07f), handOf(player, p, 1, .07f)};
+        if (now(rip)) {
+            burst(belly, out + up * .5f, 300, 3.8f, .7f, 1.3f), burst(belly, up * .2f + right, 130, 3, .8f), burst(belly, up * .2f - right, 130, 3, .8f);
+            pull(zombie, z, hands[0], hands[1]);
             soiled(1), player.soak(p, placeOf(player, p, Pelvis, {0, .95f, .1f}), .4f, .7f);
-            zombie.soak(z, belly, .44f, 1);
-            for (int j : {0, 1})
-                zombie.soak(z, placeOf(zombie, z, Thigh + 5 * j, flip(r.knee, j)), .42f, .8f);
+            zombie.soak(z, belly, .44f, 1), thighs(.8f);
             zombie.loses = {Spine, {0, r.hip.y + .18f, .12f}, 8, 170};
         }
-        burst(belly, out * .5f, flow(1.15f, 1.9f, 420), 1.7f, .55f, 1.1f);
+        if (t > rip - .06f)
+            zombie.gutted = std::max(zombie.gutted, smooth((t - rip + .06f) / .12f));
+        burst(belly, out * .5f, flow(rip, 2.27f, 460), 1.7f, .55f, 1.1f);
+        if (now(1.88f)) // The last tug.
+            burst(belly, out + up * .4f, 170, 3.2f, .6f, 1.2f), thighs(.6f);
+        if (now(2.28f)) // The kick.
+            burst(belly, ahead + up * .6f, 90, 3, .8f), burst(belly, out + up * .5f, 110, 3, .8f), soiled(.4f);
         for (Gut &g : guts)
-            if (g.body == &zombie && g.held) {
-                g.hand = hand;
-                burst(hand, up * -.2f, flow(1.15f, 1.9f, 90), .8f, .7f);
-                if (t > 1.80f)
-                    g.held = false;
+            if (g.body == &zombie && g.held >= 0) {
+                g.hand = hands[g.held];
+                burst(g.hand, up * -.2f, flow(rip, 2.9f, 60), .8f, .7f);
+                if (!g.torn && t > 2.42f) { // It gives, and what is left whips back.
+                    g.torn = true;
+                    burst(g.at[0], out + up * .3f, 60, 2.6f, .6f);
+                }
+                if (t > 2.96f) {
+                    g.held = -1;
+                    if (p.action == Disembowel)
+                        for (int i = 0; i < Gut::count; i++)
+                            g.was[i] -= (up * -1.2f + ahead * .5f) * dt;
+                }
             }
-        if (now(1.3f) || now(1.6f))
-            pool(belly.x + ahead.x * -.12f, belly.z + ahead.z * -.12f, .22f, .8f);
+        for (const Gut &g : guts)
+            if (g.body == &zombie && g.torn && now(3.22f))
+                burst(g.at[Gut::count / 2], up * .5f, 45, 1.8f, 1), pool(g.at[Gut::count / 2].x, g.at[Gut::count / 2].z, .12f, .5f);
+        if (now(1.45f) || now(1.75f) || now(2.1f))
+            pool(belly.x + ahead.x * -.12f, belly.z + ahead.z * -.12f, .20f, .85f);
     }
     }
     // The one in the hand goes with it.
@@ -366,9 +389,13 @@ void Gore::finish(int move, float before, float t, Avatar &zombie, const Player 
 void Gore::bleed(Avatar &zombie, const Player &z, float elapsed) {
     for (Gut &g : guts)
         if (g.body == &zombie) {
-            if (zombie.loses.left > 0)
-                g.belly = placeOf(zombie, z, Spine, {0, zombie.body->rig.hip.y + .17f, .07f});
-            else // Another one may come in the same place of the list.
+            if (zombie.loses.left > 0) {
+                const Rig &r = zombie.body->rig;
+                g.belly = placeOf(zombie, z, Spine, {0, r.hip.y + .17f, .05f});
+                g.flesh[0][0] = placeOf(zombie, z, Pelvis, {0, r.hip.y, r.hip.z}), g.flesh[0][1] = placeOf(zombie, z, Spine, {0, r.shoulder.y - .10f, r.shoulder.z});
+                for (int j : {0, 1})
+                    g.flesh[1 + j][0] = placeOf(zombie, z, Thigh + 5 * j, flip(r.hip, j)), g.flesh[1 + j][1] = placeOf(zombie, z, Thigh + 5 * j, flip(r.knee, j));
+            } else // Another one may come in the same place of the list.
                 g.body = nullptr;
         }
     Avatar::Loses &l = zombie.loses;
@@ -495,8 +522,9 @@ void Gore::step(float elapsed, const World &world) {
                 fastest = std::max(fastest, Vector3Length(go));
             }
             for (int pass = 0; pass < 10; pass++) {
-                g.at[0] = g.belly;
-                if (g.held)
+                if (!g.torn)
+                    g.at[0] = g.belly;
+                if (g.held >= 0)
                     g.at[Gut::count - 1] = g.hand;
                 for (int i = 0; i + 1 < Gut::count; i++) {
                     const V gap = g.at[i + 1] - g.at[i];
@@ -511,6 +539,22 @@ void Gore::step(float elapsed, const World &world) {
                 }
                 for (V &v : g.at)
                     v.y = std::max(v.y, g.thick);
+            }
+            for (int i = 0; i < Gut::count; i++) { // The body, walls and furniture stop it.
+                V &v = g.at[i];
+                for (int k = 0; k < 3 && g.body && !g.torn && i > 1; k++) {
+                    const V line = g.flesh[k][1] - g.flesh[k][0];
+                    const float along = Vector3DotProduct(v - g.flesh[k][0], line) / std::max(Vector3LengthSqr(line), .0001f);
+                    const V out = v - g.flesh[k][0] - line * std::clamp(along, 0.f, 1.f);
+                    const float thick = (k ? .075f : .115f) + g.thick * .7f, far = std::max(Vector3Length(out), .0001f);
+                    if (far < thick)
+                        v += out * (std::min(thick - far, .02f) / far); // Little by little.
+                }
+                const float x = v.x, z = v.z;
+                float vx = 0, vz = 0;
+                world.collide(v.x, v.z, vx, vz, g.thick);
+                if (v.x != x || v.z != z)
+                    g.was[i].x = v.x, g.was[i].z = v.z;
             }
             g.still = fastest < .0004f ? g.still + 1 : 0;
             g.asleep = g.still > 60;
@@ -548,34 +592,58 @@ void Gore::drawSmear(const Smear &s) const {
     rlSetTexture(0);
 }
 void Gore::drawGut(const Gut &g) const {
-    constexpr int sides = 6;
-    V ring[sides], before[sides], normals[sides], old[sides];
-    rlBegin(RL_TRIANGLES);
+    constexpr int sides = 8, fine = 3, all = (Gut::count - 1) * fine;
+    // It winds a little around its own line, and a curve goes through all of it.
+    V way[Gut::count];
     for (int i = 0; i < Gut::count; i++) {
         const V along = Vector3Normalize(g.at[std::min(i + 1, Gut::count - 1)] - g.at[std::max(i - 1, 0)] + V{0, .0001f, 0});
         const V a = Vector3Normalize(Vector3CrossProduct(along, fabsf(along.y) < .9f ? V{0, 1, 0} : V{1, 0, 0})), b = Vector3CrossProduct(along, a);
-        // It winds a little, and it is not even.
-        V middle = g.at[i] + (a * cosf(2.1f * i) + b * sinf(2.1f * i)) * (.55f * g.thick);
-        middle.y = std::max(middle.y, g.thick * .8f);
-        const float r = g.thick * (i == Gut::count - 1 ? .35f : .85f + .25f * sinf(2.9f * i));
-        for (int k = 0; k < sides; k++) {
-            const float t = 2 * pi * k / sides;
-            normals[k] = a * cosf(t) + b * sinf(t), ring[k] = middle + normals[k] * r;
+        way[i] = g.at[i] + (a * cosf(2.1f * i) + b * sinf(2.1f * i)) * (.6f * g.thick);
+        way[i].y = std::max(way[i].y, g.thick * .8f);
+    }
+    auto on = [&](int k) {
+        const int i = std::min(k / fine, Gut::count - 2);
+        const float t = float(k) / fine - float(i);
+        const V p = way[std::max(i - 1, 0)], q = way[i], r = way[i + 1], s = way[std::min(i + 2, Gut::count - 1)];
+        return q + ((r - p) + ((p * 2 - q * 5 + r * 4 - s) + (q * 3 - r * 3 + s - p) * t) * t) * (.5f * t);
+    };
+    V ring[sides], before[sides];
+    Color skin[sides], old[sides];
+    V a{};
+    float across[sides], beside[sides];
+    for (int m = 0; m < sides; m++)
+        across[m] = cosf(2 * pi * m / sides), beside[m] = sinf(2 * pi * m / sides);
+    rlBegin(RL_TRIANGLES);
+    for (int k = 0; k <= all; k++) {
+        const V middle = on(k), along = Vector3Normalize(on(std::min(k + 1, all)) - on(std::max(k - 1, 0)) + V{0, .0001f, 0});
+        // The ring turns as little as it can from the last one, so the tube is never wrung.
+        a = a - along * Vector3DotProduct(a, along);
+        if (Vector3Length(a) < .1f)
+            a = Vector3CrossProduct(along, fabsf(along.y) < .9f ? V{0, 1, 0} : V{1, 0, 0});
+        a = Vector3Normalize(a);
+        const V b = Vector3CrossProduct(along, a);
+        const float end = float(std::min(k + (g.torn ? 0 : 9), all - k)) / fine; // Closed at the ends.
+        const float r = g.thick * (.86f + .20f * sinf(.97f * k + g.whole * 90)) * std::min(1.f, .3f + .9f * end);
+        for (int m = 0; m < sides; m++) {
+            const float t = 2 * pi * m / sides;
+            const V n = a * across[m] + b * beside[m];
+            ring[m] = middle + n * r;
+            const float bloody = std::clamp(.55f + .5f * sinf(.61f * k + 2 * t) + .25f * sinf(1.7f * k + t), 0.f, 1.f);
+            const Color c = shaded({(unsigned char)(188 - 78 * bloody), (unsigned char)(82 - 70 * bloody), (unsigned char)(74 - 60 * bloody), 255}, lightOn(n));
+            float wet = std::max(0.f, Vector3DotProduct(n, {-.18f, .87f, .46f})); // It shines.
+            wet *= wet, wet *= wet, wet = 95 * wet * wet * wet;
+            skin[m] = {(unsigned char)std::min(255.f, c.r + wet), (unsigned char)std::min(255.f, c.g + wet * .8f), (unsigned char)std::min(255.f, c.b + wet * .8f), 255};
         }
-        if (i) {
+        if (k) {
             rlCheckRenderBatchLimit(sides * 6);
-            auto put = [&](const V &v, const V &n, int part) {
-                const Color c = shaded(part % 3 ? Color{198, 92, 84, 255} : Color{160, 40, 40, 255}, lightOn(n));
-                rlColor4ub(c.r, c.g, c.b, 255);
-                rlVertex3f(v.x, v.y, v.z);
-            };
-            for (int k = 0; k < sides; k++) {
-                const int m = (k + 1) % sides;
-                put(before[k], old[k], i - 1), put(ring[k], normals[k], i), put(ring[m], normals[m], i);
-                put(before[k], old[k], i - 1), put(ring[m], normals[m], i), put(before[m], old[m], i - 1);
+            auto put = [](const V &v, const Color &c) { rlColor4ub(c.r, c.g, c.b, 255), rlVertex3f(v.x, v.y, v.z); };
+            for (int m = 0; m < sides; m++) {
+                const int o = (m + 1) % sides;
+                put(before[m], old[m]), put(ring[m], skin[m]), put(ring[o], skin[o]);
+                put(before[m], old[m]), put(ring[o], skin[o]), put(before[o], old[o]);
             }
         }
-        std::copy(ring, ring + sides, before), std::copy(normals, normals + sides, old);
+        std::copy(ring, ring + sides, before), std::copy(skin, skin + sides, old);
     }
     rlEnd();
 }

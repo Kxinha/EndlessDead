@@ -340,4 +340,4 @@ zumbi-chamado --scene zombie_call --route "start 0.5 0 90; 1.2s - 90; .1s - 90 c
 golpe-corpo --scene zombie --weak 44 --character beto --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 bodyslam; 4s - 90@1" --zoom 170 --size 480x400 --photos 25
 golpe-cabeca --scene zombie --weak 44 --character ana --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 headjob; 4.5s - 90@1" --zoom 170 --size 480x400 --photos 25
 golpe-giro --scene zombie --weak 44 --character davi --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 hammerspin; 4s - 90@1" --zoom 170 --size 480x400 --photos 25
-golpe-tripas --scene zombie --weak 44 --character yumi --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 disembowel; 4s - 90@1" --zoom 170 --size 480x400 --photos 25
+golpe-tripas --scene zombie --weak 44 --character yumi --route "start 1 0 90; 4.6s - 90; .5s - 90@1 guard; .5s - 90@1 guard jab; .1s - 90@1 disembowel; 4.6s - 90@1" --zoom 170 --size 480x400 --photos 25

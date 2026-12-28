@@ -27,7 +27,7 @@ struct ActionInfo {
 // a weapon in the hands.
 constexpr ActionInfo actionTable[Actions] = {{"", 0, false}, {"wave", 2.2f, false}, {"swing", 1, false, true},
     {"jab", .46f, false, true}, {"cross", .60f, false, true}, {"hook", .66f, false, true}, {"frontkick", .92f, true}, {"lowkick", .90f, true},
-    {"bodyslam", 3.1f, true}, {"headjob", 3.8f, true}, {"hammerspin", 3.1f, true}, {"disembowel", 2.9f, true}};
+    {"bodyslam", 3.1f, true}, {"headjob", 3.8f, true}, {"hammerspin", 3.1f, true}, {"disembowel", 3.7f, true}};
 constexpr float punchPace = .7f; // Of the speed, while punching.
 constexpr float swingPace = .55f; // Of the speed, in the middle of a blow.
 // What the character is asked to do besides moving.

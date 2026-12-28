@@ -25,6 +25,7 @@ struct Avatar {
     Color colorOf(int vertex) const; // Without light.
     bool headless = false; // The head is somewhere else, and the neck is closed.
     float crushed = 0;     // How much of the head gave in.
+    float gutted = 0;      // How open the belly is.
     struct Loses {         // Where it still bleeds from: a place at rest of a bone.
         int bone = 0;
         Vector3 point{};

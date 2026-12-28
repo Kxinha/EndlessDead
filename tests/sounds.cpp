@@ -459,7 +459,7 @@ void wav(const std::string &path, const std::vector<float> &all) {
 } // namespace
 int main(int count, char **args) {
     SetTraceLogLevel(LOG_WARNING);
-    if (count == 5 && !strcmp(args[1], "listen")) {
+    if ((count == 5 || count == 6) && !strcmp(args[1], "listen")) {
         const std::string name = args[2];
         int kind;
         unsigned seed;
@@ -470,6 +470,9 @@ int main(int count, char **args) {
             return printf("%s\n", error.c_str()), 1;
         if (route.placed)
             static_cast<Simulation &>(g).start(route.x, route.z, route.aim);
+        for (Dummy &d : g.dummies) // Ready for a finishing move.
+            if (count == 6)
+                d.weaken(float(atof(args[5])));
         std::vector<float> all;
         g.keep = &all;
         const int steps = route.steps();

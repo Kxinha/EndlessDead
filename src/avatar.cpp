@@ -31,7 +31,7 @@ void Avatar::wear(const Body &shape, const Body *shared) {
     library = shared;
     size_t count = shape.points.size();
     stained.assign(count, 0);
-    headless = false, crushed = 0, loses = {}, corpse = {};
+    headless = false, crushed = gutted = 0, loses = {}, corpse = {};
     mesh.vertexCount = count;
     mesh.triangleCount = shape.faces.size() / 3;
     mesh.vertices = (float *)MemAlloc(count * sizeof(V));
@@ -142,6 +142,12 @@ Vector3 Avatar::update(const Player &p, const World *world, const Player *zombie
                 q += (frames[Head].point(body->rig.neck + r) - frames[Head].point(v.rest)) * share;
             }
         }
+        float hollow = 0;
+        if (gutted > 0 && v.rest.z > body->rig.hip.z) { // A hole with a torn edge.
+            const float x = v.rest.x / .115f, y = (v.rest.y - body->rig.hip.y - .17f) / .095f, uneven = .16f * sinf(5 * atan2f(y, x) + 1);
+            hollow = gutted * smooth((1.05f + uneven - sqrtf(x * x + y * y)) / .55f);
+            q -= frames[Spine].z * (.085f * hollow);
+        }
         if (v.b == LeftHand || v.b == RightHand) {
             // Shorten the finger silhouette as the hand closes.
             V rest = v.rest;
@@ -161,7 +167,9 @@ Vector3 Avatar::update(const Player &p, const World *world, const Player *zombie
         }
         float diffuse = Vector3DotProduct(n, {-.51f, .78f, .36f});
         float light = std::clamp(.77f + .36f * diffuse + .066f * n.y, 0.f, 1.2f);
-        const Color c = torn ? Color{120, 8, 8, 255} : stained[i] ? colorOf(i) : palette[v.tint];
+        Color c = torn ? Color{120, 8, 8, 255} : stained[i] ? colorOf(i) : palette[v.tint];
+        if (hollow > 0)
+            c = {(unsigned char)(c.r + (74 - c.r) * hollow), (unsigned char)(c.g + (3 - c.g) * hollow), (unsigned char)(c.b + (5 - c.b) * hollow), 255};
         mesh.vertices[3 * i] = q.x;
         mesh.vertices[3 * i + 1] = q.y;
         mesh.vertices[3 * i + 2] = q.z;

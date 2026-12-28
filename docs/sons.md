@@ -33,10 +33,10 @@ A simulação não toca nada. Ela só anota em `Simulation::noises` o que fez ba
 - **Som novo:** o nome em `SOUND_LIST` (`src/sounds.h`), as gravações na receita e `noise(sound::Nome, x, z, força)` na simulação. O volume e o grupo saem de `Listener::noises`.
 - **Item, piso ou móvel novo:** já tem som. `itemSound`, `stepSound`, `lidSounds` e `struckSound`, em `src/sounds.h`, dizem qual; mude ali se não combinar.
 - **Ambiente de um lugar:** `Listener::scenery`. O que pode soar longe em cada um: tabela `scares`.
-- **Ouvir sem placa de som:** `build/check_sounds listen assets/house.txt rota.txt saida.wav` faz o trajeto e grava o que se ouviria. Aceita `building:commercial:42` no lugar da cena.
+- **Ouvir sem placa de som:** `build/check_sounds listen assets/house.txt rota.txt saida.wav` faz o trajeto e grava o que se ouviria. Aceita `building:commercial:42` no lugar da cena. Com um número no fim (`44`), os zumbis começam com essa vida, para ouvir um golpe de finalização.
 
 ### Cuidados
-- Os golpes de finalização usam gravações que já existiam (`HitStab`, `HitCut`, `HitSkull`, `Bone`, `Fall`, `Cloth`, `SwingHeavy`), na hora de cada coisa: a lista está em `finishTable` (`src/finish.h`).
+- Os golpes de finalização têm sons próprios, em `snd_gore.ogg`: `GutStab`, `GutDig`, `GutPull` e `GutSplat` para carne e tripas, `NeckCrack` e `NeckSnap` para ossos do pescoço (pedido dos donos). São gravações de alguém comendo carne, melancia, mãos ensaboadas e ossos quebrando. A hora de cada um está em `finishTable` (`src/finish.h`). As de estalo começam baixo, então entram um pouco antes da pancada.
 - Socos e chutes usam `SwingLight`, `SwingHeavy`, `HitBlunt` e `Fall`, que já existiam. O zumbi ainda não tem voz: falta gravação de verdade.
 - No máximo 28 arquivos `snd_`: as versões até a 0.9.3 baixam no máximo 32 arquivos por atualização. O teste confere. Por isso os efeitos ficam juntos em 8 arquivos.
 - Ao testar o jogo com janela, isole a saída de som (`PULSE_SERVER`), ou ele toca nas caixas do dono. Fotos (`--photo`) e `--headless` não abrem o áudio.

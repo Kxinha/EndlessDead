@@ -70,7 +70,7 @@ A queda (`Ragdoll`) troca o corpo por 16 pontos presos por hastes, que caem, bat
 
 Enquanto dois corpos se seguram, os dois são desenhados no mesmo passo da simulação, sem a interpolação entre passos, ou as mãos escorregariam.
 
-O sangue (`src/gore.cpp`) também é só para os olhos. Cada gota sabe ao sair onde vai cair, com uma consulta ao mapa, e lá vira uma mancha no chão ou na parede. Tudo tem teto (2200 gotas, 3200 manchas, 300 nas paredes, 5 cabeças, 6 tripas) e a mancha mais velha dá lugar à nova. A sujeira no corpo é um número por vértice (`Avatar::stained`).
+O sangue (`src/gore.cpp`) também é só para os olhos. Cada gota sabe ao sair onde vai cair, com uma consulta ao mapa, e lá vira uma mancha no chão ou na parede. Tudo tem teto (2200 gotas, 3200 manchas, 300 nas paredes, 5 cabeças, 8 tripas) e a mancha mais velha dá lugar à nova. A sujeira no corpo é um número por vértice (`Avatar::stained`).
 
 ### Modificações que ainda serão necessárias
 Faça cada uma só quando a parte do jogo que a usa for pedida. Nenhuma exige refazer o que existe.

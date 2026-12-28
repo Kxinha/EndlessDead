@@ -14,7 +14,8 @@
     X(EffortMan, "effort_man") X(EffortWoman, "effort_woman") X(SwingLight, "swing_light") \
     X(SwingHeavy, "swing_heavy") X(SwingBlade, "swing_blade") X(HitBlunt, "hit_blunt") X(HitSkull, "hit_skull") \
     X(HitCut, "hit_cut") X(HitStab, "hit_stab") X(HitWall, "hit_wall") X(HitWood, "hit_wood") X(HitMetal, "hit_metal") \
-    X(HitGlass, "hit_glass") X(Bone, "bone") X(Fall, "fall") X(DoorOpen, "door_open") \
+    X(HitGlass, "hit_glass") X(Bone, "bone") X(GutStab, "gut_stab") X(GutDig, "gut_dig") \
+    X(GutPull, "gut_pull") X(GutSplat, "gut_splat") X(NeckCrack, "neck_crack") X(NeckSnap, "neck_snap") X(Fall, "fall") X(DoorOpen, "door_open") \
     X(DoorClose, "door_close") X(DoorCreak, "door_creak") X(MetalOpen, "metal_open") X(MetalClose, "metal_close") \
     X(GlassOpen, "glass_open") X(GlassClose, "glass_close") X(Curtain, "curtain") X(SwitchOn, "switch_on") \
     X(SwitchOff, "switch_off") X(LiftOpen, "lift_open") X(LiftClose, "lift_close") X(LiftBell, "lift_bell") \

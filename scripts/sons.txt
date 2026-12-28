@@ -137,6 +137,31 @@ fall
     fs 346695 hits=1 snap=.01 max=.8 tail=.4
     usc SSE_Library_FIGHT/Two|body|falls ev=0,1 max=1 dn=10
 
+@bank gore
+gut_stab
+    fs 371564 cut=.07-.41
+    fs 159663 cut=.1-.5 snap=.01
+    fs 411743 ev=1,2 max=.3
+gut_dig
+    fs 234237 cut=2.45-3.05,5.2-5.75,8.45-9.05,9.5-10.1,10.15-10.75 out=.12 hp=90
+    fs 178021 cut=9.3-9.85,5.55-6.25 out=.12 dn=10
+gut_pull
+    fs 234237 cut=2.3-3.45,8.4-9.5,9.6-10.7,5.15-6.2 out=.2 hp=70
+gut_splat
+    fs 383334 cut=.19-.95 out=.15
+    fs 402402 all=1 max=.6
+    fs 361030 all=1 max=.6
+    fs 360942 all=1 max=.5 snap=.01
+neck_crack
+    fs 403646 all=1 max=.8
+    fs 234235 ev=0,2 max=.4
+    fs 249811 cut=.6-1.3,2.55-3.0 hp=90
+    fs 134025 cut=.53-1.15
+neck_snap
+    fs 144159 cut=.14-.75
+    fs 160828 cut=1.15-2.1,7.6-8.45
+    fs 355052 cut=.1-.8 out=.15
+
 @bank doors
 door_open
     fs 388022 cut=.2-1.2

@@ -56,11 +56,12 @@ struct Gore {
         Vector3 at[count], was[count];
         float link = 0, whole = .07f, thick = .022f;
         const Avatar *body = nullptr;
-        bool held = false, asleep = false;
-        int still = 0;
+        bool asleep = false, torn = false; // Off the belly.
+        int still = 0, held = -1;          // The hand that has it.
         Vector3 hand{}, belly{};
+        Vector3 flesh[3][2]{}; // The trunk and the thighs it hangs from: it slides over them.
     };
-    static constexpr size_t dropsMost = 2200, stainsMost = 3200, smearsMost = 300, headsMost = 5, gutsMost = 6;
+    static constexpr size_t dropsMost = 2200, stainsMost = 3200, smearsMost = 300, headsMost = 5, gutsMost = 8;
     std::vector<Drop> drops;
     std::vector<Stain> stains;
     size_t oldest = 0, oldestSmear = 0;
@@ -79,6 +80,6 @@ struct Gore {
     void stain(float x, float z, float size, int cell, float stretch = 1, float turn = 0, float strength = 1);
     void pool(float x, float z, float grows, float most);
     void behead(Avatar &zombie, const Player &z, const Avatar &player, const Player &p);
-    void pull(const Avatar &zombie, const Player &z, Vector3 hand);
+    void pull(const Avatar &zombie, const Player &z, Vector3 right, Vector3 left);
     void drawGut(const Gut &g) const;
 };

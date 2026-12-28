@@ -24,7 +24,7 @@ template<int N, int M> void between(const float (&keys)[M][N], int count, float 
 // The one who does it. Metres of a body of common size, radians, and arm lengths for the hands, which are seen from the
 // middle of the shoulders. Right, up and ahead; turns to the left.
 enum { At, HipX, Drop, HipZ, Yaw, Pitch, Bend, Twist, Side, Nod, Look, RX, RY, RZ, LX, LY, LZ, Open, RFX, RFZ, RFP, RFL, LFX, LFZ, LFP, LFL, Parts };
-constexpr int most = 17;
+constexpr int most = 18;
 struct Act {
     int count;
     float keys[most][Parts];
@@ -75,20 +75,25 @@ constexpr Act acts[finishCount] = {
         {2.56f, 0, .12f, -.04f, 0, .02f, .10f, .30f, 0, 0, .10f, .10f, .10f, .90f, -.50f, .02f, .72f, .1f, .24f, -.06f, .20f, 0, -.22f, .08f, 0, 0},
         {2.78f, 0, .08f, 0, 0, .05f, .16f, .10f, 0, .05f, 0, .42f, -.42f, .44f, -.44f, -.38f, .44f, .2f, .20f, -.12f, .25f, 0, -.18f, .14f, 0, 0},
         {3.10f, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0}}},
-    {13, { // Disembowel.
+    {18, { // Disembowel. A hand, then both, and everything comes out. A last tug, and a kick that breaks what still holds.
         {0, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0},
-        {.24f, 0, .10f, -.02f, 0, .06f, .10f, -.52f, 0, .05f, .30f, .44f, -.66f, -.10f, -.24f, .04f, .86f, .3f, .22f, -.24f, .30f, 0, -.16f, .20f, 0, 0},
-        {.42f, .04f, .14f, .10f, 0, .10f, .20f, .42f, 0, .10f, -.20f, .04f, -.52f, .88f, -.36f, .06f, .62f, .4f, .22f, -.26f, .60f, 0, -.16f, .22f, 0, 0},
-        {.60f, .04f, .15f, .08f, 0, .10f, .20f, .30f, .04f, .15f, -.15f, .06f, -.54f, .82f, -.34f, .06f, .66f, .4f, .22f, -.26f, .60f, 0, -.16f, .22f, 0, 0},
-        {.78f, .04f, .11f, .10f, 0, .08f, .16f, .46f, -.04f, .15f, -.20f, .02f, -.44f, .86f, -.36f, .06f, .60f, .5f, .22f, -.26f, .60f, 0, -.16f, .22f, 0, 0},
-        {.98f, .04f, .16f, .08f, 0, .10f, .22f, .32f, .02f, .15f, -.15f, .06f, -.56f, .84f, -.34f, .06f, .66f, .4f, .22f, -.26f, .60f, 0, -.16f, .22f, 0, 0},
-        {1.12f, .04f, .14f, .06f, 0, .08f, .18f, .20f, 0, .15f, -.10f, .06f, -.54f, .76f, -.34f, .06f, .70f, .4f, .22f, -.26f, .50f, 0, -.16f, .22f, 0, 0},
-        {1.32f, 0, .10f, -.06f, 0, -.02f, -.06f, -.50f, 0, .15f, .35f, .40f, -.34f, .30f, -.26f, .04f, .88f, .6f, .22f, -.26f, .10f, 0, -.16f, .20f, 0, 0},
-        {1.58f, 0, .07f, -.05f, 0, -.02f, -.06f, -.40f, 0, -.05f, .10f, .34f, .06f, .50f, -.28f, .02f, .86f, .5f, .22f, -.24f, .10f, 0, -.16f, .20f, 0, 0},
-        {1.72f, 0, .10f, -.06f, 0, .02f, .02f, -.20f, 0, 0, .05f, .40f, -.02f, .44f, -.24f, -.04f, .50f, .5f, .22f, -.24f, .20f, 0, -.16f, .20f, 0, 0},
-        {1.88f, 0, .12f, .12f, 0, .12f, .26f, -.40f, 0, .05f, .20f, .46f, -.20f, .30f, -.10f, .00f, .98f, .3f, .22f, -.24f, .55f, 0, -.16f, .24f, 0, 0},
-        {2.30f, 0, .06f, .02f, 0, .06f, .12f, -.16f, 0, .25f, 0, .40f, -.62f, .34f, -.34f, -.40f, .48f, .2f, .20f, -.20f, .30f, 0, -.15f, .18f, 0, 0},
-        {2.90f, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0}}},
+        {.22f, 0, .14f, -.06f, 0, .06f, .12f, -.62f, 0, .05f, .35f, .46f, -.78f, -.22f, -.24f, .04f, .86f, .3f, .22f, -.26f, .35f, 0, -.16f, .20f, 0, 0},
+        {.40f, .04f, .10f, .14f, 0, .06f, .12f, .50f, 0, .10f, -.25f, .02f, -.42f, .92f, -.36f, .06f, .58f, .4f, .22f, -.28f, .70f, 0, -.16f, .24f, 0, 0},
+        {.56f, .04f, .06f, .16f, 0, .02f, .06f, .54f, 0, .05f, -.25f, .02f, -.30f, .92f, -.36f, .10f, .56f, .4f, .22f, -.28f, .80f, 0, -.16f, .24f, 0, 0},
+        {.72f, .02f, .16f, .10f, 0, .10f, .22f, .28f, .06f, .20f, -.15f, .06f, -.54f, .82f, -.34f, .06f, .64f, .4f, .22f, -.28f, .60f, 0, -.16f, .24f, 0, 0},
+        {.88f, .05f, .09f, .13f, 0, .08f, .16f, .52f, -.05f, .20f, -.20f, .00f, -.40f, .88f, -.36f, .06f, .58f, .5f, .22f, -.28f, .70f, 0, -.16f, .24f, 0, 0},
+        {1.06f, 0, .16f, .08f, 0, .12f, .26f, .05f, 0, .25f, 0, .10f, -.56f, .80f, -.10f, -.56f, .80f, .5f, .23f, -.28f, .60f, 0, -.17f, .24f, 0, 0},
+        {1.18f, 0, .20f, .12f, 0, .14f, .30f, 0, 0, .25f, 0, .08f, -.56f, .84f, -.08f, -.56f, .84f, .6f, .24f, -.28f, .65f, 0, -.18f, .24f, 0, 0},
+        {1.34f, 0, .17f, -.12f, 0, -.10f, -.22f, 0, 0, .10f, 0, .20f, -.34f, .40f, -.20f, -.34f, .40f, .9f, .24f, -.32f, .25f, 0, -.18f, .22f, 0, 0},
+        {1.54f, 0, .08f, -.10f, 0, -.12f, -.26f, 0, 0, -.08f, 0, .66f, .12f, .46f, -.66f, .12f, .46f, .8f, .24f, -.32f, .15f, 0, -.18f, .20f, 0, 0},
+        {1.74f, 0, .13f, .02f, 0, .08f, .20f, .12f, 0, .15f, 0, .22f, -.24f, .74f, -.22f, -.24f, .74f, .6f, .24f, -.30f, .35f, 0, -.18f, .20f, 0, 0},
+        {1.92f, 0, .15f, -.12f, 0, -.06f, -.18f, -.42f, 0, .10f, .30f, .44f, -.12f, .10f, -.06f, -.20f, .46f, .7f, .24f, -.30f, .10f, 0, -.18f, .20f, 0, 0},
+        {2.12f, 0, .07f, -.06f, 0, -.10f, -.12f, -.20f, 0, .20f, .15f, .42f, -.24f, .24f, -.30f, -.22f, .44f, .5f, .12f, .14f, .40f, .50f, -.14f, .10f, 0, 0},
+        {2.27f, 0, .04f, .10f, 0, -.34f, -.40f, -.12f, 0, .30f, .10f, .46f, -.34f, .20f, -.38f, -.24f, .36f, .4f, .06f, .78f, -.75f, .78f, -.14f, .08f, .15f, 0},
+        {2.42f, 0, .06f, .08f, 0, -.22f, -.26f, -.05f, 0, .25f, .05f, .44f, -.40f, .30f, -.40f, -.36f, .36f, .4f, .08f, .60f, -.50f, .56f, -.14f, .08f, .10f, 0},
+        {2.66f, 0, .12f, .10f, 0, .06f, .14f, .05f, 0, .20f, 0, .36f, -.44f, .48f, -.36f, -.44f, .48f, .5f, .15f, .28f, 0, 0, -.16f, -.06f, .15f, 0},
+        {3.00f, 0, .16f, .06f, 0, .14f, .34f, 0, 0, .30f, 0, .44f, -.80f, .34f, -.44f, -.80f, .34f, .5f, .16f, .20f, 0, 0, -.16f, -.08f, .20f, 0},
+        {3.70f, 0, .04f, 0, 0, .05f, .10f, 0, 0, .10f, 0, .30f, -.30f, .50f, -.30f, -.20f, .55f, .1f, .16f, -.16f, .25f, 0, -.14f, .16f, 0, 0}}},
 };
 // The path of the zombie: the middle of its hips, seen from the player and in metres of a player of common size. The
 // roll is towards the left of the player, the tilt towards its own front, the turn around itself.
@@ -128,18 +133,21 @@ constexpr Path paths[finishCount] = {
         {2.80f, 0, .46f, .48f, 0, .10f, .05f, .6f, .3f, 0, 0, 0},
         {2.95f, 0, .45f, .52f, 0, .30f, .05f, 0, 0, 0, 0, 0}}},
     {2, {{.32f, 0, .92f, .82f, 0, 0, 0, 0, 0, 0, 0, 0}, {.33f, 0, .92f, .82f, 0, 0, 0, 0, 0, 0, 0, 0}}}, // Only by the ankles, below.
-    {11, {
-        {.32f, 0, .91f, .78f, 0, .15f, 0, 0, 0, 0, 0, 0},
-        {.42f, 0, .92f, .78f, 0, .10f, 0, .7f, .6f, 0, 0, 0},
-        {.50f, 0, .95f, .84f, 0, .42f, .08f, .8f, .6f, 0, 0, 0},
-        {.66f, .02f, .89f, .79f, .04f, .22f, -.05f, .8f, .6f, 0, 0, 0},
-        {.80f, -.02f, .95f, .83f, -.04f, .38f, .10f, .8f, .6f, 0, 0, 0},
-        {.98f, .02f, .88f, .79f, .03f, .22f, -.05f, .8f, .6f, 0, 0, 0},
-        {1.14f, 0, .89f, .80f, 0, .18f, 0, .8f, .6f, 0, 0, 0},
-        {1.28f, 0, .86f, .70f, 0, .55f, -.12f, .8f, .6f, 0, 0, 0},
-        {1.70f, 0, .72f, .74f, .06f, .34f, -.05f, .7f, .5f, 0, 0, 0},
-        {1.82f, 0, .72f, .80f, .06f, -.05f, 0, .7f, .7f, 0, 0, 0},
-        {1.87f, 0, .72f, .90f, .06f, -.20f, 0, .3f, .5f, 0, 0, 0}}},
+    {14, {
+        {.30f, 0, .91f, .78f, 0, .15f, 0, 0, 0, 0, 0, 0},
+        {.40f, 0, .96f, .80f, 0, .36f, .06f, .8f, .6f, 0, 0, 0},
+        {.56f, 0, 1.04f, .86f, 0, .62f, .08f, .9f, .6f, 0, 0, 0},
+        {.72f, .03f, .92f, .80f, .06f, .28f, -.12f, .8f, .6f, 0, 0, 0},
+        {.88f, -.03f, .99f, .84f, -.06f, .50f, .14f, .8f, .6f, 0, 0, 0},
+        {1.06f, 0, .91f, .78f, 0, .25f, 0, .8f, .6f, 0, 0, 0},
+        {1.18f, 0, .93f, .84f, 0, .10f, 0, .8f, .6f, 0, 0, 0},
+        {1.34f, 0, .90f, .72f, 0, .64f, 0, .8f, .6f, 0, 0, 0},
+        {1.56f, .02f, .87f, .86f, .05f, -.06f, .06f, .7f, .6f, 0, 0, 0},
+        {1.76f, 0, .85f, .85f, .04f, .10f, 0, .7f, .6f, 0, 0, 0},
+        {1.94f, 0, .80f, .70f, 0, .70f, -.15f, .8f, .6f, 0, 0, 0},
+        {2.14f, 0, .83f, .78f, 0, .26f, 0, .8f, .6f, 0, 0, 0},
+        {2.26f, 0, .86f, .84f, 0, .06f, 0, .8f, .7f, 0, 0, 0},
+        {2.42f, 0, .92f, 1.46f, 0, -.75f, 0, .8f, .8f, 0, 0, 0}}},
 };
 // The legs of the one that is slammed: they lag behind the trunk, fly up and over, and kick the air. Tilt and pull.
 constexpr float slamLegs[][3] = {{.85f, .05f, 0}, {1.10f, .95f, .35f}, {1.30f, 2.70f, .40f}, {1.44f, 3.30f, .35f}, {1.61f, 2.95f, .35f}, {1.76f, 3.14f, .35f}, {1.88f, 3.0f, 0}};
@@ -301,10 +309,12 @@ Lead leadOf(const Player &zombie, const Rig &rig, const Vector3 *rest, float tim
             if (j)
                 along(R::Top, .15f);
         } else {
-            foot(.78f + .04f * float(j), .5f * inside(time, .32f, .1f, .2f, 1.60f));
+            // Off the floor when the arm goes in, and at the kick.
+            const float up = inside(time, .42f, .08f, .10f, .70f);
+            foot(.80f + .05f * float(j), .5f * inside(time, .30f, .08f, .06f, 2.27f) * (1 - .95f * up));
             // It holds what is left of its belly.
             const V belly = place(R::Waist, .7f * k[Tilt]) + (front * .14f + right * (j ? .07f : -.07f)) / own;
-            lead(R::Wrist + j, belly, .05f * inside(time, 1.30f, .2f, .1f, 1.80f));
+            lead(R::Wrist + j, belly, .06f * inside(time, 1.40f, .2f, .1f, 2.24f));
         }
     }
     return out;
@@ -343,9 +353,11 @@ void takeHold(const Player &p, const Rig &rig, Frame *bones, const Player &zombi
         for (int j : {0, 1})
             hand(j, body[Shin + 5 * (1 - j)].point(mirror(other.ankle + V{0, .08f, .03f}, j ? -1.f : 1.f)), inside(t, .24f, .12f, .04f, 2.47f));
         break;
-    default: // A shoulder with the left hand, and the right one in the belly.
-        hand(1, body[Spine].point({-.17f, other.shoulder.y + .04f, .03f}), inside(t, .16f, .14f, .12f, 1.74f));
-        hand(0, body[Spine].point({.01f, other.hip.y + .20f, .09f}), inside(t, .34f, .08f, .06f, 1.16f));
-        hand(1, body[Spine].point({.0f, other.shoulder.y - .10f, .14f}), inside(t, 1.76f, .06f, .10f, 1.96f));
+    default: // A shoulder with the left hand, and the right one in the belly. Then both.
+        hand(1, body[Spine].point({-.17f, other.shoulder.y + .05f, .03f}), inside(t, .14f, .14f, .10f, 1.02f));
+        for (int j : {0, 1}) {
+            const float x = .01f + (j ? -.06f : .05f) * smooth((t - .98f) / .1f);
+            hand(j, body[Spine].point({x, other.hip.y + .19f, .07f}), inside(t, j ? .98f : .32f, .08f, .05f, 1.27f));
+        }
     }
 }

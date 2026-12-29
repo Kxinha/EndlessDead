@@ -348,6 +348,8 @@ agarrao-solta --scene zombie --route "start 2.5 0 90; 3.6s - 90@1; 0.1s - 90@1 f
 agarrao-aviso --scene zombie --route "start 2.5 0 90; 4.4s - 90@1; .1s - 90@1 frontkick; .1s - 90@1; .1s - 90@1 frontkick" --screen panels --size 960x540
 agarrao-dois --scene tests/cenas/dois.txt --reveal --character beto --route "start 0 0 90; 6s - 90@1" --photos 12 --zoom 210 --size 480x400
 porta-forcada --scene tests/cenas/porta.txt --tame --reveal --character beto --route "start 0 -1 0; .8s - 0@1; 1s a 0 run; 1s d 0 run; 1s a 0 run; 1s d 0 run; 22s - 0@1" --photos 15 --zoom 95 --size 480x400
+escada-agarrao --scene tests/cenas/escada.txt --reveal --character beto --route "start 7.3 1.75 180; 12s - 180@1" --photos 15 --zoom 170 --size 420x400
+escada-porao --scene tests/cenas/escada.txt --reveal --character beto --tame --route "start 7.3 0 0; 5s s 0; 1.2s a 270; 9s - 180" --photos 15 --zoom 110 --size 420x400
 chute-derruba-dois --tame --scene tests/cenas/domino.txt --reveal --character beto --route "start 0 0 90; .9s - 90@1 guard; .7s - 90@1 guard frontkick; .8s - 90@1 guard" --photos 12 --zoom 200 --size 480x400
 agarrao-horda --scene tests/cenas/horda.txt --character ana --route "start 0 0 135; 24s - 135@1" --photos 24 --zoom 220 --size 480x360
 infectado-30 --scene zombie --tame --infected 0.3 --route "start 1 0 90; .5s - 90" --size 960x540

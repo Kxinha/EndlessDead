@@ -1278,7 +1278,7 @@ static void minds() {
             game.step(c);
             for (const Dummy &d : game.dummies)
                 if (d.solid())
-                    assert(game.world.fits(d.player.x, d.player.z, bodyRadius - .03f, game.world.levels[Street]));
+                    assert(game.world.fits(d.player.x, d.player.z, bodyRadius - .03f - .03f * bool(d.flight), game.world.levels[d.storey]));
         }
         return -1.f;
     };
@@ -1317,7 +1317,7 @@ static void minds() {
     }
     // Around a wall: no straight way, and it arrives.
     open("wall -300 200 300 200\nwall -300 200 -300 500\nwall 300 200 300 500\nzombie 0 350 180\n");
-    mind().find(game.quarry());
+    mind().find(game.quarry(game.dummies[0]));
     auto keep = [&] { mind().lost = 0, mind().last = {game.player.x, game.player.z}; }; // As if it always knew.
     const float around = until([&] { return keep(), far() < 1.2f; }, 30);
     printf("around a wall in %.1f s\n", around);
@@ -1350,7 +1350,7 @@ static void minds() {
         game.world.visit(game.world.limits, [&](ObjectId id, const Fixture &o) { door = o.piece == Door + 1 ? id : door; });
         assert(door);
         for (Dummy &d : game.dummies)
-            d.mind.find(game.quarry());
+            d.mind.find(game.quarry(d));
         int bangs = 0;
         const float open = until([&] {
             for (Dummy &d : game.dummies)
@@ -1375,7 +1375,7 @@ static void minds() {
     const float called = until([&] { return mind(1).state != Mind::Idle; }, 8);
     printf("another one follows the groan after %.1f s\n", called);
     assert(called >= 0 && until([&] { return mind(1).hunts(); }, 40) >= 0);
-    // On another storey nobody finds the player, and they stay on theirs.
+    // The stairs are no refuge: down to the basement after the player, back up, and onto the stairs themselves.
     game = Simulation();
     assert(readScene(file("assets/house.txt") + "\nroamers 6\n", game.world, start, &game.items).empty());
     game.raiseDummies();
@@ -1383,13 +1383,85 @@ static void minds() {
     c = {};
     game.step(c);
     assert(game.dummies.size() == 6);
-    game.world.selectLevel(Cellar);
-    const Ground below{(game.world.limits.x + game.world.limits.right) / 2, (game.world.limits.z + game.world.limits.front) / 2};
-    game.player.shift(below.x - game.player.x, below.z - game.player.z);
-    until([] { return false; }, 20);
-    assert(game.world.level == Cellar && !game.held());
+    int below = 0;
     for (const Dummy &d : game.dummies)
-        assert(!d.mind.hunts() && d.player.x < game.world.levels[Street].right && d.player.x > game.world.levels[Street].x);
+        below += d.storey == Cellar;
+    assert(below >= 1 && below <= 3 && game.world.level == Street);
+    while (game.dummies.size() > 1)
+        game.dummies.pop_back();
+    Dummy &one = game.dummies[0];
+    const Flight down = flightFrom(game.world, Street, false), up = flightFrom(game.world, Cellar, true);
+    assert(down.to == Cellar && up.to == Street && fabsf(down.moved.x + up.moved.x) < .001f && flightTo(game.world, Street, Cellar).id == down.id);
+    auto place = [&](Ground at, int storey) { // The player, standing there.
+        game.world.selectLevel(storey);
+        game.start(at.x, at.z, 0);
+        assert(game.world.level == storey);
+    };
+    // Doors would only make it longer.
+    std::vector<std::pair<ObjectId, Fixture>> doors;
+    for (int storey : {int(Street), int(Cellar)})
+        game.world.visit(game.world.levels[storey], [&](ObjectId id, const Fixture &o) {
+            if (o.piece == Door + 1)
+                doors.push_back({id, o});
+        });
+    for (auto &[id, o] : doors)
+        o.flags = unsigned(Cutaway), game.world.replace(id, o);
+    game.tame = true;
+    game.raise(one, -1, World::Post{down.entry.x, down.entry.z, 0, true});
+    assert(one.storey == Street);
+    // Two metres into the basement from the foot of the stairs.
+    const Ground cellar{up.entry.x + (up.entry.x - up.inner.x) * .4f, up.entry.z + (up.entry.z - up.inner.z) * .4f};
+    for (const int storey : {int(Cellar), int(Street)}) {
+        const Flight &from = storey == Cellar ? up : down;
+        place(storey == Cellar ? cellar : Ground{down.entry.x + (down.entry.x - down.inner.x) * .4f, down.entry.z + (down.entry.z - down.inner.z) * .4f}, storey);
+        float most = 0;
+        int k = 0;
+        for (; k < 60 * 120 && (one.storey != storey || far() > 1.5f); k++) {
+            one.mind.find(game.quarry(one));
+            const float was = one.player.lift;
+            const int on = one.storey;
+            game.step(c);
+            assert(game.world.level == storey); // Its steps do not move the player nor the world.
+            if (on == one.storey)
+                most = std::max(most, fabsf(one.player.lift - was));
+            assert(game.world.fits(one.player.x, one.player.z, bodyRadius - .06f, game.world.levels[one.storey]));
+        }
+        printf("over the stairs %s in %.1f s\n", from.to == Street ? "to the basement" : "back up", k * dt);
+        assert(one.storey == storey && far() <= 1.5f && most < .03f);
+    }
+    // Heard through the floor, by both sides.
+    game.raise(one, -1, World::Post{cellar.x, cellar.z, 0, true});
+    assert(one.storey == Cellar);
+    place({down.entry.x, down.entry.z}, Street);
+    game.noises.clear();
+    game.noise(sound::Shout);
+    game.step(c);
+    game.step(c);
+    assert(one.mind.state == Mind::Curious && one.mind.where == Street);
+    game.noises.clear();
+    one.mind.find(game.quarry(one));
+    game.step(c);
+    assert(std::any_of(game.noises.begin(), game.noises.end(), [&](const Noise &n) { return n.id == sound::Groan && n.power < .6f && hypotf(n.x - down.entry.x, n.z - down.entry.z) < 6; }));
+    // Standing in the middle of the stairs, from below and from above.
+    game.tame = false;
+    for (const int storey : {int(Cellar), int(Street)}) {
+        const Ground at = storey == Cellar ? up.entry : down.entry;
+        game.raiseDummies();
+        game.step(c);
+        while (game.dummies.size() > 1)
+            game.dummies.pop_back();
+        Dummy &z = game.dummies[0];
+        game.raise(z, -1, World::Post{at.x, at.z, 0, true});
+        const Ground middle = game.world.get(down.id).center();
+        place({middle.x + (down.entry.x - middle.x) * .1f, middle.z + (down.entry.z - middle.z) * .1f}, Street);
+        assert(game.flight == down.id && game.player.lift < -.5f);
+        z.mind.find(game.quarry(z));
+        assert(until([&] { return game.held() > 0; }, 20) >= 0);
+        until([] { return false; }, .6f); // It pulls itself close.
+        assert(game.held() && z.storey == Street && fabsf(z.player.lift - game.player.lift) < .55f);
+        assert(game.broken() < 0);
+        game.release(), game.grace = 0;
+    }
 }
 // Without arguments, everything. ctest runs the generated houses apart, at the same time (CMakeLists.txt).
 int main(int count, char **arguments) {

@@ -331,6 +331,10 @@ void Listener::noises(const Frame &now) {
         float volumeOf = volume.items, base = .7f, reach = 5;
         if (id <= sound::RunMetal) {
             volumeOf = volume.steps, base = .95f;
+            if (n.look) { // Of a zombie. What follows is about the player.
+                play(id, hear(game, n.x, n.z, 5), .7f * n.power * volumeOf);
+                continue;
+            }
             // Clothes move with the legs, and old boards complain.
             if (chance() < .3f)
                 play(sound::Cloth, {.25f * n.power}, volume.voice);

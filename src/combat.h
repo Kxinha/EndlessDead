@@ -104,6 +104,8 @@ struct Dummy {
     Zombie zombie;
     Mind mind;
     int post = 0;      // Where it comes from, in World::posts.
+    int storey = Street;  // Where it is, and the flight of stairs its body is on.
+    ObjectId flight = 0;
     unsigned look = 0; // Which of the zombies on file it looks like. Another number is another body.
     bool solid() const { return fallen == 0 && health.life > 0 && !player.grasp.by; }
     // Stunned and nearly dead: it can be finished.

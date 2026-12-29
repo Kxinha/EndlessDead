@@ -100,8 +100,21 @@ void Ragdoll::step(const Player &p, const Rig &r, const World *world) {
         was[i] = at[i];
         at[i] += go[i] - V{0, fall, 0};
     }
+    // The floor under each joint, against the feet of the body. On the stairs it is their slope: the body lies along them.
+    float under[Joints] = {};
+    if (world)
+        for (int i = 0; i < Joints; i++) {
+            const float x = p.x + at[i].x * p.scale, z = p.z + at[i].z * p.scale;
+            const ObjectId up = p.lift < 0 ? 0 : world->up[world->level], down = world->down[world->level];
+            float depth = up ? flightDepth(world->get(up), x, z) : -1, high = 0;
+            if (depth >= 0)
+                high = flightRise * (1 - depth);
+            else if (down && (depth = flightDepth(world->get(down), x, z)) >= 0)
+                high = -flightRise * depth;
+            under[i] = (high - p.lift) / p.scale;
+        }
     // Nobody dead stays sitting: a trunk that would balance goes over, back or to a side.
-    if (const V hips = middle(at[Hip], at[Hip + 1]); now > .6f && hips.y < .30f && at[Top].y > .45f) {
+    if (const V hips = middle(at[Hip], at[Hip + 1]); now > .6f && hips.y - under[Hip] < .30f && at[Top].y - under[Top] > .45f) {
         const V wide = Vector3Normalize(at[Hip + 1] - at[Hip]), lean = at[Top] - hips;
         const V ahead = Vector3Normalize(Vector3CrossProduct(wide, {0, 1, 0}));
         V over = wide * (Vector3DotProduct(lean, wide) < 0 ? -.8f : .8f) - ahead * .6f;
@@ -151,11 +164,11 @@ void Ragdoll::step(const Player &p, const Rig &r, const World *world) {
         for (int i = 0; i < Joints; i++) {
             if (held && lead.pull[i] > 0)
                 at[i] += (lead.to[i] - at[i]) * lead.pull[i];
-            at[i].y = std::max(at[i].y, thick[i]);
+            at[i].y = std::max(at[i].y, under[i] + thick[i]);
         }
     }
     for (int i = 0; i < Joints; i++) {
-        if (at[i].y <= thick[i] + .002f) { // The floor holds it, and nothing bounces.
+        if (at[i].y <= under[i] + thick[i] + .002f) { // The floor holds it, and nothing bounces.
             if (const float hard = -go[i].y / dt; hard > 1.6f && i < Elbow)
                 knock = at[i], knocked = hard, knocks++;
             was[i].x += (at[i].x - was[i].x) * .22f;
@@ -182,7 +195,7 @@ void Ragdoll::step(const Player &p, const Rig &r, const World *world) {
     float fastest = 0;
     for (int i = 0; i < Joints; i++)
         fastest = std::max(fastest, Vector3Distance(at[i], was[i]));
-    still = !held && fastest < .0012f && at[Top].y < .45f ? still + 1 : 0;
+    still = !held && fastest < .0012f && at[Top].y - under[Top] < .45f ? still + 1 : 0;
     asleep = still > 30 || now > 5;
     steps++;
 }

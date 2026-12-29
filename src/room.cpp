@@ -166,7 +166,7 @@ void Room::drawLives(const Options &options) const {
         const float alpha = std::clamp((3 - d.since) / .5f, 0.f, 1.f);
         if (alpha <= 0 || d.player.daze.dead > .25f)
             continue;
-        const Vector2 at = GetWorldToScreen({d.player.x, 1.95f * (1 - .8f * d.fallen), d.player.z}, view);
+        const Vector2 at = GetWorldToScreen({d.player.x, d.player.lift + 1.95f * (1 - .8f * d.fallen), d.player.z}, view);
         lifeBar({at.x - 50 * s, at.y - 6 * s, 100 * s, 12 * s}, d.health.life, s, alpha);
     }
 }
@@ -571,7 +571,7 @@ void Room::frame(float elapsed, const Options &options) {
             DrawCircleV({p.x + .03f, p.z + .03f}, (.36f - .05f * i) * p.scale / bodyScale, {10, 8, 8, 26});
     for (size_t k = 0; k < figures.size(); ++k) {
         const Dummy &d = dummies[k];
-        if (d.fallen >= .5f || (d.player.daze.dead >= .3f && !d.player.grasp.by))
+        if (d.fallen >= .5f || fabsf(d.player.lift) > .05f || (d.player.daze.dead >= .3f && !d.player.grasp.by))
             continue;
         Ground at{d.player.x, d.player.z};
         float dark = 26;
@@ -891,12 +891,18 @@ void Room::frame(float elapsed, const Options &options) {
             weapons.drawHeld(type - 1, avatar.held[j].offset * p.scale + Vector3{p.x, p.lift, p.z}, avatar.held[j].y, avatar.held[j].z);
     for (size_t i = 0; i < figures.size(); i++) {
         const Dummy &d = dummies[i];
-        const Player &q = d.player;
+        Player q = d.player;
+        // On the other half of the stairs that the player sees from here: it comes up or down in one piece.
+        if (d.flight && d.storey != world.level)
+            if (const Flight f = flightFrom(world, d.storey, d.flight == world.up[d.storey]); f.to == world.level && fabsf(fabsf(q.lift) - flightRise / 2) < .8f) {
+                q.shift(f.moved.x, f.moved.z);
+                q.lift += q.lift > 0 ? -flightRise : flightRise;
+            }
         const Vector3 lies = figures[i].corpse.steps >= 0 ? figures[i].corpse.at[Ragdoll::Waist] * q.scale : Vector3{};
         const float qx = q.x + lies.x, qz = q.z + lies.z; // A body that was thrown lies away from its feet.
         if (qx < shown.x || qx > shown.right || qz < shown.z || qz > shown.front)
             continue;
-        if (!world.showroom && !seesActor(world, {eyes.x, head.y, eyes.z, gaze}, {qx, 1.6f, qz, q.angle}, vision.look.sight))
+        if (!world.showroom && !seesActor(world, {eyes.x, head.y, eyes.z, gaze}, {qx, q.lift + 1.6f, qz, q.angle}, vision.look.sight))
             continue;
         if (int(i) != victim)
             d.zombie.holding ? figures[i].update(q, &world, &p, &avatar) : figures[i].update(q, &world);
@@ -906,7 +912,7 @@ void Room::frame(float elapsed, const Options &options) {
         // Around the feet, towards where it falls, and up by half the thickness of the body.
         for (const Spill &s : spills)
             if (s.who == int(i))
-                gore.hit(figures[i], q, {q.x - .10f * s.goX, s.y * q.scale / bodyScale, q.z - .10f * s.goZ}, {s.goX, 0, s.goZ}, s.force, s.dies);
+                gore.hit(figures[i], q, {q.x - .10f * s.goX, q.lift + s.y * q.scale / bodyScale, q.z - .10f * s.goZ}, {s.goX, 0, s.goZ}, s.force, s.dies);
         gore.bleed(figures[i], q, elapsed);
         figures[i].draw(q, MatrixMultiply(MatrixRotate({d.fallZ, 0, -d.fallX}, d.fallen * pi / 2), MatrixTranslate(0, .13f * d.fallen, 0)));
     }

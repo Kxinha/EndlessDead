@@ -112,7 +112,7 @@
 | Sangue: gotas, manchas, poças, paredes, pegadas, cabeça solta e tripas | `src/gore.h` e `src/gore.cpp`. Roupa e pele sujas, cabeça amassada ou arrancada: `Avatar::soak`, `crushed` e `headless` em `src/avatar.cpp`. O sangue de cada golpe comum vem de `Simulation::spills` |
 | Zumbi: como anda, persegue, cambaleia e fica atordoado | `src/zombie.h`. Quem o põe no mapa e traz o próximo: `raise` e `refill` em `src/simulation.h`. Postura e balanço (`Player::Daze`): `src/pose.cpp` |
 | O que o zumbi sabe: vê, ouve, procura, desiste e vaga | `src/mind.h`. Até onde se ouve cada barulho: `carries`. Quem chama, abre a porta à força e espalha os que vagam: `wake`, `bang` e `scatter` em `src/simulation.h` |
-| Caminho do zumbi em volta de paredes e móveis | `src/paths.h` |
+| Caminho do zumbi em volta de paredes e móveis, e o pé de cada escada (`Flight`) | `src/paths.h`. Subir e descer, igual para jogador e zumbi: `ride` em `src/simulation.h` |
 | Ataque do zumbi e infecção: tempos, força, o que solta e o que morde | números e `Infection` em `src/clinch.h`. O bote: `Zombie::step`. Quem segura, morde, solta e morre: `grabbed`, `struggle`, `bite`, `breakFree`, `sicken` e `die` em `src/simulation.h`. Os dois corpos: `clutch`, `clutchHands` e `feast` em `src/grapple.cpp` |
 | Tela infectada: veias, cor doente, vermelho da mordida, olhos que fecham | `src/fever.h` e `src/fever.cpp`. Aviso de Espaço e tela de morte: `src/decor.cpp` |
 | Queda de quem morre, com o corpo solto | `src/ragdoll.h`, `src/ragdoll.cpp` |

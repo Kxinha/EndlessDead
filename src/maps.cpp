@@ -23,7 +23,12 @@ std::string MapMaker::make(const std::string &named, std::atomic<int> *done, std
     if (randomScene(named, seed))
         return generateHouse(seed);
     if (deadScene(named, seed))
-        return generateHouse(seed) + "\nroamers 5\n";
+    {
+        // One more for each storey that the house has besides the ground floor.
+        const std::string house = generateHouse(seed);
+        const int others = (house.find("\nbasement ") != house.npos) + (house.find("\nupper ") != house.npos);
+        return house + "\nroamers " + std::to_string(5 + others) + "\n";
+    }
     return buildingScene(named, kind, seed) ? generateBuilding(kind, seed, done, total) : std::string();
 }
 void MapMaker::start(const std::string &map) {

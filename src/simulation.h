@@ -53,21 +53,38 @@ struct Simulation {
     std::vector<Noise> noises;
     // Who: of the zombie that made it, Dummy::look, so that it does not follow itself.
     void noise(sound::Id id, float x, float z, float power = 1, unsigned who = 0) {
-        if (noises.size() < 64 && !apart)
-            noises.push_back({id, x, z, power});
+        tell({id, x, z, power});
         stir(id, x, z, power, who);
     }
-    // The same noises for the zombies, which live on the ground floor. They hear them in the next step.
+    // The zombies take their steps one after the other, each one on its storey. This is the one of the player meanwhile.
+    int home = -1;
+    int storeyOfPlayer() const { return home >= 0 ? home : world.level; }
+    void visit(int storey) {
+        if (world.level != storey)
+            world.selectLevel(storey);
+    }
+    // For the ears of the player. From the storey above or below it comes through the floor, at the same place.
+    void tell(Noise n) {
+        const int mine = storeyOfPlayer();
+        if (world.level != mine) {
+            const Flight f = flightTo(world, world.level, mine);
+            if (f.to != mine)
+                return;
+            n.x += f.moved.x, n.z += f.moved.z, n.power *= .45f;
+        }
+        if (noises.size() < 64)
+            noises.push_back(n);
+    }
+    // The same noises for the zombies. They hear them in the next step.
     std::vector<Stir> stirs, heard;
-    bool apart = false; // The zombies are moving and the player is on another storey: nobody else hears them.
     void stir(sound::Id id, float x, float z, float power, unsigned who = 0) {
-        if (const float reach = carries(id) * power; reach > 1 && world.level == Street && stirs.size() < 64)
-            stirs.push_back({x, z, reach, who});
+        if (const float reach = carries(id) * power; reach > 1 && stirs.size() < 64)
+            stirs.push_back({x, z, reach, who, world.level});
     }
     void noise(sound::Id id, float power = 1) { noise(id, player.x, player.z, power); }
     void say(const Dummy &d, sound::Id id, float power = 1) { // Only the zombies have a mouth.
-        if (d.undead && noises.size() < 64 && !apart)
-            noises.push_back({id, d.player.x, d.player.z, power, d.look});
+        if (d.undead)
+            tell({id, d.player.x, d.player.z, power, d.look});
         if (id != sound::Groan || d.mind.hunts())
             stir(id, d.player.x, d.player.z, power, d.look);
     }
@@ -108,7 +125,7 @@ struct Simulation {
         if (struck) {
             const float x = struck->player.x, z = struck->player.z;
             struck->take(blow, player.x, player.z, dice);
-            struck->mind.find(quarry());
+            struck->mind.find(quarry(*struck));
             if (struck->undead && spills.size() < 64)
                 spills.push_back({int(struck - dummies.data()), blow.low ? .55f : blow.bare == FrontKick - Jab || blow.path == SpikeUp ? 1.1f : 1.5f,
                                   (x - player.x) / std::max(nearest, .01f), (z - player.z) / std::max(nearest, .01f),
@@ -139,7 +156,8 @@ struct Simulation {
         for (size_t i = 0; i < dummies.size(); i++) {
             const Player &p = dummies[i].player;
             const float dx = p.x - player.x, dz = p.z - player.z, far = hypotf(dx, dz);
-            if (dummies[i].broken() && far <= best && fabsf(wrap(atan2f(dx, dz) - player.angle)) < 1.7f &&
+            const bool level = player.lift == 0 && p.lift == 0; // Not on the stairs.
+            if (dummies[i].broken() && level && far <= best && fabsf(wrap(atan2f(dx, dz) - player.angle)) < 1.7f &&
                 world.clearReach(player.x, player.z, p.x, p.z))
                 found = int(i), best = far;
         }
@@ -378,7 +396,7 @@ struct Simulation {
                     break;
                 }
                 const float far = hypotf(d.player.x - place.x, d.player.z - place.z);
-                if (d.undead && d.solid() && d.mind.hunts() && d.zombie.plate < 0 && far < best)
+                if (d.undead && d.solid() && d.storey == world.level && d.mind.hunts() && d.zombie.plate < 0 && far < best)
                     nearest = &d, best = far;
             }
             if (nearest && world.fits(place.x, place.z, bodyRadius, world.limits) && world.clearReach(body.x, body.z, place.x, place.z))
@@ -389,9 +407,10 @@ struct Simulation {
     void spread() {
         for (Dummy &d : dummies) {
             const Zombie::Route &route = d.zombie.route;
-            const Ground to = route.direct ? prey() : route.via;
+            const Ground to = route.direct ? quarry(d).at : route.via;
             if (!d.undead || !d.solid() || d.zombie.holding)
                 continue;
+            visit(d.storey);
             Player &a = d.player;
             const float dx = to.x - a.x, dz = to.z - a.z, far = std::max(hypotf(dx, dz), .001f);
             float aside = 0;
@@ -437,25 +456,34 @@ struct Simulation {
                     aside = far < clinch::reach ? 0 : std::clamp(straight / 1.1f, -1.f, 1.f);
                 }
             }
+            if (d.flight) // Between the railings there is no way around.
+                aside = 0;
             d.zombie.aside += (d.zombie.joins ? .08f : .03f) * (aside * (far < 1.15f && !d.zombie.joins ? 1.4f : 1.1f) - d.zombie.aside);
         }
     }
     // What they know and where they go: src/mind.h.
-    Paths paths;
+    std::vector<Paths> paths; // Of each storey.
     int tick = 0;
     bool scattered = false;                        // The ones that wander already have a place.
     std::vector<std::pair<ObjectId, float>> worn; // The doors they have been hitting, and how much of each has given in.
-    Quarry quarry() const {
-        const Ground at = prey();
-        return {at, player.vx, player.vz, player.posture[Crouching] > .5f, apart || world.level != Street};
+    // The player, as this one could know it: on the same storey, or on the stairs between theirs.
+    Quarry quarry(const Dummy &d) const {
+        Quarry q{prey(), player.vx, player.vz, player.posture[Crouching] > .5f, false, storeyOfPlayer(), flight};
+        if (d.storey == q.on)
+            return q;
+        if (const Flight f = flight ? flightFrom(world, q.on, flight == world.up[q.on]) : Flight{}; f.id && f.to == d.storey)
+            return q.at = {q.at.x + f.moved.x, q.at.z + f.moved.z}, q.on = d.storey, q.flight = flight == world.up[storeyOfPlayer()] ? world.down[d.storey] : world.up[d.storey], q;
+        return q.away = true, q.flight = 0, q;
     }
     void wake() {
         if (std::none_of(dummies.begin(), dummies.end(), [](const Dummy &d) { return d.undead; }) && !world.roamers)
             return;
-        paths.use(world, Street);
+        paths.resize(world.storeys());
+        for (int i = 0; i < world.storeys(); i++)
+            if (world.has(i) && (i == Street || std::any_of(dummies.begin(), dummies.end(), [&](const Dummy &d) { return d.storey == i; }) || !scattered))
+                paths[i].use(world, i);
         if (!scattered)
             scattered = true, scatter();
-        const Quarry q = quarry();
         constexpr int often = 10; // Steps between two looks of the same one. Never all of them at once.
         ++tick;
         heard.clear(), heard.swap(stirs);
@@ -467,8 +495,12 @@ struct Simulation {
             Zombie &z = d.zombie;
             if (!d.undead || !d.solid() || d.player.daze.dead >= 0)
                 continue;
+            visit(d.storey);
             const Ground here{d.player.x, d.player.z};
-            z.feeding = dead() && m.hunts();
+            const Quarry q = quarry(d);
+            Paths &floor = paths[d.storey];
+            m.on = d.storey, m.flight = d.flight;
+            z.feeding = dead() && m.hunts() && !q.away;
             if (z.holding) {
                 m.find(q);
                 continue;
@@ -477,7 +509,12 @@ struct Simulation {
                 m.listen(world, here, d.look, heard);
             if ((unsigned(tick) + d.look) % often == 0 && z.stun == 0)
                 m.look(world, here, d.player.angle, q, often * dt);
-            m.think(paths, world, here, d.player.angle, q, dt, may);
+            if (may) // The others are in the way of its next one.
+                for (const Dummy &o : dummies)
+                    if (const float near = hypotf(o.player.x - here.x, o.player.z - here.z); &o != &d && o.undead && o.solid() && o.storey == d.storey && near > .4f && near < 6)
+                        floor.occupy({o.player.x, o.player.z});
+            m.think(floor, world, here, d.player.angle, q, dt, may);
+            floor.vacate();
             if (m.news && z.stun == 0) { // It found somebody, and the others hear that.
                 m.news = false;
                 if (!z.joins)
@@ -490,7 +527,7 @@ struct Simulation {
             const auto along = [&](float metres) { return Ground{here.x + dx / far * metres, here.z + dz / far * metres}; };
             const bool knows = m.hunts() && !q.away && m.lost < Mind::instinct;
             if (!knows || far < 2 || (unsigned(tick) + d.look) % often == 0)
-                r.direct = knows && !world.trace(here.x, here.z, to.x, to.z, Solid).id && (far < 1 || paths.straight(along(.3f), along(far - .5f)));
+                r.direct = knows && !world.trace(here.x, here.z, to.x, to.z, Solid).id && (far < 1 || floor.straight(along(.3f), along(far - .5f)));
             r.rests = m.settled, r.bangs = m.door && !r.direct, r.face = m.face;
             r.via = m.via();
             r.pace = m.state == Mind::Hunting ? 1 : m.state == Mind::Idle ? .6f : .88f;
@@ -499,19 +536,32 @@ struct Simulation {
             else if (!r.direct && !r.rests)
                 r.rests = queues(d), r.face = d.player.angle;
         }
+        visit(home);
     }
     // Another one goes the same way just ahead, as in a doorway: it waits.
-    bool queues(const Dummy &d) const {
+    bool queues(Dummy &d) {
         const Player &a = d.player;
+        float &patient = d.mind.patient;
+        if (patient < 0) {
+            patient = std::min(0.f, patient + dt);
+            return false;
+        }
+        const float mine = d.mind.remains({a.x, a.z});
         const float dx = d.zombie.route.via.x - a.x, dz = d.zombie.route.via.z - a.z, far = std::max(hypotf(dx, dz), .001f);
         for (const Dummy &o : dummies) {
             if (&o == &d || !o.undead || !o.solid())
                 continue;
             const float ex = o.player.x - a.x, ez = o.player.z - a.z, near = hypotf(ex, ez);
-            const bool same = o.zombie.route.bangs || (!o.zombie.route.rests && cosf(o.player.angle - a.angle) > .3f);
-            if (near < .72f && same && ex * dx + ez * dz > .75f * near * far)
+            // Only behind one that is closer to where it goes, so two never wait for each other.
+            const bool same = o.zombie.route.bangs || (!o.zombie.route.direct && !o.mind.settled && cosf(o.player.angle - a.angle) > .3f &&
+                                                       o.mind.remains({o.player.x, o.player.z}) < mine - .1f);
+            if (near < .72f && same && ex * dx + ez * dz > .75f * near * far) {
+                if (!o.zombie.route.bangs && (patient += dt) > 1.2f)
+                    patient = -1.5f; // Enough.
                 return true;
+            }
         }
+        patient = std::max(0.f, patient - .5f * dt);
         return false;
     }
     // It throws itself against a closed door until the door gives in. More of them are faster.
@@ -543,23 +593,34 @@ struct Simulation {
         noise(steel ? sound::MetalOpen : glass ? sound::GlassOpen : sound::DoorOpen, c.x, c.z, 1, d.look);
         noise(sound::Fall, c.x, c.z, .8f, d.look);
         world.replace(m.door, open);
-        paths.use(world, Street);
+        paths[d.storey].use(world, d.storey);
     }
-    // The ones that wander about, in the scenes that ask for them: anywhere on the ground floor, away from the player.
+    // The ones that wander about, in the scenes that ask for them: on any storey, away from the player. The larger
+    // storeys get more, but none stays empty while there are enough of them.
     void scatter() {
-        const Box b = world.levels[Street];
         Dice place{world.style * 2654435761u + 77};
-        for (int n = 0, tries = 0; n < world.roamers && tries < 4000; tries++) {
+        std::vector<int> storeys;
+        for (int i = 0; i < world.storeys(); i++)
+            if (world.has(i) && (i == Street || flightTo(world, i, Street).id))
+                storeys.push_back(i);
+        for (int n = 0, turn = 0, tries = 0, misses = 0; n < world.roamers && tries < 8000; tries++) {
+            if (++misses > 400) // No room there.
+                turn++, misses = 0;
+            // Two of each three on the ground floor, once there is one for each of the others.
+            const int others = int(storeys.size()) - 1, storey = turn < others ? storeys[turn + 1] : others && turn % 3 == 2 ? storeys[1 + turn / 3 % others] : int(Street);
+            const Box b = world.levels[storey];
+            Paths &paths = this->paths[storey];
+            const bool away = storey != storeyOfPlayer();
             const float x = b.x + (b.right - b.x) * place.roll(), z = b.z + (b.front - b.z) * place.roll();
             const int floor = world.tileAt(int(floorf(x / World::tile)), int(floorf(z / World::tile)));
             // Most of them inside, and never in sight nor near when it begins.
-            if (paths.at(x, z) != Paths::Free || hypotf(x - player.x, z - player.z) < 6 || (outdoors(floor) && n % 3) ||
-                (hypotf(x - player.x, z - player.z) < 10 && world.clearSight(x, z, player.x, player.z)) ||
+            if (!paths.open(x, z) || (!away && hypotf(x - player.x, z - player.z) < 6) || (outdoors(floor) && n % 3) ||
+                (!away && hypotf(x - player.x, z - player.z) < 10 && world.clearSight(x, z, player.x, player.z)) ||
                 std::any_of(dummies.begin(), dummies.end(), [&](const Dummy &d) { return hypotf(d.player.x - x, d.player.z - z) < 1.5f; }))
                 continue;
             dummies.emplace_back();
             raise(dummies.back(), -1, {x, z, 360 * place.roll(), true});
-            n++;
+            n++, turn++, misses = 0;
         }
     }
     void sicken() {
@@ -674,7 +735,7 @@ struct Simulation {
             h = -1;
         freedom = teeth = grace = chew = begun = 0;
         noises.clear(), stirs.clear(), worn.clear();
-        paths = {};
+        paths.clear(), home = -1;
         scattered = false;
         cause = Alive;
         kicking = false;
@@ -692,6 +753,9 @@ struct Simulation {
     void raise(Dummy &d, int post, const World::Post &p) {
         d = {};
         d.player = standing({}, p.x, p.z, p.aim);
+        for (int i = 0; i < world.storeys(); i++)
+            if (world.has(i) && p.x > world.levels[i].x && p.x < world.levels[i].right && p.z > world.levels[i].z && p.z < world.levels[i].front)
+                d.storey = i;
         d.undead = true, d.post = post, d.look = ++risen;
         d.zombie.rise(d.player);
         d.zombie.mood = d.mind.dice = d.look * 2654435761u;
@@ -709,7 +773,7 @@ struct Simulation {
         if (count < bodies || !oldest)
             oldest = &dummies.emplace_back();
         raise(*oldest, post);
-        oldest->mind.hear({player.x, player.z}, true); // It comes for the player.
+        oldest->mind.hear({player.x, player.z}, world.level, true); // It comes for the player.
     }
     bool crowded(int post) const { return hypotf(player.x - world.posts[post].x, player.z - world.posts[post].z) < 1.5f; }
     // The post that would send a zombie if the player called now, or -1: a few at a time, and never on top of somebody.
@@ -844,26 +908,50 @@ struct Simulation {
             return;
         }
         well = -1;
-        const ObjectId down = world.down[world.level], up = world.up[world.level];
-        const float lower = down ? flightDepth(world.get(down), player.x, player.z) : -1;
-        const float upper = up ? flightDepth(world.get(up), player.x, player.z) : -1;
+        Ground gone{};
+        if (const int to = ride(player, world.level, flight, gone); to >= 0) {
+            const float lift = player.lift;
+            enter(to, {}, gone, lift >= 0 ? flightRise : -flightRise);
+            player.lift = lift;
+        }
+    }
+    // The same for any body: its height on the stairs, and the storey where it arrives in this step, or -1. Then gone is how
+    // far that one lies from here.
+    int ride(Player &body, int storey, ObjectId &flight, Ground &gone, bool crosses = true) const {
+        body.lift = 0;
+        const ObjectId down = world.down[storey], up = world.up[storey];
+        const float lower = down ? flightDepth(world.get(down), body.x, body.z) : -1;
+        const float upper = up ? flightDepth(world.get(up), body.x, body.z) : -1;
         if (lower >= 0 && upper >= 0)
             flight = flight == down || flight == up ? flight : lower < .5f ? down : up;
         else
             flight = lower >= 0 ? down : upper >= 0 ? up : 0;
         if (!flight)
-            return;
+            return -1;
         bool going = flight == down;
-        const Fixture &here = world.get(flight);
-        float depth = going ? lower : upper;
+        const float depth = going ? lower : upper;
+        int to = -1;
         // A small dead band prevents roundoff from switching floors while standing on the midpoint.
-        if (going ? depth > .5001f : depth < .4999f) {
-            int to = going ? world.below(world.level) : world.above(world.level);
+        if (crosses && (going ? depth > .5001f : depth < .4999f)) {
+            const Ground here = world.get(flight).center();
+            to = going ? world.below(storey) : world.above(storey);
             flight = going ? world.up[to] : world.down[to];
-            enter(to, here.center(), world.get(flight).center(), going ? flightRise : -flightRise);
+            const Ground there = world.get(flight).center();
+            gone = {there.x - here.x, there.z - here.z};
             going = !going;
         }
-        player.lift = flightRise * (going ? -depth : 1 - depth);
+        body.lift = flightRise * (going ? -depth : 1 - depth);
+        return to;
+    }
+    // To the same point of the stairs on the other storey.
+    void cross(Dummy &d, const Flight &f) {
+        if (!f.id)
+            return;
+        const bool up = d.flight == world.up[d.storey];
+        d.player.shift(f.moved.x, f.moved.z);
+        d.storey = f.to, d.flight = up ? world.down[f.to] : world.up[f.to];
+        d.player.lift += up ? -flightRise : flightRise;
+        visit(f.to);
     }
     void findRooms() {
         rooms.assign(world.storeys(), {});
@@ -971,13 +1059,11 @@ struct Simulation {
                 deliver(bareHurt(player.action, player.scale));
         }
         begun -= dt;
-        // The zombies stay on the ground floor, also when the player leaves it.
-        const int storey = world.level;
-        apart = storey != Street;
-        if (apart)
-            world.selectLevel(Street);
+        home = world.level;
         wake();
         for (Dummy &d : dummies) {
+            visit(d.storey);
+            const bool planted[2] = {d.player.feet[0].planted, d.player.feet[1].planted};
             const bool falling = d.fallen < 1 && !d.undead;
             int seat = -1;
             for (int i = 0; i < clinch::most; i++)
@@ -988,14 +1074,28 @@ struct Simulation {
                 const float was = d.zombie.ready;
                 d.zombie.joins = held() > 0 && held() < clinch::most && d.mind.hunts();
                 d.zombie.yields = begun > 0;
-                d.step(prey(), &world, !tame && !dead() && victim < 0 && grace <= 0 && held() < clinch::most);
+                d.step(quarry(d).at, &world, !tame && !dead() && victim < 0 && grace <= 0 && held() < clinch::most);
                 if (d.zombie.ready > 0 && was == 0)
                     begun = clinch::apart;
                 if (d.zombie.ready > 0 && was == 0 && d.zombie.quiet < 1.6f) // It tells what it is about to do.
                     say(d, sound::Groan), d.zombie.quiet = 2.2f;
-                if (d.zombie.grabs)
+                if (d.zombie.grabs) {
+                    if (d.storey != home) // Across the middle of the stairs.
+                        cross(d, flightTo(world, d.storey, home));
                     grabbed(int(&d - dummies.data()));
+                }
             }
+            if (d.undead && !d.player.grasp.by && d.player.daze.dead < 0) {
+                Ground gone{};
+                if (const int to = ride(d.player, d.storey, d.flight, gone, seat < 0 && !d.zombie.holding); to >= 0)
+                    d.player.shift(gone.x, gone.z), d.storey = to, visit(to);
+            }
+            if (d.undead && d.solid() && !d.zombie.holding) // Its feet, for the player: they are heard from below and from above.
+                for (int j : {0, 1})
+                    if (!planted[j] && d.player.feet[j].planted && d.player.speed > .15f) {
+                        const int floor = world.tileAt(int(floorf(d.player.x / World::tile)), int(floorf(d.player.z / World::tile)));
+                        tell({stepSound(d.flight ? int(Oak) : floor, false), d.player.x, d.player.z, .5f, d.look});
+                    }
             if (d.undead && d.solid())
                 if (const float far = hypotf(d.player.x - player.x, d.player.z - player.z); d.zombie.groans(far))
                     say(d, sound::Groan, far < 3 ? .9f : .7f);
@@ -1005,8 +1105,8 @@ struct Simulation {
                 noise(sound::Fall, d.player.x, d.player.z);
         }
         spread();
-        if (apart)
-            world.selectLevel(storey), apart = false;
+        visit(home);
+        home = -1;
         if (!dead())
             sicken();
         else if (serve(); (chew -= dt) <= 0) {

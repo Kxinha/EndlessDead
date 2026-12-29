@@ -102,6 +102,7 @@ void Listener::leave() {
     for (Mouth &m : mouths)
         m = {};
     rain = pain = said = beat = breath = 0;
+    late.clear();
     ride = 0, lid = 0, arrived = false, measured = false, level = -1, look = 0, effort = 0, wait = 8;
 }
 
@@ -292,7 +293,7 @@ void Listener::speak(const Frame &now, const Noise &n) {
                                           : sound::Id(voice.first + n.id - (mine ? sound::Effort : sound::Groan));
     Hearing h = mine ? Hearing{} : hear(*now.game, n.x, n.z, 5);
     h.pitch = voice.pitch;
-    h.gain *= n.power * (mine ? n.id == sound::Effort ? .5f : n.id == sound::Cough ? .6f : .8f : n.id == sound::Groan ? .6f : .9f);
+    h.gain *= n.power * (mine ? n.id == sound::Effort ? .65f : n.id == sound::Cough ? .6f : .8f : n.id == sound::Groan ? .6f : .9f);
     *mouth = {n.look, play(id, h, mine ? volume.voice : volume.undead)};
     if (mine) {
         said = n.id == sound::Effort ? .45f : 1.f;
@@ -305,11 +306,22 @@ void Listener::speak(const Frame &now, const Noise &n) {
 void Listener::noises(const Frame &now) {
     Simulation &game = *now.game;
     said -= now.elapsed;
+    for (size_t i = 0; i < late.size();)
+        if ((late[i].in -= now.elapsed) <= 0) {
+            const Noise cry = late[i].noise;
+            late.erase(late.begin() + i);
+            speak(now, cry);
+        } else
+            ++i;
     for (const Noise &n : game.noises) {
         const sound::Id id = n.id;
         if (id == sound::Pain) {
             // A bite also has the character's own shout. Let it finish before the gasp.
             pain = std::max(pain, n.power);
+            continue;
+        }
+        if (id == sound::Hurt || id == sound::Death) {
+            late.push_back({n, .09f});
             continue;
         }
         if (id > sound::Count) {
@@ -334,12 +346,16 @@ void Listener::noises(const Frame &now) {
         } else if (id == sound::Bite || id == sound::Chew) {
             volumeOf = volume.combat, base = .9f;
         } else if (id >= sound::SwingLight && id <= sound::Fall) {
-            volumeOf = volume.combat, base = id <= sound::SwingBlade ? .55f : 1, reach = 7;
+            volumeOf = volume.combat, base = id <= sound::SwingBlade ? .55f : id == sound::HitFist ? 1.4f : 1, reach = 7;
             // Not at every blow. The finishing moves say when.
             if (id <= sound::SwingBlade && game.victim < 0 && chance() < (id == sound::SwingHeavy ? .8f : .5f))
                 speak(now, {sound::Effort, n.x, n.z, id == sound::SwingHeavy ? 1.f : .75f});
             if (id == sound::HitBlunt && chance() < .3f)
                 play(sound::HitSkull, hear(game, n.x, n.z, reach), .6f * n.power * volumeOf);
+            // Under the skin there is a body: the harder the blow, the more of its weight is heard.
+            if (id >= sound::HitBlunt && id <= sound::HitStab && id != sound::HitThud)
+                play(sound::HitThud, hear(game, n.x, n.z, reach),
+                     (id == sound::HitCut || id == sound::HitStab ? .45f : .9f) * n.power * n.power * volumeOf);
         } else if (id >= sound::DoorOpen && id <= sound::LiftStop) {
             volumeOf = volume.doors, base = id == sound::SwitchOn || id == sound::SwitchOff ? .4f : id == sound::LiftBell ? .35f : .85f, reach = 8;
             if (id == sound::DoorOpen && chance() < .3f) { // Some doors of an old house were never oiled.

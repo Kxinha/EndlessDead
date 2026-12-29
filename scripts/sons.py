@@ -110,6 +110,8 @@ def cuts(cache, kind, key, o):
         filters.append(f"afftdn=nr={o['dn']}:nf={o.get('nf', -38)}:tn=1")
     if "lp" in o:
         filters.append(f"lowpass=f={o['lp']}")
+    if "air" in o:  # Fita ou microfone abafado: devolve o agudo.
+        filters.append(f"treble=g={o['air']}:f=2400")
     x = decode(path, 1, filters)[:, 0]
     longest = float(o.get("max", 9))
     if "cut" in o:

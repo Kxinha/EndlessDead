@@ -102,7 +102,7 @@ struct Simulation {
                                   (x - player.x) / std::max(nearest, .01f), (z - player.z) / std::max(nearest, .01f),
                                   blow.harm == Blunt ? blow.force : .5f + .5f * blow.force, struck->health.life <= 0});
             const bool deep = blow.harm == Pierce || stabs(blow.path);
-            noise(deep ? sound::HitStab : blow.harm == Cut ? sound::HitCut : sound::HitBlunt, x, z, .5f + .5f * blow.force);
+            noise(deep ? sound::HitStab : blow.harm == Cut ? sound::HitCut : blow.bare >= 0 ? sound::HitFist : sound::HitBlunt, x, z, .5f + .5f * blow.force);
             if (blow.harm == Blunt && blow.force > .45f)
                 noise(sound::Bone, x, z, blow.force);
             say(*struck, struck->health.life <= 0 ? sound::Death : sound::Hurt, .6f + .4f * blow.force);
@@ -277,7 +277,7 @@ struct Simulation {
         release();
         grace = clinch::grace;
         player.clutch.shove = 0;
-        noise(sound::HitBlunt, .5f), noise(sound::Shout, .7f);
+        noise(sound::HitFist, .6f), noise(sound::Shout, .7f);
     }
     // One step in their arms. Pushed: the key went down in this one.
     void struggle(bool pushed) {

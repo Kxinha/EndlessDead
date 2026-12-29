@@ -11,7 +11,7 @@
 # Cortes: hits=N (acha N batidas parecidas), ev=0,3 (batidas pelo número), cut=1.2-1.9 (segundos), all=1 (inteiro),
 # no=1 (recusa a variação 1 das achadas),
 # loop=10-60 (sem emenda). Ajustes: max= tail= out= (segundos), gap= drop= (achar batidas), db= (força), hp= lp= (Hz),
-# snap= (tira a folga antes da batida), dn= (tira chiado, em dB), skip= (pula o começo: as fitas GOLD abrem com o técnico falando o número).
+# air= (devolve o agudo que a fita ou o microfone perdeu, em dB), snap= (tira a folga antes da batida), dn= (tira chiado, em dB), skip= (pula o começo: as fitas GOLD abrem com o técnico falando o número).
 
 @bank steps snap=.012
 step_wood
@@ -89,9 +89,22 @@ swing_heavy
 swing_blade
     usc Red_Library_Weapons_Swords/R26-28 ev=1,3,5,7,8 max=.35 dn=14 hp=200
 hit_blunt
-    usc Red_Library_Fights/R15-20 ev=1,3,6,7 snap=.01 max=.45 dn=10
-    fs 395357 ev=0 snap=.01 max=.4
-    usc Red_Library_Fights/R24-08 ev=1,5,7 snap=.01 max=.4 dn=10
+    fs 187136 ev=0 snap=.006 max=.45 out=.12
+    fs 395357 cut=.14-.5
+    fs 416886 all=1 snap=.006 max=.3
+    fs 416889 all=1 snap=.006 max=.3
+    fs 416890 all=1 snap=.006 max=.3
+hit_fist
+    fs 413292 ev=5,7,8,9 snap=.006 max=.3
+    fs 404814 ev=5 snap=.006 max=.25 hp=70
+    fs 326954 ev=2,13 snap=.006 max=.25 hp=90 lp=7000 db=-2
+    usc Red_Library_Fights/R15-20 ev=1,7 snap=.006 max=.35 dn=10 air=6
+    fs 321810 ev=0 snap=.006 max=.3
+hit_thud
+    fs 164583 all=1 snap=.006 max=.26 lp=900 out=.1
+    fs 164585 all=1 snap=.006 max=.26 lp=900 out=.1
+    fs 369988 ev=1,2 snap=.006 max=.26 lp=900 out=.1
+    fs 215473 ev=1,4,6 snap=.006 max=.26 lp=900 out=.1
 hit_skull
     usc SSE_Library_FIGHT/steel|pipe ev=0,1,2,3 snap=.01 max=.45 dn=10
 hit_cut
@@ -125,10 +138,11 @@ bone
     fs 403645 all=1 max=.6
 fall
     fs 346692 hits=1 snap=.01 max=.8 tail=.4
-    fs 346693 hits=1 snap=.01 max=.8 tail=.4
+    fs 346693 cut=.8-1.5 snap=.01
     fs 346694 hits=1 snap=.01 max=.8 tail=.4
     fs 346695 hits=1 snap=.01 max=.8 tail=.4
-    usc SSE_Library_FIGHT/Two|body|falls ev=0,1 max=1 dn=10
+    fs 187136 cut=.34-1.0 snap=.01 out=.15
+    fs 215473 cut=9.38-10.0 snap=.01 lp=2500 out=.15
 
 @bank gore
 gut_stab
@@ -165,7 +179,7 @@ beto_shout
     fs 416538 cut=0.07-0.53
     fs 416545 cut=0.01-0.91
 carlos_effort
-    fs 218895 cut=0.00-0.46,2.64-3.04,5.80-6.25,6.95-7.38,9.77-10.17,12.54-12.91
+    fs 218895 cut=0.00-0.46,2.64-3.04,5.80-6.25,6.95-7.38,12.54-12.91 air=5
 carlos_shout
     fs 256603 cut=0.29-0.99,3.65-4.27,7.01-7.59 hp=130
 davi_effort
@@ -174,11 +188,11 @@ davi_shout
     fs 220818 cut=0.02-0.76
     fs 221543 cut=0.25-0.80
 nelson_effort
-    fs 238820 cut=0.74-1.24,4.24-4.74,7.19-7.69,8.28-8.62,16.76-17.26,19.16-19.66
+    fs 238820 cut=0.74-1.24,4.24-4.74,7.19-7.69,8.28-8.62,16.76-17.26,19.16-19.66 air=5
 nelson_shout
     fs 238820 cut=2.60-3.60,9.45-10.45,12.67-13.61
 kenji_effort
-    fs 128227 cut=0.04-0.40,1.20-1.62,2.19-2.55,4.17-4.49,7.10-7.50,8.79-9.21
+    fs 128227 cut=0.04-0.40,1.20-1.62,2.19-2.55,4.17-4.49,7.10-7.50,8.79-9.21 air=5
 kenji_shout
     fs 220311 cut=.16-1.1 out=.2
     fs 128227 cut=9.87-10.26,10.49-10.85
@@ -192,23 +206,23 @@ ana_shout
     fs 344028 cut=0.08-0.93
     fs 344000 cut=6.47-7.03
 rosa_effort
-    usc SSE_Library_VOICES/dismay cut=7.01-7.43,8.41-8.83,18.26-18.68,23.81-24.23,24.72-25.14,42.71-43.13 dn=12 hp=160 out=.14
+    usc SSE_Library_VOICES/dismay cut=7.01-7.43,8.41-8.83,18.26-18.68,23.81-24.23,24.72-25.14,42.71-43.13 air=5 dn=12 hp=160 out=.14
 rosa_shout
-    usc SSE_Library_VOICES/dismay cut=0.94-1.62,3.14-4.04,11.99-12.89 dn=12 hp=160
+    usc SSE_Library_VOICES/dismay cut=0.94-1.62,3.14-4.04,11.99-12.89 air=5 dn=12 hp=160
 yumi_effort
-    usc Red_Library_Voices_Women/R21-15 cut=9.54-9.99,15.85-16.30,16.89-17.34,17.96-18.41,19.21-19.66,22.00-22.45 dn=12 hp=160
+    usc Red_Library_Voices_Women/R21-15 cut=9.54-9.99,15.85-16.30,16.89-17.34,17.96-18.41,19.21-19.66,22.00-22.45 air=5 dn=12 hp=160
 yumi_shout
-    usc Red_Library_Voices_Women/R21-15 cut=20.37-21.32 dn=12 hp=160
-    usc Red_Library_Voices_Women/R21-15 cut=8.11-8.81 dn=12 hp=160
+    usc Red_Library_Voices_Women/R21-15 cut=20.37-21.32 air=5 dn=12 hp=160
+    usc Red_Library_Voices_Women/R21-15 cut=8.11-8.81 air=5 dn=12 hp=160
 marta_effort
-    usc Red_Library_Voices_Women/R21-15 cut=2.38-2.83,3.06-3.51,3.63-4.08,5.13-5.42,5.63-6.08,6.09-6.54 dn=12 hp=120
+    usc Red_Library_Voices_Women/R21-15 cut=2.38-2.83,3.06-3.51,3.63-4.08,5.13-5.42,5.63-6.08,6.09-6.54 air=5 dn=12 hp=120
 marta_shout
-    usc Red_Library_Voices_Women/R15-44 cut=4.6-5.5 dn=12 hp=120 out=.2
-    usc Red_Library_Voices_Women/R15-44 cut=2.33-3.23 dn=12 hp=120
+    usc Red_Library_Voices_Women/R15-44 cut=4.6-5.5 air=5 dn=12 hp=120 out=.2
+    usc Red_Library_Voices_Women/R15-44 cut=2.33-3.23 air=5 dn=12 hp=120
 carla_effort
-    usc SSE_Library_VOICES/Woman|screams_CS cut=10.90-11.30,13.72-14.00,19.66-20.06,20.75-21.15,22.40-22.80,24.48-24.88 dn=10 hp=160 out=.14
+    usc SSE_Library_VOICES/Woman|screams_CS cut=10.90-11.30,13.72-14.00,19.66-20.06,20.75-21.15,22.40-22.80,24.48-24.88 air=5 dn=10 hp=160 out=.14
 carla_shout
-    usc SSE_Library_VOICES/Woman|screams_CS cut=0.23-1.13,12.71-13.37,17.82-18.72 dn=10 hp=160
+    usc SSE_Library_VOICES/Woman|screams_CS cut=0.23-1.13,12.71-13.37,17.82-18.72 air=5 dn=10 hp=160
 bia_effort
     fs 242622 hits=1 max=.4
     fs 242623 hits=1 max=.4
@@ -224,27 +238,33 @@ undead_man_groan
     fs 196721 cut=.3-1.9,1.9-3.6 out=.3 in=.05
     fs 196723 cut=.05-1.7 out=.3
     fs 196720 all=1 max=1.1
-    usc Red_Library_Voices_Mixed/R15-58 cut=3.6-5.2 dn=12 hp=90 out=.3
 undead_man_hurt
-    usc SSE_Library_VOICES/Wheezing cut=3.79-4.22,5.74-6.14,10.94-11.44,11.68-12.18 dn=10
+    fs 369590 cut=.61-1.15,3.99-4.5,5.33-5.88,7.81-8.36 out=.14
+    fs 196720 cut=.2-.82 out=.12
 undead_man_death
-    usc SSE_Library_VOICES/Wheezing cut=6.94-8.74,13.89-15.21 dn=10 out=.3
+    fs 369590 cut=2.2-3.88 out=.5 in=.02
+    fs 329908 cut=2.73-3.94 out=.35
 undead_big_groan
     fs 196718 cut=.2-2.1 out=.4
     usc SSE_Library_CREATURES/Mutant cut=3.10-4.08,7.26-8.96,17.70-18.70 dn=10 out=.2
 undead_big_hurt
-    fs 218893 cut=0.04-0.59,1.88-2.26,5.97-6.52,11.00-11.39,13.24-13.65
+    fs 218893 cut=0.04-0.59,1.88-2.26,5.97-6.52,13.24-13.65
+    fs 326743 cut=.38-.95 out=.15
 undead_big_death
-    usc SSE_Library_CREATURES/Mutant cut=18.71-20.81 dn=10 out=.4
+    fs 326743 cut=.36-1.3 out=.2
     fs 218893 cut=7.72-8.72 out=.3
 undead_old_groan
-    usc Red_Library_Voices_Men_1/R15-56 cut=5.28-7.08,8.76-10.56,11.81-13.61,15.43-16.21 dn=12 hp=70 out=.3
+    fs 426229 cut=3.1-4.22,8.46-9.32 out=.25 in=.04
+    fs 396048 cut=.3-1.9 out=.4 in=.04
+    usc Red_Library_Voices_Men_1/R15-56 cut=15.43-16.21 dn=12 hp=70 air=6 out=.3
 undead_old_hurt
-    usc Red_Library_Voices_Men_1/R15-56 cut=14.26-14.76 dn=12 hp=70
-    usc Red_Library_Voices_Men_1/R15-46 cut=9.25-9.74,31.67-32.09 dn=12
-    usc SSE_Library_VOICES/Wheezing cut=16.63-17.08,19.27-19.67 dn=10
+    fs 269111 cut=.36-.86,1.2-1.7 out=.15 in=.01 lp=6500
+    fs 344415 cut=.1-.5 out=.1
+    fs 329908 cut=4.55-5.05 out=.14
+    usc Red_Library_Voices_Men_1/R15-46 cut=9.25-9.74 dn=12
 undead_old_death
-    usc SSE_Library_VOICES/Wheezing cut=0.33-1.63,12.87-13.67 dn=10 out=.3
+    fs 269111 cut=.4-2.1 out=.6 in=.02 lp=6000
+    usc SSE_Library_VOICES/Wheezing cut=12.87-13.67 dn=10 out=.3
 undead_woman_groan
     fs 377737 cut=.55-2.4,3.2-5.2,6.6-8.4 out=.35 in=.06
     fs 377337 cut=6.47-8.17,10.60-12.01 out=.25
@@ -585,7 +605,8 @@ high_wind
 
 @bank close
 pain_man
-    usc Red_Library_Fights/R15-29 cut=5.67-6.14,13.51-14.16,17.27-17.83 hp=105 dn=10
+    fs 399626 cut=.55-.95 out=.1
+    fs 218894 cut=6.14-6.72,10.56-11.2 out=.12
 pain_woman
     fs 346213 cut=.39-1.24,2.44-3.08 hp=145
     fs 318078 cut=.38-.96 hp=145

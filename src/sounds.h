@@ -12,7 +12,7 @@
     X(RunGrass, "run_grass") X(RunDirt, "run_dirt") X(RunGravel, "run_gravel") X(RunMetal, "run_metal") \
     X(StairCreak, "stair_creak") X(Cloth, "cloth") X(Gear, "gear") X(Heart, "heart") X(BreathMan, "breath_man") X(BreathWoman, "breath_woman") \
     X(SwingLight, "swing_light") \
-    X(SwingHeavy, "swing_heavy") X(SwingBlade, "swing_blade") X(HitBlunt, "hit_blunt") X(HitSkull, "hit_skull") \
+    X(SwingHeavy, "swing_heavy") X(SwingBlade, "swing_blade") X(HitBlunt, "hit_blunt") X(HitFist, "hit_fist") X(HitThud, "hit_thud") X(HitSkull, "hit_skull") \
     X(HitCut, "hit_cut") X(HitStab, "hit_stab") X(HitWall, "hit_wall") X(HitWood, "hit_wood") X(HitMetal, "hit_metal") \
     X(HitGlass, "hit_glass") X(Bone, "bone") X(GutStab, "gut_stab") X(GutDig, "gut_dig") \
     X(GutPull, "gut_pull") X(GutSplat, "gut_splat") X(NeckCrack, "neck_crack") X(NeckSnap, "neck_snap") X(Fall, "fall") X(DoorOpen, "door_open") \

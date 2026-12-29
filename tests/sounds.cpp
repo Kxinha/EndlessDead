@@ -257,14 +257,17 @@ void voices() {
     printf("zombie alone for 30 s: %d groans\n", said[sound::Groan]);
     assert(said[sound::Groan] >= 7 && said[sound::Groan] <= 16 && !said[sound::Hurt] && !said[sound::Death]);
     said.clear();
-    int blows = 0;
+    int blows = 0, fists = 0;
     while (!said[sound::Death] && ++blows < 60)
         for (int i = 0; i < 100; ++i) {
             Command hit;
             hit.aim = 90, hit.ready = true, hit.reach = 1, hit.action = i < 5 ? int(Cross) : int(NoAction);
             listen(room, hit);
+            for (const Noise &n : room.noises)
+                fists += n.id == sound::HitFist, assert(n.id != sound::HitBlunt);
         }
     printf("beaten to death: %d blows, %d cries, %d groans\n", blows, said[sound::Hurt], said[sound::Groan]);
+    assert(fists == said[sound::Hurt] + said[sound::Death]); // Every punch that lands sounds like one, and not like a club.
     assert(said[sound::Death] == 1 && said[sound::Hurt] > 3);
     said.clear();
     for (int i = 0; i < int(3.5f * 120); ++i) // Before the next one comes.

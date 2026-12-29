@@ -70,6 +70,11 @@ struct Listener {
         unsigned who = 0; // Noise::look. The first mouth is the one of the player.
         int voice = 0;
     } mouths[6];
+    struct Late {
+        Noise noise;
+        float in; // Seconds.
+    };
+    std::vector<Late> late; // Cries of the zombies: first the blow is heard, and then what it does to them.
     int turn = 0;      // Of the mouths of the zombies, the oldest one.
     float said = 0;    // Seconds until the player may complain again.
     void speak(const Frame &now, const Noise &n);

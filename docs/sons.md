@@ -55,6 +55,9 @@ Pedido dos donos: cada personagem tem a sua, e os zumbis também.
 
 ### Cuidados
 - Os golpes de finalização têm sons próprios, em `snd_gore.ogg`: `GutStab`, `GutDig`, `GutPull` e `GutSplat` para carne e tripas, `NeckCrack` e `NeckSnap` para ossos do pescoço (pedido dos donos). São gravações de alguém comendo carne, melancia, mãos ensaboadas e ossos quebrando. A hora de cada um está em `finishTable` (`src/finish.h`). As de estalo começam baixo, então entram um pouco antes da pancada.
-- Socos e chutes usam `SwingLight`, `SwingHeavy`, `HitBlunt` e `Fall`, que já existiam.
+- **Pancada em camadas:** soco e chute usam `HitFist` (punho na mão, tapa na pele) e arma sem corte usa `HitBlunt`. Junto de todo golpe que acerta alguém toca `HitThud`, o peso do corpo, mais forte quanto mais forte o golpe. Não junte as camadas na receita: separadas, elas variam mais.
+- **O grito vem depois:** o zumbi grita 90 ms depois da pancada (`Listener::late`), para um não cobrir o outro.
+- **Fita antiga é abafada:** as da USC quase não têm nada acima de 3,5 kHz. Para golpe e voz, prefira o FSD50K. Quando só houver fita, `air=5` devolve parte do agudo.
+- A batida precisa começar logo: confira se o pico cai nos primeiros 30 ms do corte.
 - No máximo 28 arquivos `snd_`: as versões até a 0.9.3 baixam no máximo 32 arquivos por atualização. O teste confere. Por isso os efeitos ficam juntos em 12 arquivos. Com os ambientes e a música, são 26.
 - Ao testar o jogo com janela, isole a saída de som (`PULSE_SERVER`), ou ele toca nas caixas do dono. Fotos (`--photo`) e `--headless` não abrem o áudio.

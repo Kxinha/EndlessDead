@@ -11,7 +11,7 @@
 # upper X Z X Z                  the upper floor, same rule. See the stairs in AGENTS.md
  # dummy X Z AIM                  training dummy, can be hit
  # zombie X Z AIM                 a zombie walks to the player from here, and another one follows when it dies
- # roamers COUNT                  zombies that wander about the ground floor, away from the player
+ # roamers COUNT                  zombies that wander about on every storey, away from the player
  # caller X Z AIM                 the same, only when the player calls it with Z
 # paint X Z WIDTH DEPTH NAME     wall finish inside this area, names in src/paints.h
 # furniture NAME X Z [TURN [WIDTH DEPTH]]   minimum corner, 0-3 quarter turns from +Z

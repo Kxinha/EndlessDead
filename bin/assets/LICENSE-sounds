@@ -12,6 +12,10 @@ Music of the menu: "Oppressive Gloom" by Kevin MacLeod (incompetech.com)
   https://creativecommons.org/licenses/by/4.0/
   Changes: cut to a part that repeats, joined, levelled and compressed.
 
+BodyFall.wav
+  by 000600, https://freesound.org/s/187136/
+  used in: fall, hit_blunt
+
 broken_glass.wav
   by 13F_Panska_Tlolkova_Matilda, https://freesound.org/s/378321/
   used in: far_glass, shatter
@@ -51,6 +55,14 @@ Creak_floorboard 01.wav
 Door open and close.wav
   by Adam_N, https://freesound.org/s/164524/
   used in: door_close, door_open
+
+Thump 3.wav
+  by Adam_N, https://freesound.org/s/164583/
+  used in: hit_thud
+
+Thump 1.wav
+  by Adam_N, https://freesound.org/s/164585/
+  used in: hit_thud
 
 Body fall_04.wav
   by Adam_N, https://freesound.org/s/346692/
@@ -260,6 +272,10 @@ Metal door in MU 1.WAV
   by bsumusictech, https://freesound.org/s/83507/
   used in: metal_close, metal_open
 
+Various Slaps.wav
+  by BuddyGuyTrask, https://freesound.org/s/326954/
+  used in: hit_fist
+
 Tablets being shaken in a tub
   by Caitlin_100, https://freesound.org/s/398407/
   used in: item_pills
@@ -348,6 +364,10 @@ cough_female.m4a
   by Clurky, https://freesound.org/s/426271/
   used in: cough_woman
 
+Beast Roar from raw to finish.wav
+  by cylon8472, https://freesound.org/s/326743/
+  used in: undead_big_death, undead_big_hurt
+
 drip in the sink 1.wav
   by Dalibor, https://freesound.org/s/34268/
   used in: drip
@@ -374,7 +394,7 @@ Drawing a sword
 
 zombie breath
   by derjuli, https://freesound.org/s/426229/
-  used in: far_breath
+  used in: far_breath, undead_old_groan
 
 Air conditioner; idling_1-2.aif
   by domrodrig, https://freesound.org/s/119067/
@@ -464,6 +484,10 @@ not quite human grunts 1
   by Halgrimm, https://freesound.org/s/218893/
   used in: undead_big_death, undead_big_hurt
 
+human grunts 2
+  by Halgrimm, https://freesound.org/s/218894/
+  used in: pain_man
+
 human grunts 3
   by Halgrimm, https://freesound.org/s/218895/
   used in: carlos_effort
@@ -512,13 +536,25 @@ Door - Creak.wav
   by JarredGibb, https://freesound.org/s/219499/
   used in: door_creak, far_creak
 
+Male Gasp 4.wav
+  by jawbutch, https://freesound.org/s/344415/
+  used in: undead_old_hurt
+
 Big door creak.wav
   by jemburyturner, https://freesound.org/s/273466/
   used in: door_creak
 
+Random Grunting
+  by jlaclare, https://freesound.org/s/329908/
+  used in: undead_man_death, undead_old_hurt
+
 Appliance - refrigerator running.wav
   by jodybruchon, https://freesound.org/s/433860/
   used in: fridge
+
+CardboardBoxes_03.wav
+  by JoeNovice, https://freesound.org/s/215473/
+  used in: fall, hit_thud
 
 Thunder.mp3
   by JoneagleX, https://freesound.org/s/118995/
@@ -668,6 +704,10 @@ Footsteps_Carpet.wav
   by mlsulli, https://freesound.org/s/234855/
   used in: run_carpet, step_carpet
 
+Blocking Arm With Hand
+  by mmasonghi, https://freesound.org/s/321810/
+  used in: hit_fist
+
 facet kaszle - guy coughs 01.wav
   by monosfera, https://freesound.org/s/319363/
   used in: cough_man
@@ -704,6 +744,10 @@ Knife Stab.wav
   by neilsher, https://freesound.org/s/411743/
   used in: gut_stab
 
+Lid of chest hitting_northern87
+  by northern87, https://freesound.org/s/369988/
+  used in: hit_thud
+
 Refrigerator Hum
   by p0lter, https://freesound.org/s/413566/
   used in: vending
@@ -714,7 +758,7 @@ SZ_Zombies_04.wav
 
 SZ_Zombies_02.wav
   by PaulMorek, https://freesound.org/s/196720/
-  used in: far_groan, undead_man_groan
+  used in: far_groan, undead_man_groan, undead_man_hurt
 
 SZ_Zombies_01.wav
   by PaulMorek, https://freesound.org/s/196721/
@@ -739,6 +783,10 @@ Small Bones Breaking.wav
 Eating Juicy Meat.wav
   by ProductionNow, https://freesound.org/s/234237/
   used in: bite, chew, gut_dig, gut_pull
+
+smooth hit.wav
+  by Ranne_Madsen, https://freesound.org/s/404814/
+  used in: hit_fist
 
 surprised gasps.wav
   by Reitanna, https://freesound.org/s/232472/
@@ -775,6 +823,10 @@ so frustrated.wav
 cracky ah.wav
   by Reitanna, https://freesound.org/s/344028/
   used in: ana_shout
+
+hard breath.wav
+  by rezidentevil, https://freesound.org/s/396048/
+  used in: undead_old_groan
 
 Hotel Abandonado, 9-1 142, 9555, Portugal - Water dripping in hotel abandonado
   by RorySmith, https://archive.org/details/aporee_44162_50232
@@ -832,6 +884,10 @@ Grass Running.aif
   by Soundscape_Leuphana, https://freesound.org/s/209656/
   used in: locker_close
 
+Male grunt.MP3
+  by SoundsForHim, https://freesound.org/s/399626/
+  used in: pain_man
+
 Opening/closing a drawer #3.MP3
   by SoundsForHim, https://freesound.org/s/413024/
   used in: drawer_close, drawer_open
@@ -860,6 +916,10 @@ soil_11c_sneakers_run.wav
   by sturmankin, https://freesound.org/s/278925/
   used in: run_dirt
 
+Snar_Sniffl.wav
+  by taure, https://freesound.org/s/369590/
+  used in: undead_man_death, undead_man_hurt
+
 Male sick cough
   by tgfcoder, https://freesound.org/s/146873/
   used in: cough_man
@@ -879,6 +939,10 @@ Guy - frustrated.wav
 Wooden door creaking
   by TheBuilder15, https://freesound.org/s/367052/
   used in: door_creak
+
+Fist Hitting Hand
+  by Timmeh515, https://freesound.org/s/413292/
+  used in: hit_fist
 
 Injured Grunts
   by trettfilms, https://freesound.org/s/128227/
@@ -966,15 +1030,7 @@ R15-14-Soft Punches
 
 R15-20-Padded Hits
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Fights
-  used in: hit_blunt
-
-R15-29-Man Grunting in Pain
-  by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Fights
-  used in: pain_man
-
-R24-08-Single Thumps or Whacks
-  by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Fights
-  used in: hit_blunt
+  used in: hit_fist
 
 R12-47-Hit or Hammer Wood
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Foley_Props_1
@@ -1118,7 +1174,7 @@ R15-46-Man Choking
 
 R15-56-Man Groaning in Sleep
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Voices_Men_1
-  used in: undead_old_groan, undead_old_hurt
+  used in: undead_old_groan
 
 R26-08-Man Grunts and Strains
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Voices_Men_2
@@ -1126,7 +1182,7 @@ R26-08-Man Grunts and Strains
 
 R15-58-Zombies Moaning
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Voices_Mixed
-  used in: far_groan, undead_man_groan
+  used in: far_groan
 
 R15-44-Woman Crying Angrily
   by USC Optical Sound Effects Library, https://archive.org/details/Red_Library_Voices_Women
@@ -1166,15 +1222,11 @@ BIRDMisc_Raven scolding_CS_USC
 
 CREAHmn_Mutant whispering; deep & growling_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_CREATURES
-  used in: undead_big_death, undead_big_groan
+  used in: undead_big_groan
 
 DOORMetl_Elevator doors or large metal cabinet; latches_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_DOORS
   used in: locker_open
-
-FGHTBf_Two body falls on wood_CS_USC
-  by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_FIGHT
-  used in: fall
 
 FGHTImpt-PIPE_Thumps on the head with steel pipe_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_FIGHT
@@ -1210,7 +1262,7 @@ METLMvmt_Metallic crank noise; distant & reverberant;_CS_USC
 
 VOXMale_Wheezing of dying man who?s been shot_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_VOICES
-  used in: dying_man, undead_man_death, undead_man_hurt, undead_old_death, undead_old_hurt
+  used in: dying_man, undead_old_death
 
 VOXScrm_Woman screams in dismay_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_VOICES
@@ -1224,6 +1276,10 @@ WIND_Whistling wind; good rumble_CS_USC
   by USC Optical Sound Effects Library, https://archive.org/details/SSE_Library_WIND
   used in: high_wind
 
+Hissing
+  by VisualPony, https://freesound.org/s/269111/
+  used in: undead_old_death, undead_old_hurt
+
 Bite (Apple)
   by wadaltmon, https://freesound.org/s/275015/
   used in: bite
@@ -1231,6 +1287,18 @@ Bite (Apple)
 MXL993_Yarstick_Swoosh_6.wav
   by Wdfourtee, https://freesound.org/s/192054/
   used in: swing_light
+
+Hammer Hitting a Head
+  by WhiteLineFever, https://freesound.org/s/416886/
+  used in: hit_blunt
+
+Hammer Hitting a Head
+  by WhiteLineFever, https://freesound.org/s/416889/
+  used in: hit_blunt
+
+Hammer Hitting a Head
+  by WhiteLineFever, https://freesound.org/s/416890/
+  used in: hit_blunt
 
 Door Creak 01
   by XPLOman, https://freesound.org/s/390124/

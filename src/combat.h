@@ -102,6 +102,7 @@ struct Dummy {
     float since = 99;              // Seconds after the last blow.
     bool undead = false;
     Zombie zombie;
+    Mind mind;
     int post = 0;      // Where it comes from, in World::posts.
     unsigned look = 0; // Which of the zombies on file it looks like. Another number is another body.
     bool solid() const { return fallen == 0 && health.life > 0 && !player.grasp.by; }

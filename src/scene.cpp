@@ -105,6 +105,9 @@ std::string Reader::read(const std::string &text) {
             if (!world.fits(x * .01f, z * .01f, .25f, world.limits))
                 return fail("space occupied");
             world.posts.push_back({x * .01f, z * .01f, aim, word != "dummy", word == "caller"});
+        } else if (word == "roamers") {
+            if (!(in >> world.roamers) || world.roamers < 1 || world.roamers > 64)
+                return fail("use roamers COUNT, from 1 to 64");
         } else if (word == "showroom") {
             // All 241 numeric tones, sixteen per row. The white end fills the last row.
             int x, z;

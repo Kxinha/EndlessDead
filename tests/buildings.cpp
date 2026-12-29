@@ -1,5 +1,6 @@
 #undef NDEBUG
 #include "../src/housegen.h"
+#include "../src/maps.h"
 #include "../src/scene.h"
 #include "../src/simulation.h"
 #include "../src/towergen.h"
@@ -311,6 +312,9 @@ static void rides() {
     }
 }
 int main(int count, char **arguments) {
+    // A map keeps its name with the seed, to open it again.
+    assert(MapMaker::named("zombies:7") == "zombies:7" && MapMaker::named("zombies").size() > 8 && MapMaker::named("zombiesx").empty());
+    assert(MapMaker::named("random:7") == "random:7" && MapMaker::make("zombies:7") == MapMaker::make("random:7") + "\nroamers 5\n");
     rides();
     for (int kind = 0; kind < BuildingKinds; ++kind) {
         if (count > 1 && arguments[1] != std::string(buildingNames[kind]))

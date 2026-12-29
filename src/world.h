@@ -238,6 +238,7 @@ template <int Tiles = grid::chunkTiles> class Grid {
         bool called = false; // It only comes when the player calls.
     };
     std::vector<Post> posts;
+    int roamers = 0; // Zombies that wander about the ground floor, wherever they fit.
     std::vector<PaintArea> paintAreas;
     std::vector<Box> passages; // Open doorways still separate lighting zones.
     void selectLevel(int n) {

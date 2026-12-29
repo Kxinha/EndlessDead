@@ -783,7 +783,7 @@ static void bareHands() {
         fprintf(stderr, "only %u zombies in four minutes\n", room.risen);
     assert(room.risen >= 7);
 }
-// They come only when called, one at a time, and the bodies do not pile up for ever.
+// They come only when called, up to four standing, and the bodies do not pile up for ever.
 static void calledZombies() {
     Simulation game;
     Start start;
@@ -797,8 +797,8 @@ static void calledZombies() {
         game.step(c);
     assert(game.dummies.empty() && game.caller() == 0);
     for (unsigned n = 1; n <= 8; n++) {
-        for (int k = 0; k < 240; k++) // Held, or pressed again: still one.
-            game.step(k % 60 < 30 ? call : c);
+        for (int k = 0; k < 40; k++) // Held: still one, because the place is not free yet.
+            game.step(call);
         assert(game.risen == n && game.caller() < 0);
         for (Dummy &d : game.dummies)
             if (d.player.daze.dead < 0)
@@ -807,6 +807,26 @@ static void calledZombies() {
             game.step(c);
         assert(game.risen == n && game.dummies.size() == std::min(n, 5u) && game.caller() == 0);
     }
+    game.risen = 0;
+    game.raiseDummies();
+    for (int k = 0; k < 120 * 12; k++) {
+        game.step(k % 60 < 30 ? call : c);
+        for (const Dummy &a : game.dummies)
+            for (const Dummy &b : game.dummies)
+                assert(&a >= &b || hypotf(a.player.x - b.player.x, a.player.z - b.player.z) > .35f);
+    }
+    assert(game.risen == 4 && game.dummies.size() == 4 && game.caller() < 0);
+    for (Dummy &d : game.dummies) // Bodies make room for others, and those who stand stay.
+        if (d.look != 1)
+            d.zombie.hit(d.player, 1, 0, .5f, .3f, Zombie::HighBlow, true);
+    for (int k = 0; k < 120 * 20; k++)
+        game.step(k % 60 < 30 ? call : c);
+    assert(game.risen == 7 && game.dummies.size() >= 5);
+    int first = 0, standing = 0;
+    for (const Dummy &d : game.dummies)
+        first += d.look == 1, standing += d.solid() && d.player.daze.dead < 0;
+    assert(first == 1 && standing == 4);
+    game.raiseDummies();
     game.start(4.8f, 0, 0); // On top of the place it comes from.
     assert(game.caller() < 0);
 }
@@ -1152,6 +1172,225 @@ static void clinches() {
     worse.bitten(), worse.bitten(), worse.bitten();
     assert(fabsf(worse.progress - 2 * Infection::again) < .001f);
 }
+// Two or more at once: what the others do while the player is busy with one.
+static void packs() {
+    Simulation game;
+    Start start;
+    Command c;
+    auto open = [&](const std::string &things) {
+        game = Simulation();
+        assert(readScene("room -800 -800 800 800\nstart 0 0 0\n" + things, game.world, start, &game.items).empty());
+        game.raiseDummies();
+        game.start(0, 0, 0);
+        c = {};
+    };
+    auto step = [&] {
+        game.step(c);
+        const std::string wrong = game.check();
+        if (!wrong.empty())
+            fprintf(stderr, "pack: %s\n", wrong.c_str()), assert(false);
+    };
+    // One has the player: the other one comes straight in, without the warning, and walks there. It does not jump nor slide.
+    open("zombie 0 110 180\nzombie 40 260 180\n");
+    int first = -1, second = -1;
+    float fastest = 0;
+    for (int k = 0; k < 120 * 6 && second < 0; k++) {
+        const Player was = game.dummies[1].player;
+        step();
+        first = first < 0 && game.held() == 1 ? k : first, second = game.held() == 2 ? k : second;
+        if (first >= 0)
+            fastest = std::max(fastest, hypotf(game.dummies[1].player.x - was.x, game.dummies[1].player.z - was.z) / dt),
+            assert(game.dummies[1].zombie.lunging <= 0);
+    }
+    printf("the second one joins %.1f s after the first, at most at %.1f m/s\n", (second - first) * dt, fastest);
+    assert(first > 0 && second > first && second - first < 120 * 3);
+    for (int k = 0; k < 40; k++) {
+        const Player was = game.dummies[1].player;
+        step();
+        fastest = std::max(fastest, hypotf(game.dummies[1].player.x - was.x, game.dummies[1].player.z - was.z) / dt);
+    }
+    assert(fastest < 3 && hypotf(game.dummies[0].player.x - game.dummies[1].player.x, game.dummies[0].player.z - game.dummies[1].player.z) > .4f);
+    // Together they are worse than one alone, and still somebody quick gets out before the teeth.
+    game.teeth = game.freedom = 0; // Until here nobody pressed anything.
+    for (int k = 0; k < 120 * 6 && game.held(); k++)
+        c.action = fmodf(k * dt * 9, 1) < .5f ? int(FrontKick) : int(NoAction), step();
+    assert(!game.held() && !game.infection.caught);
+    for (const Dummy &d : game.dummies)
+        assert(d.zombie.stun > 0);
+    // Coming from the same place, they do not stand in a line: each one looks for its own side.
+    open("zombie 0 300 180\nzombie 10 380 180\n");
+    game.tame = true;
+    for (int k = 0; k < 120 * 12; k++)
+        step();
+    const Player &a = game.dummies[0].player, &b = game.dummies[1].player;
+    const float gap = fabsf(wrap(atan2f(a.x, a.z) - atan2f(b.x, b.z)));
+    printf("two from the same place end %.0f degrees apart, %.1f and %.1f m away\n", gap * 180 / pi, hypotf(a.x, a.z), hypotf(b.x, b.z));
+    assert(gap > .9f && hypotf(a.x, a.z) < 1.4f && hypotf(b.x, b.z) < 1.4f);
+    // They never begin to attack at the same moment, so each one can be answered.
+    int attacks = 0;
+    for (int seed = 0; seed < 12; seed++) {
+        open("zombie 0 150 180\nzombie 150 " + std::to_string(-60 + 10 * seed) + " 270\nzombie -150 -20 90\n");
+        int last = -999;
+        std::vector<float> was(3);
+        for (int k = 0; k < 120 * 4 && !game.held(); k++) {
+            step();
+            for (int i = 0; i < 3; i++) {
+                const float ready = game.dummies[i].zombie.ready;
+                if (ready > 0 && was[i] == 0)
+                    assert(k - last >= int(clinch::apart * 120) - 2 || k - last > 900), last = k, ++attacks;
+                was[i] = ready;
+            }
+        }
+    }
+    printf("%d attacks, never two at the same moment\n", attacks);
+    assert(attacks > 20);
+    // A kick throws one against the one behind it, and both lose their balance.
+    open("zombie 0 100 180\nzombie 0 165 180\n");
+    game.tame = true;
+    c.ready = true, c.reach = 1;
+    bool bumped = false;
+    for (int k = 0; k < 120 * 2; k++) {
+        c.action = k == 20 ? int(FrontKick) : int(NoAction);
+        step();
+        bumped = bumped || (game.dummies[0].zombie.stun > 0 && game.dummies[1].zombie.stun > 0);
+    }
+    assert(bumped && game.dummies[1].health.life == 100);
+}
+// What the zombies know: they see, hear, lose the player, search, give up, walk around things and break doors.
+static void minds() {
+    Simulation game;
+    Start start;
+    Command c;
+    auto open = [&](const std::string &things) {
+        game = Simulation();
+        const std::string error = readScene("room -800 -800 800 800\nstart 0 0 0\n" + things, game.world, start, &game.items);
+        if (!error.empty())
+            fprintf(stderr, "minds: %s\n", error.c_str()), assert(false);
+        game.raiseDummies();
+        game.start(0, 0, 0);
+        game.tame = true;
+        c = {};
+    };
+    auto until = [&](auto done, float seconds) {
+        for (int k = 0; k < int(seconds * 120); k++) {
+            if (done())
+                return k * dt;
+            game.step(c);
+            for (const Dummy &d : game.dummies)
+                if (d.solid())
+                    assert(game.world.fits(d.player.x, d.player.z, bodyRadius - .03f, game.world.levels[Street]));
+        }
+        return -1.f;
+    };
+    auto mind = [&](int i = 0) -> Mind & { return game.dummies[i].mind; };
+    auto far = [&](int i = 0) { return hypotf(game.dummies[i].player.x - game.player.x, game.dummies[i].player.z - game.player.z); };
+    auto hunts = [&] { return mind().hunts(); };
+    // Sight: ahead of it, sooner when near, and not behind its back. Standing still makes no noise.
+    open("zombie 0 250 180\n");
+    const float near = until(hunts, 5);
+    open("zombie 0 750 180\n");
+    const float away = until(hunts, 5);
+    printf("seen from 2.5 m in %.2f s, from 7.5 m in %.2f s\n", near, away);
+    assert(near >= 0 && near < .6f && away > near + .2f);
+    open("zombie 0 400 0\n");
+    assert(until(hunts, 1) < 0); // Later it may turn around by itself.
+    open("wall -300 200 300 200\nzombie 0 400 180\n");
+    assert(until(hunts, 3) < 0);
+    // Crouched: from half as far, and not at all behind furniture.
+    open("zombie 0 770 180\n");
+    c.stance = Crouching;
+    until([] { return false; }, .5f);
+    assert(until(hunts, 2) < 0);
+    const std::string counter = "furniture counter -150 100 0\nfurniture counter -50 100 0\nfurniture counter 50 100 0\nzombie 0 420 180\n";
+    open(counter);
+    assert(until(hunts, 2) >= 0);
+    open(counter);
+    c.stance = Crouching;
+    assert(until(hunts, 1.2f) < 0);
+    // Ears: running behind its back is heard, crouching is not.
+    for (int how : {0, 1}) {
+        open("wall -800 200 800 200\nzombie 0 350 0\n");
+        c.x = 1, c.pace = how ? Walking : Running, c.stance = how ? Crouching : Standing;
+        const float heard = until([&] { return mind().state == Mind::Curious; }, 2.5f);
+        printf(how ? "crouching: %s\n" : "running: %s\n", heard >= 0 ? "heard" : "not heard");
+        assert((heard >= 0) == !how);
+    }
+    // Around a wall: no straight way, and it arrives.
+    open("wall -300 200 300 200\nwall -300 200 -300 500\nwall 300 200 300 500\nzombie 0 350 180\n");
+    mind().find(game.quarry());
+    auto keep = [&] { mind().lost = 0, mind().last = {game.player.x, game.player.z}; }; // As if it always knew.
+    const float around = until([&] { return keep(), far() < 1.2f; }, 30);
+    printf("around a wall in %.1f s\n", around);
+    assert(around > 6);
+    // Furniture too, and it does not attack over a table.
+    open("furniture dining_table -90 100 0\nzombie 0 300 180\n");
+    game.tame = false;
+    assert(until([&] { return game.held() > 0; }, 15) > 0);
+    // Out of sight: it goes to where it was last, looks around for a while and gives up.
+    open("wall -100 -100 -100 800\nwall -800 100 -100 100\nzombie 100 300 200\n");
+    assert(until(hunts, 3) >= 0);
+    game.player.shift(-2, 0); // Around the corner, and then gone, silent.
+    until([] { return false; }, 1.2f);
+    assert(mind().last.x < -1.5f); // It saw which way.
+    game.player.shift(-4, 6);
+    const float search = until([&] { return mind().state == Mind::Searching; }, 20);
+    const float quits = until([&] { return mind().state == Mind::Idle || hunts(); }, 40);
+    printf("searches after %.1f s, gives up after %.1f more\n", search, quits);
+    assert(search > .8f && quits > 6 && !hunts());
+    const Ground there{game.dummies[0].player.x, game.dummies[0].player.z}; // And it wanders.
+    float moved = 0;
+    until([&] { return moved = std::max(moved, hypotf(game.dummies[0].player.x - there.x, game.dummies[0].player.z - there.z)), moved > .8f; }, 30);
+    assert(moved > .8f);
+    // A closed door: it bangs until the door gives in, and two are faster. A steel one lasts much longer.
+    const std::string cell = "wall -200 200 200 200\ndoor 0 200\nwall -200 200 -200 700\nwall 200 200 200 700\nwall -200 700 200 700\nzombie 0 350 180\n";
+    float alone = 0, together = 0;
+    for (bool two : {false, true}) {
+        open(cell + (two ? "zombie 60 420 180\n" : ""));
+        ObjectId door = 0;
+        game.world.visit(game.world.limits, [&](ObjectId id, const Fixture &o) { door = o.piece == Door + 1 ? id : door; });
+        assert(door);
+        for (Dummy &d : game.dummies)
+            d.mind.find(game.quarry());
+        int bangs = 0;
+        const float open = until([&] {
+            for (Dummy &d : game.dummies)
+                d.mind.lost = std::min(d.mind.lost, 1.f), d.mind.last = {game.player.x, game.player.z};
+            for (const Noise &n : game.noises)
+                bangs += n.id == sound::HitWood;
+            game.noises.clear();
+            return !(game.world.get(door).flags & Solid);
+        }, 60);
+        (two ? together : alone) = open;
+        printf("%d at a door: open in %.1f s, %d bangs\n", two + 1, open, bangs);
+        assert(open > 4 && bangs > 5 && until([&] { return far() < 1.3f; }, 15) >= 0);
+        Dummy &d = game.dummies[0]; // Nobody closes a door on a body.
+        const Ground m = game.world.get(door).center();
+        d.player.shift(m.x - d.player.x, m.z - d.player.z);
+        game.interact(door);
+        assert(!(game.world.get(door).flags & Solid));
+    }
+    assert(together < alone);
+    // The groan of one that found somebody brings another one, which knew nothing.
+    open("wall -800 300 200 300\nzombie 500 100 270\nzombie 100 550 0\n");
+    const float called = until([&] { return mind(1).state != Mind::Idle; }, 8);
+    printf("another one follows the groan after %.1f s\n", called);
+    assert(called >= 0 && until([&] { return mind(1).hunts(); }, 40) >= 0);
+    // On another storey nobody finds the player, and they stay on theirs.
+    game = Simulation();
+    assert(readScene(file("assets/house.txt") + "\nroamers 6\n", game.world, start, &game.items).empty());
+    game.raiseDummies();
+    game.start(start.x, start.z, start.aim);
+    c = {};
+    game.step(c);
+    assert(game.dummies.size() == 6);
+    game.world.selectLevel(Cellar);
+    const Ground below{(game.world.limits.x + game.world.limits.right) / 2, (game.world.limits.z + game.world.limits.front) / 2};
+    game.player.shift(below.x - game.player.x, below.z - game.player.z);
+    until([] { return false; }, 20);
+    assert(game.world.level == Cellar && !game.held());
+    for (const Dummy &d : game.dummies)
+        assert(!d.mind.hunts() && d.player.x < game.world.levels[Street].right && d.player.x > game.world.levels[Street].x);
+}
 // Without arguments, everything. ctest runs the generated houses apart, at the same time (CMakeLists.txt).
 int main(int count, char **arguments) {
     const std::string part = count > 1 ? arguments[1] : "";
@@ -1174,6 +1413,8 @@ int main(int count, char **arguments) {
     calledZombies();
     finishers();
     clinches();
+    packs();
+    minds();
     blows();
     { // Loot added later, on lines starting with a space, does not repaint the house.
         unsigned style[3];

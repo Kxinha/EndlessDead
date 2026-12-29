@@ -51,7 +51,7 @@ add_test(NAME scenes_and_routes COMMAND check_simulation scenes)
 add_test(NAME house_plans COMMAND check_simulation plans)
 add_test(NAME random_houses COMMAND check_simulation houses)
 # The buildings of one kind each, so they run side by side: check_buildings KIND [FROM TO] for other seeds.
-add_executable(check_buildings tests/buildings.cpp src/tower.cpp src/tower_base.cpp src/tower_site.cpp src/unit.cpp src/unit_rooms.cpp src/housegen.cpp src/house_place.cpp src/house_rooms.cpp src/house_decor.cpp src/scene.cpp src/route.cpp src/items.cpp src/carrier.cpp src/health.cpp src/jobs.cpp)
+add_executable(check_buildings tests/buildings.cpp src/maps.cpp src/tower.cpp src/tower_base.cpp src/tower_site.cpp src/unit.cpp src/unit_rooms.cpp src/housegen.cpp src/house_place.cpp src/house_rooms.cpp src/house_decor.cpp src/scene.cpp src/route.cpp src/items.cpp src/carrier.cpp src/health.cpp src/jobs.cpp)
 target_link_libraries(check_buildings PRIVATE Threads::Threads)
 foreach(kind commercial residential government construction)
  add_test(NAME buildings_${kind} COMMAND check_buildings ${kind})

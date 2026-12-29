@@ -1,0 +1,6 @@
+# Two in a line: a kick throws one against the other.
+room -800 -800 800 800
+start 0 0 90
+floor -800 -800 1600 1600 concrete
+zombie 130 0 270
+zombie 195 4 270

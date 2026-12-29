@@ -1,0 +1,6 @@
+# Two zombies: one holds the player and the other one joins.
+room -800 -800 800 800
+start 0 0 90
+floor -800 -800 1600 1600 concrete
+zombie 110 0 270
+zombie 250 60 270

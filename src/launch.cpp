@@ -9,7 +9,8 @@
 #include <filesystem>
 
 static const char help[] = R"(EndlessDead test options
-  --scene NAME          assets/NAME.txt, a scene path, random[:SEED] for a generated house or
+  --scene NAME          assets/NAME.txt, a scene path, random[:SEED] for a generated house,
+                        zombies[:SEED] for the same one with zombies inside, or
                         building:KIND[:SEED], commercial, residential, government or construction
   --storey N            start on this storey of a building, at the lifts (0 is the street)
   --reveal              show the whole storey at once, to check a map. Allows --zoom from 10

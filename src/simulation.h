@@ -51,14 +51,25 @@ struct Simulation {
     Lifts lifts;
     // What made a noise since somebody last listened (src/listener.cpp, which empties it). Nobody has to: it stops growing.
     std::vector<Noise> noises;
-    void noise(sound::Id id, float x, float z, float power = 1) {
-        if (noises.size() < 64)
+    // Who: of the zombie that made it, Dummy::look, so that it does not follow itself.
+    void noise(sound::Id id, float x, float z, float power = 1, unsigned who = 0) {
+        if (noises.size() < 64 && !apart)
             noises.push_back({id, x, z, power});
+        stir(id, x, z, power, who);
+    }
+    // The same noises for the zombies, which live on the ground floor. They hear them in the next step.
+    std::vector<Stir> stirs, heard;
+    bool apart = false; // The zombies are moving and the player is on another storey: nobody else hears them.
+    void stir(sound::Id id, float x, float z, float power, unsigned who = 0) {
+        if (const float reach = carries(id) * power; reach > 1 && world.level == Street && stirs.size() < 64)
+            stirs.push_back({x, z, reach, who});
     }
     void noise(sound::Id id, float power = 1) { noise(id, player.x, player.z, power); }
     void say(const Dummy &d, sound::Id id, float power = 1) { // Only the zombies have a mouth.
-        if (d.undead && noises.size() < 64)
+        if (d.undead && noises.size() < 64 && !apart)
             noises.push_back({id, d.player.x, d.player.z, power, d.look});
+        if (id != sound::Groan || d.mind.hunts())
+            stir(id, d.player.x, d.player.z, power, d.look);
     }
 
     // What the hands show, from the items on them. Kept until the items change.
@@ -97,6 +108,7 @@ struct Simulation {
         if (struck) {
             const float x = struck->player.x, z = struck->player.z;
             struck->take(blow, player.x, player.z, dice);
+            struck->mind.find(quarry());
             if (struck->undead && spills.size() < 64)
                 spills.push_back({int(struck - dummies.data()), blow.low ? .55f : blow.bare == FrontKick - Jab || blow.path == SpikeUp ? 1.1f : 1.5f,
                                   (x - player.x) / std::max(nearest, .01f), (z - player.z) / std::max(nearest, .01f),
@@ -194,6 +206,7 @@ struct Simulation {
     float freedom = 0, teeth = 0, grace = 0;
     bool kicking = false;   // The key was down in the step before: holding it is not enough.
     float chew = 0;         // Seconds until the next sound of them eating the dead player.
+    float begun = 0;        // Seconds until another zombie may begin its attack.
     bool tame = false;      // For the tests of everything else: the zombies only walk.
     Infection infection;
     enum Cause { Alive, Eaten, Infected } cause = Alive;
@@ -219,6 +232,9 @@ struct Simulation {
         const int n = held();
         Dummy &d = dummies[i];
         if (n == clinch::most || dead() || victim >= 0 || grace > 0)
+            return;
+        // The third one needs the side that is free: it goes around first, and never through the second one.
+        if (n == 2 && beside(d.player) * beside(dummies[holders[1]].player) > 0)
             return;
         holders[n] = i;
         d.zombie.holding = true;
@@ -322,6 +338,11 @@ struct Simulation {
         if (teeth >= 1)
             bite();
     }
+    // Radians from the one that is face to face with the player.
+    float beside(const Player &z) const {
+        const Player &first = dummies[holders[0]].player;
+        return wrap(atan2f(z.x - player.x, z.z - player.z) - atan2f(first.x - player.x, first.z - player.z));
+    }
     // The place of each one around the player. The first one keeps its side, and the others go to the shoulders.
     Ground besides(int i) const {
         const Player &first = dummies[holders[0]].player, &z = dummies[holders[i]].player;
@@ -357,7 +378,7 @@ struct Simulation {
                     break;
                 }
                 const float far = hypotf(d.player.x - place.x, d.player.z - place.z);
-                if (d.undead && d.solid() && d.zombie.plate < 0 && far < best)
+                if (d.undead && d.solid() && d.mind.hunts() && d.zombie.plate < 0 && far < best)
                     nearest = &d, best = far;
             }
             if (nearest && world.fits(place.x, place.z, bodyRadius, world.limits) && world.clearReach(body.x, body.z, place.x, place.z))
@@ -366,9 +387,9 @@ struct Simulation {
     }
     // The living dead do not walk into each other: the one behind goes around, so they end up on every side.
     void spread() {
-        const Ground to = prey();
         for (Dummy &d : dummies) {
-            d.zombie.feeding = dead();
+            const Zombie::Route &route = d.zombie.route;
+            const Ground to = route.direct ? prey() : route.via;
             if (!d.undead || !d.solid() || d.zombie.holding)
                 continue;
             Player &a = d.player;
@@ -390,8 +411,155 @@ struct Simulation {
                 const float ahead = (ex * dx + ez * dz) / far, across = (ex * dz - ez * dx) / far;
                 if (ahead > 0 && ahead < far && apart < 1.1f && fabsf(across) < .5f)
                     aside = across > 0 || (across == 0 && d.look & 1) ? -1.f : 1.f;
+                if (dead() || !route.direct || !o.zombie.route.direct)
+                    continue;
+                // Thrown against another one, both stumble.
+                const Zombie &z = d.zombie;
+                if (z.shove > .1f && apart < room + .06f && o.zombie.shove <= 0 && !o.zombie.holding && ex * z.shoveX + ez * z.shoveZ > .5f * apart) {
+                    o.zombie.bump(o.player, z.shoveX, z.shoveZ);
+                    noise(sound::HitThud, o.player.x, o.player.z, .7f);
+                }
+                // Close to the player each one looks for a side of its own. The one that is further moves over.
+                const float ox = to.x - o.player.x, oz = to.z - o.player.z, other = hypotf(ox, oz);
+                if (far < 1.9f && other < 1.9f && (o.zombie.holding || far > other + .02f || (far > other - .02f && d.look > o.look))) {
+                    const float gap = wrap(atan2f(-dx, -dz) - atan2f(-ox, -oz));
+                    if (fabsf(gap) < 1.15f)
+                        aside = gap > 0 || (gap == 0 && d.look & 1) ? -1.f : 1.f;
+                }
             }
-            d.zombie.aside += .03f * (aside * 1.1f - d.zombie.aside);
+            // Another one has the player: straight to the shoulder that is free.
+            if (d.zombie.joins && far < 3) {
+                const float mine = beside(a), taken = held() > 1 ? beside(dummies[holders[1]].player) : 0;
+                if (mine * taken <= 0) {
+                    const float side = mine < 0 || (mine == 0 && d.look & 1) ? -1.f : 1.f, away = 1.12f * clinch::away;
+                    const float at = atan2f(dummies[holders[0]].player.x - player.x, dummies[holders[0]].player.z - player.z) + 1.45f * side;
+                    const float straight = wrap(atan2f(to.x + sinf(at) * away - a.x, to.z + cosf(at) * away - a.z) - atan2f(dx, dz));
+                    aside = far < clinch::reach ? 0 : std::clamp(straight / 1.1f, -1.f, 1.f);
+                }
+            }
+            d.zombie.aside += (d.zombie.joins ? .08f : .03f) * (aside * (far < 1.15f && !d.zombie.joins ? 1.4f : 1.1f) - d.zombie.aside);
+        }
+    }
+    // What they know and where they go: src/mind.h.
+    Paths paths;
+    int tick = 0;
+    bool scattered = false;                        // The ones that wander already have a place.
+    std::vector<std::pair<ObjectId, float>> worn; // The doors they have been hitting, and how much of each has given in.
+    Quarry quarry() const {
+        const Ground at = prey();
+        return {at, player.vx, player.vz, player.posture[Crouching] > .5f, apart || world.level != Street};
+    }
+    void wake() {
+        if (std::none_of(dummies.begin(), dummies.end(), [](const Dummy &d) { return d.undead; }) && !world.roamers)
+            return;
+        paths.use(world, Street);
+        if (!scattered)
+            scattered = true, scatter();
+        const Quarry q = quarry();
+        constexpr int often = 10; // Steps between two looks of the same one. Never all of them at once.
+        ++tick;
+        heard.clear(), heard.swap(stirs);
+        bool may = true;
+        // One way is looked for in each step. Everybody gets a turn.
+        for (size_t k = 0, n = dummies.size(); k < n; k++) {
+            Dummy &d = dummies[(k + size_t(tick)) % n];
+            Mind &m = d.mind;
+            Zombie &z = d.zombie;
+            if (!d.undead || !d.solid() || d.player.daze.dead >= 0)
+                continue;
+            const Ground here{d.player.x, d.player.z};
+            z.feeding = dead() && m.hunts();
+            if (z.holding) {
+                m.find(q);
+                continue;
+            }
+            if (!heard.empty() && z.stun == 0)
+                m.listen(world, here, d.look, heard);
+            if ((unsigned(tick) + d.look) % often == 0 && z.stun == 0)
+                m.look(world, here, d.player.angle, q, often * dt);
+            m.think(paths, world, here, d.player.angle, q, dt, may);
+            if (m.news && z.stun == 0) { // It found somebody, and the others hear that.
+                m.news = false;
+                if (!z.joins)
+                    say(d, sound::Groan), z.quiet = 2;
+            }
+            Zombie::Route &r = z.route;
+            const Ground to = z.feeding && z.plate >= 0 ? z.place : q.at;
+            const float dx = to.x - here.x, dz = to.z - here.z, far = std::max(hypotf(dx, dz), .001f);
+            // Its own square does not count, nor the one of the prey: both may be leaning on furniture.
+            const auto along = [&](float metres) { return Ground{here.x + dx / far * metres, here.z + dz / far * metres}; };
+            const bool knows = m.hunts() && !q.away && m.lost < Mind::instinct;
+            if (!knows || far < 2 || (unsigned(tick) + d.look) % often == 0)
+                r.direct = knows && !world.trace(here.x, here.z, to.x, to.z, Solid).id && (far < 1 || paths.straight(along(.3f), along(far - .5f)));
+            r.rests = m.settled, r.bangs = m.door && !r.direct, r.face = m.face;
+            r.via = m.via();
+            r.pace = m.state == Mind::Hunting ? 1 : m.state == Mind::Idle ? .6f : .88f;
+            if (r.bangs && z.stun == 0 && z.shove <= 0)
+                bang(d);
+            else if (!r.direct && !r.rests)
+                r.rests = queues(d), r.face = d.player.angle;
+        }
+    }
+    // Another one goes the same way just ahead, as in a doorway: it waits.
+    bool queues(const Dummy &d) const {
+        const Player &a = d.player;
+        const float dx = d.zombie.route.via.x - a.x, dz = d.zombie.route.via.z - a.z, far = std::max(hypotf(dx, dz), .001f);
+        for (const Dummy &o : dummies) {
+            if (&o == &d || !o.undead || !o.solid())
+                continue;
+            const float ex = o.player.x - a.x, ez = o.player.z - a.z, near = hypotf(ex, ez);
+            const bool same = o.zombie.route.bangs || (!o.zombie.route.rests && cosf(o.player.angle - a.angle) > .3f);
+            if (near < .72f && same && ex * dx + ez * dz > .75f * near * far)
+                return true;
+        }
+        return false;
+    }
+    // It throws itself against a closed door until the door gives in. More of them are faster.
+    void bang(Dummy &d) {
+        Mind &m = d.mind;
+        const Fixture &o = world.get(m.door);
+        const Ground c = o.center();
+        d.zombie.route.rests = true, d.zombie.route.face = o.turn ? (c.x > d.player.x ? .5f : -.5f) * pi : c.z > d.player.z ? 0 : pi;
+        if (m.knock > 0 || fabsf(wrap(d.zombie.route.face - d.player.angle)) > .5f)
+            return;
+        m.knock = .9f + .7f * m.roll();
+        const bool glass = o.visual & glassDoor, steel = o.visual & fireDoor;
+        d.player.daze.back.rate -= 3.4f, d.player.daze.neck.rate -= 4;
+        auto w = std::find_if(worn.begin(), worn.end(), [&](const auto &p) { return p.first == m.door; });
+        if (w == worn.end())
+            w = worn.insert(w, {m.door, 0.f});
+        float weight = 1; // The ones that found no room at the door push from behind.
+        for (const Dummy &p : dummies)
+            if (&p != &d && p.undead && p.solid() && p.mind.state != Mind::Idle && p.zombie.route.rests && !p.zombie.route.bangs &&
+                hypotf(p.player.x - d.player.x, p.player.z - d.player.z) < 1)
+                weight = std::min(2.f, weight + .5f);
+        w->second += weight * (steel ? .025f : glass ? .13f : .085f) * (.8f + .4f * m.roll());
+        noise(glass ? sound::HitGlass : steel ? sound::HitMetal : sound::HitWood, c.x, c.z, .8f, d.look);
+        if (w->second < 1)
+            return;
+        w->second = .5f; // Whoever closes it again has a weaker door.
+        Fixture open = o;
+        open.flags = unsigned(Cutaway);
+        noise(steel ? sound::MetalOpen : glass ? sound::GlassOpen : sound::DoorOpen, c.x, c.z, 1, d.look);
+        noise(sound::Fall, c.x, c.z, .8f, d.look);
+        world.replace(m.door, open);
+        paths.use(world, Street);
+    }
+    // The ones that wander about, in the scenes that ask for them: anywhere on the ground floor, away from the player.
+    void scatter() {
+        const Box b = world.levels[Street];
+        Dice place{world.style * 2654435761u + 77};
+        for (int n = 0, tries = 0; n < world.roamers && tries < 4000; tries++) {
+            const float x = b.x + (b.right - b.x) * place.roll(), z = b.z + (b.front - b.z) * place.roll();
+            const int floor = world.tileAt(int(floorf(x / World::tile)), int(floorf(z / World::tile)));
+            // Most of them inside, and never in sight nor near when it begins.
+            if (paths.at(x, z) != Paths::Free || hypotf(x - player.x, z - player.z) < 6 || (outdoors(floor) && n % 3) ||
+                (hypotf(x - player.x, z - player.z) < 10 && world.clearSight(x, z, player.x, player.z)) ||
+                std::any_of(dummies.begin(), dummies.end(), [&](const Dummy &d) { return hypotf(d.player.x - x, d.player.z - z) < 1.5f; }))
+                continue;
+            dummies.emplace_back();
+            raise(dummies.back(), -1, {x, z, 360 * place.roll(), true});
+            n++;
         }
     }
     void sicken() {
@@ -504,8 +672,10 @@ struct Simulation {
         victim = -1, wish = NoAction;
         for (int &h : holders)
             h = -1;
-        freedom = teeth = grace = chew = 0;
-        noises.clear();
+        freedom = teeth = grace = chew = begun = 0;
+        noises.clear(), stirs.clear(), worn.clear();
+        paths = {};
+        scattered = false;
         cause = Alive;
         kicking = false;
         for (const World::Post &p : world.posts) {
@@ -518,13 +688,15 @@ struct Simulation {
         }
     }
     unsigned risen = 0; // Zombies so far.
-    void raise(Dummy &d, int post) {
-        const World::Post &p = world.posts[post];
+    void raise(Dummy &d, int post) { raise(d, post, world.posts[post]); }
+    void raise(Dummy &d, int post, const World::Post &p) {
         d = {};
         d.player = standing({}, p.x, p.z, p.aim);
         d.undead = true, d.post = post, d.look = ++risen;
         d.zombie.rise(d.player);
-        d.zombie.mood = d.look * 2654435761u;
+        d.zombie.mood = d.mind.dice = d.look * 2654435761u;
+        d.mind.face = d.player.angle, d.mind.pause = 1 + 3 * d.mind.roll();
+        d.zombie.own = Zombie::pace * (.84f + .32f * float(d.zombie.mood >> 20) / 4096);
     }
     // One more from this post. The bodies stay, up to a few of each post: then the oldest goes.
     void send(int post) {
@@ -532,20 +704,27 @@ struct Simulation {
         int count = 0;
         Dummy *oldest = nullptr;
         for (Dummy &o : dummies)
-            if (o.undead && o.post == post && ++count && (!oldest || o.look < oldest->look))
-                oldest = &o;
-        if (count < bodies)
+            if (o.undead && o.post == post && ++count && o.player.daze.dead >= 0 && !o.player.grasp.by && (!oldest || o.look < oldest->look))
+                oldest = &o; // Never one that still stands, nor one in the hands of the player.
+        if (count < bodies || !oldest)
             oldest = &dummies.emplace_back();
         raise(*oldest, post);
+        oldest->mind.hear({player.x, player.z}, true); // It comes for the player.
     }
     bool crowded(int post) const { return hypotf(player.x - world.posts[post].x, player.z - world.posts[post].z) < 1.5f; }
-    // The post that would send a zombie if the player called now, or -1: one at a time, and never on top of the player.
+    // The post that would send a zombie if the player called now, or -1: a few at a time, and never on top of somebody.
+    static constexpr int callable = 4;
     int caller() const {
+        int standing = 0;
         for (const Dummy &d : dummies)
-            if (d.undead && d.player.daze.dead < 0)
-                return -1;
+            standing += d.undead && d.player.daze.dead < 0;
+        if (standing >= callable)
+            return -1;
         for (size_t i = 0; i < world.posts.size(); i++)
-            if (world.posts[i].called && world.level == Street && !crowded(int(i)))
+            if (world.posts[i].called && world.level == Street && !crowded(int(i)) &&
+                std::none_of(dummies.begin(), dummies.end(), [&](const Dummy &d) {
+                    return d.solid() && d.player.daze.dead < 0 && hypotf(d.player.x - world.posts[i].x, d.player.z - world.posts[i].z) < .9f;
+                }))
                 return int(i);
         return -1;
     }
@@ -554,7 +733,7 @@ struct Simulation {
         for (size_t i = 0; i < dummies.size(); i++) {
             const Dummy &d = dummies[i];
             const int post = d.post;
-            if (!d.undead || d.zombie.followed || d.player.daze.dead < Zombie::rest || world.posts[post].called || crowded(post))
+            if (!d.undead || post < 0 || d.zombie.followed || d.player.daze.dead < Zombie::rest || world.posts[post].called || crowded(post))
                 continue;
             dummies[i].zombie.followed = true;
             send(post);
@@ -596,10 +775,17 @@ struct Simulation {
         auto p = door.nearest(player.x, player.z);
         return hypotf(p.x - player.x, p.z - player.z) < player.stance(&StanceInfo::radius);
     }
+    // Some zombie stands in the doorway, or lies there.
+    bool blocked(const Fixture &door) const {
+        return std::any_of(dummies.begin(), dummies.end(), [&](const Dummy &d) {
+            const Ground p = door.nearest(d.player.x, d.player.z);
+            return d.undead && hypotf(p.x - d.player.x, p.z - d.player.z) < bodyRadius;
+        });
+    }
     void interact(ObjectId id) {
         auto o = world.get(id);
         if (o.piece == Door + 1) {
-            if (!(o.flags & Solid) && inDoor(o))
+            if (!(o.flags & Solid) && (inDoor(o) || blocked(o)))
                 return;
             const bool opening = o.flags & Solid, glass = o.visual & glassDoor, steel = o.visual & fireDoor;
             o.flags = opening ? unsigned(Cutaway) : doorFlags(o);
@@ -784,6 +970,13 @@ struct Simulation {
             if (at >= hit && at - dt < hit)
                 deliver(bareHurt(player.action, player.scale));
         }
+        begun -= dt;
+        // The zombies stay on the ground floor, also when the player leaves it.
+        const int storey = world.level;
+        apart = storey != Street;
+        if (apart)
+            world.selectLevel(Street);
+        wake();
         for (Dummy &d : dummies) {
             const bool falling = d.fallen < 1 && !d.undead;
             int seat = -1;
@@ -793,7 +986,11 @@ struct Simulation {
                 d.since += dt, d.zombie.cling(d.player, player, besides(seat), &world);
             else {
                 const float was = d.zombie.ready;
+                d.zombie.joins = held() > 0 && held() < clinch::most && d.mind.hunts();
+                d.zombie.yields = begun > 0;
                 d.step(prey(), &world, !tame && !dead() && victim < 0 && grace <= 0 && held() < clinch::most);
+                if (d.zombie.ready > 0 && was == 0)
+                    begun = clinch::apart;
                 if (d.zombie.ready > 0 && was == 0 && d.zombie.quiet < 1.6f) // It tells what it is about to do.
                     say(d, sound::Groan), d.zombie.quiet = 2.2f;
                 if (d.zombie.grabs)
@@ -808,6 +1005,8 @@ struct Simulation {
                 noise(sound::Fall, d.player.x, d.player.z);
         }
         spread();
+        if (apart)
+            world.selectLevel(storey), apart = false;
         if (!dead())
             sicken();
         else if (serve(); (chew -= dt) <= 0) {

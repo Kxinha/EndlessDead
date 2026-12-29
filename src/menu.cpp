@@ -123,7 +123,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             {"House", "Press E at doors. Walk onto the stairs to change floors.", "house.txt"},
             {"Random House", "A new house: one or two floors, sometimes a basement.", "random"},
             {"Buildings", "30 to 40 storeys with garages, stairs and lifts. Choose what kind.", nullptr},
-            {"Zombie Room", "Punch and kick them, one at a time. Choose how they come.", nullptr},
+            {"Zombie Room", "Punch and kick them, one or several at a time. Choose how they come.", nullptr},
             {"Showroom", "Inspect every piece of furniture, floor and wood finish.", "showroom.txt"}};
         static const Choice towers[] = {
             {"Commercial", "Offices, meeting rooms, a canteen, and a café or a bank in the lobby.", "building:commercial"},
@@ -133,7 +133,8 @@ bool Menu::draw(Screen &screen, Options &live) {
             {"Showroom", "Every piece, floor and window made for the buildings.", "showroom_buildings.txt"}};
         static const Choice deads[] = {
             {"One After Another", "It walks out of the back room. When it dies, another one comes.", "zombie.txt"},
-            {"When You Call", "The room is empty. Press Z and a zombie comes.", "zombie_call.txt"}};
+            {"When You Call", "The room is empty. Each press of Z sends a zombie, up to four at once.", "zombie_call.txt"},
+            {"In a House", "Five wander inside. They see and hear you: crouch, close doors, hide.", "zombies"}};
         std::vector<Choice> pages;
         if (maps) {
             screen == Maps      ? pages.assign(places, std::end(places))
@@ -215,7 +216,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         }
         if (!maps)
-            c.label("BUILD 0.17", 95, 660, 16, faint);
+            c.label("BUILD 0.18", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;

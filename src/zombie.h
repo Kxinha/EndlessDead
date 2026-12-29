@@ -1,6 +1,7 @@
 #pragma once
 #include "clinch.h"
 #include "finish.h"
+#include "mind.h"
 
 // A zombie: how it walks, and what a blow does to it. It only moves its Player, the same body as everybody's. What is
 // seen comes from Player::daze, in src/pose.cpp while it stands and in src/ragdoll.cpp when it falls. No Raylib.
@@ -11,10 +12,16 @@ struct Zombie {
     static constexpr float pace = .78f, stumble = 2.1f; // Metres per second: on its own, and pushed.
     float stun = 0;                        // Seconds left without knowing where it is.
     float shove = 0, shoveX = 0, shoveZ = 0; // Seconds stumbling, and where to.
-    float leave = 2.6f;                    // Metres it still walks straight ahead when a wall hides whom it wants.
     bool followed = false;                 // Another one already came in its place.
     float quiet = .5f;                     // Seconds until it groans again.
     unsigned mood = 0;                     // Its own dice, apart from the ones of the wounds.
+
+    // Where its feet go now, from its mind. Direct: it has the prey before it, with nothing in between.
+    struct Route {
+        bool direct = true, rests = false, bangs = false;
+        Ground via{};
+        float face = 0, pace = 1;
+    } route;
 
     void rise(Player &p) {
         p.daze = {};
@@ -25,6 +32,9 @@ struct Zombie {
     // The attack: it gets ready, throws itself forward and, if it arrives, holds.
     float ready = 0, lunging = 0, rests = 0; // Seconds: of getting ready so far, left of the jump and until the next one.
     float aside = 0;                         // Radians off the straight way, to go around another zombie.
+    float own = pace;                        // Its own pace: no two walk the same.
+    bool joins = false;                      // Another one has the player: it goes straight in.
+    bool yields = false;                     // Another one has just begun to attack.
     bool grabs = false, holding = false;     // Its hands have arrived, and it has the player.
     bool feeding = false;                    // There is a dead body to eat.
     int plate = -1;                          // Its place beside the body, or none: then it only stands near.
@@ -66,6 +76,16 @@ struct Zombie {
         if (dies)
             d.dead = 0, d.kickX = alongX, d.kickZ = alongZ, d.kick = s, d.zone = zone;
     }
+    // Another one was thrown against it: it loses its balance, and what it was about to do.
+    void bump(Player &p, float alongX, float alongZ) {
+        Player::Daze &d = p.daze;
+        const float back = -(alongX * sinf(p.angle) + alongZ * cosf(p.angle)), left = alongX * cosf(p.angle) - alongZ * sinf(p.angle);
+        d.back.rate += 3.2f * back, d.neck.rate += 7 * back;
+        d.roll.rate += 2 * left, d.neckRoll.rate += 6 * left, d.buckle.rate += 1.2f;
+        stun = std::max(stun, .75f);
+        shove = .22f, shoveX = alongX, shoveZ = alongZ;
+        p.vx += 1.1f * alongX, p.vz += 1.1f * alongZ;
+    }
     // In the hands of someone: it is pulled to its place and turned, and from the grab on it only hangs (src/grapple.cpp).
     void caught(Player &p, const World *world) {
         Player::Grasp &g = p.grasp;
@@ -97,8 +117,9 @@ struct Zombie {
         p.stats.walk = p.stats.side = pace;
         p.vx = p.vz = 0;
         p.step(0, 0, atan2f(prey.x - p.x, prey.z - p.z), Walking, world);
-        const float part = std::min(1.f, 14 * dt);
-        p.shift((to.x - p.x) * part, (to.z - p.z) * part);
+        const float goX = to.x - p.x, goZ = to.z - p.z; // On its feet: it does not slide there.
+        const float part = std::min(14 * dt, 2.4f * dt / std::max(hypotf(goX, goZ), .001f));
+        p.shift(goX * part, goZ * part);
     }
     // Hungry: it may attack now.
     void step(Player &p, Ground prey, const World *world, bool hungry = false) {
@@ -121,10 +142,10 @@ struct Zombie {
         stun = std::max(0.f, stun - dt), shove = std::max(0.f, shove - dt);
         d.stun += (stun > 0 ? .10f : .022f) * ((stun > 0) - d.stun);
         const float dx = prey.x - p.x, dz = prey.z - p.z, far = std::max(hypotf(dx, dz), .001f);
-        d.reach += .02f * ((far < 2.4f && stun == 0) - d.reach);
+        d.reach += .02f * ((((route.direct && far < 2.4f) || route.bangs) && stun == 0) - d.reach);
         float goX = 0, goZ = 0, aim = p.angle;
         const bool stumbling = shove > 0;
-        p.stats.walk = p.stats.side = stumbling ? stumble : pace;
+        p.stats.walk = p.stats.side = stumbling ? stumble : joins && far < 3 ? 1.35f * own : own * route.pace;
         p.stats.limp = stumbling ? 0.f : .4f;
         if (stumbling) {
             const float fade = .35f + .65f * std::min(1.f, shove / .25f);
@@ -139,26 +160,33 @@ struct Zombie {
             else if (lunging <= 0)
                 rests = clinch::missed;
         } else if (stun == 0) {
-            const bool hidden = world && leave > 0 && !world->clearReach(p.x, p.z, prey.x, prey.z);
             const bool goes = feeding && plate >= 0 && !eats;
-            if (!hidden || goes)
+            const float lurch = .72f + .28f * sinf(2.6f * p.time); // Not at an even pace.
+            if (!route.direct) {
+                const float to = route.rests ? route.face : atan2f(route.via.x - p.x, route.via.z - p.z) + aside, off = wrap(to - p.angle);
+                aim = p.angle + std::clamp(off, route.rests ? -.02f : -.085f, route.rests ? .02f : .085f);
+                if (!route.rests) // In a tight turn it takes shorter steps.
+                    goX = sinf(p.angle) * lurch * (fabsf(off) > 1 ? .25f : 1.f), goZ = cosf(p.angle) * lurch * (fabsf(off) > 1 ? .25f : 1.f);
+            } else {
                 aim = p.angle + std::clamp(wrap((goes && left > .3f ? atan2f(place.x - p.x, place.z - p.z) : atan2f(dx, dz) + aside) - p.angle), -.085f, .085f);
-            if (goes)
-                goX = (place.x - p.x) / left, goZ = (place.z - p.z) / left;
-            else if (feeding ? far > 1.35f : hidden || far > near || fabsf(aside) > .3f) { // In lurches, not at an even pace.
-                const float lurch = .72f + .28f * sinf(2.6f * p.time);
-                goX = sinf(p.angle) * lurch, goZ = cosf(p.angle) * lurch;
-                leave -= hidden ? p.speed * dt : 0;
+                if (goes)
+                    goX = (place.x - p.x) / left, goZ = (place.z - p.z) / left;
+                else if (feeding ? far > 1.35f : far > (joins ? .55f : near) || fabsf(aside) > .3f)
+                    goX = sinf(p.angle) * lurch, goZ = cosf(p.angle) * lurch;
             }
         }
         // A blow, a push or a step back spoils it.
         rests -= dt;
-        const bool set = hungry && stun == 0 && !stumbling && lunging <= 0 && rests <= 0 && far < clinch::from &&
+        const bool facing = far < clinch::reach && fabsf(wrap(atan2f(dx, dz) - p.angle)) < 1.5f;
+        const bool set = hungry && route.direct && !joins && !(yields && ready == 0) && stun == 0 && !stumbling && lunging <= 0 && rests <= 0 && far < clinch::from &&
                          fabsf(wrap(atan2f(dx, dz) - p.angle)) < .6f && (!world || world->clearReach(p.x, p.z, prey.x, prey.z));
         if (stun > 0 || stumbling)
             ready = lunging = 0;
-        ready = set ? ready + dt : std::max(0.f, ready - 2 * dt);
-        if (ready >= clinch::windup)
+        const bool joining = hungry && route.direct && joins && facing && stun == 0 && !stumbling;
+        ready = set || joining ? ready + dt : std::max(0.f, ready - 2 * dt);
+        if (joining && ready >= clinch::join)
+            ready = 0, grabs = true;
+        else if (ready >= clinch::windup)
             ready = 0, lunging = clinch::lunge;
         Intent intent;
         intent.reach = far;

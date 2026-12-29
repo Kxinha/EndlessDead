@@ -4,8 +4,8 @@
 #include <memory>
 #include <string>
 
-// The maps that are made instead of read, by name: "random:SEED" is a house (src/housegen.h) and
-// "building:KIND:SEED" a tall building (src/towergen.h). The seed may be missing: any one will do.
+// The maps that are made instead of read, by name: "random:SEED" is a house (src/housegen.h), "zombies:SEED"
+// the same one with zombies inside, and "building:KIND:SEED" a tall building (src/towergen.h). The seed may be missing: any one will do.
 struct MapMaker {
     // The full name, with its seed, or an empty text for a map that comes from a file.
     static std::string named(const std::string &name);

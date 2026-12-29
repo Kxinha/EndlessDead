@@ -13,6 +13,8 @@ constexpr float lunge = .45f, speed = 2.6f; // Seconds and metres per second of 
 constexpr float reach = .80f;      // Metres. Its hands arrive.
 constexpr float missed = 1.3f;     // Seconds until it tries again.
 constexpr float away = .50f;       // Metres between the two while it lasts.
+constexpr float join = .28f;       // Seconds with its hands on a player that another one already holds: no warning and no jump.
+constexpr float apart = .35f;      // Seconds between two that get ready, so there is time to answer each one.
 constexpr float grace = 1.4f;      // Seconds after breaking free without being held again.
 // Each press pushes it. Both numbers go from 0 to 1: full freedom lets go, and full teeth bite.
 constexpr float press = .115f, tires = .22f; // Freedom of each press, and lost per second.

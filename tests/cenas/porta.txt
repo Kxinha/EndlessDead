@@ -1,0 +1,13 @@
+# A room with a closed door and two zombies that saw the player go in: they bang until it opens.
+room -600 -500 600 500
+floor -600 -500 1200 1000 concrete
+start 0 -100 0
+wall -300 100 300 100
+wall -300 -300 300 -300
+wall -300 -300 -300 100
+wall 300 -300 300 100
+door 0 100
+furniture sofa -280 -280
+furniture dining_table 100 -200
+zombie 20 260 180
+zombie -80 330 180

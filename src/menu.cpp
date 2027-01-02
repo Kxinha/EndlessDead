@@ -186,7 +186,7 @@ bool Menu::draw(Screen &screen, Options &live) {
                              : u == Updater::Ready   ? "Restart game"
                                                      : "Check for updates";
         enum { Play, Friends, Setup, Update, Quit, HomeItems };
-        const char *home[HomeItems] = {"Play", "Play with friends", "Settings", update, "Quit"};
+        const char *home[HomeItems] = {"Play", "Multiplayer", "Settings", update, "Quit"};
         const int itemCount = maps ? int(pages.size()) : int(HomeItems);
         if (maps) {
             c.label(screen == Maps ? "CHOOSE A MAP" : screen == Zombies ? "HOW DO THEY COME?" : "CHOOSE A BUILDING", 95, 322 - offset, 19, c.accent);
@@ -249,7 +249,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             }
         }
         if (!maps)
-            c.label("BUILD 0.20", 95, 660, 16, faint);
+            c.label("BUILD 0.20.1", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;

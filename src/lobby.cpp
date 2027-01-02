@@ -14,7 +14,7 @@ std::string shown(const Address &a) { return a.text(a.port != Session::usual); }
 Lobby::Answer Lobby::draw(const Canvas &c, Session &net, const char *own, bool esc) {
     if (!net.ended.empty())
         message = std::move(net.ended), net.ended.clear();
-    c.label("PLAY WITH FRIENDS", left, 62, 19, c.accent);
+    c.label("MULTIPLAYER", left, 62, 19, c.accent);
     c.label(TextFormat("Playing as %s", own), right, 62, 19, muted);
     const Answer answer = net.inside() ? inside(c, net, esc) : net.state != Session::Off ? waiting(c, net, esc) : outside(c, net, esc);
     // Nobody asks the network for games when it is not for this page.

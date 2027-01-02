@@ -16,7 +16,7 @@
 struct Session {
     static constexpr uint16_t usual = 27777; // Port.
     static constexpr int often = 4;          // Steps from one picture to the next.
-    static constexpr const char *version = "0.20"; // Only the same one plays together.
+    static constexpr const char *version = "0.20"; // Only the same one plays together. It stays when nothing of what they tell each other changed.
     std::string says = version;                    // The tests say another one.
     enum State : uint8_t { Off, Hosting, Calling, Playing } state = Off;
 

@@ -14,7 +14,11 @@ struct Gore {
     void finish(int move, float before, float now, Avatar &zombie, const Player &z, Avatar &player, const Player &p);
     // What a body still loses, and how it lands.
     void bleed(Avatar &zombie, const Player &z, float elapsed);
-    void walk(const Player &p); // Footprints of who steps on it.
+    struct Feet { // Of somebody who may step on it.
+        float wet[2] = {};
+        bool stood[2] = {true, true};
+    };
+    void walk(const Player &p, Feet &feet); // Footprints.
     void step(float elapsed, const World &world);
     // On the ground plane laid down, as the floor (src/room.cpp).
     void drawFloor(const Box &shown) const;
@@ -71,8 +75,7 @@ struct Gore {
     unsigned seed = 7;
     const World *place = nullptr;
     Vector3 swung{}; // The head of the body in the hammer spin, a moment ago.
-    float wet[2] = {}, clock = 0, spare = 0;
-    bool stood[2] = {true, true};
+    float clock = 0, spare = 0;
     float roll();             // From 0 to 1.
     int part(float expected); // Drops of this moment, on average as many as this.
     void drop(Vector3 at, Vector3 go, float size);

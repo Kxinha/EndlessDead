@@ -46,10 +46,15 @@ std::string Reader::read(const std::string &text) {
     ObjectId styled = 0; // The last piece of furniture, for "style".
     for (; std::getline(lines, line); number++) {
         auto fail = [&](const std::string &why) { return "scene, line " + std::to_string(number) + ": " + why; };
-        std::istringstream in(line.substr(0, line.find('#')));
+        line.resize(std::min(line.size(), line.find('#')));
+        std::istringstream in(line);
         std::string word, name;
         if (!(in >> word))
             continue;
+        int digits = 0; // Longer numbers than any place needs wrap around in the sums. The scene may come from a stranger.
+        for (char c : line)
+            if (digits = c >= '0' && c <= '9' ? digits + 1 : 0; digits > 7)
+                return fail("number too large");
         if (!room && word != "room" && word != "storey")
             return fail("first line must be room X Z X Z");
         int region = word == "storey" ? int(houseStoreys) : int(std::find(regions, regions + houseStoreys, word) - regions);
@@ -102,6 +107,8 @@ std::string Reader::read(const std::string &text) {
             float x, z, aim;
             if (!(in >> x >> z >> aim) || storey != Street || !room)
                 return fail("use " + word + " X Z AIM, on the ground floor");
+            if (x < x0 || x > x1 || z < z0 || z > z1)
+                return fail(word + " outside room");
             if (!world.fits(x * .01f, z * .01f, .25f, world.limits))
                 return fail("space occupied");
             world.posts.push_back({x * .01f, z * .01f, aim, word != "dummy", word == "caller"});

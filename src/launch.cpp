@@ -29,7 +29,7 @@ static const char help[] = R"(EndlessDead test options
   --photo FILE.png      replay the route, save an image and exit
   --photos N            combine N frames into one image
   --size WxH            photo size, default 1280x720
-  --screen NAME         game, panels, inventory, health, skills, start, maps, buildings, zombies, general, hud, video, controls, sound or debug
+  --screen NAME         game, panels, inventory, health, skills, start, friends, maps, buildings, zombies, general, hud, video, controls, sound or debug
   --mouse T             scripted input for panels, inventory, health or skills
                         e.g. "0.2s 300,200; 0.3s 700,300 left" (left, right, ctrl, shift, wheel+, wheel-)
   --hold ITEM           start with this item in the main hand, e.g. fire_axe (src/items.cpp)
@@ -41,6 +41,12 @@ static const char help[] = R"(EndlessDead test options
   --effect NAME=N       status bar percentage, e.g. Hunger=30 (src/condition.h)
   --temperature NAME=N  temperature in degrees Celsius, e.g. "Right hand=30" (src/regions.h)
   --skill NAME=N        level from 0 to 10, e.g. Carpentry=3.5 (src/skills.h)
+  --host                open the scene to friends, on UDP port 27777 (src/session.h)
+  --join ADDRESS[:PORT] go into the game of a friend
+  --port N              another UDP port for --host
+  --name TEXT           the name that the friends see
+  --lag MS[,MS[,N]]     a bad network on purpose: milliseconds each way, more at random, percent lost
+  --friend NAME,WHO,X,Z,AIM,LIFE  a friend that stands there, for photos (repeatable)
   --simulate            run and log a route without a window
   --plan                print a top view of the scene as text and exit. With --storey, only of that one
   --seed N              generate a repeatable random walk with --simulate
@@ -62,6 +68,10 @@ Launch::Launch(int count, char **args) {
             fputs(help, stdout);
             stop = true;
             return;
+        }
+        if (name == "--host") {
+            hosts = true;
+            continue;
         }
         if (name == "--tame") {
             tame = true;
@@ -144,6 +154,36 @@ Launch::Launch(int count, char **args) {
                 fail("Unknown or out-of-range stat: " + value);
         } else if (name == "--character") {
             character.name = value;
+        } else if (name == "--join") {
+            if (!Address::parse(value, Session::usual, calls))
+                fail("Invalid address: " + value);
+        } else if (name == "--port") {
+            int number = 0, *single = nullptr;
+            numbers("%d", &number, single);
+            if (!stop && (number < 1 || number > 65535))
+                fail("Invalid port");
+            port = uint16_t(number);
+        } else if (name == "--name") {
+            named = value;
+        } else if (name == "--lag") {
+            float delay = 0, swing = 0, loss = 0;
+            char extra;
+            const int read = sscanf(value.c_str(), "%f,%f,%f%c", &delay, &swing, &loss, &extra);
+            if (read < 1 || read > 3 || !(delay >= 0 && swing >= 0 && loss >= 0 && delay + swing < 5000 && loss < 100))
+                fail("Invalid lag: " + value);
+            lag.delay = delay * .001f, lag.swing = swing * .001f, lag.loss = loss * .01f;
+        } else if (name == "--friend") {
+            char who[2][40];
+            Guest g;
+            float at[3];
+            if (sscanf(value.c_str(), "%39[^,],%39[^,],%f,%f,%f,%f", who[0], who[1], &at[0], &at[1], &at[2], &g.life) != 6 || friends.size() + 1 >= Guest::most)
+                fail("Invalid friend: " + value);
+            else {
+                g.here = true, g.name = who[0], g.look = who[1];
+                g.player = standing({}, at[0], at[1], at[2]);
+                g.player.daze.dead = g.life > 0 ? -1.f : 2.f;
+                friends.push_back(g);
+            }
         } else if (name == "--hold" || name == "--offhand") {
             int &type = name == "--hold" ? hold : offhand;
             type = findItemType(value);
@@ -232,7 +272,7 @@ Launch::Launch(int count, char **args) {
         } else
             fail("Unknown option: " + name);
     }
-    const char *screens[] = {"game", "panels", "inventory", "health", "skills", "start", "character", "maps", "buildings", "zombies", "general", "hud", "video", "controls", "sound", "debug"};
+    const char *screens[] = {"game", "panels", "inventory", "health", "skills", "start", "friends", "character", "maps", "buildings", "zombies", "general", "hud", "video", "controls", "sound", "debug"};
     bool known = false;
     for (auto name : screens)
         known = known || screen == name;

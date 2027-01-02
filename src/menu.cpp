@@ -53,7 +53,39 @@ void colorPicker(Canvas &c, int &hue, int &sat, int &value, float x, float y, fl
     DrawRectangleRec({x, readyY + 54, 64, 28}, now);
     c.label(TextFormat("#%02X%02X%02X", now.r, now.g, now.b), x + 78, readyY + 59, 19, paper);
 }
+struct Choice {
+    const char *name, *about, *map; // map: what opens, or null for another page.
+};
+const Choice places[] = {
+    {"Empty Tiles", "Test room with every weapon and dummies to hit.", "debug.txt"},
+    {"House", "Press E at doors. Walk onto the stairs to change floors.", "house.txt"},
+    {"Random House", "A new house: one or two floors, sometimes a basement.", "random"},
+    {"Buildings", "30 to 40 storeys with garages, stairs and lifts. Choose what kind.", nullptr},
+    {"Zombie Room", "Punch and kick them, one or several at a time. Choose how they come.", nullptr},
+    {"Showroom", "Inspect every piece of furniture, floor and wood finish.", "showroom.txt"}};
+const Choice towers[] = {
+    {"Commercial", "Offices, meeting rooms, a canteen, and a café or a bank in the lobby.", "building:commercial"},
+    {"Residential", "Eight flats per storey, a gym, and penthouses under the pool.", "building:residential"},
+    {"Government", "Public counters, courts, police, archives and departments.", "building:government"},
+    {"Under Construction", "Finished below, bare slabs and formwork at the top.", "building:construction"},
+    {"Showroom", "Every piece, floor and window made for the buildings.", "showroom_buildings.txt"}};
+const Choice deads[] = {
+    {"One After Another", "It walks out of the back room. When it dies, another one comes.", "zombie.txt"},
+    {"When You Call", "The room is empty. Each press of Z sends a zombie, up to four at once.", "zombie_call.txt"},
+    {"In a House", "They wander on every floor, and see and hear you: crouch, close doors, hide.", "zombies"}};
 } // namespace
+std::string Menu::titleOf(const std::string &map) {
+    static constexpr const char *names[][2] = {
+        {"zombie_call.txt", "Zombies on call"}, {"zombie.txt", "Zombies one by one"}, {"zombies:", "House with zombies"},
+        {"building:commercial", "Commercial building"}, {"building:residential", "Residential building"},
+        {"building:government", "Government building"}, {"building:construction", "Building under construction"},
+        {"showroom_buildings.txt", "Showroom of buildings"}, {"showroom.txt", "Showroom"}, {"house.txt", "House"},
+        {"debug.txt", "Empty Tiles"}, {"random:", "Random house"}};
+    for (auto &[part, name] : names)
+        if (map.find(part) != std::string::npos)
+            return name;
+    return "a map";
+}
 void Menu::init() {
     title = LoadFontEx("assets/title.ttf", 144, nullptr, 224);
     ui = LoadFontEx("assets/ui.ttf", 48, nullptr, 224);
@@ -85,6 +117,9 @@ bool Menu::draw(Screen &screen, Options &live) {
     if (screen == Creation)
         people.prepare();
     Camera2D camera = {{w / 2, h / 2}, {640, 360}, 0, scale};
+    if (screen == Home && net && net->online()) // With a game going on, this is its page.
+        screen = Together;
+    people.next = friends ? "Continue" : "Choose map";
     if (screen != Settings || tab != Controls)
         binding = false;
     bool asking = deadline > 0, esc = IsKeyPressed(KEY_ESCAPE) && !binding, changed = false;
@@ -97,7 +132,7 @@ bool Menu::draw(Screen &screen, Options &live) {
         DrawTextEx(title, "ENDLESS", {87, 205}, 112, -3, paper);
         DrawTextEx(title, "DEAD", {87 + MeasureTextEx(title, "ENDLESS", 112, -3).x, 205}, 112, -3, c.accent);
         const bool tall = wanted.rfind("building:", 0) == 0;
-        c.label(tall ? "RAISING THE BUILDING" : "BUILDING THE HOUSE", 95, 368, 19, c.accent);
+        c.label(wanted.empty() ? "OPENING THE MAP" : tall ? "RAISING THE BUILDING" : "BUILDING THE HOUSE", 95, 368, 19, c.accent);
         const float part = total ? std::clamp(done / float(total), 0.f, 1.f) : 0;
         DrawRectangleRec({95, 404, 620, 6}, edge);
         DrawRectangleRec({95, 404, 620 * part, 6}, c.accent);
@@ -105,36 +140,32 @@ bool Menu::draw(Screen &screen, Options &live) {
             c.label(done < total ? TextFormat("Storey %d of %d", done, total) : "Opening the doors", 95, 424, 20, muted);
         c.label("Esc   Cancel", 95, 660, 16, faint);
         if (esc)
-            screen = tall ? Buildings : Maps;
+            screen = wanted.empty() ? Together : tall ? Buildings : Maps;
+    } else if (screen == Together) {
+        if (!net->online())
+            net->name = own.empty() ? people.name() : own, net->look = people.chosen() ? people.chosen()->name : "";
+        const Lobby::Answer answer = lobby.draw(c, *net, net->name.c_str(), esc);
+        if (answer == Lobby::Back)
+            screen = Creation;
+        else if (answer == Lobby::Choose)
+            screen = Maps;
+        else if (answer == Lobby::Resume)
+            wanted.clear(), screen = Debug;
+        else if (answer == Lobby::Setup)
+            draft = live, screen = Settings;
+        leaves = leaves || answer == Lobby::Leave;
+        if (!lobby.typed.empty())
+            people.who.address = std::move(lobby.typed), lobby.typed.clear(), people.who.save();
+        selected = 0;
     } else if (screen == Creation) {
         const People::Answer answer = people.draw(c, esc);
         if (answer != People::Stay) {
             people.who.save();
-            screen = answer == People::Next ? Maps : Home;
+            screen = answer == People::Back ? Home : friends ? Together : Maps;
             selected = 0;
         }
     } else if (screen == Home || screen == Maps || screen == Buildings || screen == Zombies) {
-        struct Choice {
-            const char *name, *about, *map; // map: what opens, or null for another page.
-        };
         const bool maps = screen != Home, tower = resume.rfind("building:", 0) == 0;
-        static const Choice places[] = {
-            {"Empty Tiles", "Test room with every weapon and dummies to hit.", "debug.txt"},
-            {"House", "Press E at doors. Walk onto the stairs to change floors.", "house.txt"},
-            {"Random House", "A new house: one or two floors, sometimes a basement.", "random"},
-            {"Buildings", "30 to 40 storeys with garages, stairs and lifts. Choose what kind.", nullptr},
-            {"Zombie Room", "Punch and kick them, one or several at a time. Choose how they come.", nullptr},
-            {"Showroom", "Inspect every piece of furniture, floor and wood finish.", "showroom.txt"}};
-        static const Choice towers[] = {
-            {"Commercial", "Offices, meeting rooms, a canteen, and a café or a bank in the lobby.", "building:commercial"},
-            {"Residential", "Eight flats per storey, a gym, and penthouses under the pool.", "building:residential"},
-            {"Government", "Public counters, courts, police, archives and departments.", "building:government"},
-            {"Under Construction", "Finished below, bare slabs and formwork at the top.", "building:construction"},
-            {"Showroom", "Every piece, floor and window made for the buildings.", "showroom_buildings.txt"}};
-        static const Choice deads[] = {
-            {"One After Another", "It walks out of the back room. When it dies, another one comes.", "zombie.txt"},
-            {"When You Call", "The room is empty. Each press of Z sends a zombie, up to four at once.", "zombie_call.txt"},
-            {"In a House", "They wander on every floor, and see and hear you: crouch, close doors, hide.", "zombies"}};
         std::vector<Choice> pages;
         if (maps) {
             screen == Maps      ? pages.assign(places, std::end(places))
@@ -145,7 +176,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             pages.push_back({"Back", nullptr, nullptr});
         }
         const int row = pages.size() > 7 ? 56 : 64; // A long list is tighter, or the title would leave the screen.
-        float offset = maps ? 48.f + 64 * std::clamp(int(pages.size()) - 5, 0, 2) : 0;
+        float offset = 48.f + 64 * std::clamp(int(pages.size()) - 5, 0, 2);
         DrawTextEx(title, "ENDLESS", {87, 205 - offset}, 112, -3, paper);
         float split = 87 + MeasureTextEx(title, "ENDLESS", 112, -3).x;
         DrawTextEx(title, "DEAD", {split, 205 - offset}, 112, -3, c.accent);
@@ -154,8 +185,9 @@ bool Menu::draw(Screen &screen, Options &live) {
         const char *update = u == Updater::Available ? "Install update"
                              : u == Updater::Ready   ? "Restart game"
                                                      : "Check for updates";
-        const char *home[] = {"Play", "Settings", update, "Quit"};
-        const int itemCount = maps ? int(pages.size()) : 4;
+        enum { Play, Friends, Setup, Update, Quit, HomeItems };
+        const char *home[HomeItems] = {"Play", "Play with friends", "Settings", update, "Quit"};
+        const int itemCount = maps ? int(pages.size()) : int(HomeItems);
         if (maps) {
             c.label(screen == Maps ? "CHOOSE A MAP" : screen == Zombies ? "HOW DO THEY COME?" : "CHOOSE A BUILDING", 95, 322 - offset, 19, c.accent);
             if (people.chosen())
@@ -180,18 +212,18 @@ bool Menu::draw(Screen &screen, Options &live) {
             bool active = i == selected;
             if (active)
                 DrawRectangleRec({94, y, 320, 54}, fill);
-            bool news = !maps && i == 2 && (u == Updater::Available || u == Updater::Ready);
+            bool news = !maps && i == Update && (u == Updater::Available || u == Updater::Ready);
             DrawRectangleRec({94, y, 3, 54}, active || news ? c.accent : edge);
             c.label(maps ? pages[i].name : home[i], 118, y + 11, 29, news ? c.accent : active ? paper : muted);
         }
         if (!maps && updater && u != Updater::Idle) {
             bool busy = u == Updater::Checking || u == Updater::Downloading;
-            c.label(updater->message().c_str(), 440, 368 + 64 * 2 + 16, 19, busy || u == Updater::Failed ? muted : paper);
+            c.label(updater->message().c_str(), 440, 368 + 64 * Update + 16 - offset, 19, busy || u == Updater::Failed ? muted : paper);
         }
         if (maps && (esc || chosen)) {
             const bool page = !esc && selected < itemCount - 1 && !pages[selected].map;
             if (esc || selected == itemCount - 1)
-                screen = screen == Maps ? Creation : Maps;
+                screen = screen != Maps ? Maps : friends ? Together : Creation;
             else if (page)
                 screen = selected == 3 ? Buildings : Zombies;
             else {
@@ -202,7 +234,7 @@ bool Menu::draw(Screen &screen, Options &live) {
             mapError.clear();
         } else if (chosen) {
             draft = live;
-            if (selected == 2 && updater) {
+            if (selected == Update && updater) {
                 if (u == Updater::Available)
                     updater->install();
                 else if (u == Updater::Ready)
@@ -210,13 +242,14 @@ bool Menu::draw(Screen &screen, Options &live) {
                 else
                     updater->check();
             } else {
-                quit = selected == 3;
+                quit = selected == Quit;
+                friends = selected == Friends;
                 if (!quit)
-                    screen = selected ? Settings : Creation;
+                    screen = selected == Setup ? Settings : Creation;
             }
         }
         if (!maps)
-            c.label("BUILD 0.19", 95, 660, 16, faint);
+            c.label("BUILD 0.20", 95, 660, 16, faint);
     } else {
         constexpr float px = 90, py = 34, pw = 1100, ph = 652, left = 112, right = 650, col = 518;
         constexpr float inner = 24, row = col - 2 * inner;

@@ -21,6 +21,7 @@ struct Listener {
         bool running = true;
         bool heard = true;          // The window has the focus, or it does not matter.
         Voice voice;                // Of the character.
+        Voice friends[Guest::most]; // And of the ones of the friends, by number.
         const std::vector<Voice> *undead = nullptr; // Of the zombies, one after the other like their looks.
         bool clicked = false;       // On something of the interface.
         float over = 0;             // Which one the mouse is on. Zero for none.
@@ -67,9 +68,9 @@ struct Listener {
     void noises(const Frame &now);
     // Nobody says two things at once: a new one cuts the one before.
     struct Mouth {
-        unsigned who = 0; // Noise::look. The first mouth is the one of the player.
+        unsigned who = 0; // Noise::look, or a friend. The first mouth is the one of the player.
         int voice = 0;
-    } mouths[6];
+    } mouths[8];
     struct Late {
         Noise noise;
         float in; // Seconds.

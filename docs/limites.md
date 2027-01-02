@@ -3,6 +3,7 @@
 - Uma casa tem até três andares (térreo, porão e andar de cima) e um prédio tem quantos precisar (`storey`), cada um com até 100 m por lado. Do lado de fora aparece só o térreo, sem telhado nem os andares acima. Janelas são fixas.
 - Nos prédios, o personagem não vê a cidade pelas janelas e a rua é só a calçada e a pista em volta. Ainda não há vários prédios no mesmo mapa.
 - Todos os andares de um prédio ficam na memória com seus itens (perto de 7 MB por prédio). Para uma cidade, falta gravar e soltar os andares distantes.
+- Com amigos (`src/session.h`): até 10 pessoas, IPv4. Se quem abriu sair, a partida acaba, e nada é salvo. Sem conversa por texto ou voz. Nada confere trapaça: cada um decide o que acertou e a própria vida, o que serve entre amigos. Com atraso alto (acima de uns 150 ms) um zumbi visto longe ainda pode agarrar, e o segundo que bate num zumbi que acabou de morrer bate no ar. O amigo aparece de 30 a 350 ms atrasado, conforme a rede. Um computador que trava por mais de 15 s sai da partida. Os zumbis continuam no máximo os do mapa, só os chamados com Z aumentam.
 - A luz não falta nos prédios: gerador, subestação e bombas são cenário, ainda sem regras. Carros não andam.
 - A textura da visão cobre uma região local (`Vision::init`). Num mundo grande ela precisa acompanhar a câmera, e a exploração deve ser salva por chunk.
 - `Items` é uma lista única e cada consulta percorre todos. Serve para uma sala. Num mundo grande, separe por chunk, como os objetos.

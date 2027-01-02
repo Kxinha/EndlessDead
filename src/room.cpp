@@ -1,4 +1,5 @@
 #include "room.h"
+#include "between.h"
 #include "bubble.h"
 #include "cutaway.h"
 #include "healthpage.h"
@@ -28,44 +29,6 @@ Ground aimed(Vector2 mouse, const Camera3D &camera) {
     float t = ray.direction.y < -1e-4f ? (ray.position.y - camera.target.y) / -ray.direction.y : 0;
     return {ray.position.x + ray.direction.x * t, ray.position.z + ray.direction.z * t};
 }
-// Draw between simulation samples, even when display refresh exceeds 120 Hz.
-Player sample(const Player &a, const Player &b, float t) {
-    Player v = b;
-    auto mix = [t](float x, float y) { return x + (y - x) * t; };
-    for (auto key : {&Player::x, &Player::z, &Player::time, &Player::move, &Player::run, &Player::dash,
-                     &Player::travelX, &Player::travelZ, &Player::twist, &Player::lookTurn, &Player::lookDrop, &Player::ready, &Player::grip})
-        v.*key = mix(a.*key, b.*key);
-    v.angle = a.angle + wrap(b.angle - a.angle) * t;
-    v.lowerYaw = a.lowerYaw + wrap(b.lowerYaw - a.lowerYaw) * t;
-    v.pivotWeight = mix(a.pivotWeight, b.pivotWeight);
-    v.phase = a.phase + wrap(b.phase - a.phase) * t;
-    v.scale = mix(a.scale, b.scale);
-    v.launch = mix(a.launch, b.launch);
-    v.limp = mix(a.limp, b.limp);
-    v.lift = mix(a.lift, b.lift);
-    for (int i = 0; i < Stances; i++)
-        v.posture[i] = mix(a.posture[i], b.posture[i]);
-    if (a.action == b.action && a.actionTime < b.actionTime) // Not when it has just started again.
-        v.actionTime = mix(a.actionTime, b.actionTime);
-    for (int j : {0, 1})
-        if (a.stroke[j] < b.stroke[j])
-            v.stroke[j] = mix(a.stroke[j], b.stroke[j]);
-    for (auto key : {&Player::tiltX, &Player::tiltZ, &Player::sink, &Player::drag})
-        (v.*key).at = mix((a.*key).at, (b.*key).at);
-    v.breath = a.breath + wrap(b.breath - a.breath) * t;
-    v.ease = mix(a.ease, b.ease);
-    v.effort = mix(a.effort, b.effort);
-    v.low = mix(a.low, b.low);
-    v.leanX = mix(a.leanX, b.leanX);
-    v.leanZ = mix(a.leanZ, b.leanZ);
-    for (int i = 0; i < 2; i++) {
-        auto &u = a.feet[i], &w = b.feet[i];
-        for (auto key : {&StepFoot::x, &StepFoot::z, &StepFoot::lift, &StepFoot::pitch})
-            v.feet[i].*key = mix(u.*key, w.*key);
-        v.feet[i].heading = u.heading + wrap(w.heading - u.heading) * t;
-    }
-    return v;
-}
 } // namespace
 std::string Room::open(const std::string &scene) {
     World fresh;
@@ -82,7 +45,11 @@ std::string Room::open(const std::string &scene) {
     layers.reserve(cuts.states.size() + world.countObjects());
     visible.reserve(world.countObjects());
     items = std::move(things);
+    const uint32_t mine = carrier.who; // With friends it stays the same one.
     carrier = {};
+    carrier.who = mine, carrier.asks = follows;
+    lifts = {};
+    text = scene;
     gather();
     loadDecor();
     marked = 0;
@@ -91,52 +58,61 @@ std::string Room::open(const std::string &scene) {
     if (vision.shader.id)
         vision.resize(world.limits);
     this->entry = entry;
-    start(entry.x, entry.z, entry.aim);
+    const Ground at = beginning({entry.x, entry.z}, me());
+    start(at.x, at.z, entry.aim);
     return {};
 }
 void Room::restart() {
-    health = {}, condition = {}, infection = {};
     crouching = sprinting = false;
-    gather();
-    start(entry.x, entry.z, entry.aim);
+    if (guests.empty()) {
+        health = {}, condition = {}, infection = {};
+        gather();
+        start(entry.x, entry.z, entry.aim);
+        return;
+    }
+    const Ground at = beginning({entry.x, entry.z}, me());
+    revive(at.x, at.z, entry.aim);
+    avatar.wash();
+    start(at.x, at.z, entry.aim); // The camera too.
 }
 void Room::gather() {
     raiseDummies();
     closeFigures();
-    if (!dummies.empty() && !mannequin.material.maps)
-        mannequin.init();
-    for (size_t i = 0; i < dummies.size(); i++) {
-        figures.emplace_back();
-        if (dummies[i].undead)
-            continue; // Dressed when it is seen, see dressDead.
-        figures.back().wear(mannequin);
-        for (Color &c : figures.back().palette) // Sackcloth, a little darker where the clothes would be.
-            c = ColorLerp(Color{176, 146, 98, 255}, c, .18f);
-    }
-    looks.assign(figures.size(), 0);
+    looks.clear();
     gore.clear();
+    feet = {};
     avatar.wash();
     switching = lightPressed = finishPressed = pressing = usePressed = callPressed = false;
 }
-// Each zombie that comes has the next look of the ones on file, one after the other.
+// Each zombie that comes has the next look of the ones on file, one after the other. The training dummies are all alike.
 void Room::dressDead() {
     figures.resize(dummies.size());
     looks.resize(dummies.size());
     for (size_t i = 0; i < dummies.size(); i++) {
-        if (!dummies[i].undead || looks[i] == dummies[i].look)
+        const Dummy &d = dummies[i];
+        if (figures[i].body && looks[i] == (d.undead ? d.look : 0))
             continue;
-        looks[i] = dummies[i].look;
-        std::vector<const Character *> dead;
-        for (const Character &c : cast.characters)
-            if (c.group == Character::Undead)
-                dead.push_back(&c);
-        const std::string error = dead.empty() ? "no zombies in characters.txt" : cast.dress(figures[i], *dead[(looks[i] - 1) % dead.size()]);
-        if (!error.empty()) {
-            TraceLog(LOG_WARNING, "%s", error.c_str());
+        if (d.undead && !d.look) // Another computer has not said yet who it is.
+            continue;
+        looks[i] = d.undead ? d.look : 0;
+        std::string error;
+        if (d.undead) {
+            std::vector<const Character *> dead;
+            for (const Character &c : cast.characters)
+                if (c.group == Character::Undead)
+                    dead.push_back(&c);
+            error = dead.empty() ? "no zombies in characters.txt" : cast.dress(figures[i], *dead[(looks[i] - 1) % dead.size()]);
+            if (!error.empty())
+                TraceLog(LOG_WARNING, "%s", error.c_str());
+        }
+        if (!d.undead || !error.empty()) {
             if (!mannequin.material.maps)
                 mannequin.init();
             figures[i].wear(mannequin);
         }
+        if (!d.undead)
+            for (Color &c : figures[i].palette) // Sackcloth, a little darker where the clothes would be.
+                c = ColorLerp(Color{176, 146, 98, 255}, c, .18f);
         figures[i].corpse = {};
     }
 }
@@ -144,6 +120,15 @@ void Room::closeFigures() {
     for (Avatar &a : figures)
         a.close();
     figures.clear();
+}
+void Room::bring(Player &body, int storey, ObjectId on) const {
+    if (!on || storey == world.level)
+        return;
+    const Flight f = flightFrom(world, storey, on == world.up[storey]);
+    if (f.to != world.level || fabsf(fabsf(body.lift) - flightRise / 2) >= .8f)
+        return;
+    body.shift(f.moved.x, f.moved.z);
+    body.lift += body.lift > 0 ? -flightRise : flightRise;
 }
 // The blood on a wall goes with it when it is lowered.
 void Room::drawSmears() const {
@@ -360,6 +345,79 @@ void Room::drawOutlines(Color accent) const {
             rlPopMatrix();
     }
 }
+// The simulation goes on by the time that passed, in steps of the same length, and the camera goes after the player.
+// Finish: which of the finishing moves the keys ask for.
+void Room::advance(float elapsed, const Options &options, Command asked, int finish) {
+    const float height = 7.6f / zoom; // Metres from the bottom to the top of the screen.
+    acc += elapsed;
+    while (acc >= dt) {
+        auto &p = player;
+        previous = p;
+        previousX = cameraX;
+        previousZ = cameraZ;
+        previousY = cameraY;
+        if (!covered) {
+            Ground at = aimed(GetMousePosition(), diagonal(cameraX, cameraZ, height, cameraY));
+            float dx = at.x - p.x, dz = at.z - p.z;
+            heldAim = (hypotf(dx, dz) > .08f ? atan2f(dx, dz) : p.angle) * 180 / pi;
+            heldReach = hypotf(dx, dz);
+        }
+        Command c = asked;
+        c.aim = heldAim, c.reach = heldReach, c.light = lightPressed;
+        c.lift = liftOrder;
+        c.use = asked.use || usePressed;
+        c.call = callPressed;
+        liftOrder = Lifts::nowhere;
+        if (finishPressed)
+            c.action = finish;
+        lightPressed = finishPressed = false;
+        if (replay && !replay->next(c))
+            replay = nullptr;
+        if (record)
+            record->add(c);
+        int level = world.level;
+        usePressed = callPressed = false;
+        if (net)
+            net->before(*this);
+        step(c);
+        if (net)
+            net->after(*this);
+        gore.walk(player, feet);
+        for (size_t n = 0; n < mates.size() && n < guests.size(); n++)
+            if (guests[n].here)
+                gore.walk(guests[n].player, mates[n].feet);
+        if (world.level != level) {
+            // The stairs moved the body to the same point of the flight on the other floor: so does the camera.
+            vision.changeFloor(world.level, world.limits);
+            previous.shift(moved.x, moved.z);
+            previous.lift += movedUp;
+            previousX += moved.x;
+            previousZ += moved.z;
+            previousY += movedUp;
+            cameraX += moved.x;
+            cameraZ += moved.z;
+            cameraY += movedUp;
+            freshView = true;
+            peekUntil = 0;
+            outlined[0] = outlined[1] = 0;
+            aroundCount = 0;
+        }
+        // Tighten camera damping at high magnification to keep the full body visible.
+        float follow = .088f + .075f * std::max(0.f, zoom - 2);
+        follow = std::min(1.f, follow * options.cameraSpeed * .01f);
+        cameraX += (p.x - cameraX) * follow;
+        cameraZ += (p.z - cameraZ) * follow;
+        cameraY += (p.lift - cameraY) * follow;
+        acc -= dt;
+    }
+}
+// Nobody at the keys.
+void Room::idle(float elapsed, const Options &options) {
+    lightPressed = finishPressed = usePressed = callPressed = false;
+    covered = true; // The mouse is in the menu.
+    advance(elapsed, options, {0, 0, 0, Walking, crouching ? Crouching : Standing}, NoAction);
+    spills.clear();
+}
 void Room::frame(float elapsed, const Options &options) {
     float w = GetScreenWidth(), h = GetScreenHeight();
     if (w < 1 || h < 1)
@@ -408,92 +466,30 @@ void Room::frame(float elapsed, const Options &options) {
                 std::string error = become(cast.characters[i]);
                 if (!error.empty())
                     TraceLog(LOG_WARNING, "%s", error.c_str());
+                if (online())
+                    net->wear(who);
                 break;
             }
     zoom += (target - zoom) * (1 - expf(-12 * elapsed));
-    const float height = 7.6f / zoom; // Metres from the bottom to the top of the screen.
-
-    acc += elapsed;
-    while (acc >= dt) {
-        auto &p = player;
-        previous = p;
-        previousX = cameraX;
-        previousZ = cameraZ;
-        previousY = cameraY;
-        if (!covered) {
-            Ground at = aimed(GetMousePosition(), diagonal(cameraX, cameraZ, height, cameraY));
-            float dx = at.x - p.x, dz = at.z - p.z;
-            heldAim = (hypotf(dx, dz) > .08f ? atan2f(dx, dz) : p.angle) * 180 / pi;
-            heldReach = hypotf(dx, dz);
-        }
-        Command c{inputX, inputZ, heldAim, pace, crouching ? Crouching : Standing, action, heldReach, ready, lightPressed};
-        c.lift = liftOrder;
-        c.use = held(KEY_E) || usePressed;
-        c.call = callPressed;
-        liftOrder = Lifts::nowhere;
-        if (finishPressed)
-            c.action = keysX < 0 ? HeadJob : keysX > 0 ? HammerSpin : keysZ > 0 ? Disembowel : keysZ < 0 ? Suplex : BodySlam;
-        lightPressed = finishPressed = false;
-        if (replay && !replay->next(c))
-            replay = nullptr;
-        if (record)
-            record->add(c);
-        int level = world.level;
-        usePressed = callPressed = false;
-        step(c);
-        gore.walk(player);
-        if (world.level != level) {
-            // The stairs moved the body to the same point of the flight on the other floor: so does the camera.
-            vision.changeFloor(world.level, world.limits);
-            previous.shift(moved.x, moved.z);
-            previous.lift += movedUp;
-            previousX += moved.x;
-            previousZ += moved.z;
-            previousY += movedUp;
-            cameraX += moved.x;
-            cameraZ += moved.z;
-            cameraY += movedUp;
-            freshView = true;
-            peekUntil = 0;
-            outlined[0] = outlined[1] = 0;
-            aroundCount = 0;
-        }
-        // Tighten camera damping at high magnification to keep the full body visible.
-        float follow = .088f + .075f * std::max(0.f, zoom - 2);
-        follow = std::min(1.f, follow * options.cameraSpeed * .01f);
-        cameraX += (p.x - cameraX) * follow;
-        cameraZ += (p.z - cameraZ) * follow;
-        cameraY += (p.lift - cameraY) * follow;
-        acc -= dt;
-    }
+    Command asked{inputX, inputZ, 0, pace, crouching ? Crouching : Standing, action, 0, ready};
+    asked.use = held(KEY_E);
+    advance(elapsed, options, asked,
+            keysX < 0 ? HeadJob : keysX > 0 ? HammerSpin : keysZ > 0 ? Disembowel : keysZ < 0 ? Suplex : BodySlam);
+    const float height = 7.6f / zoom;
     float alpha = acc / dt;
     float x = previousX + (cameraX - previousX) * alpha, z = previousZ + (cameraZ - previousZ) * alpha;
     float y = previousY + (cameraY - previousY) * alpha;
     // Two bodies that hold each other are shown at the same moment.
     const int holder = holders[0];
-    Player p = victim >= 0 || holder >= 0 ? player : sample(previous, player, alpha);
+    Player p = victim >= 0 || holder >= 0 ? player : between(previous, player, alpha);
     view = diagonal(x, z, height, y + liftSway());
     dressDead();
     if (victim >= 0)
         figures[victim].update(dummies[victim].player, &world);
-    int stainMouth = -1;
     if (holder >= 0) // Its bones first: the hands of the player go to them, and then its own to the player.
         figures[holder].arrange(dummies[holder].player, &world, nullptr, nullptr);
     const int other = victim >= 0 ? victim : holder;
     Vector3 head = other >= 0 ? avatar.update(p, nullptr, &dummies[other].player, &figures[other]) : avatar.update(p, &world);
-    for (const Spill &s : spills)
-        if (s.who < 0) { // The teeth: blood on both.
-            const Vector3 at = avatar.bones[Spine].point({.10f * p.clutch.side, avatar.body->rig.shoulder.y + .03f, .05f}) * p.scale + Vector3{p.x, p.lift, p.z};
-            gore.hit(avatar, p, at, {s.goX, 0, s.goZ}, s.force, false);
-            gore.hit(avatar, p, at, {-s.goX, 0, -s.goZ}, .5f * s.force, false);
-            stainMouth = -1 - s.who;
-        }
-    gore.step(elapsed, world);
-    if (victim >= 0) {
-        const float now = p.actionTime;
-        gore.finish(p.action, now < bledTo ? 0 : bledTo, now, figures[victim], dummies[victim].player, avatar, p);
-        bledTo = now;
-    }
     float gaze = p.angle + p.twist;
     // The view starts at the eyes, but not at every sway of the head: shadows cast from a bobbing point
     // swim across the floor, more the farther they fall. Only how far ahead of the body the eyes are, along
@@ -502,6 +498,39 @@ void Room::frame(float elapsed, const Options &options) {
     float ahead = std::clamp((head.x - p.x) * fx + (head.z - p.z) * fz, 0.f, .45f);
     eyeReach += (ahead - eyeReach) * (1 - expf(-3 * elapsed));
     Ground eyes = sightOrigin(world, p.x, p.z, fx, fz, eyeReach);
+    // Ground seen on screen, plus the tallest piece that can reach into it from below.
+    const Box &room = world.limits;
+    // Project the four viewport corners at floor and ceiling height. A tall wall can
+    // still cover the bottom corner long after its footprint has left the viewport.
+    float span = (w / h + 1 / sinf(pitch)) * height * .5f * .70710678f;
+    float back = span + (middle + std::max(0.f, y)) * lean + flightRise * lean * (y < 0);
+    float front = span + (std::max(world.maxRise(), ceilingCm * .01f) - middle - std::min(0.f, y)) * lean;
+    Box sight{x - back, z - back, x + front, z + front};
+    Box shown{std::max(room.x, sight.x), std::max(room.z, sight.z), std::min(room.right, sight.right),
+              std::min(room.front, sight.front)};
+    poseFriends(shown, eyes);
+    int mouths[6], bitten = 0; // The zombies that bit somebody.
+    for (const Spill &s : spills)
+        if (const bool own = s.of < 0; s.who < 0 && (own || (s.of < int(mates.size()) && mates[s.of].near))) { // The teeth: blood on both.
+            Avatar &body = own ? avatar : mates[s.of].avatar;
+            const Player &q = own ? p : mates[s.of].body;
+            const Vector3 at = body.bones[Spine].point({.10f * q.clutch.side, body.body->rig.shoulder.y + .03f, .05f}) * q.scale + Vector3{q.x, q.lift, q.z};
+            gore.hit(body, q, at, {s.goX, 0, s.goZ}, s.force, false);
+            gore.hit(body, q, at, {-s.goX, 0, -s.goZ}, .5f * s.force, false);
+            if (bitten < 6)
+                mouths[bitten++] = -1 - s.who;
+        }
+    gore.step(elapsed, world);
+    auto finishes = [&](Avatar &by, const Player &q, int i, float &bledTo) {
+        const float now = q.actionTime;
+        gore.finish(q.action, now < bledTo ? 0 : bledTo, now, figures[i], dummies[i].player, by, q);
+        bledTo = now;
+    };
+    if (victim >= 0)
+        finishes(avatar, p, victim, bledTo);
+    for (Mate &m : mates)
+        if (m.near && m.victim >= 0)
+            finishes(m.avatar, m.body, m.victim, m.bledTo);
     vision.update(world, eyes.x, eyes.z, gaze);
     // With the doors shut only the cabin is drawn, the same on every storey.
     const World::Stop *cabin = lifts.inside >= 0 ? &world.stops[world.level][lifts.inside] : nullptr;
@@ -514,16 +543,6 @@ void Room::frame(float elapsed, const Options &options) {
     const bool targetVisible = dummy.avatar.body &&
         world.limits.overlaps({dummy.player.x, dummy.player.z, dummy.player.x, dummy.player.z}) &&
         seesActor(world, {eyes.x, head.y, eyes.z, gaze}, dummy.target, vision.look.sight);
-    // Ground seen on screen, plus the tallest piece that can reach into it from below.
-    const Box &room = world.limits;
-    // Project the four viewport corners at floor and ceiling height. A tall wall can
-    // still cover the bottom corner long after its footprint has left the viewport.
-    float span = (w / h + 1 / sinf(pitch)) * height * .5f * .70710678f;
-    float back = span + (middle + std::max(0.f, y)) * lean + flightRise * lean * (y < 0);
-    float front = span + (std::max(world.maxRise(), ceilingCm * .01f) - middle - std::min(0.f, y)) * lean;
-    Box sight{x - back, z - back, x + front, z + front};
-    Box shown{std::max(room.x, sight.x), std::max(room.z, sight.z), std::min(room.right, sight.right),
-              std::min(room.front, sight.front)};
     // Rich lighting: the view goes to a texture first, then through shaders/post.glsl to the screen.
     bool rich = options.lighting && vision.post.id;
     stream();
@@ -569,6 +588,10 @@ void Room::frame(float elapsed, const Options &options) {
     if (fabsf(p.lift) < .05f && p.daze.dead < .3f)
         for (int i = 0; i < 4; ++i)
             DrawCircleV({p.x + .03f, p.z + .03f}, (.36f - .05f * i) * p.scale / bodyScale, {10, 8, 8, 26});
+    for (const Mate &m : mates)
+        if (m.near && m.seen && fabsf(m.body.lift) < .05f && m.body.daze.dead < .3f)
+            for (int i = 0; i < 4; ++i)
+                DrawCircleV({m.body.x + .03f, m.body.z + .03f}, (.36f - .05f * i) * m.body.scale / bodyScale, {10, 8, 8, 26});
     for (size_t k = 0; k < figures.size(); ++k) {
         const Dummy &d = dummies[k];
         if (d.fallen >= .5f || fabsf(d.player.lift) > .05f || (d.player.daze.dead >= .3f && !d.player.grasp.by))
@@ -880,33 +903,39 @@ void Room::frame(float elapsed, const Options &options) {
             solids.draw(vision, -1);
         }
     }
+    const bool deep = (well >= 0 && sinking) || std::any_of(guests.begin(), guests.end(), [](const Guest &g) { return g.here && g.well >= 0; });
+    if (deep && !sunken.id)
+        sunken = LoadShaderFromMemory(nullptr, "#version 120\nvoid main() { gl_FragColor = vec4(0.21, 0.22, 0.24, 1.0); }");
     if (well >= 0 && sinking) { // Up to a metre and a half below this floor, behind its edge and the foot of the walls.
-        if (!sunken.id)
-            sunken = LoadShaderFromMemory(nullptr, "#version 120\nvoid main() { gl_FragColor = vec4(0.21, 0.22, 0.24, 1.0); }");
         avatar.drawVisible(p, sunken);
     } else
         avatar.draw(p);
     for (int j : {0, 1}) // In real size: a short character holds the same bat.
         if (const int type = j ? p.other : p.held; type && p.grip > .1f)
             weapons.drawHeld(type - 1, avatar.held[j].offset * p.scale + Vector3{p.x, p.lift, p.z}, avatar.held[j].y, avatar.held[j].z);
+    drawFriends();
     for (size_t i = 0; i < figures.size(); i++) {
         const Dummy &d = dummies[i];
+        if (!figures[i].body)
+            continue;
         Player q = d.player;
-        // On the other half of the stairs that the player sees from here: it comes up or down in one piece.
-        if (d.flight && d.storey != world.level)
-            if (const Flight f = flightFrom(world, d.storey, d.flight == world.up[d.storey]); f.to == world.level && fabsf(fabsf(q.lift) - flightRise / 2) < .8f) {
-                q.shift(f.moved.x, f.moved.z);
-                q.lift += q.lift > 0 ? -flightRise : flightRise;
-            }
+        bring(q, d.storey, d.flight);
         const Vector3 lies = figures[i].corpse.steps >= 0 ? figures[i].corpse.at[Ragdoll::Waist] * q.scale : Vector3{};
         const float qx = q.x + lies.x, qz = q.z + lies.z; // A body that was thrown lies away from its feet.
         if (qx < shown.x || qx > shown.right || qz < shown.z || qz > shown.front)
             continue;
-        if (!world.showroom && !seesActor(world, {eyes.x, head.y, eyes.z, gaze}, {qx, q.lift + 1.6f, qz, q.angle}, vision.look.sight))
+        const bool holds = d.zombie.holding, own = holds && d.prey == me();
+        const Mate *mate = holds && !own && d.prey < int(mates.size()) && mates[d.prey].near ? &mates[d.prey] : nullptr;
+        const bool taken = std::any_of(mates.begin(), mates.end(), [&](const Mate &m) { return m.near && m.seen && m.victim == int(i); });
+        // The one that has a friend, or that a friend has, is seen as long as the friend is.
+        if (!world.showroom && !taken && !(mate && mate->seen) &&
+            !seesActor(world, {eyes.x, head.y, eyes.z, gaze}, {qx, q.lift + 1.6f, qz, q.angle}, vision.look.sight))
             continue;
-        if (int(i) != victim)
-            d.zombie.holding ? figures[i].update(q, &world, &p, &avatar) : figures[i].update(q, &world);
-        if (int(i) == stainMouth) // From the mouth down to the chest.
+        if (own || mate) // The hands go to whom it has.
+            own ? figures[i].update(q, &world, &p, &avatar) : figures[i].update(q, &world, &mate->body, &mate->avatar);
+        else if (int(i) != victim && !taken)
+            figures[i].update(q, &world);
+        if (std::find(mouths, mouths + bitten, int(i)) != mouths + bitten) // From the mouth down to the chest.
             for (const Vector3 m : {figures[i].body->rig.eyes + Vector3{0, -.09f, 0}, figures[i].body->rig.neck + Vector3{0, -.08f, .10f}})
                 figures[i].soak(q, figures[i].bones[m.y > figures[i].body->rig.neck.y ? Head : Spine].point(m) * q.scale + Vector3{q.x, q.lift, q.z}, .13f, .8f);
         // Around the feet, towards where it falls, and up by half the thickness of the body.

@@ -28,6 +28,8 @@ A simulação não toca nada. Ela só anota em `Simulation::noises` o que fez ba
 - **Corpo:** mochila cheia bate ao andar, e o coração aparece depois de correr muito. Agachado, passos e portas fazem menos barulho.
 - **Goteira** e água do porão ficam baixas de propósito: os donos acharam altas na primeira versão.
 
+- **Amigos** (`Noise::who`): passos, golpes e voz vêm de onde o corpo está, com a voz do personagem de cada um e os mesmos volumes dos seus. Respiração, coração e mochila são só de quem joga aqui. O barulho deles também chama zumbis.
+
 ### Chuva e sons fora de cena
 - Depois de um trovão, a chuva entra aos poucos e dura de 35 a 75 segundos. A gravação de chuva no telhado (`snd_rain.ogg`) toca com o volume de ambiente. Dentro, portas e janelas abertas deixam passar mais som. No subsolo a chuva some.
 - Em 40% das vezes que o jogo escolhe um tiro ou vidro quebrando, toca a versão próxima (`near_shot` ou `shatter`). As duas distâncias compartilham o intervalo entre repetições e o volume **Distant noises**. São acontecimentos fora de cena. Bater numa janela intacta continua tocando `hit_glass`.

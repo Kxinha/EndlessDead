@@ -1,4 +1,5 @@
 #include "unit.h"
+#include <cstring>
 // What each room of a tall building gets, in which order and how much floor it keeps free.
 
 namespace housegen {
@@ -357,7 +358,7 @@ void Unit::tellers(const Space &room) {
 }
 void Unit::lobby(const Space &room) {
     front(room);
-    const bool state = what.plan.name[6] == 's' && what.uses[0] == 't', homes = std::string(what.uses).find("mail") != std::string::npos;
+    const bool state = !strcmp(what.plan.name, "lobby_service"), homes = std::string(what.uses).find("mail") != std::string::npos;
     // Whoever works here crosses the gates in front of the lifts. In a public building, the detectors by the entrance.
     for (const auto &o : room.openings) {
         if (!o.passage)

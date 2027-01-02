@@ -7,6 +7,7 @@
 #include "gore.h"
 #include "options.h"
 #include "scene.h"
+#include "session.h"
 #include "simulation.h"
 #include "solids.h"
 #include "vision.h"
@@ -40,10 +41,31 @@ struct Room : Simulation {
     std::vector<unsigned> looks; // Which zombie each one is dressed as.
     void dressDead();
     Gore gore;
+    Gore::Feet feet;
     Fever fever;
+    // The friends in this world (src/session.h), by number: how each one is shown (src/friends.cpp).
+    struct Mate {
+        Avatar avatar;
+        std::string look;  // Whom it is dressed as.
+        Gore::Feet feet;
+        float bledTo = 0;  // Of its finishing move, as the one of the player.
+        Player body;       // As it is shown now, on the storey of the player.
+        bool near = false, seen = false; // On that storey and about the screen, and in sight.
+        int victim = -1;   // Which zombie it finishes now.
+        bool fell = false; // Dead in the last frame.
+    };
+    std::vector<Mate> mates;
+    Session *net = nullptr; // Non-owning.
+    bool online() const { return net && net->online(); }
+    void dressFriends();
+    // Poses each one, with the zombie that has it or that it has.
+    void poseFriends(const Box &shown, Ground eyes);
+    void drawFriends() const;
+    // Where the name of one goes, in pixels and maybe outside the screen. False: it is on another storey.
+    bool over(int n, Vector2 &at, bool &seen) const;
     Start entry; // Of the scene, where a new life begins.
     void gather();  // The dummies and the zombies of the scene, as when it opened.
-    void restart(); // After dying: whole again, in the same place.
+    void restart(); // After dying: whole again, in the same place. With friends the world goes on.
     void drawDeath(const Options &options, Font font) const;
     float bledTo = 0; // Of a finishing move: up to where its blood has been drawn.
     void drawSmears() const;
@@ -93,6 +115,7 @@ struct Room : Simulation {
     Route *replay = nullptr, *record = nullptr; // Non-owning. Replay replaces the live input until it ends.
     // Replaces the world with a scene. On error keeps the current one and returns the reason.
     std::string open(const std::string &scene);
+    std::string text; // Of the scene that is open.
     void start(float x, float z, float aim); // Also centres the camera.
     // Changes the character in the game, with its look and stats. On error keeps the current look.
     std::string become(const Character &character);
@@ -101,8 +124,12 @@ struct Room : Simulation {
     bool slide = true; // Walls ease down instead of jumping to the stub.
     ObjectId pick(Vector2 screen) const; // Furniture drawn at a point. Zero if none.
     void frame(float elapsed, const Options &);
+    void idle(float elapsed, const Options &); // The world goes on behind a menu, with friends in it.
 
   private:
+    void advance(float elapsed, const Options &options, Command asked, int finish);
+    // A body on the other half of the stairs that are seen from here comes up or down in one piece.
+    void bring(Player &body, int storey, ObjectId on) const;
     Camera3D view{}; // Diagonal camera of the last frame, for the mouse.
     float heldAim = 0, heldReach = 0; // Degrees and metres, kept while the mouse is covered.
     float cutHeight(const Fixture &o) const;

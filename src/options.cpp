@@ -264,12 +264,13 @@ void Options::applyWindow() {
     if (mode == 2)
         ToggleFullscreen();
 }
-void Options::applyTiming(bool focused) const {
-    if (vsync)
+void Options::applyTiming(bool focused, bool hurried) const {
+    if (vsync && !hurried)
         SetWindowState(FLAG_VSYNC_HINT);
     else
         ClearWindowState(FLAG_VSYNC_HINT);
-    SetTargetFPS(saveAway && !focused ? 30 : caps[cap]);
+    const int fps = saveAway && !focused ? 30 : caps[cap];
+    SetTargetFPS(hurried && (!fps || fps > 60) ? 60 : fps); // Without the screen to wait for, it would take a whole core.
 }
 const char *keyName(int key) {
     static const struct {

@@ -74,6 +74,8 @@ struct Noise {
     float x, z;  // In metres, on the storey of the player.
     float power; // From 0 to 1: how hard.
     unsigned look = 0; // Of the zombie that said it, Dummy::look. Zero is the player.
+    uint8_t who = 0;   // Or of a friend, by number plus one (src/guest.h).
+    int storey = 0;    // Only on the way to other computers: where it was made.
 };
 // Whose recordings somebody speaks with. The line "voice NAME [SPEED]" of assets/characters.txt.
 struct Voice {

@@ -124,6 +124,15 @@ struct Player : Gait {
             foot.startZ += dz / scale;
         }
     }
+    // Goes on by itself from a pose that came without what the legs remember (src/bodies.h).
+    void resume() {
+        lastAngle = angle, turnVelocity = yawRate = accelX = accelZ = 0;
+        cycle = phase / (2 * pi) - floorf(phase / (2 * pi));
+        hipGoal = lowerYaw, hipGap = hipGapRate = hipRate = 0, hipsInPlace = speed < .15f;
+        stepping = -1, fastPivot = braking = false;
+        for (StepFoot &foot : feet)
+            foot.startX = foot.x, foot.startZ = foot.z, foot.startHeading = foot.heading, foot.landing = foot.pitch, foot.span = .4f;
+    }
     bool armed() const { return hits && holdTable[hold].handle && (held || other) && grip == 1; }
     void step(float dx, float dz, float aim, int pace, const World *world = nullptr, Intent intent = {}) {
         time += dt;

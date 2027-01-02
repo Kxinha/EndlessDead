@@ -18,6 +18,8 @@ void Identity::load() {
                 look = value;
             else if (sscanf(line, "name = %199[^\r\n]", value) == 1)
                 name = value;
+            else if (sscanf(line, "address = %199[^\r\n]", value) == 1)
+                address = value;
         }
         fclose(f);
     }
@@ -25,6 +27,8 @@ void Identity::load() {
 void Identity::save() const {
     if (FILE *f = fopen(file, "w")) {
         fprintf(f, "look = %s\nname = %s\n", look.c_str(), name.c_str());
+        if (!address.empty())
+            fprintf(f, "address = %s\n", address.c_str());
         fclose(f);
     }
 }
@@ -173,7 +177,7 @@ People::Answer People::draw(const Canvas &c, bool esc) {
     Answer answer = esc ? Back : Stay;
     if (c.button("Back", left, 612, 152))
         answer = Back;
-    if (c.button("Choose map", left + wide - 190, 612, 190, true, true) || (!c.blocked && IsKeyPressed(KEY_ENTER)))
+    if (c.button(next, left + wide - 190, 612, 190, true, true) || (!c.blocked && IsKeyPressed(KEY_ENTER)))
         answer = Next;
     if (!error.empty())
         c.label(error.c_str(), left, 662, 16, c.accent);
@@ -182,7 +186,7 @@ People::Answer People::draw(const Canvas &c, bool esc) {
         std::string typed = field.text;
         typed.erase(0, std::min(typed.find_first_not_of(' '), typed.size()));
         typed.erase(typed.find_last_not_of(' ') + 1);
-        who = {cast->characters[pick].name, typed};
+        who.look = cast->characters[pick].name, who.name = typed;
     }
     return answer;
 }

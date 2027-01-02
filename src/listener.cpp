@@ -270,17 +270,18 @@ int Listener::play(sound::Id id, Hearing h, float volume, bool interface) {
 }
 
 void Listener::speak(const Frame &now, const Noise &n) {
-    const bool mine = n.id >= sound::Effort && n.id <= sound::Dying;
+    const bool living = n.id >= sound::Effort && n.id <= sound::Dying, mine = living && !n.who;
     // A bite and the extra infection damage can kill in the same audio frame.
     if (mine && now.game->dead() && n.id != sound::Dying)
         return;
-    if (mine ? n.id == sound::Effort && said > 0 : !n.look || !now.undead || now.undead->empty())
+    if (living ? (mine && n.id == sound::Effort && said > 0) || n.who > Guest::most : !n.look || !now.undead || now.undead->empty())
         return;
-    const Voice &voice = mine ? now.voice : (*now.undead)[(n.look - 1) % now.undead->size()];
+    const Voice &voice = mine ? now.voice : living ? now.friends[n.who - 1] : (*now.undead)[(n.look - 1) % now.undead->size()];
+    const unsigned who = mine ? 0 : living ? 0u - n.who : n.look;
     Mouth *mouth = &mouths[0];
     if (!mine) {
         constexpr int others = sizeof mouths / sizeof *mouths - 1;
-        mouth = std::find_if(mouths + 1, std::end(mouths), [&](const Mouth &m) { return m.who == n.look; });
+        mouth = std::find_if(mouths + 1, std::end(mouths), [&](const Mouth &m) { return m.who == who; });
         if (mouth == std::end(mouths))
             mouth = &mouths[1 + (turn = (turn + 1) % others)];
     }
@@ -290,11 +291,11 @@ void Listener::speak(const Frame &now, const Noise &n) {
                    : n.id == sound::Pain ? voice.woman() ? sound::PainWoman : sound::PainMan
                    : n.id == sound::Cough ? voice.woman() ? sound::CoughWoman : sound::CoughMan
                    : n.id == sound::Dying ? voice.woman() ? sound::DyingWoman : sound::DyingMan
-                                          : sound::Id(voice.first + n.id - (mine ? sound::Effort : sound::Groan));
+                                          : sound::Id(voice.first + n.id - (living ? sound::Effort : sound::Groan));
     Hearing h = mine ? Hearing{} : hear(*now.game, n.x, n.z, 5);
     h.pitch = voice.pitch;
-    h.gain *= n.power * (mine ? n.id == sound::Effort ? .65f : n.id == sound::Cough ? .6f : .8f : n.id == sound::Groan ? .6f : .9f);
-    *mouth = {n.look, play(id, h, mine ? volume.voice : volume.undead)};
+    h.gain *= n.power * (living ? n.id == sound::Effort ? .65f : n.id == sound::Cough ? .6f : .8f : n.id == sound::Groan ? .6f : .9f);
+    *mouth = {who, play(id, h, living ? volume.voice : volume.undead)};
     if (mine) {
         said = n.id == sound::Effort ? .45f : 1.f;
         // Leave a small gap after this particular take, including the pitch variation in play().
@@ -315,7 +316,7 @@ void Listener::noises(const Frame &now) {
             ++i;
     for (const Noise &n : game.noises) {
         const sound::Id id = n.id;
-        if (id == sound::Pain) {
+        if (id == sound::Pain && !n.who) {
             // A bite also has the character's own shout. Let it finish before the gasp.
             pain = std::max(pain, n.power);
             continue;
@@ -331,8 +332,8 @@ void Listener::noises(const Frame &now) {
         float volumeOf = volume.items, base = .7f, reach = 5;
         if (id <= sound::RunMetal) {
             volumeOf = volume.steps, base = .95f;
-            if (n.look) { // Of a zombie. What follows is about the player.
-                play(id, hear(game, n.x, n.z, 5), .7f * n.power * volumeOf);
+            if (n.look || n.who) { // Of a zombie or a friend. What follows is about the player.
+                play(id, hear(game, n.x, n.z, 5), (n.who ? .95f : .7f) * n.power * volumeOf);
                 continue;
             }
             // Clothes move with the legs, and old boards complain.
@@ -352,8 +353,9 @@ void Listener::noises(const Frame &now) {
         } else if (id >= sound::SwingLight && id <= sound::Fall) {
             volumeOf = volume.combat, base = id <= sound::SwingBlade ? .55f : id == sound::HitFist ? 1.4f : 1, reach = 7;
             // Not at every blow. The finishing moves say when.
-            if (id <= sound::SwingBlade && game.victim < 0 && chance() < (id == sound::SwingHeavy ? .8f : .5f))
-                speak(now, {sound::Effort, n.x, n.z, id == sound::SwingHeavy ? 1.f : .75f});
+            const int held = !n.who ? game.victim : n.who <= game.guests.size() ? game.guests[n.who - 1].victim : 0;
+            if (id <= sound::SwingBlade && held < 0 && chance() < (id == sound::SwingHeavy ? .8f : .5f))
+                speak(now, {sound::Effort, n.x, n.z, id == sound::SwingHeavy ? 1.f : .75f, 0, n.who});
             if (id == sound::HitBlunt && chance() < .3f)
                 play(sound::HitSkull, hear(game, n.x, n.z, reach), .6f * n.power * volumeOf);
             // Under the skin there is a body: the harder the blow, the more of its weight is heard.

@@ -8,6 +8,9 @@ canto-se --pos 9,7 --aim 0 --zoom 55
 sala --route "start -3.5 0 90; 0.5s - 270; 0.5s - 0; 0.5s - 90" --zoom 55 --size 1600x900
 painel --option show_player=1 --option show_world=1 --option brightness=140 --aim 45 --option hud_size=2
 inicio --screen start
+amigos-pagina --screen friends
+amigos --screen panels --scene debug --pos 0,0 --aim 60 --friend Ana,ana,1.2,0.4,200,100 --friend Bruno,carlos,-2.4,1.2,90,45 --friend Carla,carla,3.1,2.9,0,0 --friend Duda,bia,9,-2,0,80
+amigos-grande --screen panels --scene debug --pos 0,0 --aim 330 --size 1920x1080 --option hud_size=2 --option hud_on=1 --option corner=2 --option show_player=1 --friend Ana,ana,1.2,0.4,200,100 --friend Bruno,carlos,-2.4,1.2,90,45 --friend Carla,carla,3.1,2.9,0,0 --friend Duda,bia,9,-2,0,80
 geral --screen general
 hud --screen hud
 hud-azul --screen hud --option accent_hue=218 --option accent_saturation=100 --option accent_value=70

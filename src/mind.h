@@ -116,11 +116,16 @@ struct Mind {
             return (o.flags & Opaque) || (q.crouched && (o.flags & Solid) && !(o.flags & Glass) && o.rise >= .7f);
         }).id;
     }
+    // How far it sees somebody who is this far off to a side.
+    float reach(const Quarry &q, float off) const { return sight * (q.crouched ? .5f : 1.f) * (off > .85f ? .6f : 1.f) * (state >= Curious ? 1.15f : 1.f); }
+    bool spots(const World &w, Ground here, float angle, const Quarry &q) const {
+        const float dx = q.at.x - here.x, dz = q.at.z - here.z, far = hypotf(dx, dz), off = fabsf(wrap(atan2f(dx, dz) - angle));
+        return !q.away && (far < reach(q, off) && off < side ? clear(w, here, q) : far < touch * (q.crouched && off > 1.9f ? .55f : 1.f) && clear(w, here, q));
+    }
     // Eyes and ears. Asked a few times a second, so elapsed is more than a step.
     void look(const World &w, Ground here, float angle, const Quarry &q, float elapsed) {
-        const float dx = q.at.x - here.x, dz = q.at.z - here.z, far = hypotf(dx, dz), off = fabsf(wrap(atan2f(dx, dz) - angle));
-        const float limit = sight * (q.crouched ? .5f : 1.f) * (off > .85f ? .6f : 1.f) * (state >= Curious ? 1.15f : 1.f);
-        sees = !q.away && (far < limit && off < side ? clear(w, here, q) : far < touch * (q.crouched && off > 1.9f ? .55f : 1.f) && clear(w, here, q));
+        const float dx = q.at.x - here.x, dz = q.at.z - here.z, far = hypotf(dx, dz), off = fabsf(wrap(atan2f(dx, dz) - angle)), limit = reach(q, off);
+        sees = spots(w, here, angle, q);
         if (!sees) {
             notice = std::max(0.f, notice - .3f * elapsed);
             return;

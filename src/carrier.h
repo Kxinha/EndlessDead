@@ -41,6 +41,14 @@ struct Carrier {
     const std::vector<Order> &orders() const { return queue; } // The first one is in progress.
     float progress() const { return total > 0 ? std::min(1.f, elapsed / total) : 0; }
 
+    // With friends, in a computer that follows another one (src/session.h): when its time is over, a move is asked for and
+    // waits for the answer.
+    bool asks = false;
+    enum Answer : uint8_t { Nothing, Wanted, Waiting } answer = Nothing;
+    Order wanted() const { return {queue.front().item, queue.front().count, target}; } // The move that is asked for.
+    void granted(ItemId now, Place from, bool whole); // It was done: what the item is now, where it was, and if all of it went.
+    void refused(const Items &items, const char *why);
+
   private:
     std::vector<Order> queue;
     Place target, handOrigin[2]; // Drawing a second item must not overwrite the first one's return slot.
@@ -51,6 +59,8 @@ struct Carrier {
     unsigned seen = 0, drops = 0;
     bool begin(Items &items, const World &world);
     void finish(Items &items, const World &world);
+    void finished(const Order &o, ItemId now, Place from, bool whole);
+    float waited = 0;
     void fail(const Items &items, const char *why);
     Place stow(const Items &items, const World &world, ItemId item, Place wish) const;
     Place spot(const World &world) const;

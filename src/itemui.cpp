@@ -209,7 +209,7 @@ void ItemMenu::draw(Simulation &game, const Canvas &c, const Pointer &mouse, flo
     case Quick: me.assign(items, quickPick, item); break;
     case Star:
         for (const Order &o : picks)
-            items.favorite(o.item, !it.favorite);
+            game.like(o.item, !it.favorite);
     }
     if (mouse.pressed)
         item = 0;

@@ -117,6 +117,16 @@
 | Tela infectada: veias, cor doente, vermelho da mordida, olhos que fecham | `src/fever.h` e `src/fever.cpp`. Aviso de Espaço e tela de morte: `src/decor.cpp` |
 | Queda de quem morre, com o corpo solto | `src/ragdoll.h`, `src/ragdoll.cpp` |
 | Aparência dos zumbis | tabela em `modelos/pessoas.py`, lista em `assets/characters.txt` (`undead`), escolha em `Room::dressDead` |
+| Jogar com amigos: quem entra, o que cada computador decide, mensagens e retratos (leia o topo primeiro) | `src/session.h`, `src/session.cpp` |
+| O amigo dentro da simulação: corpo, quem o segura e o que ele fez (`Deed`) | `src/guest.h`. Zumbi que escolhe quem perseguir, agarra, solta e morre pelas mãos de um amigo: `choose`, `caught`, `tend` e `struckBy` em `src/simulation.h`. Zumbi visto de longe: `follow` |
+| Amigo e zumbi como viajam pela rede, e o movimento entre dois retratos | `src/bodies.h` e `src/between.h` |
+| Quando mostrar o que chegou, sem tremer nem saltar | `src/track.h` |
+| Mensagens que não podem se perder, em cima do UDP | `src/link.h`. Bytes: `src/bytes.h`. Mapa comprimido: `src/pack.h` |
+| Página de abrir, achar e entrar numa partida | `src/lobby.h`, `src/lobby.cpp`. Quem troca de mapa, entra e sai: `src/main.cpp` |
+| Amigo no mundo: roupa, pose, arma e o zumbi que o segura | `src/friends.cpp` (funções de `Room`) |
+| Nome em cima do amigo, seta na borda, lista com a vida e avisos de quem entrou | `src/party.h`, `src/party.cpp` |
+| UDP no Linux e no Windows, e as redes do PC | `src/udp.h`, `src/udp.cpp` |
+| Rede ruim de propósito, para testar | `src/weather.h` |
 | Boneco parado para testar visão e contorno (`--dummy`) | `src/dummy.h` |
 | Dano dos golpes: alcance, parte atingida, ferimentos, e os bonecos de treino | `src/combat.h`. Quem é atingido: `Simulation::land` em `src/simulation.h`. Força de cada arma: `hits` em `src/items.cpp` |
 | Planta em texto de cada andar (`--plan`) | `src/plantext.h` |
@@ -126,7 +136,7 @@
 
 ### Como um quadro funciona
 1. `main.cpp` chama `Menu::draw` ou `Room::frame`.
-2. `Room::frame` lê a entrada e avança a simulação em passos fixos de 1/120 s (`dt`), guardando `previous` e `player`.
+2. `Room::frame` lê a entrada e avança a simulação em passos fixos de 1/120 s (`dt`), guardando `previous` e `player` (`Room::advance`). Com amigos, `Session::before` e `after` ficam em volta de cada passo, e com um menu aberto só `Room::idle` roda.
 3. A pose desenhada é interpolada entre os dois (`sample`). Campo novo de `Player` que apareça no desenho precisa entrar em `sample`, senão treme.
 4. `Solids` guarda as faces de cada parede e móvel e refaz, em vários núcleos, só o que mudou (porta, cortina, recorte, lado da câmera). A lista inteira vai de uma vez para a placa de vídeo. A visão de quem ainda não foi visto também é dividida (`Jobs::each`).
 5. Nos prédios, só o andar atual e os vizinhos têm imagens prontas (`Room::stream`). As dos outros são feitas em segundo plano (`bakeStorey`, `Jobs::later`) e enviadas à placa quando chegam (`Room::show`). As casas continuam com tudo pronto ao abrir.

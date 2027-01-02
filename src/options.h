@@ -62,7 +62,7 @@ struct Options {
     // Creates the window, already in fullscreen when possible to avoid a visible switch.
     void openWindow(const char *title);
     void applyWindow();
-    void applyTiming(bool focused) const;
+    void applyTiming(bool focused, bool hurried = false) const; // Hurried: nobody sees it, and it must not wait for the screen.
 };
 constexpr int caps[] = {30, 60, 75, 120, 144, 165, 240, 0}; // Zero is unlimited.
 constexpr int capCount = sizeof(caps) / sizeof(*caps);

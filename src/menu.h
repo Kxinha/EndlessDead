@@ -1,9 +1,10 @@
 #pragma once
+#include "lobby.h"
 #include "options.h"
 #include "people.h"
 #include "raylib.h"
 #include "updater.h"
-enum Screen { Home, Creation, Maps, Buildings, Zombies, Loading, Settings, Debug };
+enum Screen { Home, Creation, Maps, Buildings, Zombies, Together, Loading, Settings, Debug };
 struct Menu {
     Font title, ui;
     // What the player chose: a file of assets ("house.txt") or a generated map (src/maps.h). Empty means to go on
@@ -16,6 +17,12 @@ struct Menu {
     bool quit = false, restart = false; // restart: quit and open the updated game
     Updater *updater = nullptr;
     People people; // Between Play and the maps.
+    Lobby lobby;
+    Session *net = nullptr; // Non-owning.
+    bool friends = false;   // The next map is for playing with friends.
+    std::string own;        // The name of the player for them, when it is not the one of the character page.
+    bool leaves = false;    // The player left the game with friends: whoever reads it clears it.
+    static std::string titleOf(const std::string &map); // The name of a map for the others.
     float hudScroll = 0; // The HUD tab is taller than the window.
     void init();
     void close();

@@ -13,6 +13,7 @@ void Carrier::order(const Order &o) {
 void Carrier::cancel() {
     queue.clear();
     total = elapsed = 0;
+    answer = Nothing;
 }
 void Carrier::fail(const Items &items, const char *why) {
     const Item *item = items.get(queue.front().item);
@@ -20,6 +21,7 @@ void Carrier::fail(const Items &items, const char *why) {
     noticeTime = 4;
     queue.erase(queue.begin());
     total = elapsed = 0;
+    answer = Nothing;
 }
 Storage Carrier::storage(const World &world, Place place) {
     if (place.kind != Place::Furniture)
@@ -181,9 +183,16 @@ void Carrier::finish(Items &items, const World &world) {
     Order o = queue.front();
     if (const char *why = items.refuse(o.item, o.count, target, storage(world, target)))
         return fail(items, why);
+    if (asks) {
+        answer = Wanted, waited = 0;
+        return;
+    }
     const Place from = items.get(o.item)->place;
     bool whole = o.count <= 0 || o.count >= items.get(o.item)->count;
-    ItemId now = items.put(o.item, o.count, target);
+    const ItemId now = items.put(o.item, o.count, target);
+    finished(o, now, from, whole);
+}
+void Carrier::finished(const Order &o, ItemId now, Place from, bool whole) {
     drops += target.kind == Place::Floor;
     if (target.kind == Place::Worn && inHand(target.slot))
         handOrigin[target.slot == OffHand] = from.kind == Place::Worn && inHand(from.slot) ? origin(from) : from;
@@ -192,6 +201,15 @@ void Carrier::finish(Items &items, const World &world) {
             q = q == o.item ? now : q;
     queue.erase(queue.begin());
     total = elapsed = 0;
+    answer = Nothing;
+}
+void Carrier::granted(ItemId now, Place from, bool whole) {
+    if (answer == Waiting)
+        finished(Order(queue.front()), now, from, whole);
+}
+void Carrier::refused(const Items &items, const char *why) {
+    if (answer == Waiting)
+        fail(items, why);
 }
 void Carrier::step(Items &items, const World &world, float px, float pz, float facing) {
     x = px, z = pz, angle = facing;
@@ -209,6 +227,11 @@ void Carrier::step(Items &items, const World &world, float px, float pz, float f
     const Item *item = items.get(queue.front().item);
     if (!item)
         return fail(items, "no longer there");
+    if (answer != Nothing) {
+        if ((waited += stepTime) > 8)
+            fail(items, "no answer");
+        return;
+    }
     if (!reaches(items, world, item->place) || !reaches(items, world, target))
         return fail(items, "out of reach");
     elapsed += stepTime;

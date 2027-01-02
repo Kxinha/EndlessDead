@@ -107,6 +107,12 @@ struct Dummy {
     int storey = Street;  // Where it is, and the flight of stairs its body is on.
     ObjectId flight = 0;
     unsigned look = 0; // Which of the zombies on file it looks like. Another number is another body.
+    // With friends (src/guest.h), by number: whom it goes for or holds, and who finishes it.
+    int prey = 0, by = 0;
+    uint8_t grab = 0;  // Guest::grabs, when it got hold of that one.
+    // What its own computer says, where it is only a picture: who it has, who has it in the hands, and if it is stunned.
+    int has = -1, taken = -1;
+    bool stood[2] = {true, true}; // Its feet in the step before.
     bool solid() const { return fallen == 0 && health.life > 0 && !player.grasp.by; }
     // Stunned and nearly dead: it can be finished.
     bool broken() const { return undead && solid() && zombie.stun > 0 && health.life <= finishLife; }
@@ -126,6 +132,12 @@ struct Dummy {
         const float side = blow.fromRight ? 1.f : -1.f, rightX = -dz / far * side, rightZ = dx / far * side;
         const float mine = rightX * -cosf(player.angle) + rightZ * sinf(player.angle);
         wound(health, blow, mine >= 0, dice);
+        reel(blow, fromX, fromZ);
+    }
+    // Only how it moves with the blow.
+    void reel(const Hurt &blow, float fromX, float fromZ) {
+        const float dx = player.x - fromX, dz = player.z - fromZ, far = std::max(hypotf(dx, dz), .001f);
+        const float side = blow.fromRight ? 1.f : -1.f, rightX = -dz / far * side, rightZ = dx / far * side;
         since = 0;
         // Pushed away and to the side the weapon was going.
         const float push = stabs(blow.path) || blow.bare == FrontKick - Jab ? 0.f : blow.bare >= 0 && blow.bare < Hook - Jab ? .25f : .8f;

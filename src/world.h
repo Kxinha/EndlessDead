@@ -248,6 +248,7 @@ template <int Tiles = grid::chunkTiles> class Grid {
     unsigned version() const { return revision; }
     size_t countChunks() const { return chunks.size(); }
     size_t countObjects() const { return objects.size() - 1 - freeIds.size(); } // slot 0 is "none"
+    size_t slots() const { return objects.size(); } // Every ID is below this.
     // Unload only after removing resident objects. Adjacent chunks can share IDs.
     bool unload(int cx, int cz) {
         auto it = chunks.find(key(cx, cz));

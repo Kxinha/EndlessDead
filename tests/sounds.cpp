@@ -323,6 +323,26 @@ void voices() {
         assert(said[sound::Cough] >= 3 && said[sound::Dying] == 1 && g.cause == Simulation::Infected);
     }
 
+    // A friend (src/guest.h): its steps and its voice come from where it stands, through the same sliders as the ones of the player.
+    for (const auto &[id, slider] : {std::pair{sound::StepConcrete, &Options::steps}, {sound::Shout, &Options::character}, {sound::Pain, &Options::character},
+                                     {sound::Dying, &Options::character}, {sound::SwingHeavy, &Options::combat}})
+        for (const bool on : {true, false}) {
+            Heard g("room -500 -500 500 500\nstart 0 0 90\n");
+            Options &o = g.options;
+            o.ambient = o.horror = o.steps = o.character = o.doors = o.items = o.combat = o.undead = o.echo = 0;
+            o.*slider = on ? 80 : 0;
+            g.guests.assign(2, {});
+            g.guests[1].here = true, g.guests[1].player = standing({}, 2, 0, 0);
+            g.now.friends[1] = speakers().people.at("rosa");
+            float peak = 0;
+            for (int i = 0; i < 60; ++i) {
+                if (i == 5)
+                    g.noises.push_back({id, 2, 0, 1, 0, 2});
+                peak = std::max(peak, g.frame({}, {}).peak);
+            }
+            assert(on ? peak > .01f : peak == 0);
+        }
+
     // A wound is audible once, through the player slider. The infection draining life is not a new wound.
     for (const char *who : {"beto", "rosa"}) {
         Heard g("room -500 -500 500 500\nstart 0 0 90\n");

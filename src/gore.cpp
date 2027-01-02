@@ -101,7 +101,6 @@ void Gore::clear() {
         UnloadMesh(h.mesh);
     heads.clear(), guts.clear(), drops.clear(), stains.clear(), smears.clear();
     oldest = oldestSmear = 0;
-    wet[0] = wet[1] = 0;
     seed = 7;
 }
 void Gore::close() {
@@ -425,7 +424,8 @@ void Gore::bleed(Avatar &zombie, const Player &z, float elapsed) {
     }
 }
 // Who steps on blood leaves it on the floor for a few steps.
-void Gore::walk(const Player &p) {
+void Gore::walk(const Player &p, Feet &feet) {
+    auto &[wet, stood] = feet;
     for (int j : {0, 1}) {
         const auto &foot = p.feet[j];
         const bool lands = foot.planted && !stood[j];

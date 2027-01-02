@@ -1,6 +1,7 @@
 #pragma once
 #include "build.h"
 #include <cstdlib>
+#include <utility>
 
 // The lifts of a tall building. Number k is the same shaft on every storey (World::stops). E at a closed door calls
 // that lift. Inside, an order (Command::lift) closes the doors and takes the cabin to another storey: halfway the
@@ -73,37 +74,63 @@ struct Lifts {
             turn(l, Closing);
         return true;
     }
-    // E at a door from outside.
-    void call(const World &world, ObjectId door) {
+    // The lift behind a door of this storey, or -1.
+    static int at(const World &world, ObjectId door) {
         const auto &stops = world.stops[world.level];
         for (size_t k = 0; k < stops.size(); ++k)
             if (stops[k].door == door)
-                send(world, k, world.heights[world.level]);
+                return int(k);
+        return -1;
     }
-    // Returns the storey the character has just been taken to, or -1. x and z are the character.
-    int step(World &world, float x, float z, float radius, float dt) {
-        inside = -1;
-        const int here = world.heights[world.level];
-        const auto &stops = world.stops[world.level];
+    // E at a door from outside.
+    void call(const World &world, ObjectId door) {
+        if (const int k = at(world, door); k >= 0)
+            send(world, size_t(k), world.heights[world.level]);
+    }
+    // Somebody who may be in a cabin or in a doorway.
+    struct Rider {
+        int storey;
+        float x, z, radius;
+    };
+    static int cabinOf(const World &world, const Rider &r) {
+        const auto &stops = world.stops[r.storey];
+        int found = -1;
         for (size_t k = 0; k < stops.size(); ++k) {
             const Box &c = world.get(stops[k].cabin).box;
-            if (x > c.x && x < c.right && z > c.z && z < c.front)
-                inside = int(k);
+            if (r.x > c.x && r.x < c.right && r.z > c.z && r.z < c.front)
+                found = int(k);
         }
-        int arrived = -1;
+        return found;
+    }
+    // Returns the storey the character has just been taken to, or -1. The character is the first rider, and the others
+    // are friends. Follows: another computer moves the lifts (obey), and here they only go on.
+    int step(World &world, const Rider *riders, int count, float dt, bool follows = false) {
+        inside = cabinOf(world, riders[0]);
+        int arrived = follows ? std::exchange(taken, -1) : -1;
         for (size_t k = 0; k < all.size(); ++k) {
             Lift &l = all[k];
             if (l.state == Closed && !l.ordered)
                 continue;
-            const bool aboard = int(k) == inside && here == l.at;
             const World::Stop *s = stop(world, l.at, k);
             l.clock += dt;
-            // Nobody is ever caught by a door: with the body in the way it waits, or opens again.
-            bool clear = true;
-            if (s && here == l.at) {
-                Ground q = world.get(s->door).nearest(x, z);
-                clear = hypotf(q.x - x, q.z - z) >= radius + .02f;
+            if (follows) {
+                if (l.state == Opening)
+                    paint(world, s, smooth((l.clock - settle) / slide));
+                else if (l.state == Closing)
+                    paint(world, s, 1 - smooth(l.clock / slide));
+                continue;
             }
+            // Nobody is ever caught by a door: with the body in the way it waits, or opens again.
+            bool clear = true, aboard = false, mine = false;
+            for (int i = 0; i < count; i++)
+                if (const Rider &r = riders[i]; world.heights[r.storey] == l.at) {
+                    if (s) {
+                        Ground q = world.get(s->door).nearest(r.x, r.z);
+                        clear = clear && hypotf(q.x - r.x, q.z - r.z) >= r.radius + .02f;
+                    }
+                    const bool in = int(k) == (i ? cabinOf(world, r) : inside);
+                    aboard = aboard || in, mine = mine || (in && !i);
+                }
             switch (l.state) {
             case Closed:
                 if (l.clock < pause)
@@ -132,7 +159,7 @@ struct Lifts {
                 break;
             case Moving:
                 if (l.clock >= l.total) {
-                    if (aboard)
+                    if (mine)
                         arrived = world.at(l.to);
                     l.at = l.to;
                     l.ordered = false;
@@ -143,8 +170,22 @@ struct Lifts {
         }
         return arrived;
     }
+    // What the computer with the lifts says of one. Whoever is inside goes with it.
+    void obey(World &world, size_t k, const Lift &now) {
+        if (k >= all.size() || !stop(world, now.at, k))
+            return;
+        Lift &l = all[k];
+        if (l.at != now.at) {
+            paint(world, stop(world, l.at, k), 0);
+            if (int(k) == inside && world.heights[world.level] == l.at)
+                taken = world.at(now.at);
+        }
+        l = now;
+        paint(world, stop(world, l.at, k), l.state == Open ? 1 : l.state == Opening ? smooth((l.clock - settle) / slide) : l.state == Closing ? 1 - smooth(l.clock / slide) : 0);
+    }
 
   private:
+    int taken = -1; // Storey to go to in the next step.
     static void turn(Lift &l, State s) {
         l.state = s;
         l.clock = 0;

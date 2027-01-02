@@ -6,6 +6,7 @@
 #include "pointer.h"
 #include "route.h"
 #include "skills.h"
+#include "session.h"
 #include <string>
 #include <vector>
 
@@ -39,6 +40,13 @@ struct Launch {
     std::string assets = "assets";
     int hold = -1, offhand = -1; // Item types to start with in the main hand and in the other one.
     std::string scene, sceneFile; // Text and where it came from.
+    // Playing with friends (src/session.h).
+    bool hosts = false;
+    Address calls;
+    std::string named;          // Instead of the name of the player.
+    std::vector<Guest> friends; // For photos: they only stand there.
+    uint16_t port = Session::usual;
+    Weather lag;
 
     Launch(int count, char **args);
     // Photos use the default options, never the player's file, so they are repeatable.

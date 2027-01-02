@@ -149,7 +149,7 @@ int main() {
     { // Mistakes in scenes.
         World w; Start s;
         for (auto bad : {"item missing 0 0", "item nail 0", "item nail 900 0", "item backpack 0 0 2", "inside plank 0",
-                         "item nail 0 0 0", "inside gas_can 99"})
+                         "item nail 0 0 0", "inside gas_can 99", "furniture stool 2147483600 0"})
             assert(!readScene(std::string(room) + bad, w = World(), s).empty());
     }
     { // Capacity, length, weight and bags inside bags.

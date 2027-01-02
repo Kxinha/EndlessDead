@@ -5,6 +5,7 @@
 // Who the player is: the character and the name typed for it. Kept in character.ini, beside settings.ini.
 struct Identity {
     std::string look, name;
+    std::string address; // Of the last game of a friend (src/lobby.h).
     void load();
     void save() const;
 };
@@ -14,6 +15,7 @@ struct People {
     enum Answer { Stay, Back, Next };
     static constexpr int longest = 20; // Letters of a name.
     Identity who;
+    const char *next = "Choose map"; // What comes after this page.
 
     void open(Cast &cast, bool remember); // remember: reads the last choice from the file.
     void prepare(); // Takes the photos. Call outside BeginMode2D, on each frame of the page.

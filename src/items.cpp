@@ -1,4 +1,5 @@
 #include "items.h"
+#include "bytes.h"
 #include "condition.h"
 #include <algorithm>
 #include <cmath>
@@ -250,6 +251,11 @@ void Items::absorb(const Items &other, uint32_t objects) {
         }
 }
 ItemId Items::add(int type, int count, Place place) {
+    if (tells)
+        changes.push_back({Change::Add, ItemId(type), count, place});
+    return insert(type, count, place);
+}
+ItemId Items::insert(int type, int count, Place place) {
     size_t i = list.size();
     if (spare.empty())
         list.emplace_back();
@@ -279,6 +285,8 @@ void Items::erase(ItemId id) {
 }
 void Items::favorite(ItemId id, bool on) {
     if (Item *item = edit(id)) {
+        if (tells)
+            changes.push_back({Change::Liked, id, on, {}});
         item->favorite = on;
         revision++;
     }
@@ -411,6 +419,8 @@ const char *Items::refuse(ItemId id, int count, Place to, Storage storage) const
 ItemId Items::put(ItemId id, int count, Place to) {
     Item item = *get(id);
     count = count <= 0 ? item.count : std::min<int>(count, item.count);
+    if (tells)
+        changes.push_back({Change::Put, id, count, to});
     ItemId twin = 0;
     if (itemTypes[item.type].stacks() && (to.kind == Place::Inside || to.kind == Place::Furniture))
         eachIn(to.kind, to.id, [&](ItemId other, const Item &o) {
@@ -435,7 +445,7 @@ ItemId Items::put(ItemId id, int count, Place to) {
         return id;
     }
     edit(id)->count -= count;
-    ItemId part = add(item.type, count, to);
+    ItemId part = insert(item.type, count, to);
     edit(part)->favorite = item.favorite;
     return part;
 }
@@ -461,4 +471,117 @@ std::string Items::check() const {
             error = std::string("overfilled: ") + t.id;
     });
     return error.empty() && carried() > carryLimit + .01f ? "too heavy" : error;
+}
+// With friends.
+namespace {
+template <class S> void exchange(S &s, Place &p) {
+    uint8_t kind = p.kind;
+    s.u8(kind), s.u8(p.slot), s.number(p.id);
+    p.kind = kind < Place::Body ? Place::Kind(kind) : Place::None;
+    if (p.kind == Place::Floor) // Exact: two places are the same one or they are not.
+        s.real(p.x), s.real(p.z);
+}
+bool real(const Place &p) { return p.kind > Place::None && p.kind < Place::Body && (p.kind != Place::Worn || p.slot < Slots); }
+}
+bool Items::sound(const Change &c) const {
+    if (c.kind == Change::Add)
+        return c.item < ItemId(itemTypeCount) && real(c.to) && (c.to.kind != Place::Inside || get(c.to.id));
+    if (c.kind == Change::Liked)
+        return get(c.item);
+    if (c.kind != Change::Put || !get(c.item) || !real(c.to))
+        return false;
+    Place p = c.to;
+    for (int deep = 0; p.kind == Place::Inside; deep++) { // Never inside itself.
+        const Item *bag = get(p.id);
+        if (!bag || p.id == c.item || deep > 20)
+            return false;
+        p = bag->place;
+    }
+    return true;
+}
+ItemId Items::follow(const Change &c) {
+    if (!sound(c))
+        return 0;
+    if (c.kind == Change::Add)
+        return insert(int(c.item), c.count, c.to);
+    if (c.kind == Change::Put)
+        return put(c.item, c.count, c.to);
+    favorite(c.item, c.count);
+    return c.item;
+}
+uint32_t Items::sum() const {
+    uint32_t n = 2166136261u;
+    auto add = [&](uint32_t v) { n = (n ^ v) * 16777619u, n ^= n >> 15; };
+    for (const Item &i : list) {
+        add(i.type | uint32_t(i.count) << 16), add(i.generation | uint32_t(i.favorite) << 16);
+        if (i.count)
+            add(i.place.kind | uint32_t(i.place.slot) << 8), add(i.place.id), add(uint32_t(int(i.place.x * 64))), add(uint32_t(int(i.place.z * 64)));
+    }
+    for (uint32_t i : spare)
+        add(i);
+    return n;
+}
+void Items::write(Encoder &out, const Items &first) const {
+    uint32_t size = uint32_t(list.size()), gone = uint32_t(spare.size()), last = 0;
+    out.number(size);
+    for (uint32_t i = 0; i < size; i++) {
+        Item now = list[i];
+        if (i < first.list.size()) {
+            const Item &was = first.list[i];
+            if (was.type == now.type && was.count == now.count && was.favorite == now.favorite && was.generation == now.generation && (!now.count || was.place.same(now.place)))
+                continue;
+        }
+        uint32_t step = i + 1 - last; // Zero ends the list.
+        last = i + 1;
+        out.number(step), out.number(now.type), out.number(now.count), out.flag(now.favorite), out.u16(now.generation);
+        if (now.count)
+            exchange(out, now.place);
+    }
+    uint32_t end = 0;
+    out.number(end), out.number(gone);
+    for (uint32_t i : spare)
+        out.number(i);
+}
+bool Items::read(Decoder &in) {
+    uint32_t size = 0, gone = 0, step = 0, at = 0;
+    in.number(size, 0xffffe);
+    if (in.bad || size < list.size())
+        return false;
+    list.resize(size);
+    for (in.number(step); step && !in.bad; in.number(step)) {
+        at += step;
+        if (at > size || step > size)
+            return false;
+        Item &i = list[at - 1];
+        in.number(i.type, uint32_t(itemTypeCount) - 1), in.number(i.count, maxCount), in.flag(i.favorite), in.u16(i.generation);
+        i.place = {};
+        if (i.count)
+            exchange(in, i.place);
+        if (i.generation > 0xfff || (i.count && !real(i.place)))
+            return false;
+    }
+    in.number(gone, size);
+    spare.assign(in.bad ? 0 : gone, 0);
+    for (uint32_t &i : spare)
+        in.number(i, size - 1);
+    if (in.bad)
+        return false;
+    holders.clear();
+    for (uint32_t i = 0; i < size; i++)
+        if (list[i].count)
+            hold(i, true);
+    for (const Item &i : list) { // Every bag is there, and none is inside itself.
+        Place p = i.count ? i.place : Place{};
+        for (int deep = 0; p.kind == Place::Inside; deep++) {
+            const Item *bag = get(p.id);
+            if (!bag || deep > 20)
+                return false;
+            p = bag->place;
+        }
+    }
+    for (uint32_t i : spare)
+        if (list[i].count)
+            return false;
+    revision++;
+    return true;
 }

@@ -7,6 +7,9 @@
 #include <unordered_map>
 #include <vector>
 
+struct Encoder; // src/bytes.h
+struct Decoder;
+
 // Items and where they are. No Raylib and no input, so a server can run it too.
 enum Category : uint8_t { Food, Medical, Tool, Weapon, Ammo, Supply, Clothing, Bag, Categories };
 // Places on the body, one item in each. Hands take any item, the others only items made for them.
@@ -153,7 +156,25 @@ struct Items {
     ItemId put(ItemId id, int count, Place to);
     std::string check() const; // Rules that must always hold. Empty text or what broke.
 
+    // With friends (src/session.h) every computer has the same list: one of them changes it and tells how, and the others
+    // do the same in the same order. The same changes always end in the same numbers.
+    struct Change {
+        enum Kind : uint8_t { Put, Add, Liked, Kinds } kind = Put;
+        ItemId item = 0; // Of Add, the type.
+        int count = 0;   // Of Liked, yes or no.
+        Place to;
+    };
+    bool tells = false;
+    std::vector<Change> changes; // Since somebody last took them, if it tells.
+    // Of somebody else. Returns the item now in the new place, or zero when it is not possible here: the lists differ.
+    ItemId follow(const Change &c);
+    bool sound(const Change &c) const; // It makes sense, whoever sent it.
+    uint32_t sum() const;              // Two equal lists have the same one.
+    void write(Encoder &out, const Items &first) const; // What is different from an older list,
+    bool read(Decoder &in);                            // and that on top of the older list. False: it made no sense.
+
   private:
+    ItemId insert(int type, int count, Place place);
     std::vector<Item> list;
     std::vector<uint32_t> spare;
     std::unordered_map<uint64_t, std::vector<uint32_t>> holders; // Entries by where they are, in order.

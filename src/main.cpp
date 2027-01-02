@@ -8,6 +8,7 @@
 #include "menu.h"
 #include "minihealth.h"
 #include "panels.h"
+#include "party.h"
 #include "statushud.h"
 #include "rlgl.h"
 #include "room.h"
@@ -34,10 +35,12 @@ struct Hud {
     Inventory inventory;
     LiftPanel lift;
     StoreyNote storey;
+    Party party;
 
     // Returns true when the layout must be saved.
     bool input(Room &room, Options &opts, const Pointer &mouse, float elapsed, bool keyboard) {
         storey.pass(elapsed);
+        party.pass(room, elapsed);
         bool save = inventory.input(room, opts, mouse, elapsed, keyboard && !panels.writing());
         // In the combat stance the small windows ignore the mouse: passing over them must not drop it.
         const bool free = !inventory.covers() && !panels.covers() && !room.aiming;
@@ -64,6 +67,7 @@ struct Hud {
         return save;
     }
     void draw(Room &room, Options &opts, Font font) {
+        party.draw(room, opts, font);
         if (!inventory.open && !room.typing)
             room.prompt(opts, font);
         if (inventory.open && inventory.page == Inventory::BodyPage)
@@ -93,7 +97,7 @@ static bool takePhotos(Launch &launch, Options &opts, Room &room, Menu &menu, Di
         hud.inventory.toggle(launch.screen == "health" ? Inventory::BodyPage : launch.screen == "inventory" ? Inventory::ItemsPage : Inventory::SkillsPage);
     const bool holding = hud.inventory.open || launch.screen == "panels";
     Screen screen = launch.screen == "game" || holding ? Debug : launch.screen == "start" ? Home :
-                    launch.screen == "character" ? Creation : launch.screen == "maps" ? Maps : launch.screen == "buildings" ? Buildings : launch.screen == "zombies" ? Zombies : Settings;
+                    launch.screen == "friends" ? Together : launch.screen == "character" ? Creation : launch.screen == "maps" ? Maps : launch.screen == "buildings" ? Buildings : launch.screen == "zombies" ? Zombies : Settings;
     for (int i = 0; i < TabCount; i++)
         if (launch.screen == tabs[i])
             menu.open(Tab(i), opts);
@@ -190,11 +194,17 @@ int main(int count, char **args) {
     Updater updater;
     if (opts.checkUpdates && !launch.active)
         updater.check(); // only looks; installing always waits for a click
+    Session net;
+    if (launch.lag.delay || launch.lag.swing || launch.lag.loss)
+        net.lag = &launch.lag;
     Menu menu;
+    menu.own = launch.named;
     menu.init();
     menu.updater = &updater;
+    menu.net = &net;
     Screen screen = Home;
     Room room;
+    room.net = &net;
     room.player.stats = launch.character.stats;
     room.open(launch.scene);
     room.world.showroom |= launch.reveal;
@@ -219,7 +229,8 @@ int main(int count, char **args) {
     std::string error = room.cast.open(launch.assets);
     // The last choice of the player, unless the command line asks for a character.
     menu.people.open(room.cast, !testing);
-    if (testing)
+    menu.lobby.remember(menu.people.who.address);
+    if (launch.active)
         menu.people.choose(launch.character.name);
     auto wear = [&] {
         const Character *chosen = menu.people.chosen();
@@ -251,6 +262,14 @@ int main(int count, char **args) {
         room.start(room.player.x, room.player.z, launch.aim);
     if (launch.zoomed)
         room.target = room.zoom = std::clamp(launch.zoom * .01f, launch.reveal ? .1f : .55f, 3.15f);
+    if (!launch.friends.empty()) { // Number 0 is the player.
+        room.guests = {Guest{}};
+        room.guests.insert(room.guests.end(), launch.friends.begin(), launch.friends.end());
+        for (Guest &g : room.guests)
+            for (int i = 0; i < room.world.storeys(); i++)
+                if (const Box &b = room.world.levels[i]; room.world.has(i) && g.player.x > b.x && g.player.x < b.right && g.player.z > b.z && g.player.z < b.front)
+                    g.storey = i;
+    }
     Route recording;
     if (!launch.record.empty()) {
         recording.placed = true;
@@ -273,6 +292,7 @@ int main(int count, char **args) {
     menu.resume = MapMaker::named(current);
     MapMaker maker;
     bool opening = false; // The new map is open and its floor is still being made.
+    bool hurried = false;
     auto arrive = [&](const std::string &path) {
         current = live.scene = path;
         menu.resume = MapMaker::named(path);
@@ -286,11 +306,62 @@ int main(int count, char **args) {
         room.practice = 0;
         room.crouching = room.sprinting = false;
     };
-    while (!menu.quit && !WindowShouldClose()) {
-        if (focused != IsWindowFocused()) {
-            focused = !focused;
-            opts.applyTiming(focused);
+    // The world that is open is for the friends too, from now on.
+    auto share = [&] {
+        net.name = launch.named.empty() ? menu.people.name() : launch.named, net.look = room.who;
+        const std::string title = Menu::titleOf(current);
+        if (net.online()) {
+            net.changeMap(room, room.text, title, room.entry);
+            return;
         }
+        menu.lobby.message = net.host(room, room.text, title, room.entry, launch.port);
+        if (!menu.lobby.message.empty())
+            screen = Together;
+    };
+    if (launch.hosts) {
+        if (launch.placed) // The others begin there too.
+            room.entry = {launch.x, launch.z, launch.aim};
+        menu.friends = true, share();
+    }
+    else if (launch.calls.ip) {
+        menu.friends = true, screen = Together;
+        net.name = launch.named.empty() ? menu.people.name() : launch.named, net.look = room.who;
+        net.join(launch.calls);
+    }
+    while (!menu.quit && !WindowShouldClose()) {
+        net.listen(room, GetTime());
+        if (net.mapWaits) { // The map of a friend.
+            const std::string map = net.mapText, wrong = room.open(map);
+            if (wrong.empty()) {
+                arrive("");
+                wear();
+                menu.wanted.clear();
+                room.entry = net.mapEntry; // Beside where the one who opened it began.
+                const Ground at = room.beginning({room.entry.x, room.entry.z}, room.me());
+                room.start(at.x, at.z, room.entry.aim);
+                net.opened(room);
+                opening = true, screen = Loading;
+            } else
+                net.leave(), menu.lobby.message = "The map could not be opened: " + wrong;
+        }
+        if (menu.leaves || (!net.online() && !room.guests.empty())) {
+            const bool theirs = room.follows;
+            menu.leaves = false;
+            net.end(room);
+            if (theirs) { // That world is no longer there. The next map opens whatever it is.
+                current.clear();
+                screen = Together;
+            }
+        }
+        // A window that nobody sees may be drawn once a second, and the friends would wait for it.
+        if (const bool hurries = net.online() && !IsWindowFocused(); focused != IsWindowFocused() || hurries != hurried) {
+            focused = IsWindowFocused(), hurried = hurries;
+            opts.applyTiming(focused, hurried);
+        }
+        // Raylib stops the whole game while the window is minimised.
+        if (net.online() != IsWindowState(FLAG_WINDOW_ALWAYS_RUN))
+            net.online() ? SetWindowState(FLAG_WINDOW_ALWAYS_RUN) : ClearWindowState(FLAG_WINDOW_ALWAYS_RUN);
+        const bool minimised = IsWindowMinimized();
         bool changed = false, playing = screen == Debug;
         if (screen != Settings && IsKeyPressed(KEY_F3)) {
             // F3 must show something even when every row is off.
@@ -311,8 +382,11 @@ int main(int count, char **args) {
             hud = Hud{};
             listener.leave();
         }
-        if (playing) {
-            bool run = focused || !opts.pauseAway;
+        if (minimised) { // Nothing to draw, and on Windows nowhere to: the window has no size.
+            if (net.inside())
+                room.idle(std::min(.25f, GetFrameTime()), opts);
+        } else if (playing) {
+            bool run = focused || !opts.pauseAway || net.online();
             const bool over = room.dead();
             if (over) { // Only the end is on the screen, and nothing takes the mouse nor the keys.
                 hud.inventory.open = false;
@@ -323,24 +397,28 @@ int main(int count, char **args) {
                 opts.save();
                 active = opts;
             }
-            room.frame(run ? std::min(.1f, GetFrameTime()) : 0, opts);
+            room.frame(run ? std::min(net.online() ? .25f : .1f, GetFrameTime()) : 0, opts);
             diagnostics.draw(menu.ui, opts, &room); // Under the inventories.
             over ? room.drawDeath(opts, menu.ui) : hud.draw(room, opts, menu.ui);
             if (IsKeyPressed(KEY_ESCAPE) && !hud.inventory.escape() && !hud.panels.escape()) {
                 if (room.carrier.orders().empty())
-                    screen = Home;
+                    screen = net.online() ? Together : Home;
                 else
                     room.carrier.cancel();
             }
         } else {
+            if (net.inside()) // The friends do not wait for a menu.
+                room.idle(std::min(.25f, GetFrameTime()), opts);
             changed = menu.draw(screen, opts);
             if (screen == Debug) {
-                const std::string wrong = wear();
+                const std::string before = room.who, wrong = wear();
                 if (!wrong.empty())
                     fprintf(stderr, "%s\n", wrong.c_str());
-                // The menu closed on a map: the one that is open, a file, or one to be made now.
+                if (net.online() && room.who != before)
+                    net.wear(room.who);
+                // The menu closed on a map: a file, one to be made now, or the one that is open, which needs no name.
                 const std::string made = MapMaker::named(menu.wanted);
-                const std::string path = made.empty() ? launch.assets + "/" + menu.wanted : made;
+                const std::string path = menu.wanted.empty() ? current : made.empty() ? launch.assets + "/" + menu.wanted : made;
                 if (path != current && !made.empty()) {
                     menu.wanted = made;
                     maker.start(made);
@@ -348,16 +426,20 @@ int main(int count, char **args) {
                 } else if (path != current) {
                     std::string text;
                     menu.mapError = readText(path, text) ? room.open(text) : "Could not open " + path;
-                    menu.mapError.empty() ? arrive(path) : void(screen = Maps);
-                }
+                    if (!menu.mapError.empty())
+                        screen = Maps;
+                    else if (arrive(path); menu.friends)
+                        share();
+                } else if (menu.friends && !net.online())
+                    share();
             } else if (screen == Loading && maker.busy()) {
                 menu.done = maker.done(), menu.total = maker.total();
                 if (maker.ready() && !opening) {
                     menu.mapError = room.open(maker.take());
-                    if (menu.mapError.empty())
-                        arrive(menu.wanted), opening = true;
-                    else
+                    if (!menu.mapError.empty())
                         screen = menu.wanted.rfind("building:", 0) == 0 ? Buildings : Maps;
+                    else if (arrive(menu.wanted), opening = true; menu.friends)
+                        share();
                 }
             } else if (screen != Loading && maker.busy())
                 maker.cancel();
@@ -365,18 +447,23 @@ int main(int count, char **args) {
             if (opening && room.settled()) // The floor of the first storey is ready: no wait on the first frame.
                 opening = false, screen = Debug;
         }
-        // Brightness previews while its slider moves.
-        drawBrightness(screen == Settings ? menu.draft.brightness : opts.brightness);
-        // The indicators would cover the tabs.
-        if (screen != Settings && !playing)
-            diagnostics.draw(menu.ui, opts, nullptr);
+        if (!minimised) {
+            // Brightness previews while its slider moves.
+            drawBrightness(screen == Settings ? menu.draft.brightness : opts.brightness);
+            // The indicators would cover the tabs.
+            if (screen != Settings && !playing)
+                diagnostics.draw(menu.ui, opts, nullptr);
+        }
         Listener::Frame heard;
         heard.game = &room;
-        heard.menu = screen != Debug;
-        heard.running = focused || !opts.pauseAway;
+        heard.menu = screen != Debug && !net.inside(); // With friends the world is still heard.
+        heard.running = focused || !opts.pauseAway || net.online();
         heard.heard = focused || !opts.muteAway;
         if (const Character *who = room.cast.find(room.who))
             heard.voice = who->voice;
+        for (size_t n = 0; n < room.guests.size(); n++)
+            if (const Character *who = room.cast.find(room.guests[n].look))
+                heard.friends[n] = who->voice;
         heard.undead = &room.cast.undead;
         heard.clicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
         heard.over = Canvas::touched;
@@ -384,11 +471,12 @@ int main(int count, char **args) {
         heard.opened = room.outlined[0];
         heard.elapsed = std::min(.1f, GetFrameTime());
         listener.frame(heard, screen == Settings ? menu.draft : opts); // The volumes are heard while they move.
+        net.flush(GetTime());
         EndDrawing();
         if (changed) {
             if (!opts.sameWindow(active))
                 opts.applyWindow();
-            opts.applyTiming(focused);
+            opts.applyTiming(focused, hurried);
             if (opts.zoom != active.zoom)
                 room.target = opts.zoom * .01f;
             room.apply(opts);
@@ -397,6 +485,7 @@ int main(int count, char **args) {
     }
     if (room.record && !writeText(launch.record, recording.write()))
         launch.code = 1;
+    net.leave();
     listener.close();
     diagnostics.stop();
     hud.close();
@@ -413,6 +502,7 @@ int main(int count, char **args) {
     room.vision.close();
     room.dummy.close();
     room.closeFigures();
+    room.guests.clear(), room.dressFriends();
     if (room.mannequin.material.maps)
         room.mannequin.close();
     room.avatar.close();

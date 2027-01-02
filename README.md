@@ -22,7 +22,7 @@ Até 10 pessoas no mesmo mapa, com o mesmo jogo em todos os computadores (**a ve
 1. **Quem abre:** **Play with friends**, escolha o personagem, **Choose the map** e um mapa. A partida já começa aberta. **Esc** mostra o endereço deste computador, quem está dentro e o botão para tirar alguém.
 2. **Quem entra:** **Play with friends**, escolha o personagem e clique na partida que aparecer em **Games on your networks**. Se ela não aparecer, digite o endereço que o amigo vê no **Esc** dele e use **Join**.
 
-Só quem abre precisa da porta **UDP 27777** liberada no firewall. No Windows, aceite o aviso do firewall na primeira vez. No Linux com firewalld: `sudo firewall-cmd --add-port=27777/udp` (com `--permanent` para sempre).
+Só quem abre precisa da porta **UDP 27777** liberada no firewall. No Windows, aceite o aviso do firewall na primeira vez (no Windows 10, marque as duas caixas, de rede privada e de rede pública). No Linux com firewalld: `sudo firewall-cmd --add-port=27777/udp` (com `--permanent` para sempre).
 
 Cada um tem os próprios itens, vida e infecção. Os zumbis vão atrás de quem estiver mais perto, e quem está sendo agarrado aparece em vermelho com **needs help!**: bater no zumbi solta o amigo. Os golpes não machucam amigos. Quem morre volta com Enter, e o mundo continua. O jogo não pausa no menu nem com a janela em segundo plano. Se quem abriu sair, a partida acaba para todos. Quem sai deixa os itens no chão.
 
